@@ -1,0 +1,64 @@
+# spec
+
+A specification tree for a project. The tree joins four levels in one chain: the system requirements, the requirements (the SRS), the design (the SDD), and the code and tests that the design names. The command `dev-spec` compiles the tree, finds its faults and changes it through controlled write commands.
+
+The tool needs Python 3 and Git. It uses no package outside the standard library.
+
+## What the plugin adds
+
+| Part | What it does |
+| --- | --- |
+| `bin/dev-spec` | The command. A session that has the plugin finds it on its path. |
+| `hooks/spec_guard.py` | A hook before each edit and each shell command. Where the control is on for a project, it refuses a direct edit of a specification file and names the command to use. |
+| `hooks/git/pre-commit` | A Git hook that refuses specification content that no command recorded. Use it with `core.hooksPath`, or call `dev-spec staged` from the hook that the repository has. |
+| `skills/intake` | Turn a goal, notes or a transcript into specification changes and tasks. |
+| `skills/distill` | Turn a raw record into ranked candidate requirements for a person to read. |
+| `skills/spec-lint` | Check a specification against its conventions before a change merges. |
+
+## Commands
+
+Read and check:
+
+```
+dev-spec check   --layout single
+dev-spec compile --layout single
+dev-spec form    --layout single --base main
+dev-spec test    PROJECT
+dev-spec find "text"
+dev-spec why ID
+```
+
+With `--layout single` and no other argument, the two documents are `docs/spec/SRS.md` and `docs/spec/SDD.md`.
+
+Change:
+
+```
+dev-spec add --level requirement --section S --text FILE
+dev-spec set ID --text FILE
+dev-spec link DESIGN-ID REQUIREMENT-ID
+dev-spec confirm N ID=same
+```
+
+`dev-spec find --help` lists each write command. A write command first shows the items that the change touches. `dev-spec confirm` then writes the change.
+
+`dev-spec export DIR` writes a copy of the tool with a neutral name, for a repository that keeps the tool in its own tree.
+
+## Settings
+
+The settings of a project come from one of three places:
+
+1. Arguments: `--layout`, `--srs`, `--sdd`, `--root`. No file is read.
+2. A config file: `--config FILE`.
+3. A project record: `dev-spec check PROJECT` reads the record of that name from the projects folder.
+
+The file [docs/spec-names.md](docs/spec-names.md) gives the names of the two documents and of their items.
+
+## Names that will change
+
+The state folder, the projects folder and the environment variables keep the older name `dev-platform` in this version (`~/.local/state/dev-platform`, `DEV_PLATFORM_STATE`). A later version moves them.
+
+## Tests
+
+```
+python3 -m unittest discover -s tests -p 'test_*.py'
+```

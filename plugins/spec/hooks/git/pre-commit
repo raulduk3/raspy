@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Git pre-commit hook of the specification tool. Where the control of the specification is on for the project,
+# it refuses specification content that no dev-spec command recorded, and a commit while an item that must change
+# also is open. A repository with no project, or with the control off, passes.
+# Use it with core.hooksPath, or call `dev-spec staged` from the pre-commit hook that the repository has.
+set -u
+here="$(dirname "$(readlink -f "$0")")"
+"$here/../../bin/dev-spec" staged || exit 1

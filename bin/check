@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# The check of this repository: the tests of each plugin, then the validation of each manifest.
+# The tests are offline. Each test isolates its state, its Git configuration and its remotes.
+set -euo pipefail
+root="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+cd "$root"
+for command in bash git python3; do
+  command -v "$command" >/dev/null || { echo "check: missing $command" >&2; exit 2; }
+done
+for plugin in plugins/*/; do
+  plugin="${plugin%/}"
+  while IFS= read -r script; do bash -n "$script"; done < <(find "$plugin" -name '*.sh' -o -path '*/hooks/git/*' -type f)
+  if [ -d "$plugin/tests" ]; then
+    echo "check: tests of $plugin"
+    PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s "$plugin/tests" -p 'test_*.py' </dev/null
+  fi
+done
+# The validation needs the claude command. A machine that does not have it runs the tests only.
+if command -v claude >/dev/null; then
+  claude plugin validate --strict . </dev/null
+  for plugin in plugins/*/; do claude plugin validate --strict "$plugin" </dev/null; done
+else
+  echo "check: no claude command; the manifests are not validated" >&2
+fi
