@@ -14,6 +14,10 @@ for plugin in plugins/*/; do
     echo "check: tests of $plugin"
     PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s "$plugin/tests" -p 'test_*.py' </dev/null
   fi
+  if [ -f "$plugin/docs/spec/SRS.md" ]; then
+    echo "check: specification of $plugin"
+    plugins/spec/bin/dev-spec check --no-fetch --layout single --root "$plugin"
+  fi
 done
 # The validation needs the claude command. A machine that does not have it runs the tests only.
 if command -v claude >/dev/null; then
