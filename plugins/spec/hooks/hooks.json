@@ -1,0 +1,17 @@
+{
+  "description": "Refuse a direct edit of a specification file in a project that has the control on.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"${CLAUDE_PLUGIN_ROOT}/hooks/spec_guard.py\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
