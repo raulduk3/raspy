@@ -1,1 +1,0 @@
-../../agents/ops/role.md
