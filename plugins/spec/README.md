@@ -53,6 +53,10 @@ The settings of a project come from one of three places:
 
 The file [docs/spec-names.md](docs/spec-names.md) gives the names of the two documents and of their items.
 
+## The specification of the tool
+
+The tool has its own specification in the form that it defines: [docs/spec/SRS.md](docs/spec/SRS.md) holds 68 requirements, and [docs/spec/SDD.md](docs/spec/SDD.md) holds 23 design items with their code and tests. Check it with `bin/dev-spec check --layout single` in this folder.
+
 ## Names that will change
 
 The state folder, the projects folder and the environment variables keep the older name `dev-platform` in this version (`~/.local/state/dev-platform`, `DEV_PLATFORM_STATE`). A later version moves them.
