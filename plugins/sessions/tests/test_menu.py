@@ -643,6 +643,17 @@ class Menu(unittest.TestCase):
             self.assertNotIn(absent, output)
         self.assertEqual(self.runs(output), ['brief', 'sudo -n /usr/local/bin/ol-hold stream off'])
 
+    def test_the_hold_folder_is_a_setting_like_the_chat_folder(self):
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop('OL_HOLD', None)
+            self.assertEqual(load_menu().HOLD, Path('/var/lib/dev-server/hold'))
+            os.environ['OL_HOLD'] = str(self.root / 'switches')
+            menu = load_menu()
+        self.assertEqual(menu.HOLD, self.root / 'switches')
+        (self.root / 'switches').mkdir()
+        (self.root / 'switches/local-model').write_text('')
+        self.assertEqual(menu.hold_state(), ('held', 'held'))
+
     def test_a_terminal_is_opened_through_tmux(self):
         rows = [{'name': 'work', 'viewers': 0, 'created': 0, 'command': 'zsh', 'path': '~', 'here': False}]
         with mock.patch.object(self.menu, 'terminals', return_value=rows), mock.patch.dict(os.environ, {}, clear=False):

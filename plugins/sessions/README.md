@@ -60,6 +60,7 @@ These parts are not in the plugin and stay with the machine:
 | `~/.config/dev-platform/accounts.json` | The account bindings of the menu. |
 | `~/.config/dev-platform/account-selection.json` | The account that the owner selected for each provider. |
 | `~/.config/dev-platform/roles.json` | The role names of the machine. Optional. |
+| `OL_HOLD` | The folder of the hold switches that the menu `ai` reads (`local-model`, `stream`). The default is `/var/lib/dev-server/hold`. `OL_CHAT` gives the chat folder in the same way. |
 | `DEV_PLATFORM_LAUNCH_USER` | The user that `ai-account run` gives to the launcher (`agent USER CWD -- ARGS`). The default is the user that runs the command. |
 | `DEV_PLATFORM_SERVER_HOST` | The host name of the server in the remote rule of `ai-title-bundle --client` (`ssh HOST`). The default is `dev-server`. |
 | `DEV_PLATFORM_SESSION_ENTRY` | The folder of the personal session entry, with `owner-words.md` and `ste100.md`, for `ai-title-bundle`. Optional. |

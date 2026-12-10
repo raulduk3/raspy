@@ -469,4 +469,5 @@ How the plugin sessions is built to meet each requirement of [SRS.md](SRS.md), i
 - `write_menu`, `journal_tasks_menu`, `inbox_menu`, `chat_menu` and `search_everything` give the terminal to `note`, `tasks`, `task`, `say` and `recall` through `run`, and `page_through` shows long output in `less`.
 - `take_task` and `take_line` add a proposal of a role and call `file_away`, which moves the file to `archive/inbox` beside the inbox.
 - `machine_menu` checks the command of each part again; `hold_menu` and `hold_state` read the hold files and switch through `sudo -n /usr/local/bin/ol-hold`.
+- `CHAT` and `HOLD` are the folders of `OL_CHAT` and `OL_HOLD`; the defaults are `/var/lib/dev-server/chat` and `/var/lib/dev-server/hold`.
 - `sessions_menu` with `pi` lists the Pi sessions of the roles, and `worker_menu` runs the drop verb of the loop after `confirm`.

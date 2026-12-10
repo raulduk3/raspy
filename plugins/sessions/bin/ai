@@ -1030,7 +1030,7 @@ def tasks_menu(project):
 JOURNAL = Path(os.environ.get("OL_JOURNAL", HOME / "journal"))
 INBOX = Path(os.environ.get("OL_INBOX", HOME / "inbox"))
 CHAT = os.environ.get("OL_CHAT", "/var/lib/dev-server/chat")
-HOLD = Path("/var/lib/dev-server/hold")
+HOLD = Path(os.environ.get("OL_HOLD", "/var/lib/dev-server/hold"))
 
 
 def machine(command):
