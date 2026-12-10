@@ -225,6 +225,11 @@ class ClientBundle(unittest.TestCase):
         self.assertEqual((self.home / '.codex/AGENTS.md').read_text().count('# Writing standard'), 1)
         self.assertEqual(self.run_installer('status').returncode, 1)
 
+    def test_the_bundle_names_the_naming_document_in_words(self):
+        text = bundle(self).stdout
+        self.assertIn('See docs/session-naming.md of the plugin sessions.', text)
+        self.assertNotIn(str(ROOT / 'docs/session-naming.md'), text)
+
     def test_the_remote_rule_names_the_server_host_of_the_setting(self):
         self.assertIn('`ssh dev-server`', bundle(self, '--client').stdout)
         made = bundle(self, '--client', DEV_PLATFORM_SERVER_HOST='build-host')

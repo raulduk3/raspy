@@ -39,7 +39,7 @@ RULES = home / 'plugins' / 'rules'
 sys.path[:0] = [str(ROOT / 'lib'), str(RULES / 'lib')]
 try:
     from raspy_rules import paths  # noqa: E402
-    from raspy_rules.guardrails import COMMIT_RULE, NAMING_RULE  # noqa: E402
+    from raspy_rules.guardrails import COMMIT_RULE, NAMING_CORE, NAMING_IN_WORDS, naming_rule  # noqa: E402
 except ImportError:
     sys.exit(f'ai-title-bundle: the plugin rules is not installed: {RULES / "lib/raspy_rules/guardrails.py"} is missing')
 
@@ -55,6 +55,9 @@ SERVER = paths.server_host()
 REMOTE_RULE = (f'Engineering work on a platform repository runs on {SERVER} over SSH. On this machine, '
                f'do not clone, build or commit a platform repository; open it on {SERVER} (`ssh {SERVER}`, '
                'or a Zed remote project) and work there.')
+
+# The bundle goes to a different machine: it names the naming document in words, with no path of this machine.
+NAMING_RULE = naming_rule(NAMING_IN_WORDS)
 
 FILES = ('lib/raspy_sessions/__init__.py', 'lib/raspy_sessions/naming.py', 'lib/raspy_sessions/codex_control.py',
          'hooks/session-title.py', 'hooks/codex-session-title.py', 'bin/ai-title',
@@ -335,7 +338,7 @@ def main(argv=None):
     rule = '\n\n'.join(filter(None, parts + (entry_text(OWNER_WORDS_FILE).strip(),)))
     ste = entry_text(STE_FILE) if client else ''
     text = (INSTALLER.replace('__FILES__', json.dumps(files, indent=1)).replace('__RULE__', json.dumps(rule))
-            .replace('__NAMING__', json.dumps(NAMING_RULE))
+            .replace('__NAMING__', json.dumps(NAMING_CORE))
             .replace('__CLIENT__', repr(client)).replace('__STE__', json.dumps(ste)))
     sys.stdout.write(text)
     return 0
