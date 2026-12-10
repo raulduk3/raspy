@@ -8,9 +8,31 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-# The installer packs files of the plugin rules: guardrails, the guard, the Git hooks and the owner's words.
+# The installer packs files of the plugin rules: guardrails, the guard and the Git hooks.
 RULES = Path(os.environ.get('RASPY_HOME') or ROOT.parents[1]) / 'plugins/rules'
 NEEDS_RULES = unittest.skipUnless((RULES / 'lib/raspy_rules/guardrails.py').is_file(), 'needs the plugin rules')
+# The owner's words and the STE text are personal files of the session entry. The tests use samples.
+OWNER_WORDS = '# The words of the owner\n\n## Ask first\n\nAsk one short question when a prompt names no object.\n'
+STE_TEXT = ('<!-- ste100: begin (sample for the tests) -->\n# Writing standard: ASD-STE100 with an expanded vocabulary\n\n'
+            'Write short sentences.\n<!-- ste100: end -->\n')
+
+
+def entry_folder(test):
+    """A session entry with sample files, removed after the test."""
+    folder = Path(tempfile.mkdtemp())
+    test.addCleanup(shutil.rmtree, folder)
+    (folder / 'owner-words.md').write_text(OWNER_WORDS)
+    (folder / 'ste100.md').write_text(STE_TEXT)
+    return folder
+
+
+def bundle(test, *args, entry=True):
+    """Run ai-title-bundle with the sample session entry, or with no session entry."""
+    env = dict(os.environ)
+    env.pop('DEV_PLATFORM_SESSION_ENTRY', None)
+    if entry:
+        env['DEV_PLATFORM_SESSION_ENTRY'] = str(entry_folder(test))
+    return subprocess.run([str(ROOT / 'bin/ai-title-bundle'), *args], env=env, capture_output=True, text=True)
 
 
 @NEEDS_RULES
@@ -23,7 +45,7 @@ class TitleBundle(unittest.TestCase):
         (home / '.claude-accounts/work').mkdir(parents=True)
         (home / '.claude/settings.json').write_text('{"model": "opus", "hooks": {"Stop": [{"hooks": [{"type": "command", "command": "echo keep"}]}]}}')
         script = tmp / 'naming-install.py'
-        script.write_text(subprocess.run([str(ROOT / 'bin/ai-title-bundle')], capture_output=True, text=True, check=True).stdout)
+        script.write_text(bundle(self).stdout)
         env = dict(os.environ, HOME=str(home))
         env.pop('CLAUDE_CONFIG_DIR', None)
         for _ in range(2):
@@ -34,7 +56,7 @@ class TitleBundle(unittest.TestCase):
         self.assertEqual(settings['hooks']['Stop'][0]['hooks'][0]['command'], 'echo keep')
         self.assertEqual(len(settings['hooks']['UserPromptSubmit']), 1)
         self.assertIn('purpose(area)', (home / '.claude-accounts/work/CLAUDE.md').read_text())
-        words = (RULES / 'skills/develop/owner-words.md').read_text().strip()
+        words = OWNER_WORDS.strip()
         self.assertIn(words, (home / '.claude/CLAUDE.md').read_text())
         self.assertEqual((home / '.claude/CLAUDE.md').read_text().count('## Ask first'), 1)
         hook = home / '.local/share/dev-platform-naming/hooks/session-title.py'
@@ -57,7 +79,7 @@ class TitleBundle(unittest.TestCase):
                  '<!-- dev-platform guardrails: end -->\n')
         (home / '.claude/CLAUDE.md').write_text(block)
         script = tmp / 'naming-install.py'
-        script.write_text(subprocess.run([str(ROOT / 'bin/ai-title-bundle')], capture_output=True, text=True, check=True).stdout)
+        script.write_text(bundle(self).stdout)
         env = dict(os.environ, HOME=str(home))
         env.pop('CLAUDE_CONFIG_DIR', None)
         run = subprocess.run(['python3', '-I', str(script), 'install'], env=env, capture_output=True, text=True, cwd=tmp)
@@ -66,6 +88,41 @@ class TitleBundle(unittest.TestCase):
         (home / '.claude/CLAUDE.md').write_text(block.replace(NAMING_RULE, 'no rule here'))
         run = subprocess.run(['python3', '-I', str(script), 'status'], env=env, capture_output=True, text=True, cwd=tmp)
         self.assertIn('no naming rule', run.stdout + run.stderr)
+
+    def test_bundle_without_the_session_entry_has_no_owner_words_and_says_so(self):
+        made = bundle(self, entry=False)
+        self.assertEqual(made.returncode, 0, made.stderr)
+        self.assertIn('DEV_PLATFORM_SESSION_ENTRY is not set; the bundle has no owner-words.md', made.stderr)
+        self.assertNotIn('Ask first', made.stdout)
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp)
+        home = tmp / 'home'
+        (home / '.claude').mkdir(parents=True)
+        script = tmp / 'naming-install.py'
+        script.write_text(made.stdout)
+        env = dict(os.environ, HOME=str(home))
+        env.pop('CLAUDE_CONFIG_DIR', None)
+        run = subprocess.run(['python3', '-I', str(script), 'install'], env=env, capture_output=True, text=True, cwd=tmp)
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertIn('purpose(area)', (home / '.claude/CLAUDE.md').read_text())
+
+    def test_client_bundle_without_the_session_entry_has_no_ste_text(self):
+        made = bundle(self, '--client', entry=False)
+        self.assertEqual(made.returncode, 0, made.stderr)
+        self.assertIn('the bundle has no ste100.md', made.stderr)
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp)
+        home = tmp / 'home'
+        (home / '.claude').mkdir(parents=True)
+        script = tmp / 'client-install.py'
+        script.write_text(made.stdout)
+        env = dict(os.environ, HOME=str(home), GIT_CONFIG_NOSYSTEM='1')
+        for name in ('CLAUDE_CONFIG_DIR', 'GIT_CONFIG_GLOBAL', 'XDG_CONFIG_HOME', 'GIT_CONFIG_SYSTEM'):
+            env.pop(name, None)
+        for command in ('install', 'status'):
+            run = subprocess.run(['python3', '-I', str(script), command], env=env, capture_output=True, text=True, cwd=tmp)
+            self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertNotIn('ste100', (home / '.claude/CLAUDE.md').read_text())
 
 
 @NEEDS_RULES
@@ -79,13 +136,14 @@ class ClientBundle(unittest.TestCase):
         (self.home / '.claude').mkdir(parents=True)
         (self.home / '.codex').mkdir(parents=True)
         self.script = self.tmp / 'client-install.py'
-        self.script.write_text(subprocess.run([str(ROOT / 'bin/ai-title-bundle'), '--client'],
-                                              capture_output=True, text=True, check=True).stdout)
+        made = bundle(self, '--client')
+        self.assertEqual(made.returncode, 0, made.stderr)
+        self.script.write_text(made.stdout)
         self.env = dict(os.environ, HOME=str(self.home))
         for name in ('CLAUDE_CONFIG_DIR', 'GIT_CONFIG_GLOBAL', 'XDG_CONFIG_HOME', 'GIT_CONFIG_SYSTEM'):
             self.env.pop(name, None)
         self.env['GIT_CONFIG_NOSYSTEM'] = '1'
-        self.ste = (RULES / 'skills/develop/ste100.md').read_text().strip('\n')
+        self.ste = STE_TEXT.strip('\n')
         self.body = self.ste.split('\n', 1)[1].rsplit('\n', 1)[0]
         self.prefix = self.home / '.local/share/dev-platform-naming'
 
@@ -166,7 +224,7 @@ class ClientBundle(unittest.TestCase):
         self.assertEqual(self.run_installer('status').returncode, 1)
 
     def test_plain_bundle_has_no_client_parts(self):
-        text = subprocess.run([str(ROOT / 'bin/ai-title-bundle')], capture_output=True, text=True, check=True).stdout
+        text = bundle(self).stdout
         self.assertIn('CLIENT = False', text)
         self.assertNotIn('pre-tool-use-guard.sh"', text)
         self.assertEqual(subprocess.run([str(ROOT / 'bin/ai-title-bundle'), '--other'], capture_output=True).returncode, 2)

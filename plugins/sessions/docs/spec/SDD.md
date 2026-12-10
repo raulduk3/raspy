@@ -348,8 +348,9 @@ How the plugin sessions is built to meet each requirement of [SRS.md](SRS.md), i
 #### SDD-10.22 The installer bundle
 <!-- id: SDD-10.22 | implements: SRS-SE-61, SRS-SE-62, SRS-SE-63, SRS-SE-64, SRS-SE-65 | code: bin/ai-title-bundle, lib/raspy_sessions/codex_control.py#trust_hooks | tests: tests/test_title_bundle.py -->
 
-- `bin/ai-title-bundle` writes the text of `INSTALLER` with the files of `FILES` as base64 data and with the rule text from `guardrails.NAMING_RULE` and `guardrails.owner_words`.
-- With `--client` it adds the files of `CLIENT_FILES`, the commit rule, the remote rule and the writing standard.
+- `bin/ai-title-bundle` writes the text of `INSTALLER` with the files of `FILES` as base64 data and with the rule text from `guardrails.NAMING_RULE` and `owner-words.md` of the session entry.
+- `entry_text` reads a file of the session entry from the folder that `DEV_PLATFORM_SESSION_ENTRY` names; without the variable or the file, it gives no text and writes a note to stderr.
+- With `--client` it adds the files of `CLIENT_FILES`, the commit rule, the remote rule and the writing standard from `ste100.md` of the session entry. Without that file, the installer adds no writing standard and `status` does not ask for it.
 - The installer writes the files below `~/.local/share/dev-platform-naming`.
 - `add_hooks` removes an older copy of a hook from each event and adds one group; `add_rule` puts the rule between two marks and adds none where the block of the platform is present; `write` copies a file to the backup folder and then replaces it.
 - `trust_codex` calls `codex_control.trust_hooks`, and `status` lists each absent part.

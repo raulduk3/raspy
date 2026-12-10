@@ -39,7 +39,9 @@ Each command gives its arguments with `--help`. `AI_MENU_DRY_RUN=1 ai` prints ea
 
 ## Other plugins and the machine
 
-The plugin uses the base modules of the plugin `rules` (`raspy_rules`). A command finds them in `plugins/rules/lib` of the same tree, or of the tree that `RASPY_HOME` names. `ai-title-bundle` also packs the guard, the Git hooks and the words of the owner from the plugin `rules`. It stops with a message when they are not there.
+The plugin uses the base modules of the plugin `rules` (`raspy_rules`). A command finds them in `plugins/rules/lib` of the same tree, or of the tree that `RASPY_HOME` names. `ai-title-bundle` also packs the guard and the Git hooks from the plugin `rules`. It stops with a message when they are not there.
+
+`ai-title-bundle` adds the words of the owner and, with `--client`, the STE writing standard. These are personal files of the session entry, `owner-words.md` and `ste100.md`, and are not in a plugin. `DEV_PLATFORM_SESSION_ENTRY` names the folder that holds them. Without the variable or a file, the bundle has no owner words (or no writing standard) and writes a note to stderr.
 
 The menu finds the commands of the other plugins and of the machine by their names on the command path: `dev-loop` and `new-repo` (plugin `loop`), `rig`, `rig-shape` and `dev-workspace` (the teams), `ai-env`, `ai-jev`, `ol-login`, `agent` and the commands of the journal. A machine that does not have a command does not show its entries.
 
@@ -57,6 +59,7 @@ These parts are not in the plugin and stay with the machine:
 | `~/.config/dev-platform/accounts.json` | The account bindings of the menu. |
 | `~/.config/dev-platform/account-selection.json` | The account that the owner selected for each provider. |
 | `~/.config/dev-platform/roles.json` | The role names of the machine. Optional. |
+| `DEV_PLATFORM_SESSION_ENTRY` | The folder of the personal session entry, with `owner-words.md` and `ste100.md`, for `ai-title-bundle`. Optional. |
 | `~/.local/state/dev-platform/` | The session index. |
 | `/var/lib/dev-server/accounts`, `/var/lib/dev-server/usage` | The sign-in records and the usage record of the machine. A user can move them with `OL_ACCOUNTS_STATE` and `OL_USAGE_DIR`; root cannot. |
 

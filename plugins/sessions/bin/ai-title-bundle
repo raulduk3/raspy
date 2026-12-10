@@ -9,7 +9,7 @@
 
 With --client the installer also carries the other portable rules, so local agents on a client
 machine (the laptop) follow the same rules as dev-server: the STE writing standard
-(skills/develop/ste100.md, in its ste100 markers), the commit rule, the rule that engineering on a
+(ste100.md of the session entry, in its ste100 markers), the commit rule, the rule that engineering on a
 platform repository runs on dev-server over SSH, the Claude Code PreToolUse guard
 (hooks/pre-tool-use-guard.sh) and the global git hooks (hooks/git, through core.hooksPath). It
 leaves out what needs dev-server: dev-loop, the /opt release, the platform skills and the accounts.
@@ -18,9 +18,13 @@ It does not change Codex sandbox or approval settings, or any credential.
 The installer carries the title formatter, the Claude Code hook and the Codex hook. It puts
 them in ~/.local/share/dev-platform-naming, adds the hooks to every Claude Code home
 (~/.claude and ~/.claude-accounts/*, which the CLI, the desktop app and the IDE extensions
-read) and to Codex, and adds the naming rule and the owner's words (skills/develop/owner-words.md)
-to each global prompt file. It keeps every
+read) and to Codex, and adds the naming rule and the owner's words (owner-words.md of the session
+entry) to each global prompt file. It keeps every
 other setting and writes a backup of each file it changes. See docs/session-naming.md.
+
+The owner's words and the STE text are personal files of the session entry, not files of a plugin.
+DEV_PLATFORM_SESSION_ENTRY names the folder that holds owner-words.md and ste100.md. Without it, or
+without a file, the bundle has no owner's words (and, with --client, no STE text) and says so.
 """
 import base64
 import json
@@ -30,18 +34,21 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 home = Path(os.environ.get('RASPY_HOME') or ROOT.parents[1])
-# The rules, the guard, the Git hooks and the owner's words are files of the plugin rules.
+# The rules, the guard and the Git hooks are files of the plugin rules.
 RULES = home / 'plugins' / 'rules'
 sys.path[:0] = [str(ROOT / 'lib'), str(RULES / 'lib')]
 try:
-    from raspy_rules.guardrails import COMMIT_RULE, NAMING_RULE, owner_words  # noqa: E402
+    from raspy_rules.guardrails import COMMIT_RULE, NAMING_RULE  # noqa: E402
 except ImportError:
     sys.exit(f'ai-title-bundle: the plugin rules is not installed: {RULES / "lib/raspy_rules/guardrails.py"} is missing')
 
 # Paths in the plugin rules.
 CLIENT_FILES = ('hooks/pre-tool-use-guard.sh', 'hooks/guard_git.py', 'lib/raspy_rules/tiers.py',
                 'hooks/git/commit-msg', 'hooks/git/pre-push')
-STE_FILE = 'skills/develop/ste100.md'
+# Files of the personal session entry, in the folder that DEV_PLATFORM_SESSION_ENTRY names.
+ENTRY_VARIABLE = 'DEV_PLATFORM_SESSION_ENTRY'
+OWNER_WORDS_FILE = 'owner-words.md'
+STE_FILE = 'ste100.md'
 REMOTE_RULE = ('Engineering work on a platform repository runs on dev-server over SSH. On this machine, '
                'do not clone, build or commit a platform repository; open it on dev-server (`ssh dev-server`, '
                'or a Zed remote project) and work there.')
@@ -231,7 +238,8 @@ def install():
     if CLIENT:
         for home in claude_homes():
             notes.append(add_hooks(home / 'settings.json', ('PreToolUse',), GUARD, matcher='Bash'))
-        notes += [add_ste(path) for path in prompt_files()]
+        if STE:
+            notes += [add_ste(path) for path in prompt_files()]
         notes.append(set_git_hooks())
     for home in claude_homes():
         notes.append(add_hooks(home / 'settings.json', ('SessionStart', 'UserPromptSubmit', 'Stop', 'PostToolUse'), 'session-title.py'))
@@ -275,7 +283,7 @@ def status():
             problems.append(f'{prompt}: no naming rule')
         if CLIENT and not has_guard(settings):
             problems.append(f'{settings}: no PreToolUse guard hook')
-    if CLIENT:
+    if CLIENT and STE:
         for path in prompt_files():
             if not (path.exists() and STE in path.read_text()):
                 problems.append(f'{path}: no STE block in ste100 markers, or a different one')
@@ -295,6 +303,17 @@ if __name__ == '__main__':
 '''
 
 
+def entry_text(name):
+    """The text of one file of the session entry, or '' with a note on stderr."""
+    folder = os.environ.get(ENTRY_VARIABLE)
+    path = Path(folder).expanduser() / name if folder else None
+    if path and path.is_file():
+        return path.read_text().strip('\n')
+    where = f'{path} is missing' if path else f'{ENTRY_VARIABLE} is not set'
+    print(f'ai-title-bundle: {where}; the bundle has no {name}', file=sys.stderr)
+    return ''
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if argv not in ([], ['--client']):
@@ -302,16 +321,16 @@ def main(argv=None):
         return 2
     client = argv == ['--client']
     sources = {rel: ROOT / rel for rel in FILES}
-    sources.update({rel: RULES / rel for rel in (CLIENT_FILES + (STE_FILE,) if client else ())})
+    sources.update({rel: RULES / rel for rel in (CLIENT_FILES if client else ())})
     missing = [str(path) for path in sources.values() if not path.is_file()]
     if missing:
         print('ai-title-bundle: files of the plugin rules are missing: ' + ', '.join(missing), file=sys.stderr)
         return 2
-    files = {rel: base64.b64encode(path.read_bytes()).decode() for rel, path in sources.items() if rel != STE_FILE}
-    # The prompt files get the naming rule and the owner's words (one source: skills/develop/owner-words.md).
+    files = {rel: base64.b64encode(path.read_bytes()).decode() for rel, path in sources.items()}
+    # The prompt files get the naming rule and the owner's words (one source: owner-words.md of the session entry).
     parts = (COMMIT_RULE, REMOTE_RULE, NAMING_RULE) if client else (NAMING_RULE,)
-    rule = '\n\n'.join(filter(None, parts + (owner_words(RULES),)))
-    ste = (RULES / STE_FILE).read_text().strip('\n') if client else ''
+    rule = '\n\n'.join(filter(None, parts + (entry_text(OWNER_WORDS_FILE).strip(),)))
+    ste = entry_text(STE_FILE) if client else ''
     text = (INSTALLER.replace('__FILES__', json.dumps(files, indent=1)).replace('__RULE__', json.dumps(rule))
             .replace('__NAMING__', json.dumps(NAMING_RULE))
             .replace('__CLIENT__', repr(client)).replace('__STE__', json.dumps(ste)))

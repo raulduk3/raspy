@@ -165,7 +165,7 @@ The installer puts the formatter and hooks in `~/.local/share/dev-platform-namin
 Claude Code hook to `~/.claude/settings.json` and to each `~/.claude-accounts/*/settings.json`.
 The Claude Code CLI, the desktop app and the IDE extensions read these files. It adds the Codex
 hook to `~/.codex/hooks.json`, and the naming rule and the owner's words
-(`skills/develop/owner-words.md`, see "Owner words" below) to each global prompt file. It keeps all other
+(`owner-words.md` of the session entry, see "Owner words" below) to each global prompt file. It keeps all other
 settings, backs up each changed file to `~/.local/state/dev-platform-naming/backup/`, and is safe
 to run again after an update.
 
@@ -176,7 +176,7 @@ the same rules as on dev-server. Zed needs nothing here: it opens projects on de
 reads dev-server's homes. Use the client installer in place of `naming-install.py`. It does all that
 `naming-install.py` does, and it also adds these portable parts:
 
-- the STE writing standard from `skills/develop/ste100.md`, in its `ste100: begin/end` markers, in
+- the STE writing standard from `ste100.md` of the session entry, in its `ste100: begin/end` markers, in
   each global prompt file;
 - the commit rule, and this rule: "Engineering work on a platform repository runs on dev-server over SSH";
 - the Claude Code PreToolUse guard (`hooks/pre-tool-use-guard.sh`) in each Claude Code home;
@@ -194,15 +194,20 @@ the accounts. It does not change the Codex sandbox or approval settings, or any 
 
 The installer replaces the `naming-install.py` block with its own block, so each prompt file has
 one copy of the title rule. It wraps STE text that has no markers in the markers only when the text
-is the same as `skills/develop/ste100.md`. Otherwise it leaves the text and writes a note. It sets
+is the same as `ste100.md` of the session entry. Otherwise it leaves the text and writes a note. It sets
 `core.hooksPath` only when it is unset or points into a dev-platform install. A repository that the
 Mac's `~/.config/dev-platform/repos.conf` does not name is tier 3, so the guard and the git hooks
 apply the strictest rules there. Backups go to `~/.local/state/dev-platform-naming/backup/`.
 
 ## Owner words
 
-`skills/develop/owner-words.md` gives each of the owner's short words one meaning, and holds the
+`owner-words.md` of the session entry gives each of the owner's short words one meaning, and holds the
 ask-first rule. It is the one source file. The owner decides each meaning.
+
+The session entry is personal, so no plugin holds `owner-words.md` or `ste100.md`.
+`ai-title-bundle` reads them from the folder that `DEV_PLATFORM_SESSION_ENTRY` names, for example
+`DEV_PLATFORM_SESSION_ENTRY=/opt/dev-platform/current/skills/develop`. Without the variable or a
+file, the bundle has no owner words (with `--client`, no writing standard) and writes a note to stderr.
 
 | Machine | Claude Code | Codex | Pi |
 | --- | --- | --- | --- |

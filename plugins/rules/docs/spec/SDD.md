@@ -439,7 +439,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 #### SDD-10.22 The installer bundle
 <!-- id: SDD-10.22 | implements: SRS-SE-61, SRS-SE-62, SRS-SE-63, SRS-SE-64, SRS-SE-65 | code: lib/raspy_rules/guardrails.py#NAMING_RULE | tests: none -->
 
-- `bin/ai-title-bundle` writes the text of `INSTALLER` with the files of `FILES` as base64 data and with the rule text from `guardrails.NAMING_RULE` and `guardrails.owner_words`.
+- `bin/ai-title-bundle` writes the text of `INSTALLER` with the files of `FILES` as base64 data and with the rule text from `guardrails.NAMING_RULE` and `owner-words.md` of the session entry (the folder that `DEV_PLATFORM_SESSION_ENTRY` names).
 - With `--client` it adds the files of `CLIENT_FILES`, the commit rule, the remote rule and the writing standard.
 - The installer writes the files below `~/.local/share/dev-platform-naming`.
 - `add_hooks` removes an older copy of a hook from each event and adds one group; `add_rule` puts the rule between two marks and adds none where the block of the platform is present; `write` copies a file to the backup folder and then replaces it.
@@ -481,7 +481,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - `block` builds the text between `BEGIN` and `END`: the include or the read instruction for `skills/develop/SKILL.md`, then `COMMIT_RULE`, `NAMING_RULE` and the words of `owner_words`, which reads `skills/develop/owner-words.md`.
 - For the kind `claude` the words are an include of the file in the release; for each other kind they are the text.
 - `write_block` replaces the text between the two markers or adds the block at the end, keeps each other line, and writes through a temporary file only when the content differs.
-- `bin/ai-title-bundle` imports the two rules and `owner_words` for a machine that has no release.
+- `bin/ai-title-bundle` imports the two rules for a machine that has no release. It reads the owner's words from the session entry, not from `owner_words`.
 
 #### SDD-13.3 The guards and hooks of a home
 <!-- id: SDD-13.3 | implements: SRS-SK-08, SRS-SK-09, SRS-SK-03 | code: lib/raspy_rules/guardrails.py#codex_rules, lib/raspy_rules/guardrails.py#codex_config, lib/raspy_rules/guardrails.py#codex_title_hook, lib/raspy_rules/guardrails.py#pi_title_extension, lib/raspy_rules/guardrails.py#pi_guard, lib/raspy_rules/guardrails.py#hooks_setting, lib/raspy_rules/guardrails.py#hooks_path, lib/raspy_rules/guardrails.py#config_file, lib/raspy_rules/guardrails.py#TITLE_EVENTS | tests: none -->
