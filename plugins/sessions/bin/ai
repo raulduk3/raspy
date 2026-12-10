@@ -30,7 +30,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.dont_write_bytecode = True
 RASPY = Path(os.environ.get("RASPY_HOME") or ROOT.parents[1])
 sys.path[:0] = [str(ROOT / "lib"), str(RASPY / "plugins" / "rules" / "lib")]
-from raspy_rules import paths  # noqa: E402
+from raspy_rules import paths, roles  # noqa: E402
 from raspy_sessions import accounts, usage, workspace  # noqa: E402
 from raspy_sessions.store import Store  # noqa: E402
 
@@ -45,17 +45,8 @@ CLIENT = {"claude": "Claude Code", "codex": "Codex"}
 
 
 def role_names():
-    """The names of the three roles of the owner's account on this machine. The settings file roles.json gives them
-    ({"engineer": NAME, "assistant": NAME, "ops": NAME}); with no file, or a bad one, the generic names stay."""
-    names = {"engineer": "engineer", "assistant": "assistant", "ops": "ops"}
-    try:
-        found = json.loads((HOME / ".config/dev-platform/roles.json").read_text())
-    except (OSError, ValueError):
-        return names
-    if isinstance(found, dict):
-        names.update({k: v for k, v in found.items()
-                      if k in names and isinstance(v, str) and re.fullmatch(r"[a-z][a-z0-9-]*", v)})
-    return names
+    """The names of the three roles of the owner's account on this machine, from roles.json (raspy_rules.roles)."""
+    return roles.role_names(HOME)
 
 
 ROLES = role_names()

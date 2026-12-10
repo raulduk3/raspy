@@ -31,6 +31,11 @@ The settings of a project are in its record, `~/.config/dev-platform/projects/<n
 
 `RASPY_HOME` names the raspy tree that holds the plugins. With no value, each command uses the tree that holds this plugin.
 
+| Setting | Default | What it gives |
+| --- | --- | --- |
+| `~/.config/dev-platform/roles.json` | the generic names `assistant`, `engineer`, `ops` | The name of each role on this machine, for example `{"assistant": "NAME", "engineer": "NAME", "ops": "NAME"}`. A name is a lowercase slug; a bad entry keeps the generic name. `lib/raspy_rules/roles.py` is the one reader: the choice of `ai-guardrails --role` and the plugin `sessions` use it. |
+| `DEV_PLATFORM_SERVER_HOST` | `dev-server` | The host name of the server, as a client machine reaches it. The error of `ai-jev` when the proxy cannot be reached and the remote rule of `ai-title-bundle` (plugin `sessions`) name it. `paths.server_host()` reads it. |
+
 ## Names that will change
 
 The state folder, the settings folder and the environment variables keep the older name `dev-platform` in this version (`~/.local/state/dev-platform`, `DEV_PLATFORM_*`). A later version moves them.

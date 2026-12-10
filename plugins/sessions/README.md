@@ -49,7 +49,8 @@ These parts are not in the plugin and stay with the machine:
 
 - The sign-in commands and the store of the logins. `ai-account` and `ai-usage` read only what the sign-in commands record.
 - The real account list. The registry reads its template from `config/accounts.json` of the installed platform release (`DEV_PLATFORM_HOME`), or from the file that `DEV_PLATFORM_ACCOUNTS_TEMPLATE` names. The tests use `tests/support/accounts.json`.
-- The role files. The menu and the title hook use the generic role names `engineer`, `assistant` and `ops`. A machine gives its own names in `~/.config/dev-platform/roles.json`, for example `{"engineer": "NAME", "assistant": "NAME", "ops": "NAME"}`.
+- The role files. The menu, the title hook, the session index (`ai-session ingest --owner`, the resume of an agent session) and the conversations (`ai-session conversation create --agent`) use the generic role names `engineer`, `assistant` and `ops`. A machine gives its own names in `~/.config/dev-platform/roles.json`, for example `{"engineer": "NAME", "assistant": "NAME", "ops": "NAME"}`. Then these commands accept the names of the machine in place of the generic names. They read the file through `raspy_rules.roles` of the plugin `rules`.
+- The old account identifiers. `registry.RENAMED` changes two old identifiers of the generic list to the new ones when `merge` reads the machine copy of the registry. A machine whose registry or saved selection holds other old identifiers keeps its own map of them and changes them in its own files. The plugin does not read such a map.
 
 ## Settings and state
 
@@ -59,6 +60,8 @@ These parts are not in the plugin and stay with the machine:
 | `~/.config/dev-platform/accounts.json` | The account bindings of the menu. |
 | `~/.config/dev-platform/account-selection.json` | The account that the owner selected for each provider. |
 | `~/.config/dev-platform/roles.json` | The role names of the machine. Optional. |
+| `DEV_PLATFORM_LAUNCH_USER` | The user that `ai-account run` gives to the launcher (`agent USER CWD -- ARGS`). The default is the user that runs the command. |
+| `DEV_PLATFORM_SERVER_HOST` | The host name of the server in the remote rule of `ai-title-bundle --client` (`ssh HOST`). The default is `dev-server`. |
 | `DEV_PLATFORM_SESSION_ENTRY` | The folder of the personal session entry, with `owner-words.md` and `ste100.md`, for `ai-title-bundle`. Optional. |
 | `~/.local/state/dev-platform/` | The session index. |
 | `/var/lib/dev-server/accounts`, `/var/lib/dev-server/usage` | The sign-in records and the usage record of the machine. A user can move them with `OL_ACCOUNTS_STATE` and `OL_USAGE_DIR`; root cannot. |

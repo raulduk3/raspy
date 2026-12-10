@@ -33,7 +33,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import paths
+from . import paths, roles
 
 SKILL_DIRS = ('.claude/skills', '.codex/skills', '.agents/skills')
 BEGIN = '<!-- dev-platform guardrails: begin (managed by ai-guardrails; edit outside this block) -->'
@@ -397,7 +397,8 @@ def main(argv=None):
     parser.add_argument('--release', type=Path, default=None,
                         help='the release to point at (default: the activated one)')
     # Assistant is the one role with a home of its own; Engineer and Ops are roles of the owner's home.
-    parser.add_argument('--role', choices=('assistant',), default=None,
+    # The name of the role on this machine comes from roles.json (raspy_rules.roles).
+    parser.add_argument('--role', choices=(roles.role_names()['assistant'],), default=None,
                         help="link only this role's skills (agents/skills.json)")
     args = parser.parse_args(argv)
     release = args.release or paths.install()

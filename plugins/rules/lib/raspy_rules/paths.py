@@ -40,6 +40,12 @@ def checkout():
     return Path(os.environ.get('DEV_PLATFORM_CHECKOUT') or Path.home() / 'dev/dev-server').expanduser()
 
 
+def server_host():
+    """The host name of the server that carries the platform, as a client machine reaches it (`ssh HOST`).
+    DEV_PLATFORM_SERVER_HOST gives it; the default is dev-server."""
+    return os.environ.get('DEV_PLATFORM_SERVER_HOST') or 'dev-server'
+
+
 def pi_runtimes():
     return share() / 'pi-runtime'
 

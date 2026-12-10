@@ -17,7 +17,7 @@ import time
 import urllib.error
 import urllib.request
 
-from . import secret
+from . import paths, secret
 
 SCHEMA_VERSION = 1
 ALLOWED_TYPES = {'choice', 'score', 'noul'}
@@ -462,7 +462,7 @@ def openrouter_provider(schema, request, url, key=None, model=None):
     except urllib.error.HTTPError as exc:
         raise JevError(f'Jev (OpenRouter) refused the request with status {exc.code}') from exc
     except urllib.error.URLError as exc:
-        raise JevError('Jev (OpenRouter) unavailable; on dev-server the jev-proxy service carries it') from exc
+        raise JevError(f'Jev (OpenRouter) unavailable; on {paths.server_host()} the jev-proxy service carries it') from exc
     except (KeyError, IndexError, TypeError, ValueError) as exc:
         raise JevError('Jev (OpenRouter) returned no usable answer') from exc
     if not isinstance(result, dict):

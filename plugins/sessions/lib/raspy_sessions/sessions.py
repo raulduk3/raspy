@@ -19,16 +19,27 @@ import subprocess
 import sys
 import time
 
+from raspy_rules import roles
+
 from . import adapters, transcript
 from .store import MAX_HANDOFF, RevisionConflict, Store, check_id, session_id
 
 NATIVE_ID_RE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$')
 MERGED = ('cwd', 'title', 'branch', 'updated_at', 'native')
 KEPT = ('title_override', 'has_handoff', 'conversation_id', 'derived', 'launch')
-AGENTS = ('assistant', 'ops', 'engineer')
-# The users engineer and ops are gone as agents (decision of 2026-11-24). Their old sessions stay
-# in the index, readable, but nothing resumes them.
-OLD_USERS = ('ops', 'engineer')
+
+
+def agents():
+    """The owners of an agent home: the names of the roles assistant, ops and engineer on this machine (roles.json)."""
+    names = roles.role_names()
+    return (names['assistant'], names['ops'], names['engineer'])
+
+
+def old_users():
+    """The users engineer and ops are gone as agents (decision of 2026-11-24). Their old sessions stay
+    in the index, readable, but nothing resumes them. The names are the names of the roles on this machine."""
+    names = roles.role_names()
+    return (names['ops'], names['engineer'])
 
 
 def _mtime(rec):
@@ -122,7 +133,7 @@ def resume_plan(m):
     handoff = {'supported': False, 'runtime': m['runtime']}
     if m.get('native', {}).get('archived'):
         return dict(handoff, reason='history from the old machine: read it here, it cannot be resumed')
-    if m.get('owner') in AGENTS:
+    if m.get('owner') in agents():
         return agent_resume_plan(m)
     if m.get('owner') != 'user':
         return dict(handoff, reason=f"runtime-owned by {m.get('owner')}; resume through its owner, not the standalone CLI")
@@ -176,7 +187,7 @@ def agent_resume_plan(m):
     Code does not find it, so it cannot be resumed; its readable text stays in the index."""
     who, runtime = m['owner'], m['runtime']
     handoff = {'supported': False, 'runtime': runtime}
-    if who in OLD_USERS:
+    if who in old_users():
         return dict(handoff, reason=f'an old session of the removed user {who}: its transcript is in the home of '
                                     f'that user, which the role {who} of the owner cannot resume; '
                                     f"read its text with `ai-session show {m['id']}`")
@@ -259,8 +270,8 @@ def export(home, since, out):
 def ingest(store, owner, stream, launch=None, launch_since=None, limit=100000):
     """File an agent's exported sessions under owner AGENT. `launch` fields (kind, portal,
     model, account, place) go on the sessions whose transcript changed at or after launch_since."""
-    if owner not in AGENTS:
-        raise ValueError('ingest is for an agent home: assistant, ops or engineer')
+    if owner not in agents():
+        raise ValueError('ingest is for an agent home: ' + ', '.join(agents()))
     found = {}
     for line in stream:
         try:
@@ -303,7 +314,7 @@ def import_old(source, dest):
             agent = json.loads(manifest.read_text()).get('agent')
         except (OSError, ValueError):
             continue
-        if agent not in AGENTS:
+        if agent not in agents():
             continue
         target = dest / agent / 'conversations' / folder.name
         if target.exists():
@@ -359,7 +370,7 @@ def main(argv=None):
     s = sub.add_parser('export', help="run as an agent: print its home's sessions for ingest")
     s.add_argument('--home'); s.add_argument('--since', type=int, default=0, help='render text only for transcripts changed since (epoch)')
     s = sub.add_parser('ingest', help="run as the owner: file an agent's export (stdin) in this index")
-    s.add_argument('--owner', required=True, choices=AGENTS)
+    s.add_argument('--owner', required=True, choices=agents())
     s.add_argument('--launch', action='append', default=[], metavar='KEY=VALUE', help='launch facts for this run (kind, portal, model, account, place)')
     s.add_argument('--launch-since', type=int, help='epoch; sessions changed since then get the --launch facts')
     s = sub.add_parser('import-old', help="split the old machine's conversation homes by agent")
@@ -370,7 +381,7 @@ def main(argv=None):
     s = sub.add_parser('resume'); s.add_argument('id'); s.add_argument('--execute', action='store_true')
     s = sub.add_parser('conversation', help='create and inspect durable cross-runtime associations')
     cs = s.add_subparsers(dest='conversation_command', required=True)
-    s = cs.add_parser('create'); s.add_argument('--agent', required=True, choices=['assistant', 'engineer', 'ops'])
+    s = cs.add_parser('create'); s.add_argument('--agent', required=True, choices=agents())
     s.add_argument('--title', required=True); s.add_argument('--name', help='stable lowercase filesystem name')
     s.add_argument('--project'); s.add_argument('--workspace')
     s.add_argument('--resource'); s.add_argument('--formation', action='store_true'); s.add_argument('--repos', type=Path)
@@ -402,7 +413,7 @@ def main(argv=None):
             print(json.dumps(result, indent=2, sort_keys=True))
         elif a.cmd == 'scan':
             # Agents' sources arrive through ingest; a scan of this home must not call them vanished.
-            previous = {k: v for k, v in store.sources().items() if v.get('owner') not in AGENTS}
+            previous = {k: v for k, v in store.sources().items() if v.get('owner') not in agents()}
             print(json.dumps(scan(store, adapters.discover(a.home, previous), a.limit), indent=2, sort_keys=True))
         elif a.cmd == 'ingest':
             launch = dict(item.split('=', 1) for item in a.launch if '=' in item)

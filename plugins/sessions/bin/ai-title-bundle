@@ -38,6 +38,7 @@ home = Path(os.environ.get('RASPY_HOME') or ROOT.parents[1])
 RULES = home / 'plugins' / 'rules'
 sys.path[:0] = [str(ROOT / 'lib'), str(RULES / 'lib')]
 try:
+    from raspy_rules import paths  # noqa: E402
     from raspy_rules.guardrails import COMMIT_RULE, NAMING_RULE  # noqa: E402
 except ImportError:
     sys.exit(f'ai-title-bundle: the plugin rules is not installed: {RULES / "lib/raspy_rules/guardrails.py"} is missing')
@@ -49,8 +50,10 @@ CLIENT_FILES = ('hooks/pre-tool-use-guard.sh', 'hooks/guard_git.py', 'lib/raspy_
 ENTRY_VARIABLE = 'DEV_PLATFORM_SESSION_ENTRY'
 OWNER_WORDS_FILE = 'owner-words.md'
 STE_FILE = 'ste100.md'
-REMOTE_RULE = ('Engineering work on a platform repository runs on dev-server over SSH. On this machine, '
-               'do not clone, build or commit a platform repository; open it on dev-server (`ssh dev-server`, '
+# The host of the server (DEV_PLATFORM_SERVER_HOST through raspy_rules.paths; the default is dev-server).
+SERVER = paths.server_host()
+REMOTE_RULE = (f'Engineering work on a platform repository runs on {SERVER} over SSH. On this machine, '
+               f'do not clone, build or commit a platform repository; open it on {SERVER} (`ssh {SERVER}`, '
                'or a Zed remote project) and work there.')
 
 FILES = ('lib/raspy_sessions/__init__.py', 'lib/raspy_sessions/naming.py', 'lib/raspy_sessions/codex_control.py',

@@ -12,10 +12,12 @@ keeps the old verbs working over that one registry:
                                            launch through this user's resolver uses it or fails
   ai-account selected | status ID          (old loop verbs; selected = the resolver's choice)
 
-`run` starts the session through the launcher (agent owner), which hands the session its
-credential: no login lives in anyone's home.
+`run` starts the session through the launcher (`agent USER CWD -- ARGS`), which hands the session
+its credential: no login lives in anyone's home. USER is DEV_PLATFORM_LAUNCH_USER, else the user
+that runs the command.
 """
 import argparse
+import getpass
 import json
 import os
 from pathlib import Path
@@ -23,6 +25,15 @@ import sys
 
 from . import registry
 import subprocess
+
+# The user that the launcher starts a session as. Without the variable, the user that runs ai-account.
+LAUNCH_USER = 'DEV_PLATFORM_LAUNCH_USER'
+
+
+def launch_user(env=None):
+    env = os.environ if env is None else env
+    return env.get(LAUNCH_USER) or getpass.getuser()
+
 
 # The model file belongs to the method, which is not in this plugin: its command is called by name.
 PSTACK_MODEL = 'pstack-model'
@@ -253,7 +264,7 @@ def main(argv=None):
         # Naming context for hooks in the child session. See docs/session-naming.md.
         env['DEV_SESSION_PROVIDER'] = 'openai' if args.client == 'codex' else 'anthropic'
         env['DEV_SESSION_MODEL'] = model
-        os.execvpe('agent', ['agent', 'owner', str(args.cwd.resolve()), '--', *arguments], env)
+        os.execvpe('agent', ['agent', launch_user(env), str(args.cwd.resolve()), '--', *arguments], env)
     except registry.Refused as error:
         print(f'ai-account: {error}', file=sys.stderr)
         return 2

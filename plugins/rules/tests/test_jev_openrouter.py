@@ -62,6 +62,17 @@ class JevOpenRouter(unittest.TestCase):
         usage = jev.read_usage()
         self.assertEqual((usage['calls'], usage['spent_micros']), (1, 4))
 
+    def test_an_unreachable_proxy_names_the_server_host_of_the_setting(self):
+        closed = 'http://127.0.0.1:9/v1/chat/completions'
+        for env, host in (({}, 'dev-server'), ({'DEV_PLATFORM_SERVER_HOST': 'build-host'}, 'build-host')):
+            with self.subTest(host=host), mock.patch.dict(os.environ, env):
+                if not env:
+                    os.environ.pop('DEV_PLATFORM_SERVER_HOST', None)
+                with self.assertRaises(jev.JevError) as caught:
+                    jev.openrouter_provider(jev.load_schema('rank-context'),
+                                            {'state': {}, 'questions': []}, closed)
+                self.assertIn(f'on {host} the jev-proxy', str(caught.exception))
+
     def test_the_schemas_are_mcp_tools(self):
         lines = [{'jsonrpc': '2.0', 'id': 1, 'method': 'initialize', 'params': {'protocolVersion': '2025-06-18'}},
                  {'jsonrpc': '2.0', 'method': 'notifications/initialized'},

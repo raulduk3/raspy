@@ -494,9 +494,11 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - Each function returns one note for a file that it left alone.
 
 #### SDD-13.4 The equip command: install and status
-<!-- id: SDD-13.4 | implements: SRS-SK-06, SRS-SK-07, SRS-SK-10 | code: bin/ai-guardrails, lib/raspy_rules/guardrails.py#install, lib/raspy_rules/guardrails.py#status, lib/raspy_rules/guardrails.py#main | tests: none -->
+<!-- id: SDD-13.4 | implements: SRS-SK-06, SRS-SK-07, SRS-SK-10 | code: bin/ai-guardrails, lib/raspy_rules/guardrails.py#install, lib/raspy_rules/guardrails.py#status, lib/raspy_rules/guardrails.py#main, lib/raspy_rules/roles.py#role_names, lib/raspy_rules/roles.py#role_of | tests: tests/test_roles.py -->
 
 - `bin/ai-guardrails` starts `guardrails.main`, which takes the command `install` or `status` and the options `--home`, `--release` and `--role`.
+- The one choice of `--role` is the name of the role assistant on this machine: `roles.role_names` reads `~/.config/dev-platform/roles.json`, keeps each entry of a known role whose name is a lowercase slug, and keeps the generic name for each other role.
+- `roles.role_of` gives the role of a name; the menu, the title hook, the session index and the conversations of the plugin sessions use the same module.
 - The release is the activated one (`paths.install`) unless the option names one, and a release with no `skills` folder ends the command with 1.
 - `install` calls the link step, the Codex steps, the Pi steps, the block step and the Git step in a fixed sequence, and `main` prints each note on the error stream.
 - `status` builds the same wanted state and returns one line for each difference; `main` exits with 1 when the list is not empty.
@@ -521,6 +523,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - `record_usage` adds the cost in millionths of a dollar, which is the `cost` that the provider reports or else the tokens at the configured price; the record is `jev/usage.json` in the state folder and the config is `jev.json` in the config folder, both with the mode 0600.
 - `openrouter_provider` posts the questions with a JSON schema of the answer (`answer_schema`) to the address of the local proxy or to `JEV_OPENROUTER_URL`, `command_provider` runs `JEV_COMMAND`, and `http_provider` posts to the configured endpoint with the key of `resolve_key`, which reads `JEV_API_KEY` or the key store through `secret.read`.
 - `redacted_config` gives the status only the fact that a key is available, and a provider error reports only the status code.
+- When the proxy cannot be reached, the error names the host of `paths.server_host` as the place of the proxy service.
 - `install_research_config` writes the default config and also a new empty usage record, so the spend of the month goes back to zero.
 
 #### SDD-13.12 The classifier command and the MCP server
@@ -535,12 +538,13 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 ## 14. Release and machine
 
 #### SDD-14.4 The places of the platform on a machine
-<!-- id: SDD-14.4 | implements: SRS-RL-10, SRS-RL-11, SRS-RL-12 | code: lib/raspy_rules/paths.py#share, lib/raspy_rules/paths.py#install, lib/raspy_rules/paths.py#checkout, lib/raspy_rules/paths.py#pi_runtimes, lib/raspy_rules/paths.py#openrig_runtime, lib/raspy_rules/paths.py#daemon_path, lib/raspy_rules/paths.py#SEAT_BIN, lib/raspy_rules/paths.py#node_platform, lib/raspy_rules/paths.py#SHELL_HOME, lib/raspy_rules/paths.py#expand, lib/raspy_rules/paths.py#rigs | tests: tests/test_paths.py -->
+<!-- id: SDD-14.4 | implements: SRS-RL-10, SRS-RL-11, SRS-RL-12 | code: lib/raspy_rules/paths.py#share, lib/raspy_rules/paths.py#install, lib/raspy_rules/paths.py#checkout, lib/raspy_rules/paths.py#pi_runtimes, lib/raspy_rules/paths.py#openrig_runtime, lib/raspy_rules/paths.py#daemon_path, lib/raspy_rules/paths.py#SEAT_BIN, lib/raspy_rules/paths.py#node_platform, lib/raspy_rules/paths.py#SHELL_HOME, lib/raspy_rules/paths.py#expand, lib/raspy_rules/paths.py#rigs, lib/raspy_rules/paths.py#server_host | tests: tests/test_paths.py -->
 
 - `paths.py` is the one module that knows the places.
 - `share`, `install`, `checkout` and `rigs` return the shared folder, the active release, the checkout of the owner and the folder of the rig folders, each from its environment variable or its default; `pi_runtimes` and `openrig_runtime` are folders of the shared folder.
 - `daemon_path` builds the command path of the OpenRig daemon: the folder `SEAT_BIN` when it exists, then the given folders, then the path of the caller.
 - `node_platform` gives the name of the Node distribution of the machine for the pinned runtime.
+- `server_host` gives the host name of the server as a client machine reaches it: `DEV_PLATFORM_SERVER_HOST`, else `dev-server`.
 - `SHELL_HOME` is the shell text of the active release and `expand` expands such a text as a shell does; only the test calls them today, and the hook settings hold the same text as a literal.
 - `tests/test_paths.py` also holds one test of the credential reader, which belongs to the accounts area.
 

@@ -26,6 +26,12 @@ class Paths(unittest.TestCase):
         with mock.patch.dict(os.environ, {'DEV_PLATFORM_HOME': '/z'}, clear=True):
             self.assertEqual(paths.install(), Path('/z'))
 
+    def test_the_server_host_is_a_setting_with_dev_server_as_default(self):
+        with mock.patch.dict(os.environ, {}, clear=True):
+            self.assertEqual(paths.server_host(), 'dev-server')
+        with mock.patch.dict(os.environ, {'DEV_PLATFORM_SERVER_HOST': 'build-host'}, clear=True):
+            self.assertEqual(paths.server_host(), 'build-host')
+
     def test_shell_form_expands_like_a_hook_shell(self):
         with mock.patch.dict(os.environ, {}, clear=True):
             self.assertEqual(paths.expand(paths.SHELL_HOME + '/hooks'), Path('/opt/dev-platform/current/hooks'))

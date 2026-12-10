@@ -26,10 +26,12 @@ def entry_folder(test):
     return folder
 
 
-def bundle(test, *args, entry=True):
+def bundle(test, *args, entry=True, **extra):
     """Run ai-title-bundle with the sample session entry, or with no session entry."""
     env = dict(os.environ)
     env.pop('DEV_PLATFORM_SESSION_ENTRY', None)
+    env.pop('DEV_PLATFORM_SERVER_HOST', None)
+    env.update(extra)
     if entry:
         env['DEV_PLATFORM_SESSION_ENTRY'] = str(entry_folder(test))
     return subprocess.run([str(ROOT / 'bin/ai-title-bundle'), *args], env=env, capture_output=True, text=True)
@@ -222,6 +224,13 @@ class ClientBundle(unittest.TestCase):
         self.assertEqual(self.git_global('--get', 'core.hooksPath').stdout.strip(), '/owner/hooks')
         self.assertEqual((self.home / '.codex/AGENTS.md').read_text().count('# Writing standard'), 1)
         self.assertEqual(self.run_installer('status').returncode, 1)
+
+    def test_the_remote_rule_names_the_server_host_of_the_setting(self):
+        self.assertIn('`ssh dev-server`', bundle(self, '--client').stdout)
+        made = bundle(self, '--client', DEV_PLATFORM_SERVER_HOST='build-host')
+        self.assertIn('runs on build-host over SSH', made.stdout)
+        self.assertIn('`ssh build-host`', made.stdout)
+        self.assertNotIn('dev-server over SSH', made.stdout)
 
     def test_plain_bundle_has_no_client_parts(self):
         text = bundle(self).stdout

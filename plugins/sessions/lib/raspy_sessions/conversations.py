@@ -1,6 +1,8 @@
 """Durable conversation associations over the existing native session index."""
 import json
 from pathlib import Path
+from raspy_rules import roles
+
 from . import workspace as projects
 import re
 import time
@@ -151,7 +153,9 @@ def ensure_envelope(store, conversation):
 
 
 def create(store, agent, title, project=None, workspace=None, resource=None, formation=False, repos=None, name=None):
-    if agent not in ('assistant', 'engineer', 'ops'):
+    # `agent` is the name of a role on this machine (roles.json); the rules below are the rules of its role.
+    role = roles.role_of(agent)
+    if role is None:
         raise ValueError('unknown agent')
     if not title.strip() or len(title) > 200:
         raise ValueError('title must contain 1 to 200 characters')
@@ -163,11 +167,11 @@ def create(store, agent, title, project=None, workspace=None, resource=None, for
         raise ValueError('project scope requires a project or formation and workspace')
     if (project or formation) and resource:
         raise ValueError('choose project or system scope, not both')
-    if agent == 'assistant' and (project or workspace or resource or formation):
+    if role == 'assistant' and (project or workspace or resource or formation):
         raise ValueError('Assistant conversations have personal scope')
-    if agent == 'engineer' and not (project or formation):
+    if role == 'engineer' and not (project or formation):
         raise ValueError('Engineer requires a project identity and real workspace')
-    if agent == 'ops' and not (project or formation or resource):
+    if role == 'ops' and not (project or formation or resource):
         raise ValueError('Ops requires an explicit system resource or project')
     if project or formation:
         cwd = Path(workspace).expanduser().resolve(strict=True)

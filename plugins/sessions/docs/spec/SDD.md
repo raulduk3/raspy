@@ -129,12 +129,13 @@ How the plugin sessions is built to meet each requirement of [SRS.md](SRS.md), i
 - `selection` raises an error for a file that is not a map of text values, and `main` turns it into exit 2.
 
 #### SDD-9.6 The launch guards and the run command
-<!-- id: SDD-9.6 | implements: SRS-AC-21, SRS-AC-22, SRS-AC-23 | code: lib/raspy_sessions/accounts.py#conflicts, lib/raspy_sessions/accounts.py#CONFLICTS, lib/raspy_sessions/accounts.py#configuration_check, lib/raspy_sessions/accounts.py#FORBIDDEN_OVERRIDES, lib/raspy_sessions/accounts.py#default_model, lib/raspy_sessions/accounts.py#main, bin/ai-account | tests: tests/test_account_selection.py -->
+<!-- id: SDD-9.6 | implements: SRS-AC-21, SRS-AC-22, SRS-AC-23 | code: lib/raspy_sessions/accounts.py#conflicts, lib/raspy_sessions/accounts.py#CONFLICTS, lib/raspy_sessions/accounts.py#configuration_check, lib/raspy_sessions/accounts.py#FORBIDDEN_OVERRIDES, lib/raspy_sessions/accounts.py#default_model, lib/raspy_sessions/accounts.py#launch_user, lib/raspy_sessions/accounts.py#main, bin/ai-account | tests: tests/test_account_selection.py -->
 
 - `ai-account run` accepts only the clients `claude` and `codex`.
 - `conflicts` lists the variables of the environment that are in `CONFLICTS` or start with a provider prefix, and `configuration_check` reads the client settings files of the work folder and of each folder above it for a word of `FORBIDDEN_OVERRIDES`; each finding raises `Refused`.
 - `default_model` asks `pstack-model`, by its name on the command path, for the model of the line `judgment and prose`.
-- `main` then replaces the process with the launcher command `agent` and gives it `OL_MODEL`, the named `OL_ACCOUNT` and the `DEV_SESSION_` variables; it does not resolve and holds no credential.
+- `launch_user` gives the user for the launcher: `DEV_PLATFORM_LAUNCH_USER`, else the user that runs the command.
+- `main` then replaces the process with the launcher command `agent USER CWD --` and gives it `OL_MODEL`, the named `OL_ACCOUNT` and the `DEV_SESSION_` variables; it does not resolve and holds no credential.
 - `resolve_account_plan` of `bin/dev-workspace` runs the same `configuration_check` before it asks `registry.resolve` for a seat.
 - The launcher command is not in this repository.
 
@@ -216,10 +217,11 @@ How the plugin sessions is built to meet each requirement of [SRS.md](SRS.md), i
 - `main` gives exit status 3 for `RevisionConflict` and exit status 1 for each other error.
 
 #### SDD-10.5 Export and ingest of agent homes
-<!-- id: SDD-10.5 | implements: SRS-SE-15, SRS-SE-16, SRS-SE-17 | code: lib/raspy_sessions/sessions.py#export, lib/raspy_sessions/sessions.py#ingest, lib/raspy_sessions/sessions.py#AGENTS, lib/raspy_sessions/sessions.py#readable | tests: tests/test_session_text.py -->
+<!-- id: SDD-10.5 | implements: SRS-SE-15, SRS-SE-16, SRS-SE-17 | code: lib/raspy_sessions/sessions.py#export, lib/raspy_sessions/sessions.py#ingest, lib/raspy_sessions/sessions.py#agents, lib/raspy_sessions/sessions.py#readable | tests: tests/test_session_text.py -->
 
 - `export` runs `adapters.discover` on one home and prints one JSON line for each record, an error line for a source that fails and a `done` line for a source that is complete; `readable` adds the text when the transcript changed at or after `--since`.
-- `ingest` accepts only a name of `AGENTS`, groups the lines by source, makes one `Source` with the key `AGENT:SOURCE` for each and gives them to `scan`; a source with no `done` line raises, so its records stay.
+- `agents` gives the names of the roles assistant, ops and engineer on this machine, from `raspy_rules.roles.role_names` (the file `roles.json`; the generic names are the default).
+- `ingest` accepts only a name of `agents`, groups the lines by source, makes one `Source` with the key `AGENT:SOURCE` for each and gives them to `scan`; a source with no `done` line raises, so its records stay.
 - It sets `launch` on a record whose derived change time is at or after `--launch-since`.
 - The `scan` command removes the sources of agents from the list of earlier sources, so a scan of the home of the owner does not call them absent.
 
@@ -234,7 +236,7 @@ How the plugin sessions is built to meet each requirement of [SRS.md](SRS.md), i
 - `show_text` prints the title, the facts line, the resume line, the handoff and the text; `show --json` prints the record with the handoff and the count of events.
 
 #### SDD-10.7 The resume plan
-<!-- id: SDD-10.7 | implements: SRS-SE-23, SRS-SE-24, SRS-SE-25, SRS-SE-26, SRS-SE-27, SRS-SE-28 | code: lib/raspy_sessions/sessions.py#resume_plan, lib/raspy_sessions/sessions.py#agent_resume_plan, lib/raspy_sessions/sessions.py#metered_through_pi, lib/raspy_sessions/sessions.py#resume_environment, lib/raspy_sessions/sessions.py#NATIVE_ID_RE, lib/raspy_sessions/accounts.py#conflicts, lib/raspy_sessions/sessions.py#AGENTS, lib/raspy_sessions/sessions.py#OLD_USERS | tests: tests/test_sessions.py, tests/test_session_text.py -->
+<!-- id: SDD-10.7 | implements: SRS-SE-23, SRS-SE-24, SRS-SE-25, SRS-SE-26, SRS-SE-27, SRS-SE-28 | code: lib/raspy_sessions/sessions.py#resume_plan, lib/raspy_sessions/sessions.py#agent_resume_plan, lib/raspy_sessions/sessions.py#metered_through_pi, lib/raspy_sessions/sessions.py#resume_environment, lib/raspy_sessions/sessions.py#NATIVE_ID_RE, lib/raspy_sessions/accounts.py#conflicts, lib/raspy_sessions/sessions.py#agents, lib/raspy_sessions/sessions.py#old_users | tests: tests/test_sessions.py, tests/test_session_text.py -->
 
 - `resume_plan` returns a dictionary with the key `supported`.
 - It refuses, in this sequence:
@@ -246,8 +248,8 @@ How the plugin sessions is built to meet each requirement of [SRS.md](SRS.md), i
   6. a record with no absolute working directory
 - `accounts.conflicts` lists the provider and routing variables of the environment, and one hit refuses the plan with a reason that names no value.
 - For a Claude Code or Codex session of the owner the plan has the argument list, the working directory, the home variable of the record and a shell command made with `shlex.quote` and `env -u` for the two home variables.
-- A record whose owner is in `AGENTS` goes to `agent_resume_plan`.
-- It first refuses a record whose owner is in `OLD_USERS`, an old session of the removed users engineer and ops, with a reason that names `ai-session show` and the identifier of the record; the transcript of such a session is in the home of that user, and the owner's Claude Code does not find it there.
+- A record whose owner is in `agents` goes to `agent_resume_plan`.
+- It first refuses a record whose owner is in `old_users`, an old session of the removed users engineer and ops (by the names of these roles on this machine), with a reason that names `ai-session show` and the identifier of the record; the transcript of such a session is in the home of that user, and the owner's Claude Code does not find it there.
 - For Assistant it gives `agent WHO -- --resume ID` for Claude Code; for Pi it gives the launcher with the Pi model switch, the account of the session and the approval variable when `metered_through_pi` says that the account is metered, and it refuses a Pi record with no conversation.
 - No function gives a command for a Pi session in the own store of the owner, because `ai-role` starts nothing without the login folder that the launcher gives to a role.
 - `main` prints the plan, returns 2 for a plan that is not supported, and with `--execute` starts the argument list with `resume_environment` only when the input and the output are terminals.
@@ -255,6 +257,7 @@ How the plugin sessions is built to meet each requirement of [SRS.md](SRS.md), i
 #### SDD-10.8 Conversation records and homes
 <!-- id: SDD-10.8 | implements: SRS-SE-29, SRS-SE-30, SRS-SE-31 | code: lib/raspy_sessions/conversations.py#create, lib/raspy_sessions/conversations.py#ensure_envelope, lib/raspy_sessions/conversations.py#resolve_id, lib/raspy_sessions/conversations.py#path_for, lib/raspy_sessions/conversations.py#read, lib/raspy_sessions/conversations.py#list_conversations, lib/raspy_sessions/conversations.py#show, lib/raspy_sessions/conversations.py#slugify, lib/raspy_sessions/conversations.py#_sync_views, lib/raspy_sessions/workspace.py#catalog, lib/raspy_sessions/workspace.py#find_project, lib/raspy_sessions/workspace.py#identity | tests: tests/test_conversations.py -->
 
+- `conversations.create` takes the name of a role on this machine, finds its role with `raspy_rules.roles.role_of` and applies the scope rule of that role; a name that is no role of the machine raises.
 - `conversations.create` examines the agent, the title, the name and the scope rule, finds a project through `workspace.catalog` and `workspace.find_project`, and compares `workspace.identity` of the workspace with the common Git folder of the project.
 - It makes the identifier `conversation-` plus 20 hex characters and gives the data to `ensure_envelope`, which writes the home: `conversation.json`, the same content as `session.json` for older readers, `README.md`, `handoff.md` and the folders `native/pi`, `sessions`, `events`, `artifacts` and `worktrees`.
 - `_sync_views` writes one `ref.json` below `work/` by name, by agent and by scope.
@@ -350,7 +353,8 @@ How the plugin sessions is built to meet each requirement of [SRS.md](SRS.md), i
 
 - `bin/ai-title-bundle` writes the text of `INSTALLER` with the files of `FILES` as base64 data and with the rule text from `guardrails.NAMING_RULE` and `owner-words.md` of the session entry.
 - `entry_text` reads a file of the session entry from the folder that `DEV_PLATFORM_SESSION_ENTRY` names; without the variable or the file, it gives no text and writes a note to stderr.
-- With `--client` it adds the files of `CLIENT_FILES`, the commit rule, the remote rule and the writing standard from `ste100.md` of the session entry. Without that file, the installer adds no writing standard and `status` does not ask for it.
+- With `--client` it adds the files of `CLIENT_FILES`, the commit rule, the remote rule and the writing standard from `ste100.md` of the session entry.
+- The remote rule names the host of `raspy_rules.paths.server_host`: `DEV_PLATFORM_SERVER_HOST`, else `dev-server`. Without that file, the installer adds no writing standard and `status` does not ask for it.
 - The installer writes the files below `~/.local/share/dev-platform-naming`.
 - `add_hooks` removes an older copy of a hook from each event and adds one group; `add_rule` puts the rule between two marks and adds none where the block of the platform is present; `write` copies a file to the backup folder and then replaces it.
 - `trust_codex` calls `codex_control.trust_hooks`, and `status` lists each absent part.

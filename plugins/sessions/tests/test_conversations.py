@@ -89,3 +89,30 @@ class Conversations(unittest.TestCase):
             self.assertTrue((Path(legacy['home']) / 'conversation.json').is_file())
             self.assertTrue((state / 'work/conversations' / legacy['slug'] / 'ref.json').is_file())
             self.assertIn('slug', listed[0])
+
+
+class MachineRoleNames(unittest.TestCase):
+    """The role names of a machine come from roles.json (raspy_rules.roles): the index takes them, not the generic ones."""
+
+    def test_conversations_and_ingest_take_the_role_names_of_the_machine(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            home, state = root / 'home', root / 'state'
+            (home / '.config/dev-platform').mkdir(parents=True)
+            (home / '.config/dev-platform/roles.json').write_text('{"assistant": "helper", "engineer": "builder"}')
+            env = dict(os.environ, HOME=str(home), PYTHONDONTWRITEBYTECODE='1')
+
+            def run(*args, stdin=''):
+                return subprocess.run([str(CLI), '--state-root', str(state), *args], env=env, input=stdin,
+                                      capture_output=True, text=True)
+
+            made = run('conversation', 'create', '--agent', 'helper', '--title', 'Personal')
+            self.assertEqual(made.returncode, 0, made.stderr)
+            self.assertEqual(json.loads(made.stdout)['agent'], 'helper')
+            self.assertEqual(json.loads(made.stdout)['scope'], {'kind': 'personal'})
+            builder = run('conversation', 'create', '--agent', 'builder', '--title', 'Missing project')
+            self.assertIn('Engineer requires a project', builder.stderr)       # the rule of the role engineer
+            generic = run('conversation', 'create', '--agent', 'assistant', '--title', 'Generic')
+            self.assertIn('invalid choice', generic.stderr)
+            self.assertEqual(run('ingest', '--owner', 'helper').returncode, 0)
+            self.assertIn('invalid choice', run('ingest', '--owner', 'assistant').stderr)

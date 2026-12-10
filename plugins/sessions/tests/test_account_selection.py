@@ -1,6 +1,7 @@
 """ai-account select: the owner names an account per provider; the resolver uses it or
 refuses, and never substitutes another. ai-account run: a folder whose client settings
 override authentication or the provider starts nothing. Fake store only."""
+import getpass
 import io
 import json
 import os
@@ -84,9 +85,9 @@ class SelectionTest(Fake):
 
 class ConfigurationCheckTest(Fake):
     """accounts.configuration_check, through ai-account run: the launcher is a stand-in."""
-    def start(self, folder):
-        clean = {k: v for k, v in os.environ.items() if not accounts.conflicts({k: v})}
-        with mock.patch.dict(os.environ, clean, clear=True), \
+    def start(self, folder, **extra):
+        clean = {k: v for k, v in os.environ.items() if not accounts.conflicts({k: v}) and k != accounts.LAUNCH_USER}
+        with mock.patch.dict(os.environ, dict(clean, **extra), clear=True), \
                 mock.patch.object(accounts, 'default_model', return_value='model-x'), \
                 mock.patch.object(accounts.os, 'execvpe') as started, \
                 mock.patch('sys.stderr', new=io.StringIO()) as err:
@@ -100,9 +101,17 @@ class ConfigurationCheckTest(Fake):
         code, err, started = self.start(project)
         self.assertEqual((code, err), (0, ''))
         program, argv, env = started.call_args[0]
-        self.assertEqual((program, argv), ('agent', ['agent', 'owner', str(project.resolve()), '--', 'hello']))
+        self.assertEqual((program, argv), ('agent', ['agent', getpass.getuser(), str(project.resolve()), '--', 'hello']))
         self.assertEqual((env['OL_MODEL'], env['DEV_SESSION_PROVIDER']), ('model-x', 'anthropic'))
         self.assertNotIn('OL_ACCOUNT', env)                      # none named: the launcher resolves
+
+    def test_the_launch_user_is_a_setting_with_the_user_of_the_command_as_default(self):
+        project = self.tmp / 'project'
+        project.mkdir()
+        code, err, started = self.start(project, DEV_PLATFORM_LAUNCH_USER='builder')
+        self.assertEqual((code, err), (0, ''))
+        self.assertEqual(started.call_args[0][1][:2], ['agent', 'builder'])
+        self.assertEqual(accounts.launch_user({}), getpass.getuser())
 
     def test_settings_that_override_the_provider_refuse_the_run_and_name_only_the_file(self):
         project = self.tmp / 'project'

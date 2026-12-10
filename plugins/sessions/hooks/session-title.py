@@ -20,22 +20,27 @@ for candidate in (HERE.parents[1] / 'lib', Path('/opt/raspy/current/plugins/sess
     if (candidate / 'raspy_sessions' / 'naming.py').is_file():
         sys.path.insert(0, str(candidate))
         break
+# The role names come from the plugin rules (raspy_rules.roles): RASPY_HOME, or the tree of this plugin.
+for candidate in (Path(os.environ.get('RASPY_HOME') or HERE.parents[3]) / 'plugins/rules/lib',
+                  Path('/opt/raspy/current/plugins/rules/lib')):
+    if (candidate / 'raspy_rules' / 'roles.py').is_file():
+        sys.path.append(str(candidate))
+        break
 
 PROMPT_MAX = 60
 # The roles of the owner's account (agents/<role>/role.md): a main session started with
 # `claude --agent ROLE` is that role's, so "who" is the role, not the Unix user. The names of the
-# engineering and the operations role on a machine come from the settings file roles.json, as in
-# the menu `ai`; with no file the generic names stay.
+# engineering and the operations role on a machine come from the settings file roles.json, through
+# raspy_rules.roles as in the menu `ai`; with no file, or with no plugin rules, the generic names stay.
 
 
 def role_names():
-    names = {'engineer': 'engineer', 'ops': 'ops'}
     try:
-        found = json.loads((Path.home() / '.config/dev-platform/roles.json').read_text())
-        names.update({k: v for k, v in found.items() if k in names and isinstance(v, str)})
+        from raspy_rules import roles
+        names = roles.role_names()
     except Exception:  # a title hook must never fail
-        pass
-    return tuple(names.values())
+        names = {'engineer': 'engineer', 'ops': 'ops'}
+    return (names['engineer'], names['ops'])
 
 
 ROLES = role_names()
