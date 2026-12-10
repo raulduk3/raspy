@@ -1,0 +1,10 @@
+{
+  "name": "sessions",
+  "version": "0.1.0",
+  "description": "Session titles, one session index, the account resolver with its usage record, and the menu ai that starts the commands of the other tools.",
+  "author": {
+    "name": "raspy contributors"
+  },
+  "license": "MIT",
+  "keywords": ["sessions", "session-titles", "accounts", "usage", "menu"]
+}
