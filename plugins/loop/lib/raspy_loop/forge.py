@@ -271,7 +271,7 @@ pods:
     members:
       - id: orchestrator
         label: Orchestrator
-        agent_ref: path:/opt/dev-platform/current/integrations/openrig/agents/control
+        agent_ref: path:{agents}/control
         profile: default
         runtime: claude-code
         cwd: "."
@@ -281,7 +281,7 @@ pods:
     members:
       - id: overseer
         label: Overseer
-        agent_ref: path:/opt/dev-platform/current/integrations/openrig/agents/overseer
+        agent_ref: path:{agents}/overseer
         profile: default
         runtime: codex
         cwd: "."
@@ -292,6 +292,14 @@ pods:
     edges: []
 edges: []
 """
+
+# The folder of the OpenRig agent files (control, overseer) that rig.yaml names. They are not in this plugin.
+RIG_AGENTS = 'DEV_PLATFORM_RIG_AGENTS'
+DEFAULT_RIG_AGENTS = '/opt/dev-platform/current/integrations/openrig/agents'
+
+
+def rig_agents():
+    return (os.environ.get(RIG_AGENTS) or DEFAULT_RIG_AGENTS).rstrip('/')
 
 
 def cmd_init(args):
@@ -328,7 +336,7 @@ def cmd_init(args):
     (rig / 'forge.json').write_text(text)
     for file, body in (('culture.md', CULTURE), ('rig.yaml', RIG_YAML), ('.gitignore', 'inbox/\nfailures/\nbatches.tsv\ntrend.tsv\n')):
         if not (rig / file).exists():
-            (rig / file).write_text(body.format(name=name) if file != '.gitignore' else body)
+            (rig / file).write_text(body.format(name=name, agents=rig_agents()) if file != '.gitignore' else body)
     # The control folder of the first rig had no history when it was lost: this one is a repository from the start.
     if not (rig / '.git').exists():
         subprocess.run(['git', 'init', '-q', str(rig)], check=False)

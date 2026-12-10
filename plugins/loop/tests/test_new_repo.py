@@ -43,6 +43,24 @@ class NewRepo(unittest.TestCase):
         subprocess.run([str(self.tmp / 'bin/new-repo'), str(other), '--owner', 'someone'], capture_output=True, text=True, env=self.env)
         self.assertIn('timezone: "Europe/Berlin"', (other / '.github/dependabot.yml').read_text())
 
+    def test_the_owner_name_and_the_role_label_are_settings(self):
+        result = self.new_repo()
+        self.assertIn('Land the goal. The owner runs this command.', (self.tmp / 'game/AGENTS.md').read_text())
+        self.assertIn('to plan and build it with Engineer and the loop', result.stdout)
+        home = Path(self.env['HOME'])
+        (home / '.config/dev-platform').mkdir(parents=True)
+        (home / '.config/dev-platform/roles.json').write_text('{"engineer": "builder"}')
+        self.env['DEV_PLATFORM_OWNER_NAME'] = 'Pat & Co'
+        other = self.tmp / 'other'
+        result = subprocess.run([str(self.tmp / 'bin/new-repo'), str(other), '--owner', 'someone', '--personal'],
+                                capture_output=True, text=True, env=self.env)
+        agents = (other / 'AGENTS.md').read_text()
+        self.assertIn('Land the goal. Pat & Co runs this command.', agents)
+        self.assertIn('Pat & Co lands it. See the tier line above.', agents)
+        self.assertIn('Pat & Co lands it. No stacked branches.', (other / 'CONTRIBUTING.md').read_text())
+        self.assertNotIn('@OWNER_NAME@', agents)
+        self.assertIn('to plan and build it with Builder and the loop', result.stdout)
+
     def branches(self, game):
         out = subprocess.run(['git', '-C', str(game), 'branch', '--format=%(refname:short)'],
                              capture_output=True, text=True)

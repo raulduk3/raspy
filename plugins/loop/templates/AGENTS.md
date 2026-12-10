@@ -12,7 +12,7 @@ Source control tier: @TIER@ (see repos.conf). Find the tier with `dev-loop tier 
 | `dev-loop start <repo> <type/slug>` | Start the goal branch (tiers 2 and 3). |
 | `dev-loop go <repo>` | Give each ready task to a worker slot. |
 | `dev-loop fold <repo> <N>` | Join a finished task into the goal branch. |
-| `dev-loop land <repo>` | Land the goal. The owner runs this command. |
+| `dev-loop land <repo>` | Land the goal. @OWNER_NAME@ runs this command. |
 | `dev-loop tidy <repo>` | List merged refs and old worktrees to remove. |
 
 ## Build and test

@@ -12,13 +12,20 @@
 # machine: the repository is local, its tasks are files in docs/tasks/, and the loop merges each
 # goal's rig branch back locally. It is left on main (tiers 1, 2 and 4) or develop (tier 3).
 # --register adds it to repos.conf with tier=N and a tracker (files when local, github with
-# --github) so Engineer, the rig and the loop can find it. Exit 0 on success.
+# --github) so the engineering role, the rig and the loop can find it. Exit 0 on success.
 set -euo pipefail
 
 # Resolve the link in ~/.local/bin so templates are found in the release, not beside the link.
 PLATFORM="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
 TEMPLATES="$PLATFORM/templates"
 RULESETS="$PLATFORM/github/rulesets"
+# The tree of the plugins: the role names come from the plugin rules (roles.json of this machine).
+RASPY="${RASPY_HOME:-$(cd "$PLATFORM/../.." && pwd)}"
+engineer="$(python3 -I "$RASPY/plugins/rules/lib/raspy_rules/roles.py" engineer 2>/dev/null || echo engineer)"
+ENGINEER_LABEL="$(printf '%s' "${engineer:0:1}" | tr '[:lower:]' '[:upper:]')${engineer:1}"
+# The name of the owner in the text of a new repository (DEV_PLATFORM_OWNER_NAME); the default is "The owner".
+OWNER_NAME="${DEV_PLATFORM_OWNER_NAME:-The owner}"
+owner_name_sed="$(printf '%s' "$OWNER_NAME" | sed 's/[&|\\]/\\&/g')"
 
 usage() { sed -n '2,13p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 2; }
 
@@ -66,13 +73,16 @@ mkdir -p "$directory/src" "$directory/tests/checks"
 
 sedi() { sed -i "" "$@" 2>/dev/null || sed -i "$@"; }
 sedi "s/@TIER@/$tier/" "$directory/AGENTS.md"
+sedi "s|@OWNER_NAME@|$owner_name_sed|" "$directory/AGENTS.md"
 # The zone of the Dependabot schedule (DEV_PLATFORM_TIME_ZONE); the default is UTC.
 sedi "s|@TIME_ZONE@|${DEV_PLATFORM_TIME_ZONE:-Etc/UTC}|" "$directory/.github/dependabot.yml"
 if [ "$tier" != 3 ]; then
   # Tiers 1, 2 and 4 have main and release tags only: no develop branch in the text or in the CI.
-  sedi '/^- One change, one branch cut from `develop`/c\- One goal, one branch cut from `main` (none at tier 1: work on `main`). Branch name `type/short-description`. The owner lands it. See the tier line above.' "$directory/AGENTS.md"
+  sedi '/^- One change, one branch cut from `develop`/c\- One goal, one branch cut from `main` (none at tier 1: work on `main`). Branch name `type/short-description`. @OWNER_NAME@ lands it. See the tier line above.' "$directory/AGENTS.md"
+  sedi "s|@OWNER_NAME@|$owner_name_sed|" "$directory/AGENTS.md"
   sedi 's/^- Push to `develop` or `main`\./- Push to `main`, unless the tier line above allows it./' "$directory/AGENTS.md"
-  sedi '/^1\. \*\*One change, one branch, one PR\.\*\*/c\1. **One goal, one branch.** Cut one goal branch from `main` named `type/short-description` (tier 1: work on `main`). The owner lands it. No stacked branches. Goal branches are deleted after the land.' "$directory/CONTRIBUTING.md"
+  sedi '/^1\. \*\*One change, one branch, one PR\.\*\*/c\1. **One goal, one branch.** Cut one goal branch from `main` named `type/short-description` (tier 1: work on `main`). @OWNER_NAME@ lands it. No stacked branches. Goal branches are deleted after the land.' "$directory/CONTRIBUTING.md"
+  sedi "s|@OWNER_NAME@|$owner_name_sed|" "$directory/CONTRIBUTING.md"
   sedi 's/`develop`/`main`/g; s/(a merge of develop)/(a landed goal)/' "$directory/CONTRIBUTING.md" "$directory/docs/VERSIONING.md" \
     "$directory/docs/tasks/README.md" "$directory/.github/workflows/release.yml"
   sedi '/^      - develop$/d; s/into develop and main/into main/' "$directory/.github/workflows/checks.yml"
@@ -169,7 +179,7 @@ if [ "$register" = 1 ]; then
 elif awk -v p="$root" '$2==p {found=1} END {exit !found}' "$repos_conf" 2>/dev/null; then
   echo "new-repo: already listed in $repos_conf"
 else
-  echo "new-repo: to plan and build it with Engineer and the loop, add this line to $repos_conf:"
+  echo "new-repo: to plan and build it with $ENGINEER_LABEL and the loop, add this line to $repos_conf:"
   printf '  %s\n' "$line"
   echo "new-repo: new-repo --register writes this line next time"
 fi

@@ -73,11 +73,13 @@ A second module, `lib/ai_ecosystem/specwrite.py`, holds the commands that explai
 - The rule is text, not code.
 - The session entry skill (`skills/develop/SKILL.md`) holds the table of the tiers and the rule R1, which tells the agent to find the tier before it changes a file.
 - `templates/AGENTS.md` holds the line `Source control tier: @TIER@`, and `bin/new-repo` puts the tier of the new repository in the place of the mark with `sed`.
+- In the same way `bin/new-repo` puts the name of `DEV_PLATFORM_OWNER_NAME` (default `The owner`) in the place of `@OWNER_NAME@` in `AGENTS.md`, and at tiers 1, 2 and 4 in the lines of `AGENTS.md` and `CONTRIBUTING.md` that say who lands a goal.
 - No code refuses a change of an agent that did not read the tier; the hooks and the guard of area GD apply the tier rules to each push and each commit.
 
 #### SDD-4.3 The GitHub wrapper
-<!-- id: SDD-4.3 | implements: SRS-SC-38, SRS-SC-39, SRS-SC-40 | code: skills/loop/scripts/ghx | tests: none -->
+<!-- id: SDD-4.3 | implements: SRS-SC-38, SRS-SC-39, SRS-SC-40 | code: skills/loop/scripts/ghx, bin/ghx | tests: tests/test_ghx_command.py -->
 
+- `bin/ghx` is the command of the plugin: it finds the plugin through the link of the command (`readlink -f`) and starts `skills/loop/scripts/ghx`.
 - `ghx` takes the repository name and the arguments of one `gh` command.
 - It reads the mode from the third column of the registry line with `awk`.
 - Before it selects an identity it refuses the owner acts (`pr merge`, `pr ready`, `pr review`, `release create`, `repo delete`, each `api` call) and each argument that sets a repository or a host.
@@ -235,6 +237,7 @@ A second module, `lib/ai_ecosystem/specwrite.py`, holds the commands that explai
 
 - `bin/new-repo` finds the release through the link of the command (`readlink -f`), so the installed link finds `templates/`.
 - It refuses a folder that is not empty, copies the templates, writes the login into the code owners file and the tier into `AGENTS.md`, and for a tier that is not 3 it puts `main` in the place of `develop` in the policy, the workflows, the Dependabot file and the hygiene check with `sed`.
+- Its last message names the engineering role by the name of this machine: `raspy_rules/roles.py engineer` of the plugin rules, with a capital first letter.
 - It puts the zone of `DEV_PLATFORM_TIME_ZONE` (default `Etc/UTC`) in the place of `@TIME_ZONE@` in the Dependabot file.
 - It writes `.gitignore`, `README.md` and one hygiene test, runs `git init -b main`, makes the first commit and the annotated tag `v0.1.0`, makes `develop` at tier 3, and runs the version script as a proof.
 - With `--github` it runs `gh repo create`, pushes the branches, sets the default branch and the merge settings, and posts `github/rulesets/main.json` (and `develop.json` at tier 3).
@@ -380,13 +383,14 @@ A second module, `lib/ai_ecosystem/specwrite.py`, holds the commands that explai
 - `merged` refuses each field of `REMOVED` (`commands.build`, `batch.max_wait_s` and `review_kinds`, which no function read) with one line that names the field as removed, and `detect` proposes no build command.
 
 #### SDD-6.13 The proposal of a profile
-<!-- id: SDD-6.13 | implements: SRS-LP-30, SRS-LP-31 | code: lib/raspy_loop/forge.py#cmd_init, lib/raspy_loop/forge.py#detect, lib/raspy_loop/forge.py#record_at, lib/raspy_loop/forge.py#CULTURE, lib/raspy_loop/forge.py#RIG_YAML | tests: tests/test_forge.py -->
+<!-- id: SDD-6.13 | implements: SRS-LP-30, SRS-LP-31 | code: lib/raspy_loop/forge.py#cmd_init, lib/raspy_loop/forge.py#detect, lib/raspy_loop/forge.py#record_at, lib/raspy_loop/forge.py#CULTURE, lib/raspy_loop/forge.py#RIG_YAML, lib/raspy_loop/forge.py#rig_agents | tests: tests/test_forge.py -->
 
 - `cmd_init` reads the tier record of the repository and calls `detect` on its checkout.
 - `detect` chooses the commands from the build file (a package file with its package manager and scripts, or a Python, Rust or Go project) and takes an executable check script as the full check.
 - `record_at` finds the project record of the checkout; the proposal then names the project and leaves the values of the record empty.
 - With no `--write` the function prints the profile and its notes.
 - With `--write` and a rig folder it refuses a profile that exists, writes `forge.json`, the text of `CULTURE`, the text of `RIG_YAML` and an ignore file, and runs `git init` in the folder.
+- `RIG_YAML` names the agent files `control` and `overseer` in the folder of `rig_agents`: `DEV_PLATFORM_RIG_AGENTS`, else `/opt/dev-platform/current/integrations/openrig/agents`.
 
 #### SDD-6.14 The file channel
 <!-- id: SDD-6.14 | implements: SRS-SC-27, SRS-LP-32, SRS-LP-33 | code: lib/raspy_loop/forge.py#inbox, lib/raspy_loop/forge.py#post, lib/raspy_loop/forge.py#cmd_post, lib/raspy_loop/forge.py#cmd_wait, lib/raspy_loop/forge.py#cmd_stale, lib/raspy_loop/forge.py#available_mb, lib/raspy_loop/forge.py#NAME | tests: tests/test_forge.py -->

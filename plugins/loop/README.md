@@ -11,6 +11,7 @@ The tool needs Bash, Git, Python 3 and `jq`. It uses no Python package outside t
 | `bin/dev-loop` | The loop command. It starts `skills/loop/scripts/loop.sh`. |
 | `bin/dev-forge` | One goal as a forge: workers commit, one orchestrator checks a batch with one full check and folds it. See [docs/forge.md](docs/forge.md). |
 | `bin/new-repo` | Make a repository from `templates/`, with the tier in `AGENTS.md`, and register it for the loop. |
+| `bin/ghx` | Run one `gh` command under the identity of the repository (its line in `repos.conf`). It starts `skills/loop/scripts/ghx`. |
 | `skills/loop` | Run the loop of a goal: start, dispatch, fold and land. The scripts of the loop are in `skills/loop/scripts`. |
 | `skills/new-repo` | Start a new project with `new-repo`, then give the goal to `intake`. |
 | `schemas/task` | The JSON schema of a task file (`docs/tasks/<N>.json`). |
@@ -32,6 +33,7 @@ dev-loop land <owner/repo>
 dev-loop tasks <owner/repo> list|next|check|new
 dev-forge init <repo> --rig <folder> --write
 new-repo <directory> --register [--personal] [--tier N]
+ghx <owner/repo> <gh arguments>
 ```
 
 The head of `skills/loop/scripts/loop.sh` lists each verb and who can use it. `dev-forge --help` lists the forge commands.
@@ -56,6 +58,12 @@ Some steps call a command of a different tool on the command path. Each one is o
 The registry of the repositories is `~/.config/dev-platform/repos.conf` (`DEV_PLATFORM_REPOS`). The state of the loop is in `~/.local/state/dev-platform/loop` (`LOOP_STATE_DIR`). The state of the forge is in `~/.local/state/dev-platform/forge` (`DEV_FORGE_STATE`).
 
 `DEV_PLATFORM_TIME_ZONE` gives the zone of the dates of the loop: the day of the plan and the cycle report, and the times of the lines `STATUS`, `GO` and `TICK`. `new-repo` also writes it into the schedule of the Dependabot file of a new repository. The default is `Etc/UTC`.
+
+| Setting | Default | What it gives |
+| --- | --- | --- |
+| `DEV_PLATFORM_OWNER_NAME` | `The owner` | The name of the owner that `new-repo` writes into `AGENTS.md` (and, at tiers 1, 2 and 4, into `CONTRIBUTING.md`) of a new repository, for example "NAME runs this command". |
+| `DEV_PLATFORM_RIG_AGENTS` | `/opt/dev-platform/current/integrations/openrig/agents` | The folder of the OpenRig agent files `control` and `overseer` that `dev-forge init --write` names in `rig.yaml`. The files are not in this plugin. |
+| `~/.config/dev-platform/roles.json` | `engineer` | The name of the engineering role on this machine, read through `raspy_rules.roles` of the plugin `rules`. `new-repo` names it, with a capital letter, in its last message. |
 
 ## The specification of the plugin
 

@@ -136,6 +136,18 @@ class RigProfileTests(KitFixture):
         self.profile(kind='swarm')
         self.assertIn('kind is one of forge, openrig, harness, api', self.forge('profile', expected=2).stderr)
 
+    def test_the_rig_file_names_the_agent_folder_of_the_setting(self):
+        rig = Path(self.tmp.name) / 'rigs'
+        self.forge('init', str(self.checkout), '--rig', str(rig / 'one'), '--write')
+        text = (rig / 'one/rig.yaml').read_text()
+        self.assertIn('agent_ref: path:/opt/dev-platform/current/integrations/openrig/agents/control', text)
+        self.assertIn('agent_ref: path:/opt/dev-platform/current/integrations/openrig/agents/overseer', text)
+        self.env['DEV_PLATFORM_RIG_AGENTS'] = '/srv/agents/'
+        self.forge('init', str(self.checkout), '--rig', str(rig / 'two'), '--write')
+        text = (rig / 'two/rig.yaml').read_text()
+        self.assertIn('agent_ref: path:/srv/agents/control', text)
+        self.assertIn('agent_ref: path:/srv/agents/overseer', text)
+
     def test_init_names_the_project_and_repeats_no_value_of_its_record(self):
         done = self.forge('init', str(self.checkout))
         proposed = json.loads(done.stdout)
