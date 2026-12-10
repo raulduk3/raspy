@@ -437,8 +437,9 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 ## 10. Sessions
 
 #### SDD-10.22 The installer bundle
-<!-- id: SDD-10.22 | implements: SRS-SE-61, SRS-SE-62, SRS-SE-63, SRS-SE-64, SRS-SE-65 | code: lib/raspy_rules/guardrails.py#NAMING_RULE | tests: none -->
+<!-- id: SDD-10.22 | implements: SRS-SE-61, SRS-SE-62, SRS-SE-63, SRS-SE-64, SRS-SE-65 | code: lib/raspy_rules/guardrails.py#NAMING_RULE, lib/raspy_rules/guardrails.py#naming_document | tests: tests/test_title_parts.py -->
 
+- `NAMING_RULE` refers to `docs/session-naming.md` of the plugin sessions by its path (`naming_document`, by the home rule of the commands); without that file it names the document in words.
 - `bin/ai-title-bundle` writes the text of `INSTALLER` with the files of `FILES` as base64 data and with the rule text from `guardrails.NAMING_RULE` and `owner-words.md` of the session entry (the folder that `DEV_PLATFORM_SESSION_ENTRY` names).
 - With `--client` it adds the files of `CLIENT_FILES`, the commit rule, the remote rule and the writing standard.
 - The installer writes the files below `~/.local/share/dev-platform-naming`.
@@ -484,12 +485,13 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - `bin/ai-title-bundle` imports the two rules for a machine that has no release. It reads the owner's words from the session entry, not from `owner_words`.
 
 #### SDD-13.3 The guards and hooks of a home
-<!-- id: SDD-13.3 | implements: SRS-SK-08, SRS-SK-09, SRS-SK-03 | code: lib/raspy_rules/guardrails.py#codex_rules, lib/raspy_rules/guardrails.py#codex_config, lib/raspy_rules/guardrails.py#codex_title_hook, lib/raspy_rules/guardrails.py#pi_title_extension, lib/raspy_rules/guardrails.py#pi_guard, lib/raspy_rules/guardrails.py#hooks_setting, lib/raspy_rules/guardrails.py#hooks_path, lib/raspy_rules/guardrails.py#config_file, lib/raspy_rules/guardrails.py#TITLE_EVENTS | tests: none -->
+<!-- id: SDD-13.3 | implements: SRS-SK-08, SRS-SK-09, SRS-SK-03 | code: lib/raspy_rules/guardrails.py#codex_rules, lib/raspy_rules/guardrails.py#codex_config, lib/raspy_rules/guardrails.py#codex_title_hook, lib/raspy_rules/guardrails.py#pi_title_extension, lib/raspy_rules/guardrails.py#pi_guard, lib/raspy_rules/guardrails.py#hooks_setting, lib/raspy_rules/guardrails.py#hooks_path, lib/raspy_rules/guardrails.py#config_file, lib/raspy_rules/guardrails.py#TITLE_EVENTS, lib/raspy_rules/guardrails.py#sessions_plugin | tests: tests/test_title_parts.py -->
 
 - `codex_rules` links `~/.codex/rules/default.rules` to `hooks/codex.rules` of the release.
 - `codex_config` puts `sandbox_mode = "workspace-write"` above the first table of `~/.codex/config.toml` when no top-level line states the key.
-- `codex_title_hook` links `hooks/codex-session-title.py` into `~/.codex/hooks` and adds one command group for each event of `TITLE_EVENTS` to `~/.codex/hooks.json`; it does nothing when the installer of the title bundle already put the hook there.
-- `pi_title_extension` copies `integrations/pi/session-title.mjs` to the extensions folder of Pi as a `.ts` file, and `pi_guard` puts `pi/seat-guard.mjs` at the end of the `extensions` list of the Pi settings.
+- `sessions_plugin` gives the folder of the plugin sessions by the home rule of the commands: `RASPY_HOME`, else the tree that holds this plugin. The installer takes files from it by path and imports no code of it.
+- `codex_title_hook` links `hooks/codex-session-title.py` of the plugin sessions into `~/.codex/hooks` and adds one command group for each event of `TITLE_EVENTS` to `~/.codex/hooks.json`; it does nothing when the installer of the title bundle already put the hook there, and it gives one note and links nothing when the plugin sessions has no such file.
+- `pi_title_extension` copies `pi/session-title.mjs` of the plugin sessions to the extensions folder of Pi as a `.ts` file (one note when the file is absent), and `pi_guard` puts `pi/seat-guard.mjs` at the end of the `extensions` list of the Pi settings.
 - `hooks_setting` reads `core.hooksPath` from the global Git config of the home (`hooks_path`, `config_file`) and sets it to `hooks/git` of the release when it is not set or points into a platform install.
 - Each function returns one note for a file that it left alone.
 

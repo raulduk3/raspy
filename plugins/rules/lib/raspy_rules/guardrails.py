@@ -43,6 +43,23 @@ OURS = ('/opt/dev-platform/', '/Dev/dev-platform/', '/.local/share/dev-platform/
 # The plugin rules of raspy: the Codex rules, the Git hooks and the Pi guard are its own files.
 PLUGIN = Path(__file__).resolve().parents[2]
 
+
+def raspy_home():
+    """The raspy tree that holds the plugins: RASPY_HOME, or the tree that holds this plugin."""
+    return Path(os.environ.get('RASPY_HOME') or PLUGIN.parents[1])
+
+
+def sessions_plugin():
+    """The folder of the plugin sessions, by the home rule of the commands. It is optional: the installer takes the
+    Codex title hook, the Pi title extension and the naming document from it by path, and imports no code of it."""
+    return raspy_home() / 'plugins' / 'sessions'
+
+
+def naming_document():
+    path = sessions_plugin() / 'docs/session-naming.md'
+    return str(path) if path.is_file() else 'docs/session-naming.md of the plugin sessions'
+
+
 COMMIT_RULE = (
     "Commits, pull requests and issues: where a repository's own commit check rejects tool or "
     "model attribution (scripts/checks/hygiene.py in repositories made from the platform "
@@ -56,14 +73,9 @@ NAMING_RULE = (
     "change host, project, who, client, model, type or date: the hook keeps them correct. Omit `#ref` when none exists. No secrets, account "
     "identifiers or customer data. For a session you start for another agent, set its title to the output of "
     "`ai-title format '<purpose(area): Description>' --client claude-desktop --type subagent --who <worker>@<parent> "
-    "--cwd <its folder>`. See docs/session-naming.md.")
+    f"--cwd <its folder>`. See {naming_document()}.")
 TITLE_HOOK = 'codex-session-title.py'
 TITLE_EVENTS = ('SessionStart', 'UserPromptSubmit', 'PostToolUse', 'Stop')
-
-
-def raspy_home():
-    """The raspy tree that holds the plugins: RASPY_HOME, or the tree that holds this plugin."""
-    return Path(os.environ.get('RASPY_HOME') or PLUGIN.parents[1])
 
 
 def _ours(target):
@@ -182,10 +194,13 @@ def codex_config(home):
 def codex_title_hook(home, release):
     """Link the Codex naming hook into the home and list it in hooks.json (other hooks stay).
 
-    A home where bin/ai-title-bundle's installer already put the hook keeps that one copy."""
-    source = release / 'hooks' / TITLE_HOOK
+    A home where bin/ai-title-bundle's installer already put the hook keeps that one copy. The hook is a file of the
+    plugin sessions; without that plugin the home gets no hook and the note says so."""
+    source = sessions_plugin() / 'hooks' / TITLE_HOOK
     hooks_json = home / '.codex/hooks.json'
-    if not source.is_file() or (hooks_json.exists() and 'dev-platform-naming/hooks/' in hooks_json.read_text()):
+    if not source.is_file():
+        return [f'no Codex title hook: {source} is missing (install the plugin sessions)']
+    if hooks_json.exists() and 'dev-platform-naming/hooks/' in hooks_json.read_text():
         return []
     link = home / '.codex/hooks' / TITLE_HOOK
     link.parent.mkdir(parents=True, exist_ok=True)
@@ -218,10 +233,13 @@ def codex_title_hook(home, release):
 
 
 def pi_title_extension(home, release):
-    """Copy the Pi naming extension where plain `pi` loads user extensions (it loads .ts files)."""
-    source = release / 'integrations/pi/session-title.mjs'
-    if not source.is_file() or not (home / '.pi/agent').is_dir():
+    """Copy the Pi naming extension where plain `pi` loads user extensions (it loads .ts files). The extension is a
+    file of the plugin sessions; without that plugin the home gets no extension and the note says so."""
+    source = sessions_plugin() / 'pi/session-title.mjs'
+    if not (home / '.pi/agent').is_dir():
         return []
+    if not source.is_file():
+        return [f'no Pi title extension: {source} is missing (install the plugin sessions)']
     dest = home / '.pi/agent/extensions/session-title.ts'
     text = source.read_text()
     if dest.exists() and dest.read_text() == text:

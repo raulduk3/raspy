@@ -36,6 +36,16 @@ The settings of a project are in its record, `~/.config/dev-platform/projects/<n
 | `~/.config/dev-platform/roles.json` | the generic names `assistant`, `engineer`, `ops` | The name of each role on this machine, for example `{"assistant": "NAME", "engineer": "NAME", "ops": "NAME"}`. A name is a lowercase slug; a bad entry keeps the generic name. `lib/raspy_rules/roles.py` is the one reader: the choice of `ai-guardrails --role`, the plugin `sessions` and `new-repo` of the plugin `loop` use it. A shell command runs `python3 roles.py ROLE`. |
 | `DEV_PLATFORM_SERVER_HOST` | `dev-server` | The host name of the server, as a client machine reaches it. The error of `ai-jev` when the proxy cannot be reached and the remote rule of `ai-title-bundle` (plugin `sessions`) name it. `paths.server_host()` reads it. |
 
+### Files of the plugin sessions
+
+`ai-guardrails install` takes three files of the plugin `sessions` by path, from `<home>/plugins/sessions/`. `<home>` follows the rule of the commands: `RASPY_HOME`, else the tree that holds this plugin. These are file paths of an optional plugin, not imports: the plugin `rules` imports no code of `sessions`.
+
+- `hooks/codex-session-title.py`: the Codex title hook, linked into `~/.codex/hooks`.
+- `pi/session-title.mjs`: the Pi title extension, copied to `~/.pi/agent/extensions/session-title.ts`.
+- `docs/session-naming.md`: the document that the naming rule of the session-entry block names.
+
+Without the plugin `sessions`, the install prints one line for each absent hook or extension, and the naming rule names the document in words.
+
 ## Names that will change
 
 The state folder, the settings folder and the environment variables keep the older name `dev-platform` in this version (`~/.local/state/dev-platform`, `DEV_PLATFORM_*`). A later version moves them.
