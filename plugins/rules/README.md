@@ -33,7 +33,7 @@ The settings of a project are in its record, `~/.config/dev-platform/projects/<n
 
 | Setting | Default | What it gives |
 | --- | --- | --- |
-| `~/.config/dev-platform/roles.json` | the generic names `assistant`, `engineer`, `ops` | The name of each role on this machine, for example `{"assistant": "NAME", "engineer": "NAME", "ops": "NAME"}`. A name is a lowercase slug; a bad entry keeps the generic name. `lib/raspy_rules/roles.py` is the one reader: the choice of `ai-guardrails --role` and the plugin `sessions` use it. |
+| `~/.config/dev-platform/roles.json` | the generic names `assistant`, `engineer`, `ops` | The name of each role on this machine, for example `{"assistant": "NAME", "engineer": "NAME", "ops": "NAME"}`. A name is a lowercase slug; a bad entry keeps the generic name. `lib/raspy_rules/roles.py` is the one reader: the choice of `ai-guardrails --role`, the plugin `sessions` and `new-repo` of the plugin `loop` use it. A shell command runs `python3 roles.py ROLE`. |
 | `DEV_PLATFORM_SERVER_HOST` | `dev-server` | The host name of the server, as a client machine reaches it. The error of `ai-jev` when the proxy cannot be reached and the remote rule of `ai-title-bundle` (plugin `sessions`) name it. `paths.server_host()` reads it. |
 
 ## Names that will change

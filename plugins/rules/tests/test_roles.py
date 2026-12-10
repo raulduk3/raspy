@@ -35,6 +35,14 @@ class Roles(unittest.TestCase):
         self.assertEqual(roles.role_of('helper', self.home), 'assistant')
         self.assertIsNone(roles.role_of('engineer', self.home))
 
+    def test_a_shell_command_reads_a_role_name(self):
+        self.write({'engineer': 'builder'})
+        env = dict(os.environ, HOME=str(self.home))
+        script = ROOT / 'lib/raspy_rules/roles.py'
+        done = subprocess.run([sys.executable, '-I', str(script), 'engineer'], env=env, capture_output=True, text=True)
+        self.assertEqual((done.returncode, done.stdout), (0, 'builder\n'))
+        self.assertEqual(subprocess.run([sys.executable, '-I', str(script), 'other'], env=env, capture_output=True).returncode, 2)
+
     def test_the_role_choice_of_ai_guardrails_is_the_name_of_the_machine(self):
         self.write({'assistant': 'helper'})
         env = dict(os.environ, HOME=str(self.home), DEV_PLATFORM_HOME=str(self.home / 'none'))

@@ -494,11 +494,11 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - Each function returns one note for a file that it left alone.
 
 #### SDD-13.4 The equip command: install and status
-<!-- id: SDD-13.4 | implements: SRS-SK-06, SRS-SK-07, SRS-SK-10 | code: bin/ai-guardrails, lib/raspy_rules/guardrails.py#install, lib/raspy_rules/guardrails.py#status, lib/raspy_rules/guardrails.py#main, lib/raspy_rules/roles.py#role_names, lib/raspy_rules/roles.py#role_of | tests: tests/test_roles.py -->
+<!-- id: SDD-13.4 | implements: SRS-SK-06, SRS-SK-07, SRS-SK-10 | code: bin/ai-guardrails, lib/raspy_rules/guardrails.py#install, lib/raspy_rules/guardrails.py#status, lib/raspy_rules/guardrails.py#main, lib/raspy_rules/roles.py#role_names, lib/raspy_rules/roles.py#role_of, lib/raspy_rules/roles.py#main | tests: tests/test_roles.py -->
 
 - `bin/ai-guardrails` starts `guardrails.main`, which takes the command `install` or `status` and the options `--home`, `--release` and `--role`.
 - The one choice of `--role` is the name of the role assistant on this machine: `roles.role_names` reads `~/.config/dev-platform/roles.json`, keeps each entry of a known role whose name is a lowercase slug, and keeps the generic name for each other role.
-- `roles.role_of` gives the role of a name; the menu, the title hook, the session index and the conversations of the plugin sessions use the same module.
+- `roles.role_of` gives the role of a name; the menu, the title hook, the session index and the conversations of the plugin sessions use the same module; a shell command such as `new-repo` of the plugin loop runs `roles.py ROLE`, which prints the name of the role.
 - The release is the activated one (`paths.install`) unless the option names one, and a release with no `skills` folder ends the command with 1.
 - `install` calls the link step, the Codex steps, the Pi steps, the block step and the Git step in a fixed sequence, and `main` prints each note on the error stream.
 - `status` builds the same wanted state and returns one line for each difference; `main` exits with 1 when the list is not empty.
