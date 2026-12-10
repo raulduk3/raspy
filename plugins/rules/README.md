@@ -1,0 +1,46 @@
+# rules
+
+The rules of each agent session. The plugin gives each repository a source control tier, and the hooks apply the rules of that tier to each agent and each commit. It also holds the project record, which is the source of the settings of a project, and a small classifier for closed questions.
+
+The tool needs Python 3, Bash and Git. It uses no package outside the standard library. The plugin `spec` of this marketplace must be installed beside it: the project record reads the names of the specification files from it, and the guard and the commit hook call its tool.
+
+## What the plugin adds
+
+| Part | What it does |
+| --- | --- |
+| `bin/dev-project` | The project record: show, connect, sync and import the settings of a project, and the brief at the start of a session. |
+| `bin/ai-guardrails` | Equip one home with the session entry, the Codex rules, the Git hooks and the Pi guard of a platform release. |
+| `bin/ai-jev` | A classifier for closed questions (rank, verify, route, complete) with a monthly limit. |
+| `lib/raspy_rules/tiers.py` | The source control tier of a repository, from its line in `repos.conf`. The hooks call it. |
+| `hooks/pre-tool-use-guard.sh` | A hook before each shell command. It refuses a command that the tier forbids, for example a push of a protected branch. |
+| `hooks/guard_git.py` | The Git rules of the guard. |
+| `hooks/git/` | Git hooks for `core.hooksPath`: `pre-push`, `pre-commit` and `commit-msg`. |
+| `hooks/stop-check.sh`, `hooks/check-once.sh` | At a stop, run the full check of a changed tree one time. |
+| `hooks/session-length.sh` | Stop a session that is too long. |
+| `hooks/post-tool-use-format.sh` | Format an edited file with the formatter of the repository. |
+| `hooks/notify.sh` | Send a notice when a session waits or fails. |
+| `hooks/hooks.json` | The hooks of the plugin for Claude Code. |
+| `hooks/claude-settings.hooks.json`, `hooks/codex-hooks.json`, `hooks/codex.rules` | The same hooks for a machine that installs the tree at `/opt/raspy/current`, and the rules for Codex. |
+| `pi/` | The guard and the session length limit for Pi. |
+| `schemas/jev/` | The schemas of the classifier questions. |
+| `docs/source-control.md` | The tiers and their rules. |
+
+## Settings
+
+The settings of a project are in its record, `~/.config/dev-platform/projects/<name>.json`. Change a record with `dev-project`. The tiers come from `~/.config/dev-platform/repos.conf`; `dev-project sync` writes it from the records.
+
+`RASPY_HOME` names the raspy tree that holds the plugins. With no value, each command uses the tree that holds this plugin.
+
+## Names that will change
+
+The state folder, the settings folder and the environment variables keep the older name `dev-platform` in this version (`~/.local/state/dev-platform`, `DEV_PLATFORM_*`). A later version moves them.
+
+## The specification of the tool
+
+The plugin has its own specification in the form of the plugin `spec`: [docs/spec/SRS.md](docs/spec/SRS.md) holds 11 system requirements and 151 requirements, and [docs/spec/SDD.md](docs/spec/SDD.md) holds 52 design items with their code and tests. Many items are shared with other parts of the platform: the text describes the whole behavior, and the trace comments name only the paths of this plugin. Check it with `../spec/bin/dev-spec check --layout single` in this folder.
+
+## Tests
+
+```
+python3 -m unittest discover -s tests -p 'test_*.py'
+```
