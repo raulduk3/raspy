@@ -35,6 +35,14 @@ class NewRepo(unittest.TestCase):
         self.assertTrue((self.tmp / 'game/AGENTS.md').is_file(), result.stderr)
         self.assertTrue((self.tmp / 'game/docs/spec').is_dir())
 
+    def test_the_dependabot_zone_is_a_setting_with_utc_as_default(self):
+        self.new_repo()
+        self.assertIn('timezone: "Etc/UTC"', (self.tmp / 'game/.github/dependabot.yml').read_text())
+        self.env['DEV_PLATFORM_TIME_ZONE'] = 'Europe/Berlin'
+        other = self.tmp / 'other'
+        subprocess.run([str(self.tmp / 'bin/new-repo'), str(other), '--owner', 'someone'], capture_output=True, text=True, env=self.env)
+        self.assertIn('timezone: "Europe/Berlin"', (other / '.github/dependabot.yml').read_text())
+
     def branches(self, game):
         out = subprocess.run(['git', '-C', str(game), 'branch', '--format=%(refname:short)'],
                              capture_output=True, text=True)

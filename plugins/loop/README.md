@@ -55,6 +55,8 @@ Some steps call a command of a different tool on the command path. Each one is o
 
 The registry of the repositories is `~/.config/dev-platform/repos.conf` (`DEV_PLATFORM_REPOS`). The state of the loop is in `~/.local/state/dev-platform/loop` (`LOOP_STATE_DIR`). The state of the forge is in `~/.local/state/dev-platform/forge` (`DEV_FORGE_STATE`).
 
+`DEV_PLATFORM_TIME_ZONE` gives the zone of the dates of the loop: the day of the plan and the cycle report, and the times of the lines `STATUS`, `GO` and `TICK`. `new-repo` also writes it into the schedule of the Dependabot file of a new repository. The default is `Etc/UTC`.
+
 ## The specification of the plugin
 
 The plugin has its own specification in the form of the plugin `spec`: [docs/spec/SRS.md](docs/spec/SRS.md) holds 182 requirements and 6 system requirements, and [docs/spec/SDD.md](docs/spec/SDD.md) holds 49 design items with their code and tests. Check it from the root of the raspy tree:

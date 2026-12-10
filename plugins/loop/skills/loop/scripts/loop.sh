@@ -112,7 +112,9 @@ for limit in "$CAP" "$MAX_TURNS" "$MAX_SECONDS" "$TOKEN_CEILING"; do
   case "$limit" in ''|*[!0-9]*|0) echo "loop: worker limits must be positive integers" >&2; exit 2 ;; esac
 done
 [[ "$repo" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || { echo "loop: invalid owner/repo" >&2; exit 2; }
-today="$(TZ=Etc/UTC date +%Y-%m-%d)"
+# The zone of the dates of the loop (DEV_PLATFORM_TIME_ZONE); the default is UTC.
+ZONE="${DEV_PLATFORM_TIME_ZONE:-Etc/UTC}"
+today="$(TZ="$ZONE" date +%Y-%m-%d)"
 # The repository's tier record (SDD-SC-01): one reader for the loop, the guard and ghx.
 t_tier=3; t_forge=none; t_tracker=github; t_tasks=md; t_slots=2; t_large=0; t_base=""; t_keep=""; t_spec=single; t_decisions=none
 t_off=""; t_side=""
@@ -728,7 +730,7 @@ esac
 case "$verb" in
   status)
     dir="$(repo_dir)"
-    echo "STATUS $(TZ=Etc/UTC date '+%Y-%m-%d %H:%M') $repo"
+    echo "STATUS $(TZ="$ZONE" date '+%Y-%m-%d %H:%M') $repo"
     if [ -f "$ctl/steer" ]; then echo "steer: $(head -1 "$ctl/steer")"; else echo "steer: pause (no steer file)"; fi
     if [ -n "$rig" ]; then
       echo "rig branch: $rig, $(git -C "$dir" rev-list --count "$(base_tip)".."$rig" 2>/dev/null || echo '?') commits ahead of $(base_tip), worktree $(rig_wt "$rig")"
@@ -797,7 +799,7 @@ case "$verb" in
     dir="$(repo_dir)"; keep=""
     for i in $sel; do [ -z "$(worker_wt_of "$i")" ] || continue; keep="$keep $i"; done
     [ -n "${keep// /}" ] || { echo "steer: go written; nothing to dispatch (see $out/plan.md)"; exit 0; }
-    echo "GO $(TZ=Etc/UTC date '+%Y-%m-%d %H:%M') $repo on $rig"
+    echo "GO $(TZ="$ZONE" date '+%Y-%m-%d %H:%M') $repo on $rig"
     # shellcheck disable=SC2086
     dispatch $keep
     ;;
@@ -852,7 +854,7 @@ PY
       sel="$sel $i"; cap=$((cap-1))
     done
     [ -n "${sel// /}" ] || { echo NO_REPLY; exit 0; }
-    echo "TICK $(TZ=Etc/UTC date '+%Y-%m-%d %H:%M') $repo on $rig"
+    echo "TICK $(TZ="$ZONE" date '+%Y-%m-%d %H:%M') $repo on $rig"
     # shellcheck disable=SC2086
     dispatch $sel
     ;;

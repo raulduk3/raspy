@@ -151,11 +151,12 @@ A second module, `lib/ai_ecosystem/specwrite.py`, holds the commands that explai
 - The verb `drop` refuses a live worker and a task with a seat record; it calls `release_slot` and deletes the branch of an old worker worktree where one exists.
 
 #### SDD-4.11 The status, the state and the cycle report
-<!-- id: SDD-4.11 | implements: SRS-SC-63, SRS-SC-64 | code: skills/loop/scripts/loop.sh, skills/loop/scripts/loop-collect.sh | tests: none -->
+<!-- id: SDD-4.11 | implements: SRS-SC-63, SRS-SC-64 | code: skills/loop/scripts/loop.sh, skills/loop/scripts/loop-collect.sh, skills/loop/scripts/loop-sense.sh | tests: tests/test_time_zone.py -->
 
 - `worker_rows` in `loop.sh` makes one row for each slot with a task: the task, the slot, the count of commits ahead of the goal branch, the state and the team of its seat.
 - The state is `blocked` with `.worker-blocked.md`, `running` with a live supervisor, `ready for review` with `.worker-pr.md`, `no commits`, else `working`.
 - The verb `status` prints these rows with the steer, the goal branch, `folded.tsv` and the pull request; the verb `state` gives the same values to `jq` and prints one JSON object.
+- `loop.sh`, `loop-sense.sh` and `loop-collect.sh` write the day and the times of `STATUS`, `GO` and `TICK` in the zone that `DEV_PLATFORM_TIME_ZONE` names; the default is `Etc/UTC`.
 - The verb `collect` counts the selected tasks of the plan and the started workers and starts `loop-collect.sh`.
 - That script reads the slots and the ledger, asks `check-once.sh --status` for each ready result, reads the pull request with `gh` where one exists, and writes `cycle.md`.
 
@@ -234,6 +235,7 @@ A second module, `lib/ai_ecosystem/specwrite.py`, holds the commands that explai
 
 - `bin/new-repo` finds the release through the link of the command (`readlink -f`), so the installed link finds `templates/`.
 - It refuses a folder that is not empty, copies the templates, writes the login into the code owners file and the tier into `AGENTS.md`, and for a tier that is not 3 it puts `main` in the place of `develop` in the policy, the workflows, the Dependabot file and the hygiene check with `sed`.
+- It puts the zone of `DEV_PLATFORM_TIME_ZONE` (default `Etc/UTC`) in the place of `@TIME_ZONE@` in the Dependabot file.
 - It writes `.gitignore`, `README.md` and one hygiene test, runs `git init -b main`, makes the first commit and the annotated tag `v0.1.0`, makes `develop` at tier 3, and runs the version script as a proof.
 - With `--github` it runs `gh repo create`, pushes the branches, sets the default branch and the merge settings, and posts `github/rulesets/main.json` (and `develop.json` at tier 3).
 - With `--register` it appends one line to the registry unless the name is there; else it prints the line.

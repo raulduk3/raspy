@@ -31,7 +31,9 @@ while [ $# -gt 0 ]; do
   esac
 done
 [ -n "$REPO" ] && [ -n "$DIR" ] && [ -n "$STATE" ] || { echo "--repo, --dir and --state are required" >&2; exit 2; }
-today="$(TZ=Etc/UTC date +%Y-%m-%d)"
+# The zone of the dates of the loop (DEV_PLATFORM_TIME_ZONE); the default is UTC.
+ZONE="${DEV_PLATFORM_TIME_ZONE:-Etc/UTC}"
+today="$(TZ="$ZONE" date +%Y-%m-%d)"
 
 running_pid() {  # <issue> -> pid when a worker for it is alive
   local pf pid

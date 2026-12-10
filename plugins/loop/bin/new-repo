@@ -66,6 +66,8 @@ mkdir -p "$directory/src" "$directory/tests/checks"
 
 sedi() { sed -i "" "$@" 2>/dev/null || sed -i "$@"; }
 sedi "s/@TIER@/$tier/" "$directory/AGENTS.md"
+# The zone of the Dependabot schedule (DEV_PLATFORM_TIME_ZONE); the default is UTC.
+sedi "s|@TIME_ZONE@|${DEV_PLATFORM_TIME_ZONE:-Etc/UTC}|" "$directory/.github/dependabot.yml"
 if [ "$tier" != 3 ]; then
   # Tiers 1, 2 and 4 have main and release tags only: no develop branch in the text or in the CI.
   sedi '/^- One change, one branch cut from `develop`/c\- One goal, one branch cut from `main` (none at tier 1: work on `main`). Branch name `type/short-description`. The owner lands it. See the tier line above.' "$directory/AGENTS.md"
