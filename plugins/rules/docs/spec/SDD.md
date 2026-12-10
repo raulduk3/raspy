@@ -454,7 +454,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - It finds the kind of the transcript, counts with `jq` the user messages that are typed turns, and adds one for the present prompt.
 - Above `SESSION_TURN_STOP` (30) it prints a block decision for Codex or exits with 2 for Claude Code; from `SESSION_TURN_WARN` (20) it prints a system message.
 - `sessionLengthExtension` in `pi/session-length.mjs` does the same count on the `input` event of a role session and returns `handled` past the limit; it does not count input from an extension.
-- `check-session-length.mjs` is its offline check, and `tests/test_rules.py` runs it.
+- `check-session-length.mjs` is its offline check, and `bin/check` of the repository runs it.
 
 #### SDD-10.24 The delivery of the session entry
 <!-- id: SDD-10.24 | implements: SRS-SE-69, SRS-SE-70 | code: lib/raspy_rules/guardrails.py#block | tests: none -->

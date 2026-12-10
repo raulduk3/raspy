@@ -343,7 +343,7 @@ How the plugin sessions is built to meet each requirement of [SRS.md](SRS.md), i
 - `aiTitle` finds the `ai-title` command (the checkout, the installed release, the folder of the bundle); `conforms` runs `ai-title check`, and `formatTitle` runs `ai-title format --client pi` with the provider, the model, who and the branch.
 - On `session_start` with the reason `startup` or `new` the extension names a session whose name does not conform; on the first input it names a session with no name or with the placeholder, from the first 70 characters of the first line of the input, with no other cleaning.
 - It sets the terminal title and registers the tool `session_title`, which takes a middle part.
-- `check-session-title.mjs` is the offline check of these cases with a stub of the Pi interface, and `tests/test_pi_checks.py` runs it.
+- `check-session-title.mjs` is the offline check of these cases with a stub of the Pi interface, and `bin/check` of the repository runs it.
 
 #### SDD-10.22 The installer bundle
 <!-- id: SDD-10.22 | implements: SRS-SE-61, SRS-SE-62, SRS-SE-63, SRS-SE-64, SRS-SE-65 | code: bin/ai-title-bundle, lib/raspy_sessions/codex_control.py#trust_hooks | tests: tests/test_title_bundle.py -->

@@ -1,33 +1,64 @@
 # raspy
 
-Small tools for work with coding agents. Each tool is a plugin in its own folder. Each plugin installs alone.
+Small tools for work with coding agents (Claude Code, Codex and Pi). Each tool is a plugin in its own folder, with its commands, hooks, skills, tests and specification.
 
 ## Plugins
 
 | Plugin | What it does |
 | --- | --- |
-| [`spec`](plugins/spec) | A specification tree for a project: requirements, design, code and tests in one chain, with a check and controlled write commands. |
+| [`spec`](plugins/spec) | A specification tree for a project: requirements, design, code and tests in one chain. The command `dev-spec` checks the tree and makes each change of a specification file. |
+| [`rules`](plugins/rules) | The rules of each agent session. It gives each repository a source control tier, and its guard and Git hooks apply the rules of that tier. It also holds the project record (`dev-project`) and a classifier for closed questions (`ai-jev`). |
+| [`sessions`](plugins/sessions) | One title format and one index for the sessions of Claude Code, Codex and Pi. It also holds the account resolver with its usage record, and the menu `ai`. |
+| [`loop`](plugins/loop) | One goal on one branch with a team of workers: task files and their schema, the goal forge (`dev-loop`, `dev-forge`), and new repositories from templates (`new-repo`). |
 
 ## Install
 
-In Claude Code:
+In Claude Code, add the marketplace one time:
 
 ```
 /plugin marketplace add raulduk3/raspy
-/plugin install spec@raspy
 ```
 
-A plugin puts its commands on the path of the session, and it adds its skills and its hooks.
+Then install each plugin that you use:
+
+```
+/plugin install spec@raspy
+/plugin install rules@raspy
+/plugin install sessions@raspy
+/plugin install loop@raspy
+```
+
+A plugin puts its commands on the command path of the session, and it adds its skills and its hooks.
+
+## How the plugins use each other
+
+A plugin can use the code of a plugin below it, in this direction only:
+
+```
+loop  ->  sessions  ->  rules  ->  spec
+```
+
+Install the plugins that a plugin uses with it. `rules` needs `spec`; `sessions` needs `rules`; `loop` needs `sessions`, `rules` and `spec`. The plugin `loop` also starts `ai-account` and `ai-title` of `sessions` by name, so these commands must be on the command path.
+
+A command finds a plugin X that it uses in `<home>/plugins/X/lib`. `<home>` is the value of `RASPY_HOME` when it is set. Else it is the folder two levels above the plugin of the command, which is the root of this repository in a clone.
+
+Claude Code copies each plugin that it installs into its own cache folder, so in that case the folder two levels above a plugin is not a clone of this repository. Set `RASPY_HOME` to a clone of this repository when the plugins must use each other there.
+
+## Hooks: one owner on each machine
+
+The plugins `rules` and `sessions` have hooks for Claude Code (`hooks/hooks.json`). Some machines install the same hooks through their settings files, for example with `ai-guardrails` or with the installer of `ai-title-bundle`. On such a machine, do not also enable the hooks of the plugins. If you do, each hook runs two times for each event.
+
+## Settings and names
+
+The settings folders, the state folders and the environment variables keep the older name `dev-platform` in this version: `~/.config/dev-platform`, `~/.local/state/dev-platform` and `DEV_PLATFORM_*`. The README of each plugin lists the settings that it reads.
 
 ## Layout
 
 ```
 .claude-plugin/marketplace.json   the list of the plugins
 plugins/NAME/                     one plugin: bin/, lib/, hooks/, skills/, tests/, docs/
-bin/check                         the tests of each plugin, then the validation of each manifest
+bin/check                         the check of the repository
 ```
-
-A plugin imports no code of a different plugin. Plugins connect through commands and files.
 
 ## Check
 
@@ -35,7 +66,7 @@ A plugin imports no code of a different plugin. Plugins connect through commands
 bin/check
 ```
 
-The check needs Bash, Git and Python 3. It validates the manifests when the `claude` command is present.
+The check runs, for each plugin, the syntax check of its shell scripts, its tests, its `.mjs` check files and the check of its specification. Then it validates the marketplace and each plugin manifest. It needs Bash, Git and Python 3. It runs the `.mjs` files when the `node` command is present, and it validates the manifests when the `claude` command is present.
 
 ## License
 
