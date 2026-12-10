@@ -94,6 +94,12 @@ here="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
 # The plugin, and the raspy tree that holds the plugins it uses (RASPY_HOME in a test).
 root="$(cd "$here/../../.." && pwd)"
 home="${RASPY_HOME:-$(cd "$root/../.." && pwd)}"
+# A release install (<base>/releases/<name> and a link <base>/current to it) gives the stable path <base>/current, so
+# that the paths that the loop writes into settings files and briefs survive the next install (raspy_rules.paths).
+if [ -z "${RASPY_HOME:-}" ] && [ "$(basename "$(dirname "$home")")" = releases ]; then
+  current="$(dirname "$(dirname "$home")")/current"
+  if [ -L "$current" ] && [ "$(readlink -f "$current")" = "$(readlink -f "$home")" ]; then home="$current"; fi
+fi
 HOOKS="$home/plugins/rules/hooks"
 TIERS="$home/plugins/rules/lib/raspy_rules/tiers.py"
 CONF="${DEV_PLATFORM_REPOS:-$HOME/.config/dev-platform/repos.conf}"

@@ -40,6 +40,19 @@ def checkout():
     return Path(os.environ.get('DEV_PLATFORM_CHECKOUT') or Path.home() / 'dev/dev-server').expanduser()
 
 
+def stable_tree(tree):
+    """The folder that holds the plugins, as a home or a settings file must name it.
+
+    A machine can install raspy as <root>/releases/<name> with a link <root>/current. When `tree` is such a release
+    folder and <root>/current resolves to the same folder, the stable name is <root>/current: a path written into a
+    home then survives the next install. A checkout or a plugin cache keeps its own path."""
+    tree = Path(tree)
+    current = tree.parent.parent / 'current'
+    if tree.parent.name == 'releases' and current.is_symlink() and current.resolve() == tree.resolve():
+        return current
+    return tree
+
+
 def server_host():
     """The host name of the server that carries the platform, as a client machine reaches it (`ssh HOST`).
     DEV_PLATFORM_SERVER_HOST gives it; the default is dev-server."""

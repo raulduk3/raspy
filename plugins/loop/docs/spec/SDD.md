@@ -344,11 +344,12 @@ A second module, `lib/ai_ecosystem/specwrite.py`, holds the commands that explai
 - `dispatch` stops at `CAP` running workers (`LOOP_CAP`, default 3), skips a task that `worker_wt_of` finds in a slot, and takes a free slot for each other task.
 
 #### SDD-6.6 The worker brief and the check step
-<!-- id: SDD-6.6 | implements: SRS-SC-08, SRS-LP-22, SRS-LP-41, SRS-LP-42, SRS-SC-24 | code: skills/loop/scripts/loop.sh | tests: tests/test_forge.py -->
+<!-- id: SDD-6.6 | implements: SRS-SC-08, SRS-LP-22, SRS-LP-41, SRS-LP-42, SRS-SC-24 | code: skills/loop/scripts/loop.sh | tests: tests/test_forge.py, tests/test_stable_home.py -->
 
 - `dispatch` in `loop.sh` writes `.worker-brief.md` in the slot and the number of the task in `.worker-issue`.
 - The brief names the repository, the goal branch, the task, the scope line and the limits, and it says where the task is: the task file in the slot, the task file in the side folder, or the GitHub issue.
 - With `decisions=none` or `decisions=frozen` it adds the rule that no file of the decisions folder changes and no `SPEC-AMENDMENTS.md` is added, and with `spec=domains` the rules of that layout.
+- `loop.sh` names `check-once.sh` and `tiers.py` of the plugin rules below the stable tree: in a release install (`<root>/releases/<name>` and a link `<root>/current` that resolves to it) the tree is `<root>/current`, so the path in the brief and in the settings of a slot survives the next install.
 - Step 4 is the check: with no `LOOP_PROOF` the worker runs `hooks/check-once.sh`, which records the tree that passed; with `LOOP_PROOF`, which `dev-forge loop` sets, the brief names that proof and forbids the full check and the build.
 - The worker ends with `.worker-pr.md` or `.worker-blocked.md`.
 - The fold runs no check, and `close` runs `check-once.sh` one time on the head of the goal branch.

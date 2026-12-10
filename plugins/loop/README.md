@@ -40,7 +40,7 @@ The head of `skills/loop/scripts/loop.sh` lists each verb and who can use it. `d
 
 ## What the plugin uses
 
-The plugin uses three plugins of this marketplace. It finds them in `$RASPY_HOME/plugins`, or in the folder two levels above the plugin when `RASPY_HOME` is not set:
+The plugin uses three plugins of this marketplace. It finds them in `$RASPY_HOME/plugins`, or in the folder two levels above the plugin when `RASPY_HOME` is not set. In a release install (`<root>/releases/<name>` and a link `<root>/current` to it), that folder is named `<root>/current` in the paths that the loop writes into settings files and briefs:
 
 - `rules`: the tier record (`raspy_rules.tiers`), the project record (`raspy_rules.projectrecord`) and the check at a stop (`hooks/check-once.sh`).
 - `sessions`: the session title (`ai-title` on the command path).

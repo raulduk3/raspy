@@ -437,9 +437,10 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 ## 10. Sessions
 
 #### SDD-10.22 The installer bundle
-<!-- id: SDD-10.22 | implements: SRS-SE-61, SRS-SE-62, SRS-SE-63, SRS-SE-64, SRS-SE-65 | code: lib/raspy_rules/guardrails.py#NAMING_RULE, lib/raspy_rules/guardrails.py#naming_document | tests: tests/test_title_parts.py -->
+<!-- id: SDD-10.22 | implements: SRS-SE-61, SRS-SE-62, SRS-SE-63, SRS-SE-64, SRS-SE-65 | code: lib/raspy_rules/guardrails.py#NAMING_RULE, lib/raspy_rules/guardrails.py#naming_document, lib/raspy_rules/guardrails.py#naming_rule, lib/raspy_rules/guardrails.py#NAMING_CORE | tests: tests/test_title_parts.py -->
 
-- `NAMING_RULE` refers to `docs/session-naming.md` of the plugin sessions by its path (`naming_document`, by the home rule of the commands); without that file it names the document in words.
+- `NAMING_RULE` is `naming_rule` of `NAMING_CORE` and the path of `docs/session-naming.md` of the plugin sessions (`naming_document`, by the home rule of the commands, with the stable tree); without that file it names the document in words (`NAMING_IN_WORDS`).
+- `bin/ai-title-bundle` uses `naming_rule(NAMING_IN_WORDS)`, because its text goes to a different machine, and its installer looks for `NAMING_CORE` in the block of a platform home.
 - `bin/ai-title-bundle` writes the text of `INSTALLER` with the files of `FILES` as base64 data and with the rule text from `guardrails.NAMING_RULE` and `owner-words.md` of the session entry (the folder that `DEV_PLATFORM_SESSION_ENTRY` names).
 - With `--client` it adds the files of `CLIENT_FILES`, the commit rule, the remote rule and the writing standard.
 - The installer writes the files below `~/.local/share/dev-platform-naming`.
@@ -540,12 +541,14 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 ## 14. Release and machine
 
 #### SDD-14.4 The places of the platform on a machine
-<!-- id: SDD-14.4 | implements: SRS-RL-10, SRS-RL-11, SRS-RL-12 | code: lib/raspy_rules/paths.py#share, lib/raspy_rules/paths.py#install, lib/raspy_rules/paths.py#checkout, lib/raspy_rules/paths.py#pi_runtimes, lib/raspy_rules/paths.py#openrig_runtime, lib/raspy_rules/paths.py#daemon_path, lib/raspy_rules/paths.py#SEAT_BIN, lib/raspy_rules/paths.py#node_platform, lib/raspy_rules/paths.py#SHELL_HOME, lib/raspy_rules/paths.py#expand, lib/raspy_rules/paths.py#rigs, lib/raspy_rules/paths.py#server_host | tests: tests/test_paths.py -->
+<!-- id: SDD-14.4 | implements: SRS-RL-10, SRS-RL-11, SRS-RL-12 | code: lib/raspy_rules/paths.py#share, lib/raspy_rules/paths.py#install, lib/raspy_rules/paths.py#checkout, lib/raspy_rules/paths.py#pi_runtimes, lib/raspy_rules/paths.py#openrig_runtime, lib/raspy_rules/paths.py#daemon_path, lib/raspy_rules/paths.py#SEAT_BIN, lib/raspy_rules/paths.py#node_platform, lib/raspy_rules/paths.py#SHELL_HOME, lib/raspy_rules/paths.py#expand, lib/raspy_rules/paths.py#rigs, lib/raspy_rules/paths.py#server_host, lib/raspy_rules/paths.py#stable_tree | tests: tests/test_paths.py, tests/test_stable_home.py -->
 
 - `paths.py` is the one module that knows the places.
 - `share`, `install`, `checkout` and `rigs` return the shared folder, the active release, the checkout of the owner and the folder of the rig folders, each from its environment variable or its default; `pi_runtimes` and `openrig_runtime` are folders of the shared folder.
 - `daemon_path` builds the command path of the OpenRig daemon: the folder `SEAT_BIN` when it exists, then the given folders, then the path of the caller.
 - `node_platform` gives the name of the Node distribution of the machine for the pinned runtime.
+- `stable_tree` gives the name of the tree that holds the plugins for a path that goes into a home or a settings file: for a release folder `<root>/releases/<name>` that the link `<root>/current` resolves to, it gives `<root>/current`; for each other tree, the tree itself.
+- `guardrails.PLUGIN` is the plugin rules below that stable tree, and `guardrails.RELEASES` is the folder of the releases, so that a link into an older release counts as a link of ours and is replaced.
 - `server_host` gives the host name of the server as a client machine reaches it: `DEV_PLATFORM_SERVER_HOST`, else `dev-server`.
 - `SHELL_HOME` is the shell text of the active release and `expand` expands such a text as a shell does; only the test calls them today, and the hook settings hold the same text as a literal.
 - `tests/test_paths.py` also holds one test of the credential reader, which belongs to the accounts area.

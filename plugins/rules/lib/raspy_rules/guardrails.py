@@ -40,12 +40,17 @@ BEGIN = '<!-- dev-platform guardrails: begin (managed by ai-guardrails; edit out
 END = '<!-- dev-platform guardrails: end -->'
 # Links that once pointed into a platform install: the shared one, and the old Mac layouts.
 OURS = ('/opt/dev-platform/', '/Dev/dev-platform/', '/.local/share/dev-platform/', '/opt/raspy/')
-# The plugin rules of raspy: the Codex rules, the Git hooks and the Pi guard are its own files.
-PLUGIN = Path(__file__).resolve().parents[2]
+# The plugin rules of raspy: the Codex rules, the Git hooks and the Pi guard are its own files. A home gets the stable
+# path of the plugin (paths.stable_tree): in a release install, <root>/current, not the folder of one release.
+_FOUND = Path(__file__).resolve().parents[2]
+_TREE = paths.stable_tree(_FOUND.parents[1])
+PLUGIN = _TREE / _FOUND.relative_to(_FOUND.parents[1])
+# The folder of the releases, when the stable path is a link to one of them: a link into it is a link of ours.
+RELEASES = _FOUND.parents[2] if _TREE != _FOUND.parents[1] else None
 
 
 def raspy_home():
-    """The raspy tree that holds the plugins: RASPY_HOME, or the tree that holds this plugin."""
+    """The raspy tree that holds the plugins: RASPY_HOME, or the stable path of the tree that holds this plugin."""
     return Path(os.environ.get('RASPY_HOME') or PLUGIN.parents[1])
 
 
@@ -57,7 +62,7 @@ def sessions_plugin():
 
 def naming_document():
     path = sessions_plugin() / 'docs/session-naming.md'
-    return str(path) if path.is_file() else 'docs/session-naming.md of the plugin sessions'
+    return str(path) if path.is_file() else NAMING_IN_WORDS
 
 
 COMMIT_RULE = (
@@ -66,21 +71,32 @@ COMMIT_RULE = (
     "template), add no Co-Authored-By trailer and no generated-with line. The repository's "
     "check wins over any default.")
 
-NAMING_RULE = (
+NAMING_CORE = (
     "Session title: change ONLY the middle part, `purpose(area): Description #ref`, for example "
     "`fix(ui): Align photo captions #12`. With a session-title tool, send the full title the platform hook gives "
     "you, with only that part changed; with `/rename` or a thread-name control, write only that part. Do not "
     "change host, project, who, client, model, type or date: the hook keeps them correct. Omit `#ref` when none exists. No secrets, account "
     "identifiers or customer data. For a session you start for another agent, set its title to the output of "
     "`ai-title format '<purpose(area): Description>' --client claude-desktop --type subagent --who <worker>@<parent> "
-    f"--cwd <its folder>`. See {naming_document()}.")
+    "--cwd <its folder>`.")
+# The naming document in words, for a text that goes to a different machine (the bundle of ai-title-bundle).
+NAMING_IN_WORDS = 'docs/session-naming.md of the plugin sessions'
+
+
+def naming_rule(document):
+    return f'{NAMING_CORE} See {document}.'
+
+
+# On this machine the rule names the document by its stable path.
+NAMING_RULE = naming_rule(naming_document())
 TITLE_HOOK = 'codex-session-title.py'
 TITLE_EVENTS = ('SessionStart', 'UserPromptSubmit', 'PostToolUse', 'Stop')
 
 
 def _ours(target):
     text = str(target)
-    return any(mark in text for mark in OURS) or text.startswith(f'{raspy_home()}/')
+    return any(mark in text for mark in OURS) or text.startswith(f'{raspy_home()}/') or \
+        bool(RELEASES and text.startswith(f'{RELEASES}/'))
 
 
 def wanted_skills(release, role=None):

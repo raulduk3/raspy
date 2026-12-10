@@ -42,6 +42,8 @@ Install the plugins that a plugin uses with it. `rules` needs `spec`; `sessions`
 
 A command finds a plugin X that it uses in `<home>/plugins/X/lib`. `<home>` is the value of `RASPY_HOME` when it is set. Else it is the folder two levels above the plugin of the command, which is the root of this repository in a clone.
 
+A machine can install raspy as `<root>/releases/<name>` with a link `<root>/current` to the active release. When the tree of a plugin is such a release folder and `<root>/current` resolves to it, the tree is named `<root>/current` in each path that a command writes into a home or a settings file: the Git hooks path, the links and the settings that `ai-guardrails` writes, and the paths that the loop writes. These paths then survive the next install. A checkout or a plugin cache keeps its own path.
+
 Claude Code copies each plugin that it installs into its own cache folder, so in that case the folder two levels above a plugin is not a clone of this repository. Set `RASPY_HOME` to a clone of this repository when the plugins must use each other there.
 
 ## Hooks: one owner on each machine

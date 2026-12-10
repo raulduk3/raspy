@@ -29,7 +29,7 @@ The tool needs Python 3, Bash and Git. It uses no package outside the standard l
 
 The settings of a project are in its record, `~/.config/dev-platform/projects/<name>.json`. Change a record with `dev-project`. The tiers come from `~/.config/dev-platform/repos.conf`; `dev-project sync` writes it from the records.
 
-`RASPY_HOME` names the raspy tree that holds the plugins. With no value, each command uses the tree that holds this plugin.
+`RASPY_HOME` names the raspy tree that holds the plugins. With no value, each command uses the tree that holds this plugin. In a release install (`<root>/releases/<name>` and a link `<root>/current` that resolves to it), that tree is named `<root>/current` (`paths.stable_tree`), so `ai-guardrails` writes paths into a home that survive the next install: the Git hooks path, the Codex rules link, the Pi guard, the title hook link and the naming document. A checkout or a plugin cache keeps its own path.
 
 | Setting | Default | What it gives |
 | --- | --- | --- |
