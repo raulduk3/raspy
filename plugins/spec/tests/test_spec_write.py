@@ -347,6 +347,24 @@ class Relations(Write):
         self.assertEqual(self.sdd(), before)
         self.assertEqual(self.tree()['faults'], [])
 
+    def test_the_text_before_the_first_section_can_hold_a_heading_that_is_no_section(self):   # SDD-SW-02
+        front = 'This document states what the service does.\n\n## Conventions\n\n- Each requirement is one sentence.\n'
+        self.do('text', '--level', 'sdd', '--text', '-', text=front)
+        self.assertTrue(self.sdd().startswith('# SDD\n\n' + front + '\n## 1. System requirements\n'))
+        self.do('text', '--level', 'sdd', '--text', '-', text=front.replace('one sentence', 'one line'))   # the text of today holds the heading
+        self.assertIn('## Conventions\n\n- Each requirement is one line.\n\n## 1. System requirements\n', self.sdd())
+        done = self.spec('text', '--level', 'tdd', '--text', '-', text='The design.\n\n### Conventions\n\n- Each item is one heading.\n', expected=3)
+        self.spec('confirm', done.stdout.split()[1].rstrip(':'))   # no item is related to this text
+        self.assertIn('The design.\n\n### Conventions\n\n- Each item is one heading.\n\n## 1. Calls\n', self.tdd())
+        before = self.sdd(), self.tdd()
+        for bad in ('## 9. More\n', '## RE. More\n', '# Title\n', '**RE-02.** The service MUST do more.\n', '<!-- retired: SDD-RE-09 -->\n'):
+            self.assertIn('holds an item', self.spec('text', '--level', 'sdd', '--text', '-', text=bad, expected=1).stderr)
+        self.assertIn('holds an item', self.spec('text', '--level', 'tdd', '--text', '-', text='#### TDD-1.9 More\n', expected=1).stderr)
+        # a section keeps the old rule: its text holds no heading
+        self.assertIn('holds an item', self.spec('text', '--level', 'sdd', '--section', '3', '--text', '-', text='## Conventions\n', expected=1).stderr)
+        self.assertEqual((self.sdd(), self.tdd()), before)
+        self.assertEqual(self.tree()['faults'], [])
+
     def test_a_command_removes_the_status_of_an_item_that_it_changes(self):   # SDD-SP-13
         self.write('docs/spec/TDD.md', TDD.replace('| tests: none -->', '| tests: none | status: pending:#15 -->'))
         self.commit('a status in the TDD')

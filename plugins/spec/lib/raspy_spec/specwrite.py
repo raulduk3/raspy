@@ -701,12 +701,20 @@ def free_span(repo, level, section):
     return group['file'], first, max(first, group['end']), group
 
 
+def front_heading(row):
+    """A heading of the text before the first section of a single file that is no section and no item, for example
+    `## Conventions`. A heading with a number or a letter code and a point is a section; four or more `#` can be an item."""
+    return bool(re.match(r'#{2,3} ', row)) and not any(p.match(row) for p in st.SINGLE_HEAD)
+
+
 def change_text(repo, level, section, raw):
     rel, first, end, group = free_span(repo, level, section)
     lines = list(repo['files'][rel])
     stop = st.SDD_STOP if level == REQ else st.TDD_STOP
     for name, rows in (('the text of today', lines[first:end]), ('the new text', raw.splitlines())):
         for _, row in st.lines_outside_fences('\n'.join(rows)):
+            if section is None and front_heading(row):
+                continue
             if st.SDD_LINE.match(row) or st.trace_comment(row) is not None or stop.match(row) or re.match(r'\s*<!--\s*(section|retired):', row):
                 raise Refused(f'{name} holds an item, a trace comment or a heading: {row.strip()[:60]}\n'
                               '  this command changes only text that is outside each item')

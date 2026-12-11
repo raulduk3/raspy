@@ -1,0 +1,18 @@
+{
+  "description": "Give each new session a title in the form of docs/session-naming.md, and ask the agent for a better middle part.",
+  "hooks": {
+    "SessionStart": [
+      {"hooks": [{"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/session-title.py\"", "timeout": 10}]}
+    ],
+    "UserPromptSubmit": [
+      {"hooks": [{"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/session-title.py\"", "timeout": 10}]}
+    ],
+    "Stop": [
+      {"hooks": [{"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/session-title.py\"", "timeout": 10}]}
+    ],
+    "PostToolUse": [
+      {"matcher": "mcp__ccd_session_mgmt__set_session_title",
+       "hooks": [{"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/session-title.py\"", "timeout": 10}]}
+    ]
+  }
+}

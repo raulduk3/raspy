@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# dev-loop: one goal on one branch with workers. The command is skills/loop/scripts/loop.sh of this plugin.
+set -eu
+exec bash "$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)/skills/loop/scripts/loop.sh" "$@"

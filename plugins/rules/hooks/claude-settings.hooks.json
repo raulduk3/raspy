@@ -1,0 +1,90 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I ${RASPY_HOME:-/opt/raspy/current}/plugins/rules/bin/dev-project brief --hook",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${RASPY_HOME:-/opt/raspy/current}/plugins/rules/hooks/pre-tool-use-guard.sh"
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'g=${RASPY_HOME:-/opt/raspy/current}/plugins/spec/hooks/spec_guard.py; [ -f \"$g\" ] || exit 0; exec python3 -I \"$g\"'"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${RASPY_HOME:-/opt/raspy/current}/plugins/rules/hooks/post-tool-use-format.sh"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${RASPY_HOME:-/opt/raspy/current}/plugins/rules/hooks/stop-check.sh",
+            "timeout": 600
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${RASPY_HOME:-/opt/raspy/current}/plugins/rules/hooks/session-length.sh",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${RASPY_HOME:-/opt/raspy/current}/plugins/rules/hooks/notify.sh",
+            "timeout": 20
+          }
+        ]
+      }
+    ],
+    "StopFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${RASPY_HOME:-/opt/raspy/current}/plugins/rules/hooks/notify.sh",
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  }
+}
