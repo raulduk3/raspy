@@ -1,0 +1,13 @@
+#!/usr/bin/env python3
+"""Format and check unified session titles. See docs/session-naming.md."""
+import os
+import sys
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+root = Path(__file__).resolve().parents[1]
+home = Path(os.environ.get('RASPY_HOME') or root.parents[1])
+sys.path[:0] = [str(root / 'lib')]
+from raspy_sessions.naming import main  # noqa: E402
+
+sys.exit(main())

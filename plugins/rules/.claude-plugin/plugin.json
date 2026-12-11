@@ -1,0 +1,10 @@
+{
+  "name": "rules",
+  "version": "0.1.0",
+  "description": "The rules of each agent session: source control tiers, a guard for shell commands, Git hooks, a check at a stop, a session length limit, the project record and a classifier for closed questions.",
+  "author": {
+    "name": "raspy contributors"
+  },
+  "license": "MIT",
+  "keywords": ["guardrails", "git", "hooks", "source-control", "project-record"]
+}

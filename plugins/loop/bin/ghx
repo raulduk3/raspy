@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# ghx: one gh command under the identity of the repository. The command is skills/loop/scripts/ghx of this plugin.
+set -eu
+exec bash "$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)/skills/loop/scripts/ghx" "$@"

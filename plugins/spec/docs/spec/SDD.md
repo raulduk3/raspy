@@ -246,6 +246,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - `own` with the identifier of an SRS item writes the field `sys:` of its trace comment: one more owner, or none.
 - `text` calls `change_text`: it replaces the lines of a section that are before its first item (`free_span`), below the owner comment and the lock comment, or the lines between the title and the first section of a single file.
 - It refuses a text, old or new, that holds an item, a trace comment or a heading, so that it cannot change an item.
+- The text before the first section is the exception: `front_heading` accepts there a heading of two or three `#` that is no section heading, for example `## Conventions`.
 - `change_retire` takes a system requirement of the first chapter of the SRS out, with its trace comment and its parts, and leaves a `retired` comment; it refuses a requirement that a section or an SRS item names.
 - `change_section` takes a section out, from its heading to the next heading of the same level; it refuses a section that holds an item, a system requirement, a section or a trace comment.
 - In the sections layout a file with no line left has no lines (`None`), and `write_lines` removes it; the journal then holds `deleted` for the file, which the commit hook accepts.

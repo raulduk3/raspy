@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# The check of this repository: the tests of each plugin, then the validation of each manifest.
+# The check of this repository: for each plugin the syntax of its shell scripts, its tests, its .mjs
+# check files and its specification check, then the validation of the marketplace and of each manifest.
 # The tests are offline. Each test isolates its state, its Git configuration and its remotes.
 set -euo pipefail
 root="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
@@ -14,15 +15,27 @@ for plugin in plugins/*/; do
     echo "check: tests of $plugin"
     PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s "$plugin/tests" -p 'test_*.py' </dev/null
   fi
+  # The offline checks of the Pi extensions: pi/check-*.mjs, with a stub of the Pi interface.
+  while IFS= read -r script; do
+    if command -v node >/dev/null; then
+      echo "check: $script"
+      node "$script" </dev/null
+    else
+      echo "check: no node command; $script does not run" >&2
+    fi
+  done < <(find "$plugin" -name 'check-*.mjs' -type f | sort)
   if [ -f "$plugin/docs/spec/SRS.md" ]; then
     echo "check: specification of $plugin"
     plugins/spec/bin/dev-spec check --no-fetch --layout single --root "$plugin"
   fi
 done
 # The validation needs the claude command. A machine that does not have it runs the tests only.
+# No --strict: Claude Code 2.1.341 gives a warning for each plugin with files in bin/ (claude.ai refuses
+# such a plugin; Claude Code loads it), and --strict makes that warning an error. The plugins need bin/
+# to put their commands on the command path. An error of the validation still stops the check.
 if command -v claude >/dev/null; then
-  claude plugin validate --strict . </dev/null
-  for plugin in plugins/*/; do claude plugin validate --strict "$plugin" </dev/null; done
+  claude plugin validate . </dev/null
+  for plugin in plugins/*/; do claude plugin validate "$plugin" </dev/null; done
 else
   echo "check: no claude command; the manifests are not validated" >&2
 fi

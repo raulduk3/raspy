@@ -4,13 +4,28 @@
     "name": "raspy contributors"
   },
   "metadata": {
-    "description": "Small tools for work with coding agents. Each plugin installs alone."
+    "description": "Small tools for work with coding agents. Each plugin is in its own folder."
   },
   "plugins": [
     {
       "name": "spec",
       "source": "./plugins/spec",
       "description": "A specification tree for a project: requirements, design, code and tests in one chain, with a check and controlled write commands."
+    },
+    {
+      "name": "rules",
+      "source": "./plugins/rules",
+      "description": "The rules of each agent session: source control tiers, a guard for shell commands, Git hooks, a check at a stop, a session length limit, the project record and a classifier for closed questions."
+    },
+    {
+      "name": "sessions",
+      "source": "./plugins/sessions",
+      "description": "Session titles, one session index, the account resolver with its usage record, and the menu ai that starts the commands of the other tools."
+    },
+    {
+      "name": "loop",
+      "source": "./plugins/loop",
+      "description": "One goal on one branch with workers: task files and their schema, the goal forge, and new repositories from templates."
     }
   ]
 }
