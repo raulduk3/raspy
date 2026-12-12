@@ -1,9 +1,10 @@
 """Guardrails in one home: the platform's skills, Codex rules and session-entry instructions.
 
 Run by each user for their own home (`ai-guardrails install`): the owner, and every agent
-through bootstrap's "guardrails" step. Hooks are not here: they apply to every user at once
-from Claude Code's managed settings, which bootstrap renders from hooks/claude-settings.hooks.json
-(one source) into a root-owned file no user can edit away.
+through bootstrap's "guardrails" step. The hooks of Claude Code are not here: they apply to every user
+at once from Claude Code's managed settings, which bootstrap renders from hooks/claude-settings.hooks.json
+(one source) into a root-owned file no user can edit away. Codex and Pi have no such file, so the guard
+of each shell command goes into the home: the hooks file of Codex and the extensions list of Pi.
 
 What a home gets, all pointing into the activated release so an activation updates it:
 
@@ -14,6 +15,8 @@ What a home gets, all pointing into the activated release so an activation updat
         `claude --agent ROLE` starts a main session in that role
   ~/.codex/rules/default.rules         a link to hooks/codex.rules of the plugin rules
   ~/.codex/config.toml                 sandbox_mode = "workspace-write" when it says nothing
+  ~/.codex/hooks.json                  the PreToolUse entry of hooks/codex-hooks.json of the plugin rules: the
+        guard of each shell command, at the stable path of the plugin (the other hooks stay)
   ~/.claude/CLAUDE.md, ~/.claude-accounts/*/CLAUDE.md, ~/.codex/AGENTS.md, ~/.pi/agent/APPEND_SYSTEM.md
         one marked block: the shared session entry (skills/develop), the commit rule, the title rule
         and the owner's words (skills/develop/owner-words.md: an include for Claude, the text for the others)
@@ -29,6 +32,7 @@ into a dev-platform install are ever removed (when their skill is gone).
 import argparse
 import json
 import os
+import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -91,6 +95,10 @@ def naming_rule(document):
 NAMING_RULE = naming_rule(naming_document())
 TITLE_HOOK = 'codex-session-title.py'
 TITLE_EVENTS = ('SessionStart', 'UserPromptSubmit', 'PostToolUse', 'Stop')
+# The guard of each shell command, and the file that holds its entry for the hooks file of Codex (one source).
+GUARD_SCRIPT = 'pre-tool-use-guard.sh'
+CODEX_HOOKS = 'hooks/codex-hooks.json'
+GUARD_EVENT = 'PreToolUse'
 
 
 def _ours(target):
@@ -248,6 +256,124 @@ def codex_title_hook(home, release):
     return []
 
 
+def guard_target():
+    """The guard script as a home must name it: the stable path of this plugin."""
+    return PLUGIN / 'hooks' / GUARD_SCRIPT
+
+
+def codex_guard_group():
+    """The guard entry for the hooks file of Codex: the PreToolUse group of hooks/codex-hooks.json (its matcher
+    and its limit), with the guard script at the stable path of this plugin."""
+    group = json.loads((PLUGIN / CODEX_HOOKS).read_text())['hooks'][GUARD_EVENT][0]
+    hook = dict(group['hooks'][0], command=shlex.quote(str(guard_target())))
+    return dict(group, hooks=[hook])
+
+
+def guard_path(command):
+    """The path of the guard script that a hook command names, or None for a different command. A `${NAME:-default}`
+    part, a `$NAME` part and `~` get their values, as the shell of the hook gives them."""
+    try:
+        words = shlex.split(str(command))
+    except ValueError:
+        words = str(command).split()
+    for word in words:
+        if word.endswith(GUARD_SCRIPT):
+            try:
+                return str(paths.expand(word))
+            except ValueError:
+                return word
+    return None
+
+
+def codex_guard_hooks(path):
+    """The data of a Codex hooks file, and each hook of its PreToolUse groups that names the guard script, as
+    (group, hook, path of the script). A file that is absent is an empty file. A file that cannot be read this
+    way raises ValueError with the reason."""
+    try:
+        data = json.loads(path.read_text()) if path.exists() else {}
+    except ValueError:
+        raise ValueError('not valid JSON') from None
+    if not isinstance(data, dict) or not isinstance(data.get('hooks', {}), dict):
+        raise ValueError('unexpected shape')
+    groups = data.get('hooks', {}).get(GUARD_EVENT, [])
+    if not isinstance(groups, list):
+        raise ValueError('unexpected shape')
+    found = []
+    for group in groups:
+        if not isinstance(group, dict) or not isinstance(group.get('hooks', []), list):
+            raise ValueError('unexpected shape')
+        for hook in group.get('hooks', []):
+            script = guard_path(hook.get('command', '')) if isinstance(hook, dict) else None
+            if script:
+                found.append((group, hook, script))
+    return data, found
+
+
+def codex_guard_hook(home, release):
+    """Keep the guard of each shell command in ~/.codex/hooks.json (each other hook stays).
+
+    The entry is the PreToolUse group of hooks/codex-hooks.json. The install adds it when the file has no hook that
+    names the guard script. It replaces a hook that names the script at a different path, or in a group with a
+    different matcher: a path of an older install stays in a home after the script moves, and Codex then runs no
+    guard. A command that gives the same path with a `${NAME:-default}` part is correct and stays."""
+    path = home / '.codex/hooks.json'
+    wanted = codex_guard_group()
+    target = str(guard_target())
+    by_hand = f'add the {GUARD_EVENT} entry of {PLUGIN / CODEX_HOOKS}'
+    try:
+        data, found = codex_guard_hooks(path)
+    except ValueError as error:
+        return [f'{path}: {error}; left alone ({by_hand})']
+    good = [hook for group, hook, at in found if at == target and group.get('matcher') == wanted['matcher']]
+    stale = [(group, hook) for group, hook, at in found if not any(hook is one for one in good)]
+    if good and not stale:
+        return []
+    groups = data.setdefault('hooks', {}).setdefault(GUARD_EVENT, [])
+    notes = []
+    if not good:
+        # A group that holds only the old guard keeps its place in the list: the entries after it keep their keys in
+        # the hook review of Codex.
+        alone = next((group for group, hook in stale if group['hooks'] == [hook]), None)
+        if alone is not None:
+            alone.clear()
+            alone.update(wanted)
+            stale = [(group, hook) for group, hook in stale if group is not alone]
+        else:
+            groups.append(wanted)
+        notes.append(f'{path}: the guard entry is new or changed; Codex runs it only after the owner approves it '
+                     'in the hook review of Codex')
+    for group, hook in stale:                    # one copy: a second hook that names the guard script goes
+        group['hooks'] = [one for one in group['hooks'] if one is not hook]
+    groups[:] = [group for group in groups if group.get('hooks')]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + '.new')
+    tmp.write_text(json.dumps(data, indent=2) + '\n')
+    os.replace(tmp, path)
+    return notes
+
+
+def codex_guard_status(home):
+    """The problem of the guard entry in ~/.codex/hooks.json as one line, or None when the entry is correct."""
+    path = home / '.codex/hooks.json'
+    wanted = codex_guard_group()
+    target = str(guard_target())
+    try:
+        _data, found = codex_guard_hooks(path)
+    except ValueError as error:
+        return f'{path}: {error}; the {GUARD_EVENT} guard entry cannot be read ({target})'
+    if not found:
+        return f'{path}: no {GUARD_EVENT} guard entry ({target})'
+    here = [group for group, _hook, at in found if at == target]
+    if not here:
+        return f'{path}: the {GUARD_EVENT} guard entry names {found[0][2]}, not {target}'
+    if not any(group.get('matcher') == wanted['matcher'] for group in here):
+        return (f'{path}: the {GUARD_EVENT} guard entry has the matcher {here[0].get("matcher")!r}, '
+                f'not {wanted["matcher"]!r}')
+    if len(found) > 1:
+        return f'{path}: {len(found)} hooks name the guard script; one is correct ({target})'
+    return None
+
+
 def pi_title_extension(home, release):
     """Copy the Pi naming extension where plain `pi` loads user extensions (it loads .ts files). The extension is a
     file of the plugin sessions; without that plugin the home gets no extension and the note says so."""
@@ -378,6 +504,7 @@ def install(home, release, role=None):
     notes += codex_rules(home, release)
     codex_config(home)
     notes += codex_title_hook(home, release)
+    notes += codex_guard_hook(home, release)
     notes += pi_title_extension(home, release)
     for path, kind in prompt_files(home):
         write_block(path, block(kind, release))
@@ -401,6 +528,9 @@ def status(home, release, role=None):
     rules = home / '.codex/rules/default.rules'
     if not (rules.is_symlink() and os.readlink(rules) == str(PLUGIN / 'hooks/codex.rules')):
         out.append(f'{rules}: not the platform rules')
+    guard_entry = codex_guard_status(home)
+    if guard_entry:
+        out.append(guard_entry)
     for path, kind in prompt_files(home):
         text = path.read_text() if path.exists() else ''
         if BEGIN not in text:
