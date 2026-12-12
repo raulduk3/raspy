@@ -412,12 +412,13 @@ How the plugin sessions is built to meet each requirement of [SRS.md](SRS.md), i
 - `Quit` ends the menu from each depth.
 
 #### SDD-14.12 The start, the home screen and the hand-off
-<!-- id: SDD-14.12 | implements: SRS-RL-30, SRS-RL-31, SRS-RL-35, SRS-RL-36, SRS-RL-38 | code: bin/ai#main, bin/ai#home, bin/ai#clean_environment, bin/ai#projects_menu, bin/ai#project_menu, bin/ai#touched, bin/ai#run, bin/ai#tool, bin/ai#DRY, bin/ai#accounts_menu, bin/ai#sessions_menu, bin/ai#role_launcher, bin/ai#machine | tests: tests/test_menu.py -->
+<!-- id: SDD-14.12 | implements: SRS-RL-30, SRS-RL-31, SRS-RL-35, SRS-RL-36, SRS-RL-38 | code: bin/ai#main, bin/ai#home, bin/ai#group, bin/ai#clean_environment, bin/ai#projects_menu, bin/ai#project_menu, bin/ai#touched, bin/ai#run, bin/ai#tool, bin/ai#DRY, bin/ai#accounts_menu, bin/ai#sessions_menu, bin/ai#role_launcher, bin/ai#machine | tests: tests/test_menu.py -->
 
 - `main` prints the help text for `-h`, calls `clean_environment` and opens `projects_menu` with the given text or `home`.
-- `home` builds the entries of the home screen in groups: the journal entries, the projects and sessions, the roles and teams, then the machine and the setup.
+- `home` builds the home screen from sets of entries: the journal, the projects, the sessions, the roles and teams, the machine and the setup.
+- `group` makes the entry of one set: no entry for an empty set, the entry itself for a set of one, else one entry that opens the set as a list. `project_menu` uses it for the role entry and the team entry.
 - It keeps a journal or machine entry only when `machine` finds its command, keeps the role entries only when `role_launcher` finds the program `agent`, and adds the hint with the result of `accounts.conflicts`.
-- `projects_menu` sorts the catalog by `touched` and opens `project_menu` directly for one match; `project_menu` builds its entries from the fields of the project.
+- `projects_menu` sorts the catalog by `touched`, puts the entry for a new project first when no text is given, and opens `project_menu` directly for one match; `project_menu` builds its entries from the fields of the project.
 - `run` is the one way to start a command: with `DRY` it prints the `RUN` line, else it clears the screen, runs the command with the terminal and waits for a key after a failure.
 - `tool` returns the path of a command of the same platform folder; `accounts_menu` and `sessions_menu` are lists of such commands.
 

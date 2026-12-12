@@ -142,10 +142,14 @@ class Menu(unittest.TestCase):
                 absent = self.drive(self.menu.home)
             with mock.patch.object(self.menu, 'role_launcher', return_value='/usr/local/bin/agent'), \
                     mock.patch.object(self.menu, 'pick_account', return_value='anthropic-bravo'):
-                present = self.drive(self.menu.home)
-                ops = self.drive(self.menu.home, '5')
+                home = self.drive(self.menu.home)
+                present = self.drive(self.menu.home, '3')
+                ops = self.drive(self.menu.home, '3', '2')
+        self.assertNotIn('Roles', absent)
+        self.assertIn('Roles and teams', home)
         for entry in ('Assistant, personal', 'Ops, this machine', 'Engineer, on a project'):
             self.assertNotIn(entry, absent)
+            self.assertNotIn(entry, home)
             self.assertIn(entry, present)
         self.assertTrue(self.runs(ops)[0].endswith('-- --agent ops'))
         with mock.patch.object(self.menu, 'usage_rows', return_value=[]):
@@ -153,7 +157,10 @@ class Menu(unittest.TestCase):
                 self.assertNotIn('Engineer on this project', self.drive(self.menu.project_menu, project=self.project))
             with mock.patch.object(self.menu, 'role_launcher', return_value='/usr/local/bin/agent'), \
                     mock.patch.object(self.menu, 'pick_account', return_value='anthropic-bravo'):
-                started = self.drive(self.menu.project_menu, '3', project=self.project)
+                shown = self.drive(self.menu.project_menu, project=self.project)
+                started = self.drive(self.menu.project_menu, '6', '1', project=self.project)
+        self.assertIn('Engineer and the team', shown)
+        self.assertNotIn('Engineer on this project', shown)
         self.assertTrue(self.runs(started)[0].endswith(f"--cwd {self.project['root']} -- --agent engineer"))
 
     def test_accounts_open_ol_login_for_status_and_sign_in(self):
@@ -583,41 +590,69 @@ class Menu(unittest.TestCase):
 
     def test_without_the_machine_layer_the_home_screen_is_as_before(self):
         labels, _ = self.home_labels()
-        self.assertEqual(labels, ['Projects', 'Start a new project', 'Recent sessions', 'Teams', 'Accounts and setup'])
+        self.assertEqual(labels, ['Projects', 'Recent sessions', 'Teams', 'Accounts and setup'])
 
-    def test_the_home_screen_shows_the_daily_things_first_and_the_machine_last(self):
+    def test_the_home_screen_is_short_and_each_set_of_entries_is_one_entry(self):
         self.on_path(*self.MACHINE)
         labels, _ = self.home_labels(launcher='/usr/local/bin/agent')
-        self.assertEqual(labels, ['Write', 'Tasks', 'Inbox', 'Chat', 'Search everything',
-                                  'Projects', 'Start a new project', 'Recent sessions',
-                                  'Assistant, personal', 'Ops, this machine', 'Engineer, on a project', 'Role conversations in Pi',
-                                  'Teams', 'Dashboard', 'This machine', 'Accounts and setup'])
+        self.assertEqual(labels, ['Journal', 'Projects', 'Recent sessions', 'Roles and teams', 'This machine',
+                                  'Accounts and setup'])
+        for answer, title, entries in (
+                ('1', 'Journal', ['Write', 'Tasks', 'Inbox', 'Chat', 'Search everything']),
+                ('4', 'Roles and teams', ['Assistant, personal', 'Ops, this machine', 'Engineer, on a project',
+                                          'Role conversations in Pi', 'Teams'])):
+            output = self.home_labels(answer, launcher='/usr/local/bin/agent')[1]
+            opened = output.split('\n' + title + '\n', 1)[1].split('\nAI environment\n', 1)[0]
+            self.assertEqual([line.split(None, 1)[1] for line in opened.splitlines() if line[:4].strip().isdigit()], entries)
+
+    def test_a_set_of_one_entry_shows_that_entry_on_the_home_screen(self):
+        self.assertEqual(self.menu.group('Set', []), [])
+        one = [('Only', print)]
+        self.assertEqual(self.menu.group('Set', one), one)
+        self.assertEqual([label for label, _ in self.menu.group('Set', one + [('Second', print)])], ['Set'])
+        # With a launcher and no team command the set has the name Roles.
+        (self.machine_bin / 'rig').unlink()
+        self.assertEqual(self.home_labels(launcher='/usr/local/bin/agent')[0],
+                         ['Projects', 'Recent sessions', 'Roles', 'Accounts and setup'])
 
     def test_each_machine_entry_needs_its_own_command(self):
         for command, entry in (('note', 'Write'), ('tasks', 'Tasks'), ('task', 'Inbox'), ('say', 'Chat'),
-                               ('recall', 'Search everything'), ('dash', 'Dashboard'), ('ol-hold', 'This machine')):
+                               ('recall', 'Search everything'), ('dash', 'This machine'), ('ol-hold', 'This machine')):
             for leftover in self.machine_bin.iterdir():
                 leftover.unlink()
             self.on_path(*OTHER_COMMANDS, command)
             labels, _ = self.home_labels()
             self.assertIn(entry, labels)
-            self.assertEqual(len(labels), 6, (command, labels))
+            self.assertEqual(len(labels), 5, (command, labels))
 
     def test_home_hands_write_chat_search_and_the_dashboard_to_their_commands(self):
         self.on_path(*self.MACHINE)
-        self.assertEqual(self.runs(self.home_labels('1', '1')[1]), ['note'])
-        self.assertEqual(self.runs(self.home_labels('1', '2')[1]), ['note yesterday'])
-        self.assertEqual(self.runs(self.home_labels('1', '3', 'paid the rent')[1]), ['note paid the rent'])
-        self.assertEqual(self.runs(self.home_labels('4', '1', 'hello @assistant')[1]), ['say hello @assistant'])
-        self.assertEqual(self.runs(self.home_labels('5', 'bank')[1]), ['sh -c "$@" 2>&1 | less -RFX sh recall bank'])
-        self.assertEqual(self.runs(self.home_labels('10')[1]), ['dash'])
+        self.assertEqual(self.runs(self.home_labels('1', '1', '1')[1]), ['note'])
+        self.assertEqual(self.runs(self.home_labels('1', '1', '2')[1]), ['note yesterday'])
+        self.assertEqual(self.runs(self.home_labels('1', '1', '3', 'paid the rent')[1]), ['note paid the rent'])
+        self.assertEqual(self.runs(self.home_labels('1', '4', '1', 'hello @assistant')[1]), ['say hello @assistant'])
+        self.assertEqual(self.runs(self.home_labels('1', '5', 'bank')[1]), ['sh -c "$@" 2>&1 | less -RFX sh recall bank'])
+        self.assertEqual(self.runs(self.home_labels('5', '1')[1]), ['dash'])
+
+    def test_the_project_list_holds_the_entry_for_a_new_project(self):
+        with mock.patch.object(self.menu, 'catalog', return_value=[self.project]), \
+                mock.patch.object(self.menu, 'new_project') as new:
+            output = self.drive(self.menu.projects_menu, '1')
+            self.assertIn('Start a new project', output)
+            new.assert_called_once_with()
+            # A text that names one project opens that project, and the list is not shown.
+            self.assertNotIn('Start a new project', self.drive(self.menu.projects_menu, query='research'))
+        (self.machine_bin / 'new-repo').unlink()
+        with mock.patch.object(self.menu, 'catalog', return_value=[self.project]):
+            self.assertNotIn('Start a new project', self.drive(self.menu.projects_menu))
 
     def test_a_journal_task_is_finished_or_added_through_task_and_tasks(self):
         tasks = [{'n': 1, 'text': 'Call the bank', 'file': '1.txt', 'due': '2026-01-01', 'tags': ['home']}]
         with mock.patch.object(self.menu, 'journal_tasks', return_value=tasks), \
                 mock.patch.object(self.menu, 'tasks_summary', return_value='1 open, 1 overdue'):
-            done = self.drive(self.menu.journal_tasks_menu, '1', '1')
-            added = self.runs(self.drive(self.menu.journal_tasks_menu, '2', 'Pay rent', 'friday', '3', 'home bills'))
+            done = self.drive(self.menu.journal_tasks_menu, '5', '1')
+            added = self.runs(self.drive(self.menu.journal_tasks_menu, '1', 'Pay rent', 'friday', '3', 'home bills'))
+        self.assertLess(done.index('Add a task'), done.index('Call the bank'))
         self.assertIn('1 open, 1 overdue', done)
         self.assertIn('Call the bank  · overdue 2026-01-01, #home', done)
         self.assertEqual(self.runs(done), ['tasks done 1'])
