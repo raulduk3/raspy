@@ -1025,8 +1025,8 @@ The reasons:
 <!-- id: SRS-RL-30 | sdd: SDD-14.12, SDD-14.42 -->
 
 - Actor: The owner at a terminal.
-- Behavior: The home screen of `ai` shows the journal entries first: write, tasks, inbox, chat and search. Then it shows the projects, a new project and the recent sessions, then the roles and the teams, then the dashboard, the machine, and the accounts and setup.
-- Behavior: The project of the current folder comes first where the folder is a project. The project menu shows the specification and loop entries only where the loop is on, and the role entry only for a registered project.
+- Behavior: The home screen of `ai` shows one entry for each set, in this sequence: the journal, the projects, the recent sessions, the roles and teams, the machine, and the accounts and setup. The journal entry opens write, tasks, inbox, chat and search. The project list holds the entry for a new project, and the machine list holds the dashboard. A set that holds one entry shows that entry on the home screen, and an empty set shows no entry.
+- Behavior: The project of the current folder comes first where the folder is a project. The project menu shows the specification and loop entries only where the loop is on, and the role entry only for a registered project. The role entry and the team entry of the project menu are one set.
 - Verified by: Tests that give scripted answers to each menu and read the command that the entry starts, and a test that compares the full list of home entries.
 
 **RL-31.** When the owner opens an entry, the menu MUST give the terminal to its command and return when the command exits.
@@ -1158,13 +1158,13 @@ The reasons:
 **RL-50.** Where the launcher of the server is not on the command path, the menu MUST NOT show a role entry.
 <!-- id: SRS-RL-50 | sdd: SDD-14.14 -->
 
-- Behavior: The rule holds for the three role entries of the home screen and for the role entry of the project menu.
+- Behavior: The rule holds for the role entries of the set of roles and teams and for the role entry of the project menu.
 - Verified by: a test of the home screen and of the project menu with the launcher and with no launcher.
 
 **RL-51.** Where the command of a machine entry is not on the command path, the menu MUST NOT show that entry.
 <!-- id: SRS-RL-51 | sdd: SDD-14.42 -->
 
-- Behavior: The machine entries are Write with `note`, Tasks with `tasks`, Inbox with `task`, Chat with `say`, Search everything with `recall`, Dashboard with `dash` and This machine with `ol-hold`. Inside This machine, each part also needs its own command.
+- Behavior: The machine entries are Write with `note`, Tasks with `tasks`, Inbox with `task`, Chat with `say`, Search everything with `recall`, and This machine with `ol-hold` or `dash`. Inside This machine, each part also needs its own command, and the dashboard is the part of `dash`.
 - Observable: On a machine with no machine layer, the home screen is the same as the home screen of the platform alone.
 - Verified by: A test that puts each machine command alone on a test path and reads the home screen, a test with no machine command, and a test of This machine with two commands present.
 

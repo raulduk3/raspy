@@ -2,8 +2,9 @@
 """ai: one menu over the whole AI environment.
 
 Arrow keys move, typing filters, Enter opens, Esc or Left goes back, Ctrl+C quits.
-Write, tasks, the inbox, chat and search come first where the machine layer is installed;
-then a project, a session, a role, a team, the machine and the setup. The menu hands the
+The home screen is short: the journal (write, tasks, the inbox, chat and search) where the
+machine layer is installed, the projects, the recent sessions, the roles and teams, the
+machine and the setup. A set of entries is one home entry that opens a list. The menu hands the
 terminal to the command that already does that job (ai-account, ai-session, agent,
 dev-workspace, rig, tmux, herdr, and the machine's note, task, tasks, say, recall, dash,
 brief, ol-hold) and comes back when it exits. An entry whose command is not on the command
@@ -299,6 +300,18 @@ def choose_numbered(title, items, hint=None):
             query = answer
 
 
+def group(label, items, hint=None):
+    """One entry for a set of entries: nothing for an empty set, the entry itself for a set of one,
+    and for a larger set one entry that opens the set as a list."""
+    if len(items) < 2:
+        return list(items)
+
+    def opened():
+        while (pick := choose(label, items, hint)) is not None:
+            pick()
+    return [(label, opened)]
+
+
 def ago(value):
     if isinstance(value, str):
         try:
@@ -351,8 +364,12 @@ def projects_menu(query=""):
              for p in projects if query.lower() in name(p).lower()]
     if query and len(items) == 1:
         return project_menu(items[0][1])
+    if not query and have("new-repo"):
+        items.insert(0, ("Start a new project", new_project))
     project = choose("Projects", items)
-    if project:
+    if callable(project):
+        project()
+    elif project:
         project_menu(project)
 
 
@@ -361,16 +378,18 @@ def project_menu(project):
                             capture_output=True, text=True).stdout.strip()
     while True:
         items = [("Claude here", lambda: open_client(project, "claude")),
-                 ("Codex here", lambda: open_client(project, "codex"))]
-        if project["source"] == "repos.conf" and role_launcher():
-            items.append((f"{role_label('engineer')} on this project", lambda: start_role(ROLES["engineer"], project)))
-        items.append(("Resume a session here", lambda: sessions_menu(project)))
-        if have("rig"):
-            items.append(("This project's team", lambda: project_team(project)))
+                 ("Codex here", lambda: open_client(project, "codex")),
+                 ("Resume a session here", lambda: sessions_menu(project))]
         if project["loop_enabled"]:
             items.append(("Write or change the spec", lambda: spec_session(project)))
             if have("dev-loop"):
                 items.append(("Development loop", lambda: loop_menu(project)))
+        more = []
+        if project["source"] == "repos.conf" and role_launcher():
+            more.append((f"{role_label('engineer')} on this project", lambda: start_role(ROLES["engineer"], project)))
+        if have("rig"):
+            more.append(("This project's team", lambda: project_team(project)))
+        items += group(f"{role_label('engineer')} and the team", more)
         if shutil.which("code"):
             items.append(("Open in VS Code", lambda: run(["code", project["root"]])))
         pick = choose(f"{name(project)} · {project['root']}" + (f" · on {branch}" if branch else ""), items)
@@ -450,7 +469,7 @@ def spec_session(project, goal=None):
 def new_project():
     """A goal in plain words becomes a local repository, registered for the loop, with a client
     already asked to write its specification."""
-    answer = ask("Project name (a folder in ~/Dev): ")
+    answer = ask(f"Project name (a folder in {str(DEV_ROOT).replace(str(HOME), '~', 1)}): ")
     if not answer:
         return
     project_name = slug(answer)
@@ -1105,10 +1124,11 @@ def add_task(text=None, extra=()):
 def journal_tasks_menu():
     while True:
         summary = tasks_summary()
-        items = [(task_label(t), t) for t in journal_tasks()]
-        items += [("Add a task", "add"), ("Overdue", ["tasks", "--overdue"]),
-                  ("Due by the end of the week", ["tasks", "--due-by", "sunday", "--sort", "due"]),
-                  ("Finished", ["tasks", "--done"])]
+        # The fixed entries come first: a long task list must not hide them.
+        items = [("Add a task", "add"), ("Overdue", ["tasks", "--overdue"]),
+                 ("Due by the end of the week", ["tasks", "--due-by", "sunday", "--sort", "due"]),
+                 ("Finished", ["tasks", "--done"])]
+        items += [(task_label(t), t) for t in journal_tasks()]
         pick = choose(summary.capitalize() or "Tasks", items, "Pick a task to finish or edit it.")
         if pick is None:
             return
@@ -1299,7 +1319,8 @@ SNAPSHOTS = ('for d in journal documents; do echo "$d: $(ls ~/.snapshots/$d | wc
 def machine_menu():
     """The machine's parts; each entry only where its command is on the command path."""
     while True:
-        entries = [("Rounds {} · local model {}".format(*hold_state()), "ol-hold", hold_menu),
+        entries = [("Dashboard", "dash", lambda: run(["dash"])),
+                   ("Rounds {} · local model {}".format(*hold_state()), "ol-hold", hold_menu),
                    ("Arrival brief", "brief", lambda: run(["brief"], pause=True)),
                    ("Terminals", "tmux", terminals_menu),
                    ("Screen on", "gui", lambda: run(["gui", "screen"])),
@@ -1322,7 +1343,8 @@ def machine_menu():
 
 def engineer_menu():
     """The engineering role works on one project at a time, so the project comes first."""
-    items = [(f"{name(p)} · {p['repo']}", p) for p in catalog() if p["source"] == "repos.conf" and p["available"]]
+    items = [(f"{name(p)} · {p['repo']}", p) for p in sorted(catalog(), key=touched, reverse=True)
+             if p["source"] == "repos.conf" and p["available"]]
     project = choose(f"{role_label('engineer')} on which project?", items,
                      f"{role_label('engineer')} works in projects listed in repos.conf.")
     if project:
@@ -1347,7 +1369,8 @@ def home():
     while True:
         upgrade_if_released()
         items = [(f"This project: {name(here)}", lambda: project_menu(here))] if here else []
-        # The daily things first, then projects and sessions, roles and teams, the machine and the setup.
+        # A short home screen: the journal, the projects, the sessions, the roles and teams, the machine, the setup.
+        # Each set of entries is one home entry (group); a set of one shows its entry directly.
         journal = [(label, action) for label, command, action in (
             ("Write", "note", write_menu), ("Tasks", "tasks", journal_tasks_menu), ("Inbox", "task", inbox_menu),
             ("Chat", "say", chat_menu), ("Search everything", "recall", search_everything)) if machine(command)]
@@ -1355,12 +1378,12 @@ def home():
                  (f"{role_label('ops')}, this machine", lambda: start_role(ROLES["ops"])),
                  (f"{role_label('engineer')}, on a project", engineer_menu),
                  ("Role conversations in Pi", lambda: sessions_menu(None, pi=True))] if role_launcher() else []
-        own = [(label, action) for label, command, action in (
-            ("Dashboard", "dash", lambda: run(["dash"])), ("This machine", "ol-hold", machine_menu)) if machine(command)]
-        items += [*journal,
-                  ("Projects", projects_menu), *([("Start a new project", new_project)] if have("new-repo") else []),
+        teams = [("Teams", teams_menu)] if have("rig") else []
+        own = [("This machine", machine_menu)] if machine("ol-hold") or machine("dash") else []
+        items += [*group("Journal", journal),
+                  ("Projects", projects_menu),
                   ("Recent sessions", lambda: sessions_menu(None)),
-                  *roles, *([("Teams", teams_menu)] if have("rig") else []),
+                  *group("Roles and teams" if teams else "Roles", roles + teams),
                   *own, ("Accounts and setup", accounts_menu)]
         bad = accounts.conflicts(os.environ)
         hint = ("This shell carries provider overrides, so launches will refuse: " + ", ".join(bad)
