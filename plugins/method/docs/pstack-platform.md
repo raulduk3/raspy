@@ -116,8 +116,8 @@ model, and the platform's publication rules decide whether an agent pushes at al
 
 In her Orchestrate playbook one coordinator owns the program and writes briefs; workers own units;
 a verifier on a different model family checks each unit. On OpenRig that is: the `control.lead`
-seat runs `/raspy` and follows Orchestrate; each `workers.*` seat runs `/raspy` with
-the playbook its brief names (Feature, Bug fix, Refactoring); the `review.overseer` seat runs
+seat runs `/raspy` and follows Orchestrate; each `workers.*` seat reads the playbook file that its
+brief names (Feature, Bug fix, Refactoring); the `review.overseer` seat runs
 `/interrogate` on a finished unit. Every brief carries her fields: GOAL, SCOPE, CONTEXT,
 ACCEPTANCE, VERIFY, TIMEBOX, FORBIDDEN, REPORT, STANDING. The seat definitions of a machine layer install no skill; a seat sees the skills of its home.
 
@@ -143,5 +143,7 @@ route by the kind of work before a pstack playbook starts:
 | A new repository | `new-repo`, then `intake` |
 | Folding a task, landing a goal, a push or a merge | `dev-loop` and the owner; the Shipping, Babysit and Autopilot playbooks are stubs that say so |
 
-A loop worker gets its task from `.worker-brief.md`. The brief names no skill; a worker may use
-`/raspy` playbooks for the change itself, inside the scope of its task.
+A loop worker gets its task from `.worker-brief.md`. A worker runs with no person, so it cannot start
+a skill that only a person starts. The brief names the file to read instead: the playbook of `/raspy`
+that the labels of the task choose (`dev-loop method <labels>` prints the lines). The brief and the
+rules of the repository win where a playbook differs.
