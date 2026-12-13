@@ -1197,6 +1197,8 @@ The reasons:
 - SK-42: A public repository keeps each commit, so a private text must stop before the commit.
 - SK-43: No pattern knows the names of one machine, and the list of these names is itself private.
 - SK-44: The output of a check goes into logs and reports, which other people can read.
+- SK-45: The method is public, and the names of one machine stay in the repository of that machine.
+- SK-46: One short file gives the names of a machine, so the public text needs no copy for each machine.
 
 **SK-01.** When the owner equips a home with no role, the equip command MUST link each platform skill into each skill folder of that home.
 <!-- id: SRS-SK-01 | sdd: SDD-13.1, SDD-14.27 -->
@@ -1224,7 +1226,7 @@ The reasons:
 **SK-04.** The equip command MUST write one marked block with the session entry into the global instruction file of each client.
 <!-- id: SRS-SK-04 | sdd: SDD-13.2 -->
 
-- Behavior: The block holds the session entry, the commit attribution rule, the session title rule and the words of the owner. Claude Code gets an include of the session entry; Codex and Pi get one line that tells the agent to read it at session start, on resume and on a change of task.
+- Behavior: The block holds the session entry, the values of the machine where the release has them, the commit attribution rule, the session title rule and the words of the owner. Claude Code gets an include of the session entry; Codex and Pi get one line that tells the agent to read it at session start, on resume and on a change of task.
 - Observable: The instruction file of Claude Code, of each Claude account folder, of Codex and of Pi holds one block between two marker lines.
 - Verified by: Tests that read each instruction file after the install and count the markers after a second install.
 - Limits: Pi gets the block only where the home holds a Pi agent folder. A second run replaces the block in place.
@@ -1360,6 +1362,21 @@ The reasons:
 - Behavior: A place is a file with a line number, a path name, or the short identifier of a commit. Each line also names the kind of the hit: a private word, a home path, a network address or an account address.
 - Verified by: A test that reads the output for each private text of its files, and a test of a commit message.
 - Limits: A path name is printed, because it is the place. The line for a path names the kind and not the word.
+
+**SK-45.** The session entry of the plugin MUST name the owner, the roles and the machine only by general terms.
+<!-- id: SRS-SK-45 | sdd: SDD-13.2 -->
+
+- Behavior: The general terms are the owner, the engineering role, the operations role, the personal role and the machine. The entry holds the routing table of the contexts, the output format, the source control tiers with the rules R1 to R11, and the form of a word list with one example row.
+- Verified by: The private check of the repository, and a test that reads the entry for the general terms and for its parts.
+- Limits: A release that holds its own session entry keeps it, and the equip command then does not use the entry of the plugin.
+
+**SK-46.** Where the release holds a values file for the session entry, the marked block MUST give that file to each client after the session entry.
+<!-- id: SRS-SK-46 | sdd: SDD-13.2 -->
+
+- Behavior: The values file gives the names of the owner and of the roles of one machine, and the rules that only that machine has. Claude Code gets an include of the file, so an activation updates the values. Codex and Pi have no include and get a copy of the text.
+- Observable: After a change of the values file, `ai-guardrails status` reports the block of Codex and of Pi as out of date.
+- Verified by: Tests of the block with and without the file for each client, of the sequence of its parts, and of a change of the file.
+- Limits: A release with no values file gives a block with no values.
 
 ## ST. Specification tree
 <!-- section: SRS-ST | sys: SYS-PL-09 -->

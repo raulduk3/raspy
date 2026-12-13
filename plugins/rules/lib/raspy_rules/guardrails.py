@@ -15,8 +15,10 @@ What a home gets, all pointing into the activated release so an activation updat
   ~/.codex/rules/default.rules         a link to hooks/codex.rules of the plugin rules
   ~/.codex/config.toml                 sandbox_mode = "workspace-write" when it says nothing
   ~/.claude/CLAUDE.md, ~/.claude-accounts/*/CLAUDE.md, ~/.codex/AGENTS.md, ~/.pi/agent/APPEND_SYSTEM.md
-        one marked block: the shared session entry (skills/develop), the commit rule, the title rule
-        and the owner's words (skills/develop/owner-words.md: an include for Claude, the text for the others)
+        one marked block: the shared session entry (the skill develop: the one of the release when it has one, else
+        the public base of this plugin), the values of the machine (skills/develop/machine.md of the release, when
+        it has the file), the commit rule, the title rule and the owner's words (skills/develop/owner-words.md of
+        the release). The values and the words are an include for Claude and the text for the others.
   ~/.pi/agent/settings.json            when ~/.pi/agent exists: pi/seat-guard.mjs of the plugin rules in
         its extensions list (the other keys and extensions stay)
   global core.hooksPath                hooks/git of the plugin rules (pre-push, commit-msg), only when
@@ -321,6 +323,22 @@ def hooks_setting(home, release):
 
 
 OWNER_WORDS = 'skills/develop/owner-words.md'
+# The values of one machine for the session entry: the names of the owner and of the roles, and the rules that only
+# this machine has. The public base (skills/develop of this plugin) names them by general terms.
+MACHINE_VALUES = 'skills/develop/machine.md'
+ENTRY = 'develop'
+
+
+def session_entry(release):
+    """The folder of the session entry that a home gets: the skill develop of the release when it has one (a release
+    from before the public base), else the public base, a skill of this plugin."""
+    return wanted_skills(release).get(ENTRY, release / 'skills' / ENTRY)
+
+
+def machine_values(release):
+    """The values file of the machine for the session entry, or None when the release has none."""
+    path = release / MACHINE_VALUES
+    return path if path.is_file() else None
 
 
 def owner_words(release):
@@ -330,16 +348,20 @@ def owner_words(release):
 
 
 def block(kind, release):
-    entry = release / 'skills/develop/SKILL.md'
+    entry = session_entry(release) / 'SKILL.md'
+    values = machine_values(release)
     words = owner_words(release)
     if kind == 'claude':
         first = f'@{entry}'
-        # Claude Code follows the include, so an activation updates the words with no reinstall.
+        # Claude Code follows the include, so an activation updates the values and the words with no reinstall.
+        values = f'@{values}' if values else ''
         words = f'@{release / OWNER_WORDS}' if words else ''
     else:
         first = (f'At session start, on resume and when the task changes, read and apply {entry} '
                  '(the shared session entry).')
-    parts = [BEGIN, first, '', COMMIT_RULE, '', NAMING_RULE]
+        values = values.read_text().strip() if values else ''
+    # The values of the machine follow the entry at once: they give the names for its general terms.
+    parts = [BEGIN, first] + (['', values] if values else []) + ['', COMMIT_RULE, '', NAMING_RULE]
     if words:
         parts += ['', words]
     return '\n'.join(parts + [END])

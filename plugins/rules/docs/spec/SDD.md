@@ -477,11 +477,13 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - A folder or a link of a different origin stays and gives one note; the function returns the notes and raises no error for them.
 
 #### SDD-13.2 The marked block of the instruction files
-<!-- id: SDD-13.2 | implements: SRS-SK-04, SRS-SK-05, SRS-SK-03 | code: lib/raspy_rules/guardrails.py#prompt_files, lib/raspy_rules/guardrails.py#block, lib/raspy_rules/guardrails.py#write_block, lib/raspy_rules/guardrails.py#owner_words, lib/raspy_rules/guardrails.py#COMMIT_RULE, lib/raspy_rules/guardrails.py#NAMING_RULE, lib/raspy_rules/guardrails.py#BEGIN | tests: none -->
+<!-- id: SDD-13.2 | implements: SRS-SK-04, SRS-SK-05, SRS-SK-03, SRS-SK-45, SRS-SK-46 | code: lib/raspy_rules/guardrails.py#prompt_files, lib/raspy_rules/guardrails.py#block, lib/raspy_rules/guardrails.py#write_block, lib/raspy_rules/guardrails.py#owner_words, lib/raspy_rules/guardrails.py#COMMIT_RULE, lib/raspy_rules/guardrails.py#NAMING_RULE, lib/raspy_rules/guardrails.py#BEGIN, lib/raspy_rules/guardrails.py#session_entry, lib/raspy_rules/guardrails.py#machine_values, lib/raspy_rules/guardrails.py#MACHINE_VALUES, skills/develop/SKILL.md, skills/develop/owner-words.md | tests: tests/test_home_skills.py -->
 
 - `prompt_files` lists the instruction files of a home with their kind: `~/.claude/CLAUDE.md`, the `CLAUDE.md` of each folder of `~/.claude-accounts` that holds a settings file, `~/.codex/AGENTS.md`, and `~/.pi/agent/APPEND_SYSTEM.md` when the Pi agent folder exists.
-- `block` builds the text between `BEGIN` and `END`: the include or the read instruction for `skills/develop/SKILL.md`, then `COMMIT_RULE`, `NAMING_RULE` and the words of `owner_words`, which reads `skills/develop/owner-words.md`.
-- For the kind `claude` the words are an include of the file in the release; for each other kind they are the text.
+- `session_entry` gives the folder of the session entry: the skill `develop` of the release when the release holds one, else `skills/develop` of this plugin, the public base. The base names the owner, the roles and the machine by general terms, and `skills/develop/owner-words.md` of the plugin shows the form of a word list.
+- `machine_values` gives the values file of the release, `skills/develop/machine.md` (`MACHINE_VALUES`), or nothing.
+- `block` builds the text between `BEGIN` and `END`: the include or the read instruction for the `SKILL.md` of the session entry, then the values of the machine when the release has them, then `COMMIT_RULE`, `NAMING_RULE` and the words of `owner_words`, which reads `skills/develop/owner-words.md` of the release.
+- For the kind `claude` the values and the words are an include of the file in the release; for each other kind they are the text.
 - `write_block` replaces the text between the two markers or adds the block at the end, keeps each other line, and writes through a temporary file only when the content differs.
 - `bin/ai-title-bundle` imports the two rules for a machine that has no release. It reads the owner's words from the session entry, not from `owner_words`.
 

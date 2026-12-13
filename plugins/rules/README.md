@@ -9,7 +9,7 @@ The tool needs Python 3, Bash and Git. It uses no package outside the standard l
 | Part | What it does |
 | --- | --- |
 | `bin/dev-project` | The project record: show, connect, sync and import the settings of a project, and the brief at the start of a session. |
-| `bin/ai-guardrails` | Equip one home with the session entry, the Codex rules, the Git hooks and the Pi guard of a platform release. |
+| `bin/ai-guardrails` | Equip one home with the skills of the plugins and of a platform release, the session entry, the Codex rules, the Git hooks and the Pi guard. |
 | `bin/ai-jev` | A classifier for closed questions (rank, verify, route, complete) with a monthly limit. |
 | `bin/dev-private` | The private check of a public repository: it fails on a home path of a person, a private network address, an account address or a word of the word list of the owner. It prints only the place of a hit. |
 | `lib/raspy_rules/tiers.py` | The source control tier of a repository, from its line in `repos.conf`. The hooks call it. |
@@ -24,7 +24,19 @@ The tool needs Python 3, Bash and Git. It uses no package outside the standard l
 | `hooks/claude-settings.hooks.json`, `hooks/codex-hooks.json`, `hooks/codex.rules` | The same hooks for a machine that installs the tree at `/opt/raspy/current`, and the rules for Codex. |
 | `pi/` | The guard and the session length limit for Pi. |
 | `schemas/jev/` | The schemas of the classifier questions. |
+| `skills/develop` | The session entry: how each session finds its context, the output format, and the source control tiers with the rules R1 to R11. It names the owner, the roles and the machine by general terms. `owner-words.md` beside it shows the form of a word list. |
 | `docs/source-control.md` | The tiers and their rules. |
+
+## The session entry and the values of a machine
+
+`ai-guardrails install` writes one marked block into the global instruction file of each client. The block joins a public part and the parts of one machine, in this sequence:
+
+1. The session entry: `skills/develop/SKILL.md` of this plugin. A release that holds its own `skills/develop/SKILL.md` keeps that file.
+2. The values of the machine: `skills/develop/machine.md` of the release, when the release holds it. This short file gives the name for each general term of the entry (the owner, the engineering role, the operations role, the personal role) and the rules that only that machine has.
+3. The commit rule and the session title rule.
+4. The words of the owner: `skills/develop/owner-words.md` of the release, when the release holds it.
+
+Claude Code gets an include for each file. Codex and Pi get the text.
 
 ## Settings
 
