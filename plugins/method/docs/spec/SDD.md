@@ -39,7 +39,7 @@ How the method plugin is built to meet each requirement of [SRS.md](SRS.md), ite
 - `build` copies it over the copy of the vendor skill, so a file of the overlay replaces the file of the same path and each other file stays.
 - `adapt` adds the sentence `ADAPTED` to the platform line of a skill that has an overlay.
 - The overlay of the front door skill holds seven playbooks, `scripts/worktree-audit.sh` and `scripts/package.json`.
-- The audit script differs from the vendor script in two lines: the file time and the date come from the GNU form of `stat` and `date` first and from the BSD form second; it is the source of `skills/dev-plat/scripts/worktree-audit.sh`.
+- The audit script differs from the vendor script in two lines: the file time and the date come from the GNU form of `stat` and `date` first and from the BSD form second; it is the source of `skills/raspy/scripts/worktree-audit.sh`.
 - The package file keeps the dependencies of the vendor file, so the lock file stays valid, and has no script that names the left-out watcher.
 
 #### SDD-13.8 The model file and its lines
@@ -71,7 +71,7 @@ How the method plugin is built to meet each requirement of [SRS.md](SRS.md), ite
 - `tests/test_decision_log.py` runs the helper with a tab, a line break and formula characters in the cells, on a log that exists, and with a wrong count of arguments.
 
 #### SDD-13.15 The plan check and the worktree audit
-<!-- id: SDD-13.15 | implements: SRS-SK-38, SRS-SK-39 | code: skills/dev-plat/scripts/check-plan.mjs, skills/dev-plat/scripts/worktree-audit.sh, overlays/poteto-mode/scripts/worktree-audit.sh | tests: tests/test_dev_plat_scripts.py -->
+<!-- id: SDD-13.15 | implements: SRS-SK-38, SRS-SK-39 | code: overlays/poteto-mode/scripts/worktree-audit.sh, skills/raspy/scripts/check-plan.mjs, skills/raspy/scripts/worktree-audit.sh | tests: tests/test_raspy_scripts.py -->
 
 - Both scripts belong to the engineering mode and run with no install step.
 - `check-plan.mjs` is a byte copy of the vendor script: it reads the plan that its argument names, skips the front matter, collects each fault in a list, prints the summary lines on standard output and the faults on the error stream, and exits with 1 when the list is not empty and with 2 when no file is given.
@@ -79,11 +79,11 @@ How the method plugin is built to meet each requirement of [SRS.md](SRS.md), ite
 - It reads `git worktree list`, and for each linked worktree it reads the size, the last commit, the status, the remote branch and the pull request state through `gh`, then prints one tab-separated row, sorted by size.
 - It looks for the last chat in the transcript folder of the vendor's client (`~/.cursor/projects/`), not in the transcript folders that the platform map names, and it compares each head with `origin/main`.
 - The script runs `git fetch origin main` and removes only its own temporary file.
-- `tests/test_dev_plat_scripts.py` runs the plan check on a good plan, on a plan with a missing block and on a plan with faults of form, and runs both copies of the audit with a fake `gh` and a bare origin on one clean, one changed and one open pull request worktree.
+- `tests/test_raspy_scripts.py` runs the plan check on a good plan, on a plan with a missing block and on a plan with faults of form, and runs both copies of the audit with a fake `gh` and a bare origin on one clean, one changed and one open pull request worktree.
 - No test proves the last chat column, which reads the transcript folder of the vendor's client.
 
 #### SDD-13.16 The orchestration store and its command
-<!-- id: SDD-13.16 | implements: SRS-SK-40 | code: skills/dev-plat/scripts/orch/orch.ts#main, skills/dev-plat/scripts/orch/store.ts#openStore, skills/dev-plat/scripts/orch/store.ts#Store, skills/dev-plat/scripts/bootstrap.ts#ensureDependenciesInstalled | tests: skills/dev-plat/scripts/orch/orch.test.ts -->
+<!-- id: SDD-13.16 | implements: SRS-SK-40 | code: skills/raspy/scripts/orch/orch.ts#main, skills/raspy/scripts/orch/store.ts#openStore, skills/raspy/scripts/orch/store.ts#Store, skills/raspy/scripts/bootstrap.ts#ensureDependenciesInstalled | tests: skills/raspy/scripts/orch/orch.test.ts -->
 
 - `orch/orch.ts` and `orch/store.ts` are byte copies of the vendor code.
 - `orch.ts` first calls `ensureDependenciesInstalled` of `bootstrap.ts`, which runs `bun install --frozen-lockfile` in the scripts folder when the installed packages do not match the hash of `package.json` and `bun.lock`, and then starts the command again.

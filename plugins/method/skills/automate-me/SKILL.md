@@ -62,7 +62,7 @@ Group the combined signals into sections. Common ones (use only what applies):
 - **Process**: git worktrees, commits, PRs, review/merge tooling.
 - **Skills**: skill-authoring habits, fix-the-skill-first, proposing new skills.
 
-The **dev-plat** skill shows the shape. Read it for granularity. Don't copy its content. The user's rules are not the same as dev-plat's.
+The **raspy** skill shows the shape. Read it for granularity. Don't copy its content. The user's rules are not the same as raspy's.
 
 ### 4. Draft the skill
 

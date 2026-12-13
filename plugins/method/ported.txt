@@ -9,7 +9,7 @@ how
 interrogate
 maintain-verification-skill
 no-comments
-dev-plat
+raspy
 principle-attack-the-premise
 principle-boundary-discipline
 principle-build-the-lever

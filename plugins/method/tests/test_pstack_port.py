@@ -30,7 +30,7 @@ class PstackPort(unittest.TestCase):
         self.assertIn(license_text.strip(), (ROOT / 'NOTICE').read_text())
 
     def test_every_ported_skill_points_at_the_platform_map(self):
-        self.assertIn('dev-plat', PORTED)
+        self.assertIn('raspy', PORTED)
         self.assertNotIn('poteto-mode', PORTED)
         self.assertNotIn('make-bot-ui', PORTED)
         self.assertTrue((ROOT / 'docs/pstack-platform.md').is_file())
@@ -102,7 +102,7 @@ class PstackPort(unittest.TestCase):
     def test_the_overlays_and_the_map_use_the_general_terms_and_the_paths_of_a_home(self):
         stubs = ('shipping', 'babysit', 'autopilot-full', 'autopilot-stack')
         for name in stubs:
-            self.assertIn('The owner lands the goal.', (ROOT / 'skills/dev-plat/playbooks' / f'{name}.md').read_text())
+            self.assertIn('The owner lands the goal.', (ROOT / 'skills/raspy/playbooks' / f'{name}.md').read_text())
         for path in [*(ROOT / 'skills').rglob('*.md'), ROOT / 'docs/pstack-platform.md']:
             with self.subTest(path=str(path.relative_to(ROOT))):
                 # A skill is in a plugin now: a path into the skills folder of a machine release is stale.

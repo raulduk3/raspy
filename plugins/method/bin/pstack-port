@@ -5,7 +5,7 @@
   bin/pstack-port --check  exit 1 when skills/ differs from what a port would write
 
 Her text stays as she wrote it. A port makes only these changes:
-  - her front door, `poteto-mode`, is named `dev-plat` here (and its agent `dev-plat-agent`):
+  - her front door, `poteto-mode`, is named `raspy` here (and its agent `raspy-agent`):
     the folder, the frontmatter, its description, and every mention in the ported Markdown;
     her TypeScript keeps its internal names so its lockfile and tests stay hers;
   - the frontmatter `name` becomes the folder name (clients key skills by it);
@@ -32,11 +32,11 @@ SKILLS = ROOT / 'skills'
 PARKED = {
     'make-bot-ui': 'drives Cursor Automations webhooks, which this platform does not have',
 }
-RENAMED = {'poteto-mode': 'dev-plat'}
+RENAMED = {'poteto-mode': 'raspy'}
 # Paths of a vendor skill that the port leaves out. The watcher serves only her Babysit and
 # Shipping playbooks, which are stubs here (overlays/poteto-mode/playbooks).
 LEFT_OUT = {'poteto-mode': ('scripts/watch-pr',)}
-MARKDOWN_SUBS = (('poteto-mode', 'dev-plat'), ('poteto-agent', 'dev-plat-agent'))
+MARKDOWN_SUBS = (('poteto-mode', 'raspy'), ('poteto-agent', 'raspy-agent'))
 # Her defaults, by the tier they stand for. Her panels pair a first and second judgment family
 # with an implementation family; `.2` keeps that second family distinct.
 MODEL_SUBS = (
@@ -49,9 +49,9 @@ MODEL_SUBS = (
      'Families are the entries of the model file\'s `tier` lines; `pstack-model resolve` walks them.'),
 )
 DESCRIPTIONS = {
-    'dev-plat': ('"The platform\'s engineering mode, from pstack by Lauren Tan: concise, detailed responses,'
+    'raspy': ('"The platform\'s engineering mode, from pstack by Lauren Tan: concise, detailed responses,'
                  ' deliberate subagents, unslopped prose, simple code, and verified work, routed through'
-                 ' playbooks. Use for /dev-plat or any engineering task that needs rigor."'),
+                 ' playbooks. Use for /raspy or any engineering task that needs rigor."'),
 }
 IGNORE = shutil.ignore_patterns('node_modules', '.DS_Store', '*.log')
 NOTE = ('> **On this platform.** This is {origin} (MIT, Lauren Tan; the unmodified'
