@@ -55,6 +55,77 @@ class Tree(unittest.TestCase):
         return sorted(guardrails.wanted_skills(self.release, role))
 
 
+class Skills(Tree):
+    """The skills that a home links: each skill for the owner, the session entry and one table row for a role."""
+
+    def test_the_owner_gets_each_skill_of_the_release_and_of_each_plugin(self):
+        self.assertEqual(self.names(), ['dev-plat', 'develop', 'engineering', 'how', 'local', 'setup-rig'])
+
+    def test_a_skill_of_the_release_wins_over_a_plugin_skill_of_the_same_name(self):
+        own = skill(self.release / 'skills/how')
+        self.assertEqual(guardrails.wanted_skills(self.release)['how'], own)
+
+    def test_a_role_gets_the_session_entry_and_its_row_by_path_or_by_name(self):
+        self.assertEqual(self.names('assistant'), ['develop'])
+        self.assertEqual(self.names('engineer'), ['dev-plat', 'develop', 'engineering', 'setup-rig'])
+        wanted = guardrails.wanted_skills(self.release, 'engineer')
+        self.assertEqual(wanted['develop'], self.base)
+        self.assertEqual(wanted['engineering'], self.release / 'agents/engineer/skills/engineering')
+        self.assertEqual(wanted['dev-plat'], self.raspy / 'plugins/method/skills/dev-plat')
+
+    def test_a_path_of_a_release_that_no_longer_holds_the_skill_resolves_by_its_name(self):
+        # The table of a release from before the move names skills/dev-plat; the skill is a plugin skill now.
+        self.table({'engineer': ['skills/dev-plat', 'skills/setup-rig']})
+        self.assertEqual(self.names('engineer'), ['dev-plat', 'develop', 'setup-rig'])
+        # While the release still holds the folder, the path wins: the release and the table change together.
+        own = skill(self.release / 'skills/dev-plat')
+        self.assertEqual(guardrails.wanted_skills(self.release, 'engineer')['dev-plat'], own)
+
+    def test_a_release_with_its_own_session_entry_gives_it_to_a_role(self):
+        own = skill(self.release / 'skills/develop')
+        self.assertEqual(guardrails.wanted_skills(self.release, 'assistant'), {'develop': own})
+
+    def test_an_entry_that_names_no_skill_stops_the_command_and_changes_no_home(self):
+        self.table({'assistant': ['nothing-here']})
+        with self.assertRaises(guardrails.NoSkill):
+            guardrails.wanted_skills(self.release, 'assistant')
+        with mock.patch.dict(os.environ, {'HOME': str(self.home)}), mock.patch('sys.stderr'):
+            code = guardrails.main(['install', '--home', str(self.home), '--release', str(self.release), '--role', 'assistant'])
+        self.assertEqual(code, 1)
+        self.assertEqual(list(self.home.iterdir()), [])
+
+    def test_the_links_of_a_home_point_into_the_release_and_into_the_install_of_raspy(self):
+        notes = guardrails.link_skills(self.home, self.release)
+        self.assertEqual(notes, [])
+        for rel in guardrails.SKILL_DIRS:
+            links = {path.name: os.readlink(path) for path in (self.home / rel).iterdir()}
+            self.assertEqual(sorted(links), self.names(), rel)
+            self.assertEqual(links['how'], str(self.raspy / 'plugins/method/skills/how'))
+            self.assertEqual(links['local'], str(self.release / 'skills/local'))
+
+    def test_a_link_into_an_older_platform_install_moves_and_a_role_home_loses_the_other_skills(self):
+        base = self.home / '.claude/skills'
+        base.mkdir(parents=True)
+        (base / 'how').symlink_to('/opt/dev-platform/current/skills/how')        # the place before the move
+        (base / 'gone').symlink_to('/opt/dev-platform/current/skills/gone')      # a skill that left the platform
+        (base / 'mine').symlink_to(self.tmp / 'elsewhere')                       # a link of the user
+        guardrails.link_skills(self.home, self.release)
+        self.assertEqual(os.readlink(base / 'how'), str(self.raspy / 'plugins/method/skills/how'))
+        self.assertFalse((base / 'gone').is_symlink())
+        self.assertTrue((base / 'mine').is_symlink())
+        guardrails.link_skills(self.home, self.release, 'engineer')
+        # `how` is a link into the install of raspy that the role does not get, so it goes. `local` stays in this
+        # test only: the release of the test is a temporary folder, which is no platform install.
+        self.assertEqual(sorted(path.name for path in base.iterdir()),
+                         ['dev-plat', 'develop', 'engineering', 'local', 'mine', 'setup-rig'])
+
+    def test_each_skill_keeps_its_invocation_flag_through_the_link(self):
+        guardrails.link_skills(self.home, self.release)
+        flags = {path.name: FLAG in (path / 'SKILL.md').read_text() for path in (self.home / '.agents/skills').iterdir()}
+        self.assertEqual(flags, {'dev-plat': True, 'how': True, 'setup-rig': True, 'develop': False,
+                                 'engineering': False, 'local': False})
+
+
 class SessionEntry(Tree):
     """The marked block: the base of the plugin, then the values of the machine, the two rules and the words."""
 

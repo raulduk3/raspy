@@ -1204,16 +1204,17 @@ The reasons:
 <!-- id: SRS-SK-01 | sdd: SDD-13.1, SDD-14.27 -->
 
 - Actor: The owner, and the bootstrap of the machine for the home of each user.
-- Behavior: `ai-guardrails install` makes one link for each skill of the release in the skill folders of Claude Code, of Codex and of the shared agents folder. Each link points into the activated release, and a platform link whose skill is gone from the release is removed.
+- Behavior: `ai-guardrails install` makes one link for each skill of the release and of each plugin of raspy in the skill folders of Claude Code, of Codex and of the shared agents folder. Each link points into the activated release or into the install of raspy. A skill of the release wins over a plugin skill of the same name. A platform link whose skill is gone is removed.
 - Observable: `ai-guardrails status` prints no line for a skill.
-- Verified by: A test that equips a new home and compares the links with the skills of the release, and a test with a link of an old layout.
+- Verified by: A test that equips a new home and compares the links with the skills of the release and of the plugins, a test of a skill name that the release and a plugin both hold, and a test with a link of an old layout.
 
 **SK-02.** Where the owner names a role, the equip command MUST link only the session entry and the skills of that role.
 <!-- id: SRS-SK-02 | sdd: SDD-13.1, SDD-14.27 -->
 
-- Behavior: The role table of the release gives the skills of each role, and the Pi sessions of the role load from the same table. A platform link of a skill that the role does not get is removed.
+- Behavior: The role table of the release gives the skills of each role, and the Pi sessions of the role load from the same table. An entry names a skill folder of the release by its path, or a skill of a plugin by its name. The session entry is the skill `develop` of the plugin rules, unless the release holds its own. A platform link of a skill that the role does not get is removed.
 - Observable: The skill folders of the home hold the session entry and the row of the role, and no other platform skill.
-- Verified by: A test that equips one home for each row of the role table and compares the folder names with the row, and a test of the command with the roles Engineer and Ops.
+- On failure: If an entry names no skill, the command names the entry on the error stream, exits with 1 and changes no file of the home.
+- Verified by: A test that resolves each row of a role table with entries by path and by name, a test of a path whose skill moved to a plugin, a test of an entry that names no skill, and a test of the command with the roles Engineer and Ops.
 - Limits: The command takes only `assistant` as a role. Engineer and Ops are roles of the home of the owner, which links each skill, and their rows stay in the table.
 
 **SK-03.** The equip command MUST NOT replace a file, a folder, a link or a setting that the platform did not make.
@@ -1281,12 +1282,7 @@ The reasons:
 - Verified by: A test that reads the front matter of each skill file of each plugin with a strict reader, and with a strict YAML parser where the machine has one.
 - Limits: The rule applies to each skill file of each plugin of raspy. The vendor copy of a plugin is not read.
 
-**SK-21.** The model resolver MUST take each line from the user's file, else from the machine's file, else from the defaults.
-<!-- id: SRS-SK-21 | sdd: SDD-14.27 -->
-
-- Behavior: A line of the user's file replaces only the same tier line or role line. Each user of the machine reads the same machine file.
-- Observable: `pstack-model source '<role>'` prints the file that states the line, or `default`.
-- Verified by: Tests with a machine file, with a user file that replaces one line, with no file, and with a second user.
+<!-- retired: SRS-SK-21 -->
 
 **SK-27.** Each classifier schema MUST hold only closed questions: a choice, a score or a probability.
 <!-- id: SRS-SK-27 | sdd: SDD-13.10, SDD-13.12 -->

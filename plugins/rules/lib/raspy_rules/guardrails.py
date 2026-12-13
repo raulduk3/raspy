@@ -8,8 +8,9 @@ from Claude Code's managed settings, which bootstrap renders from hooks/claude-s
 What a home gets, all pointing into the activated release so an activation updates it:
 
   ~/.claude/skills/NAME, ~/.codex/skills/NAME, ~/.agents/skills/NAME
-        the owner: a link per platform skill. A role: the session entry (skills/develop) and
-        the skills agents/skills.json gives it, the same table its Pi sessions load from
+        the owner: a link per skill of the release and of each plugin of raspy. A role: the session entry (the
+        skill develop) and the skills agents/skills.json gives it, the same table its Pi sessions load from.
+        An entry of the table is a path in the release, or the name of a skill of a plugin
   ~/.claude/agents/ROLE.md             the owner: a link per agents/ROLE/role.md, so that
         `claude --agent ROLE` starts a main session in that role
   ~/.codex/rules/default.rules         a link to hooks/codex.rules of the plugin rules
@@ -101,19 +102,33 @@ def _ours(target):
         bool(RELEASES and text.startswith(f'{RELEASES}/'))
 
 
+class NoSkill(Exception):
+    """An entry of the role table names no skill."""
+
+
 def wanted_skills(release, role=None):
     """name -> folder, for every skill the home should see."""
-    if role:
-        table = json.loads((release / 'agents/skills.json').read_text())
-        folders = [release / 'skills/develop', *(release / rel for rel in table[role])]
-    else:
-        folders = sorted((release / 'skills').iterdir()) if (release / 'skills').is_dir() else []
-        # The roles are roles of the owner's own account: `claude --agent engineer` needs the skill that its role file names.
-        folders += sorted((release / 'agents').glob('*/skills/*'))
-        # The skills of the installed raspy plugins (intake, distill and spec-lint are skills of the plugin spec).
-        # A skill of the release wins over a plugin skill of the same name.
-        folders = sorted(raspy_home().glob('plugins/*/skills/*')) + folders
-    return {folder.name: folder for folder in folders if (folder / 'SKILL.md').is_file()}
+    folders = sorted((release / 'skills').iterdir()) if (release / 'skills').is_dir() else []
+    # The roles are roles of the owner's own account: `claude --agent engineer` needs the skill that its role file names.
+    folders += sorted((release / 'agents').glob('*/skills/*'))
+    # The skills of the installed raspy plugins (the engineering method is the plugin method; intake, distill and
+    # spec-lint are skills of the plugin spec). A skill of the release wins over a plugin skill of the same name.
+    folders = sorted(raspy_home().glob('plugins/*/skills/*')) + folders
+    every = {folder.name: folder for folder in folders if (folder / 'SKILL.md').is_file()}
+    if not role:
+        return every
+    # A role gets the session entry and its row of the table. An entry of the row is the path of a skill folder in
+    # the release; an entry with no such folder names a skill by its last part, for example a skill of a plugin.
+    table = json.loads((release / 'agents/skills.json').read_text())
+    chosen = {ENTRY: every[ENTRY]} if ENTRY in every else {}
+    for entry in table[role]:
+        folder = release / entry
+        if not (folder / 'SKILL.md').is_file():
+            folder = every.get(Path(entry).name)
+        if folder is None:
+            raise NoSkill(f'agents/skills.json: the entry {entry} of the role {role} names no skill')
+        chosen[folder.name] = folder
+    return chosen
 
 
 def link_skills(home, release, role=None):
@@ -460,6 +475,11 @@ def main(argv=None):
     release = args.release or paths.install()
     if not (release / 'skills').is_dir():
         print(f'ai-guardrails: no platform release at {release}', file=sys.stderr)
+        return 1
+    try:
+        wanted_skills(release, args.role)       # a wrong role table stops the command before it changes the home
+    except NoSkill as fault:
+        print(f'ai-guardrails: {fault}', file=sys.stderr)
         return 1
     if args.command == 'install':
         for note in install(args.home, release, args.role):

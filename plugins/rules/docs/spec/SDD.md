@@ -469,11 +469,12 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 ## 13. Skills and method
 
 #### SDD-13.1 The skill links of a home
-<!-- id: SDD-13.1 | implements: SRS-SK-01, SRS-SK-02, SRS-SK-03 | code: lib/raspy_rules/guardrails.py#wanted_skills, lib/raspy_rules/guardrails.py#link_skills, lib/raspy_rules/guardrails.py#SKILL_DIRS, lib/raspy_rules/guardrails.py#OURS | tests: none -->
+<!-- id: SDD-13.1 | implements: SRS-SK-01, SRS-SK-02, SRS-SK-03 | code: lib/raspy_rules/guardrails.py#wanted_skills, lib/raspy_rules/guardrails.py#link_skills, lib/raspy_rules/guardrails.py#SKILL_DIRS, lib/raspy_rules/guardrails.py#OURS, lib/raspy_rules/guardrails.py#NoSkill | tests: tests/test_home_skills.py -->
 
-- `wanted_skills` returns the skill folders that a home gets: each folder of `skills/` with a `SKILL.md`, or for a role the session entry `skills/develop` and the paths of its row in `agents/skills.json`.
-- `link_skills` goes through the three folders of `SKILL_DIRS` (`.claude/skills`, `.codex/skills`, `.agents/skills`) and makes one symbolic link into the release for each skill.
-- A link that points into a platform install (`OURS`) is moved to the release or, when the home does not get its skill, removed.
+- `wanted_skills` returns the skill folders that a home gets, by name: each folder with a `SKILL.md` in `skills/` of each plugin of raspy, in `skills/` of the release and in the `skills` folder of each role of the release. A later folder wins, so a skill of the release replaces a plugin skill of the same name.
+- For a role it returns the session entry (the skill `develop` of that set) and the entries of the row of the role in `agents/skills.json`. An entry is the path of a skill folder in the release; an entry with no such folder names a skill of the set by its last part. An entry that names no skill raises `NoSkill`, and the command stops before it changes the home.
+- `link_skills` goes through the three folders of `SKILL_DIRS` (`.claude/skills`, `.codex/skills`, `.agents/skills`) and makes one symbolic link for each skill, into the release or into the install of raspy.
+- A link that points into a platform install (`OURS`) is moved to the wanted folder or, when the home does not get its skill, removed.
 - A folder or a link of a different origin stays and gives one note; the function returns the notes and raises no error for them.
 
 #### SDD-13.2 The marked block of the instruction files
@@ -586,7 +587,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - This repository makes no link on the command path; the setup of the machine makes them.
 
 #### SDD-14.27 Managed hook settings and equipped homes
-<!-- id: SDD-14.27 | implements: SRS-MA-44, SRS-MA-45, SRS-MA-46, SRS-MA-47, SRS-MA-49, SRS-SK-01, SRS-SK-02, SRS-SK-21, SRS-SE-68 | code: hooks/claude-settings.hooks.json, lib/raspy_rules/guardrails.py#install | tests: none | gap: #40 -->
+<!-- id: SDD-14.27 | implements: SRS-MA-44, SRS-MA-45, SRS-MA-46, SRS-MA-47, SRS-MA-49, SRS-SK-01, SRS-SK-02, SRS-SE-68 | code: hooks/claude-settings.hooks.json, lib/raspy_rules/guardrails.py#install | tests: none | gap: #40 -->
 
 - The step "guardrails" writes the name of the owner to `/etc/dev-platform/owner` with mode 644.
 - When the release has `hooks/claude-settings.hooks.json` and `bin/ai-guardrails`, it replaces each `${DEV_PLATFORM_HOME:-...}` default with the fixed path of `current` with `jq`, and installs the result as `50-dev-platform.json` in the managed settings folder of Claude Code only when the first pre-tool hook then names that fixed path.
