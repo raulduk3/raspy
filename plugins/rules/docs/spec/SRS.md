@@ -1200,6 +1200,7 @@ The reasons:
 - SK-45: The method is public, and the names of one machine stay in the repository of that machine.
 - SK-46: One short file gives the names of a machine, so the public text needs no copy for each machine.
 - SK-49: Codex lists each skill with the flag in the context of its model, so the model can start a skill that only a person must start.
+- SK-50: Claude Code runs the same hook of a plugin and of a settings file two times, so each machine has one owner of its hooks.
 
 **SK-01.** When the owner equips a home with no role, the equip command MUST link each platform skill into each skill folder of that home.
 <!-- id: SRS-SK-01 | sdd: SDD-13.1, SDD-14.27 -->
@@ -1382,6 +1383,14 @@ The reasons:
 - Observable: In a folder that holds the skills, the prompt that Codex renders lists no skill with the flag.
 - Verified by: The front matter test, which reads the setting of each skill with the flag and refuses the file in a skill with no flag. A render of the Codex prompt with copies of two skills with the flag and one skill with no flag.
 - Limits: The render is a manual proof; the check of the repository does not start Codex.
+
+**SK-50.** Where the settings of a machine set the variable of the hook owner, each hook of a plugin MUST exit with 0 and do nothing.
+<!-- id: SRS-SK-50 | sdd: SDD-13.18 -->
+
+- Behavior: The variable is `RASPY_HOOKS` with the value `settings`. The settings file of the hooks of the plugin rules sets it in its `env` part, so the managed settings of a machine and the settings of a user that hold these hooks set it too. Each hook command of the plugins rules, sessions and spec starts with a check of the variable.
+- Observable: On such a machine a plugin that a project enables adds its skills and no second run of a hook.
+- Verified by: A test that reads each hook command of each plugin for the check and runs it with the variable, a test of the check with no variable and with a different value, and a test of the settings file of the hooks.
+- Limits: The hooks of the settings files do not read the variable. Where the settings own the hooks, the session title hook also comes from the settings, through the installer of the title bundle.
 
 ## ST. Specification tree
 <!-- section: SRS-ST | sys: SYS-PL-09 -->

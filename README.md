@@ -54,7 +54,7 @@ Claude Code copies each plugin that it installs into its own cache folder, so in
 
 ## Hooks: one owner on each machine
 
-The plugins `rules` and `sessions` have hooks for Claude Code (`hooks/hooks.json`). Some machines install the same hooks through their settings files, for example with `ai-guardrails` or with the installer of `ai-title-bundle`. On such a machine, do not also enable the hooks of the plugins. If you do, each hook runs two times for each event.
+The plugins `rules` and `sessions` have hooks for Claude Code (`hooks/hooks.json`). Some machines install the same hooks through their settings files, for example with `ai-guardrails` or with the installer of `ai-title-bundle`. A settings file that holds the hooks of raspy also sets the variable `RASPY_HOOKS=settings` (the part `env` of `plugins/rules/hooks/claude-settings.hooks.json`). Each hook of a plugin starts with a check of this variable and does nothing when it is set. So a plugin that a project enables on such a machine adds its skills, and no hook runs two times.
 
 ## Settings and names
 

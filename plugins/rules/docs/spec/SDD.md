@@ -568,6 +568,13 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - For a skill whose front matter has `disable-model-invocation: true`, the test reads `agents/openai.yaml` of the skill (`CODEX_POLICY`) and compares it with `CODEX_TEXT`, the policy that turns off the implicit start in Codex. A skill with no flag has no such file.
 - For a ported skill of the plugin method, the port writes the folder name into the front matter and the file `agents/openai.yaml`.
 
+#### SDD-13.18 The owner of the hooks of a machine
+<!-- id: SDD-13.18 | implements: SRS-SK-50 | code: hooks/hooks.json, hooks/claude-settings.hooks.json | tests: tests/test_hook_owner.py -->
+
+- `hooks/claude-settings.hooks.json` of the plugin rules has the part `env` with `RASPY_HOOKS=settings` before its hooks. The bootstrap of a machine renders the whole file into the managed settings, so the variable comes with the hooks.
+- Each command of `hooks/hooks.json` of the plugins rules, sessions and spec starts with `[ "${RASPY_HOOKS:-}" = settings ] ||`. With the variable the shell ends the command with 0 before the hook starts.
+- `tests/test_hook_owner.py` reads the hook files of each plugin beside the plugin rules.
+
 ## 14. Release and machine
 
 #### SDD-14.4 The places of the platform on a machine
