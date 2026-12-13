@@ -481,7 +481,7 @@ A second module, `lib/ai_ecosystem/specwrite.py`, holds the commands that explai
 - The page has no `style` element, no class, no script and no link.
 
 #### SDD-7.4 The task form and a new repository
-<!-- id: SDD-7.4 | implements: SRS-TK-01, SRS-TK-12, SRS-TK-10, SRS-TK-20, SRS-LP-60 | code: bin/new-repo, templates/docs/tasks/task.schema.json, templates/scripts/check, templates/scripts/checks/tasks.py#main | tests: tests/test_new_repo.py, tests/test_task_schema.py -->
+<!-- id: SDD-7.4 | implements: SRS-TK-01, SRS-TK-12, SRS-TK-10, SRS-TK-20, SRS-LP-60, SRS-LP-63 | code: bin/new-repo, templates/docs/tasks/task.schema.json, templates/scripts/check, templates/scripts/checks/tasks.py#main, templates/.claude/settings.json | tests: tests/test_new_repo.py, tests/test_task_schema.py -->
 
 - `tiers.py` accepts the registry field `tasks` with the values `md` and `json` (`KEYS`), and `complete` gives `md` where a line states none; the record of a folder with no line has `md` also.
 - `projectrecord.registry_line` writes the field from `work.tasks` of the project record.
@@ -489,6 +489,7 @@ A second module, `lib/ai_ecosystem/specwrite.py`, holds the commands that explai
 - The templates hold no decision template and no amendment log, so a new repository starts with none; no test reads this.
 - With `--personal` it puts `tasks=json` on the registry line that `--register` writes; each other repository gets `tasks=md`.
 - The platform changes no tracker of a registered repository: the form only selects what `tasks new` writes.
+- The template folder holds `.claude/settings.json`: `extraKnownMarketplaces` names the marketplace `raspy` on GitHub, and `enabledPlugins` turns on `spec@raspy`, `rules@raspy` and `loop@raspy`. `new-repo` copies it with the other files of the template.
 
 ## 8. Teams
 

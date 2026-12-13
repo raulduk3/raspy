@@ -785,6 +785,7 @@ The reasons:
 - LP-47: The orchestrator gives a failed task to the next free worker (lib/raspy_loop/forge.py, the culture text).
 - LP-52: One orchestrator and its workers share the tree, and the orchestrator runs the full check for each batch (docs/source-control.md).
 - LP-62: A worker runs with no person and cannot start a skill that only a person starts, so the brief names the file to read.
+- LP-63: A repository that the loop makes works on a machine with no install of raspy, when a person opens it there.
 - SC-08: One goal made 2N + 1 runs of the full check before; the design brings it to N + 1 (decision 0001).
 - SC-10: The candidates make no commit and no branch (decision 0001, point 4; docs/source-control.md).
 - SC-19: The specification is the only record of a requirement, and Git records each change of it (skills/intake/SKILL.md; docs/source-control.md).
@@ -1219,6 +1220,13 @@ The reasons:
 - Observable: `dev-loop method <labels>` prints the lines that a brief gets for those labels.
 - Verified by: Tests of the lines for each kind of label, with no plugin method, and of each file that the lines name.
 - Limits: The labels choose only the file. The worker decides how to follow it inside the brief.
+
+**LP-63.** When the loop makes a new repository, the repository MUST name the marketplace raspy and its plugins spec, rules and loop in its project settings.
+<!-- id: SRS-LP-63 | sdd: SDD-7.4 -->
+
+- Behavior: The template holds the project settings file of Claude Code. It names the marketplace on GitHub and turns the three plugins on. A person who opens the repository on a new machine gets the offer to install them, after the trust dialog.
+- Verified by: A test that makes a repository and reads its project settings file and the tracked files of its settings folder.
+- Limits: The plugin method is not in the list: on a machine that links the skills, its descriptions would be in the list of a session two times. On a machine whose settings own the hooks, the hooks of the three plugins do nothing (the item SK-50 of the plugin rules).
 
 ## TK. Task items
 <!-- section: SRS-TK | sys: SYS-PL-02 -->
