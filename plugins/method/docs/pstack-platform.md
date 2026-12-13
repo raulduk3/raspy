@@ -16,7 +16,7 @@ The paths of this table that start with no `/` and no `~` are paths of the plugi
 | --- | --- |
 | `vendor/pstack/` | Her tree, unmodified, at the commit in `vendor/pstack/UPSTREAM`. Never edit it. |
 | `skills/<name>/` | The installed copies, built by `bin/pstack-port`. The list is `ported.txt`. |
-| `overlays/<name>/` | Whole-file adaptations that replace the vendored file. Today `setup-pstack`, and for `/raspy` its playbooks (see "Playbooks that the platform hides"), `scripts/worktree-audit.sh` and `scripts/package.json`. |
+| `overlays/<name>/` | Whole-file adaptations that replace the vendored file. Today `setup-pstack`; `unslop` and `typescript-best-practices`, whose front matter has no `disable-model-invocation` here, so that the model applies each one when it fits; and for `/raspy` its playbooks (see "Playbooks that the platform hides"), `scripts/worktree-audit.sh` and `scripts/package.json`. |
 | `/etc/dev-platform/pstack-models.md` | The per-role model file (her `pstack-models.mdc`), one for the owner and every agent under every harness. Where a machine layer installs it, its source is a file of that layer, which `/setup-pstack` edits. |
 | `~/.config/dev-platform/pstack-models.md` | A user's personal override of single lines. `bin/pstack-model show` names the file each line comes from. |
 
@@ -42,8 +42,9 @@ The overlay `scripts/package.json` is her file without the two scripts that name
 ## Reaching a skill her text names
 
 Her skills set `disable-model-invocation: true`: a person starts one with `/<name>` (in Codex `$<name>`, in Pi
-`/skill:<name>`), and
-`/raspy` reaches the rest by reading them. "The **how** skill" means read
+`/skill:<name>`), and `/raspy` reaches the rest by reading them. Three ports have no flag, so the model
+starts each one when it fits: `setup-pstack`, and `unslop` and `typescript-best-practices`, whose overlays
+remove the flag. "The **how** skill" means read
 `skills/how/SKILL.md` in full, next to the skill you are in (installed:
 `~/.agents/skills/how/SKILL.md`, or `/opt/raspy/current/plugins/method/skills/how/SKILL.md`).
 Pi roles have skill discovery off; they read the same files by path.

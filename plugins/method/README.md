@@ -10,10 +10,10 @@ The tools need Python 3. They use no package outside the standard library. Some 
 
 | Part | What it does |
 | --- | --- |
-| `skills/` | The 46 ported skills. `ported.txt` lists them. A person starts a skill with `/<name>` (in Codex `$<name>`, in Pi `/skill:<name>`); only `setup-pstack` has no flag that stops a start by the model. A skill with the flag also has `agents/openai.yaml`, the same setting for Codex, which does not read the flag. |
+| `skills/` | The 46 ported skills. `ported.txt` lists them. A person starts a skill with `/<name>` (in Codex `$<name>`, in Pi `/skill:<name>`); three ports have no flag that stops a start by the model: `setup-pstack`, `unslop` and `typescript-best-practices`. A skill with the flag also has `agents/openai.yaml`, the same setting for Codex, which does not read the flag. |
 | `bin/pstack-port` | Builds `skills/` from the vendor copy and the overlays. `pstack-port --check` exits with 1 when `skills/` differs from a new port. |
 | `bin/pstack-model` | The model resolver. A skill names a tier of model (`judgment-max`, `implementation-xhigh`) and not a product. The resolver turns a role or a tier into one model and one effort for a runtime. |
-| `overlays/` | The files that replace a vendor file: the skill `setup-pstack`, and for `/raspy` seven playbooks, the worktree audit and the package file of its scripts. |
+| `overlays/` | The files that replace a vendor file: the skill `setup-pstack`, the skills `unslop` and `typescript-best-practices` with no invocation flag, and for `/raspy` seven playbooks, the worktree audit and the package file of its scripts. |
 | `vendor/pstack/` | The unmodified copy of pstack, with its license and the record `UPSTREAM` (source, commit, date). |
 | `docs/pstack-platform.md` | The map from the Cursor names of the vendor text to the tools of this platform. |
 

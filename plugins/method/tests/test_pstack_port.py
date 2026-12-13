@@ -13,8 +13,9 @@ import unittest
 sys.dont_write_bytecode = True  # The port has no file ending; loading it must leave no cache in bin/.
 ROOT = Path(__file__).resolve().parents[1]
 PORTED = (ROOT / 'ported.txt').read_text().split()
-# The one port that a client can start with no word of a person: it has no invocation flag in the vendor copy.
-MODEL_INVOCATION = {'setup-pstack'}
+# The ports that the model can start alone: setup-pstack has no invocation flag in the vendor copy, and the overlays
+# of unslop and typescript-best-practices remove the flag (the owner, 2026-12-13), so that each applies when it fits.
+MODEL_INVOCATION = {'setup-pstack', 'unslop', 'typescript-best-practices'}
 
 
 class PstackPort(unittest.TestCase):
