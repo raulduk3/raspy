@@ -1224,7 +1224,7 @@ The reasons:
 **LP-63.** When the loop makes a new repository, the repository MUST name the marketplace raspy and its plugins spec, rules and loop in its project settings.
 <!-- id: SRS-LP-63 | sdd: SDD-7.4 -->
 
-- Behavior: The template holds the project settings file of Claude Code. It names the marketplace on GitHub and turns the three plugins on. A person who opens the repository on a new machine gets the offer to install them, after the trust dialog.
+- Behavior: The template holds the project settings file of Claude Code. It names the marketplace on GitHub and turns the three plugins on. Claude Code downloads no plugin for a project file: a person who opens the repository on a new machine installs each plugin one time, after the trust dialog (`claude plugin install spec@raspy --scope project`, and the same for rules and loop).
 - Verified by: A test that makes a repository and reads its project settings file and the tracked files of its settings folder.
 - Limits: The plugin method is not in the list: on a machine that links the skills, its descriptions would be in the list of a session two times. On a machine whose settings own the hooks, the hooks of the three plugins do nothing (the item SK-50 of the plugin rules).
 

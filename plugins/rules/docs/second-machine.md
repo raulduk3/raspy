@@ -66,7 +66,13 @@ Claude Code runs a hook of a settings file and the same hook of a plugin two tim
 | A second machine, equipped as above | `~/.claude/settings.json` | The command sets `RASPY_HOOKS=settings` there. |
 | A machine with only the plugins | The plugins | The variable is not set, so the hooks of the plugins run. |
 
-A repository that `new-repo` made names the marketplace raspy and the plugins spec, rules and loop in its `.claude/settings.json`. On a machine whose settings own the hooks, these plugins add their skills, and their hooks do nothing.
+A repository that `new-repo` made names the marketplace raspy and the plugins spec, rules and loop in its `.claude/settings.json`. Claude Code downloads no plugin for a project file. On a machine with no install of raspy, install each plugin one time in the repository:
+
+```bash
+claude plugin install spec@raspy --scope project
+```
+
+Do the same for `rules@raspy` and `loop@raspy`. On a machine whose settings own the hooks, these plugins add their skills, and their hooks do nothing.
 
 The title hook of the sessions comes from the installer of the title bundle on a second machine (`ai-title-bundle` of the plugin sessions).
 

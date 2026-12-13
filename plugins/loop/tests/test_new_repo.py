@@ -125,7 +125,7 @@ class NewRepo(unittest.TestCase):
         self.assertFalse((self.tmp / 'game').exists())
 
     def test_the_repository_names_the_marketplace_and_three_plugins_of_raspy(self):
-        """A person who opens the repository on a new machine gets the offer of the plugins (SRS-LP-63). The plugin
+        """The project settings turn the plugins on; a person installs them one time on a new machine (SRS-LP-63). The plugin
         method stays out: on a machine with the skills as links its 46 descriptions would be in a list two times."""
         self.assertEqual(self.new_repo().returncode, 0)
         settings = json.loads((self.tmp / 'game/.claude/settings.json').read_text())
