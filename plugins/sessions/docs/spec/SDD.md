@@ -417,7 +417,7 @@ How the plugin sessions is built to meet each requirement of [SRS.md](SRS.md), i
 - `main` prints the help text for `-h`, calls `clean_environment` and opens `projects_menu` with the given text or `home`.
 - `home` builds the home screen from sets of entries: the journal, the projects, the sessions, the roles and teams, the machine and the setup.
 - `group` makes the entry of one set: no entry for an empty set, the entry itself for a set of one, else one entry that opens the set as a list. `project_menu` uses it for the role entry and the team entry.
-- It keeps a journal or machine entry only when `machine` finds its command, keeps the role entries only when `role_launcher` finds the program `agent`, and adds the hint with the result of `accounts.conflicts`.
+- It keeps a journal or machine entry only when `machine` finds its command, keeps the inbox entry only where the inbox folder is present, keeps the role entries only when `role_launcher` finds the program `agent`, and adds the hint with the result of `accounts.conflicts`.
 - `projects_menu` sorts the catalog by `touched`, puts the entry for a new project first when no text is given, and opens `project_menu` directly for one match; `project_menu` builds its entries from the fields of the project.
 - `run` is the one way to start a command: with `DRY` it prints the `RUN` line, else it clears the screen, runs the command with the terminal and waits for a key after a failure.
 - `tool` returns the path of a command of the same platform folder; `accounts_menu` and `sessions_menu` are lists of such commands.
@@ -465,11 +465,12 @@ How the plugin sessions is built to meet each requirement of [SRS.md](SRS.md), i
 - `worker_menu` shows the diff and the report of one worker and runs the fold, the drop, the resume or the seat commands; `worker_seat` and `worktrees` seat a worker folder in the team, and `tasks_menu` runs the task verbs in the project folder.
 
 #### SDD-14.42 The machine entries of the menu
-<!-- id: SDD-14.42 | implements: SRS-RL-51, SRS-RL-52, SRS-RL-53, SRS-RL-54, SRS-RL-55, SRS-RL-56, SRS-RL-57, SRS-RL-58, SRS-RL-30 | code: bin/ai#machine, bin/ai#JOURNAL, bin/ai#INBOX, bin/ai#CHAT, bin/ai#HOLD, bin/ai#page_through, bin/ai#pages, bin/ai#page_day, bin/ai#write_menu, bin/ai#journal_tasks, bin/ai#tasks_summary, bin/ai#task_label, bin/ai#add_task, bin/ai#journal_tasks_menu, bin/ai#one_task_menu, bin/ai#inbox_items, bin/ai#proposal, bin/ai#file_away, bin/ai#take_task, bin/ai#take_line, bin/ai#inbox_menu, bin/ai#chat_menu, bin/ai#search_everything, bin/ai#terminals, bin/ai#terminals_menu, bin/ai#hold_state, bin/ai#hold_menu, bin/ai#failed_units, bin/ai#services_menu, bin/ai#SNAPSHOTS, bin/ai#machine_menu, bin/ai#home, bin/ai#sessions_menu, bin/ai#worker_menu | tests: tests/test_menu.py -->
+<!-- id: SDD-14.42 | implements: SRS-RL-51, SRS-RL-52, SRS-RL-54, SRS-RL-55, SRS-RL-56, SRS-RL-57, SRS-RL-58, SRS-RL-30 | code: bin/ai#machine, bin/ai#JOURNAL, bin/ai#INBOX, bin/ai#CHAT, bin/ai#HOLD, bin/ai#page_through, bin/ai#pages, bin/ai#page_day, bin/ai#write_menu, bin/ai#inbox_items, bin/ai#proposal, bin/ai#file_away, bin/ai#take_line, bin/ai#inbox_menu, bin/ai#chat_menu, bin/ai#search_everything, bin/ai#terminals, bin/ai#terminals_menu, bin/ai#hold_state, bin/ai#hold_menu, bin/ai#failed_units, bin/ai#services_menu, bin/ai#SNAPSHOTS, bin/ai#machine_menu, bin/ai#home, bin/ai#sessions_menu, bin/ai#worker_menu | tests: tests/test_menu.py -->
 
-- `home` builds the journal entries and the machine entries from a list of labels, commands and actions, and keeps an entry only where `machine` finds its command with `shutil.which`.
-- `write_menu`, `journal_tasks_menu`, `inbox_menu`, `chat_menu` and `search_everything` give the terminal to `note`, `tasks`, `task`, `say` and `recall` through `run`, and `page_through` shows long output in `less`.
-- `take_task` and `take_line` add a proposal of a role and call `file_away`, which moves the file to `archive/inbox` beside the inbox.
+- `home` builds the journal entries and the machine entries from a list of labels, commands and actions, and keeps an entry only where `machine` finds its command with `shutil.which`; it keeps the inbox entry only where the folder `INBOX` is present.
+- `write_menu`, `chat_menu` and `search_everything` give the terminal to `note`, `say` and `recall` through `run`, and `page_through` shows long output in `less`.
+- `inbox_menu` lists the files of the inbox, and `proposal` reads the kind of a proposal of a role from the file name.
+- `take_line` adds a proposed journal line with `note` and calls `file_away`, which moves the file to `archive/inbox` beside the inbox.
 - `machine_menu` checks the command of each part again; `hold_menu` and `hold_state` read the hold files and switch through `sudo -n /usr/local/bin/ol-hold`.
 - `CHAT` and `HOLD` are the folders of `OL_CHAT` and `OL_HOLD`; the defaults are `/var/lib/dev-server/chat` and `/var/lib/dev-server/hold`.
 - `sessions_menu` with `pi` lists the Pi sessions of the roles, and `worker_menu` runs the drop verb of the loop after `confirm`.

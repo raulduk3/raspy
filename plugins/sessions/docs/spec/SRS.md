@@ -1025,7 +1025,7 @@ The reasons:
 <!-- id: SRS-RL-30 | sdd: SDD-14.12, SDD-14.42 -->
 
 - Actor: The owner at a terminal.
-- Behavior: The home screen of `ai` shows one entry for each set, in this sequence: the journal, the projects, the recent sessions, the roles and teams, the machine, and the accounts and setup. The journal entry opens write, tasks, inbox, chat and search. The project list holds the entry for a new project, and the machine list holds the dashboard. A set that holds one entry shows that entry on the home screen, and an empty set shows no entry.
+- Behavior: The home screen of `ai` shows one entry for each set, in this sequence: the journal, the projects, the recent sessions, the roles and teams, the machine, and the accounts and setup. The journal entry opens write, inbox, chat and search. The project list holds the entry for a new project, and the machine list holds the dashboard. A set that holds one entry shows that entry on the home screen, and an empty set shows no entry.
 - Behavior: The project of the current folder comes first where the folder is a project. The project menu shows the specification and loop entries only where the loop is on, and the role entry only for a registered project. The role entry and the team entry of the project menu are one set.
 - Verified by: Tests that give scripted answers to each menu and read the command that the entry starts, and a test that compares the full list of home entries.
 
@@ -1164,9 +1164,10 @@ The reasons:
 **RL-51.** Where the command of a machine entry is not on the command path, the menu MUST NOT show that entry.
 <!-- id: SRS-RL-51 | sdd: SDD-14.42 -->
 
-- Behavior: The machine entries are Write with `note`, Tasks with `tasks`, Inbox with `task`, Chat with `say`, Search everything with `recall`, and This machine with `ol-hold` or `dash`. Inside This machine, each part also needs its own command, and the dashboard is the part of `dash`.
+- Behavior: The machine entries are Write with `note`, Chat with `say`, Search everything with `recall`, and This machine with `ol-hold` or `dash`. Inside This machine, each part also needs its own command, and the dashboard is the part of `dash`.
+- Behavior: The Inbox entry has no command. The menu shows it only where the inbox folder is present.
 - Observable: On a machine with no machine layer, the home screen is the same as the home screen of the platform alone.
-- Verified by: A test that puts each machine command alone on a test path and reads the home screen, a test with no machine command, and a test of This machine with two commands present.
+- Verified by: A test that puts each machine command alone on a test path and reads the home screen, a test of the Inbox entry with and with no inbox folder, a test with no machine command, and a test of This machine with two commands present.
 
 **RL-52.** When the owner opens a page entry of the write menu, the menu MUST start the note command with that day or that line.
 <!-- id: SRS-RL-52 | sdd: SDD-14.42 -->
@@ -1174,17 +1175,13 @@ The reasons:
 - Behavior: The entries open the page of today, the page of yesterday or an earlier page, or add one line to the page of today. The search of the journal runs `rg` in the pager.
 - Verified by: A test that reads the commands `note`, `note yesterday` and `note` with a line.
 
-**RL-53.** When the owner finishes or adds a journal task, the menu MUST start the tasks or task command with the number or the fields.
-<!-- id: SRS-RL-53 | sdd: SDD-14.42 -->
-
-- Behavior: The title of the tasks menu is the summary line of the tasks command. A new task asks for the text, the due date, the priority and the tags.
-- Verified by: A test that reads `tasks done 1` and the full task command with a due date, a priority and two tags.
+<!-- retired: SRS-RL-53 -->
 
 **RL-54.** When the owner takes a proposal of a role from the inbox, the menu MUST add it and move its file to the inbox archive.
 <!-- id: SRS-RL-54 | sdd: SDD-14.42 -->
 
-- Behavior: A task proposal becomes a task with its due date, priority and tags; a journal line goes to the page of the day where the note command is present.
-- Verified by: A test that takes a proposed task, reads the task command and finds the file in the archive folder of the inbox.
+- Behavior: A journal line goes to the page of the day where the note command is present. A proposal of a different kind is a file that the owner reads, edits or files away.
+- Verified by: A test that takes a proposed journal line, reads the note command and finds the file in the archive folder of the inbox, and a test of a file with the name of the old task kind.
 - Limits: The menu deletes no file of the inbox: the file away action also moves the file to the archive.
 
 **RL-55.** When the owner opens the chat, search or dashboard entry, the menu MUST start the say, recall or dash command.
