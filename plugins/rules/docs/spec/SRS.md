@@ -1194,6 +1194,9 @@ The reasons:
 - SK-34: The count measures the words of the owner, so that the owner can give each frequent word one meaning.
 - SK-39: The removal of a worktree stays a step that a person approves.
 - SK-41: Copied code that nothing calls is not kept in the platform; the vendor copy and the Git history hold it.
+- SK-42: A public repository keeps each commit, so a private text must stop before the commit.
+- SK-43: No pattern knows the names of one machine, and the list of these names is itself private.
+- SK-44: The output of a check goes into logs and reports, which other people can read.
 
 **SK-01.** When the owner equips a home with no role, the equip command MUST link each platform skill into each skill folder of that home.
 <!-- id: SRS-SK-01 | sdd: SDD-13.1, SDD-14.27 -->
@@ -1324,6 +1327,32 @@ The reasons:
 - Behavior: `ai-jev mcp` serves on standard input and standard output; a tool has the name of its schema with the prefix `jev_` and takes the state. A call goes to the default provider under the same month limit.
 - On failure: A refused call comes back as an error result of the tool, and the server continues.
 - Verified by: A test that sends the start message, the list request and one tool call.
+
+**SK-42.** The private check MUST fail when a tracked file holds a home path of a person, a private network address or an account address.
+<!-- id: SRS-SK-42 | sdd: SDD-13.17 -->
+
+- Actor: The check of a public repository, and a person before a commit.
+- Behavior: `dev-private check` reads each file that Git tracks or would track, and each path name. A home path is the home folder of a named user on Linux or on a Mac. A private network address is an address of the private ranges (10, 172.16 to 172.31, 192.168) or of the shared range 100.64 to 100.127, or a host name of a tailnet. An account address is a mail address.
+- Observable: With no hit the command exits with 0. With a hit it exits with 1.
+- On failure: A folder that is no Git checkout, or an allow file with a wrong line, gives one message and the exit code 2.
+- Verified by: Tests with one line for each pattern, with each placeholder name, with an example address, with an item number that looks like an address, and with a line of the allow file.
+- Limits: A placeholder name (`owner`, `assistant`, `user`, `you`, `AGENT`) is no person. An address of an example domain is no account. The file `.private-allow` of the repository gives each other exception as an exact text. The text of a binary file and a file that Git ignores are not read.
+
+**SK-43.** Where the owner has a word list, the private check MUST fail when a file, a path or a new commit holds a listed word.
+<!-- id: SRS-SK-43 | sdd: SDD-13.17 -->
+
+- Behavior: The list is a file outside each repository: the file that `RASPY_PRIVATE_WORDS` names, else the deny list in the settings folder of the home. A word matches as a full word, in each letter case. A new commit is a commit that the main branch of the remote does not hold; the check reads its author and its message.
+- Observable: The last line of the output gives the count of the words and the count of the hits.
+- On failure: With no list the pattern part still runs, and one line on the error stream says that the word part did not run. With `RASPY_PRIVATE_WORDS_REQUIRED=1` a missing list gives the exit code 1.
+- Verified by: Tests with a word in a file, in a path name and in a commit message, with a word inside a longer word, with a phrase, with no list and with a required list.
+- Limits: The repository holds no word and no hash of a word. A `word` line of the allow file permits one word of the list. When the checkout does not have the range of the commits, no commit is read and one line says so.
+
+**SK-44.** The private check MUST print only the place of each hit, never the text of the hit.
+<!-- id: SRS-SK-44 | sdd: SDD-13.17 -->
+
+- Behavior: A place is a file with a line number, a path name, or the short identifier of a commit. Each line also names the kind of the hit: a private word, a home path, a network address or an account address.
+- Verified by: A test that reads the output for each private text of its files, and a test of a commit message.
+- Limits: A path name is printed, because it is the place. The line for a path names the kind and not the word.
 
 ## ST. Specification tree
 <!-- section: SRS-ST | sys: SYS-PL-09 -->

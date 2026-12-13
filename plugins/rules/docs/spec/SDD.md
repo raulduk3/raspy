@@ -538,6 +538,17 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - `serve_mcp` reads one JSON-RPC message for each line, answers `initialize`, `tools/list`, `tools/call` and `ping`, and gives no answer to a notification.
 - A tool call loads the schema from the tool name, calls `decide` with the provider `openrouter`, and returns the answer as text or the `JevError` as an error result.
 
+#### SDD-13.17 The private check
+<!-- id: SDD-13.17 | implements: SRS-SK-42, SRS-SK-43, SRS-SK-44 | code: bin/dev-private, lib/raspy_rules/private.py#check, lib/raspy_rules/private.py#kinds_of, lib/raspy_rules/private.py#scan_files, lib/raspy_rules/private.py#scan_commits, lib/raspy_rules/private.py#read_allow, lib/raspy_rules/private.py#words_file, lib/raspy_rules/private.py#word_pattern, lib/raspy_rules/private.py#tracked, lib/raspy_rules/private.py#main | tests: tests/test_private.py -->
+
+- `bin/dev-private` starts `private.main`, which takes the command `check` and the options `--root`, `--words`, `--allow` and `--range`.
+- `tracked` lists the files of the checkout with `git ls-files` (the tracked files and the files that Git would track).
+- `kinds_of` examines one line: `HOME`, `NETWORK` and `ACCOUNT` are the three patterns, `PLACEHOLDERS` holds the names that are no person, and `word_pattern` makes one pattern from the word list with a full-word edge on each side.
+- `words_file` gives the word list: the file of `RASPY_PRIVATE_WORDS`, else `~/.config/raspy-public/denylist.txt`. `read_allow` reads `.private-allow` of the checkout: a `word` line removes one word from the list, and a `text` line is removed from each line before `kinds_of` reads it.
+- `scan_files` examines each path name, each link target and each line of each text file, and `scan_commits` examines the author and the message of each commit of the range (the default is `origin/main..HEAD`).
+- `check` prints one line for each hit with its place and its kind, then one line with the counts; it never prints the text of a hit.
+- `bin/check` of the repository runs the command first, before each test and each other check.
+
 ## 14. Release and machine
 
 #### SDD-14.4 The places of the platform on a machine

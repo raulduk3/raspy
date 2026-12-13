@@ -68,7 +68,7 @@ bin/check                         the check of the repository
 bin/check
 ```
 
-The check runs, for each plugin, the syntax check of its shell scripts, its tests, its `.mjs` check files and the check of its specification. Then it validates the marketplace and each plugin manifest. It needs Bash, Git and Python 3. It runs the `.mjs` files when the `node` command is present, and it validates the manifests when the `claude` command is present.
+The check first runs the private check (`dev-private` of the plugin `rules`): it fails when a file, a path name or a new commit holds a home path of a person, a private network address, an account address or a word of the word list of the owner. The word list is a file outside the repository, and the file `.private-allow` gives the exceptions. Then the check runs, for each plugin, the syntax check of its shell scripts, its tests, its `.mjs` check files and the check of its specification. Then it validates the marketplace and each plugin manifest. It needs Bash, Git and Python 3. It runs the `.mjs` files when the `node` command is present, and it validates the manifests when the `claude` command is present.
 
 ## License
 

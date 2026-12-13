@@ -11,6 +11,7 @@ The tool needs Python 3, Bash and Git. It uses no package outside the standard l
 | `bin/dev-project` | The project record: show, connect, sync and import the settings of a project, and the brief at the start of a session. |
 | `bin/ai-guardrails` | Equip one home with the session entry, the Codex rules, the Git hooks and the Pi guard of a platform release. |
 | `bin/ai-jev` | A classifier for closed questions (rank, verify, route, complete) with a monthly limit. |
+| `bin/dev-private` | The private check of a public repository: it fails on a home path of a person, a private network address, an account address or a word of the word list of the owner. It prints only the place of a hit. |
 | `lib/raspy_rules/tiers.py` | The source control tier of a repository, from its line in `repos.conf`. The hooks call it. |
 | `hooks/pre-tool-use-guard.sh` | A hook before each shell command. It refuses a command that the tier forbids, for example a push of a protected branch. |
 | `hooks/guard_git.py` | The Git rules of the guard. |

@@ -1,0 +1,17 @@
+# The exceptions of the private check of this repository (plugins/rules/bin/dev-private).
+#   word WORD   a word of a private list that this repository can hold
+#   text TEXT   an exact text that is removed from each line before the check reads the line
+# Product names that this repository uses in public.
+word jev
+word typesafe
+word laya
+word openclaw
+# The public address of this repository, in the install lines of the README.
+text raulduk3/raspy
+# The remote form of a Git host.
+text git@github.com
+# Attribution lines that the tests of the commit rules refuse, and the form of a bot address in a runbook.
+text noreply@anthropic.com
+text codex@openai.com
+text copilot@github.com
+text engineer-bot@users.noreply.github.com
