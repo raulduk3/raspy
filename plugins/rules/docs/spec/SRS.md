@@ -360,8 +360,8 @@ The reasons:
 - Behavior: The harness gives the guard the command and the folder of the session. The guard applies the tier and the current branch of the repository that the command names, through a folder option or a change of folder.
 - Observable: A refused command does not run, and the agent gets one line that starts with `dev-platform guard:` and gives the reason. A permitted command runs with no change.
 - On failure: Where the guard cannot read its Git rules, it refuses the command. Where the guard cannot run in a Pi seat, the seat refuses the command.
-- Verified by: The guard rule tests run the guard on real repositories with a main checkout and two linked worktrees. The check of the Pi seat extensions proves six refusals, four permitted commands and the refusal when the guard is absent.
-- Limits: The guard reads shell commands only, not the edit tools. Codex runs the guard only where the owner merged the hook entry into the Codex hooks file by hand.
+- Verified by: The guard rule tests run the guard on real repositories with a main checkout and two linked worktrees. The check of the Pi seat extensions proves six refusals, four permitted commands and the refusal when the guard is absent. The offline check of the Pi guard proves a refusal with the reason of the guard, a permitted command and the refusal when the guard cannot run.
+- Limits: The guard reads shell commands only, not the edit tools. Codex runs the guard only after the owner approves the hook entry in the hook review of Codex.
 
 **GD-09.** The command guard MUST apply a Git rule or a forge rule only to a command word of the command line.
 <!-- id: SRS-GD-09 | sdd: SDD-5.2 -->
@@ -1243,7 +1243,7 @@ The reasons:
 **SK-06.** When the owner asks for the status of a home, the equip command MUST print one line for each missing or stale part.
 <!-- id: SRS-SK-06 | sdd: SDD-13.4 -->
 
-- Behavior: The parts are the skill links, the Codex rules link, the marked block of each instruction file, the Pi seat guard and the Git hooks path.
+- Behavior: The parts are the skill links, the Codex rules link, the guard entry of the Codex hooks file, the marked block of each instruction file, the Pi seat guard and the Git hooks path.
 - Observable: `ai-guardrails status` prints nothing and exits with 0 for a full home, and exits with 1 when it prints a line.
 - Verified by: Tests that read the status of a new home, of an equipped home and of a home with one part removed.
 - Limits: The status does not examine the Codex sandbox mode or the session title hooks.
@@ -1257,9 +1257,9 @@ The reasons:
 **SK-08.** The equip command MUST connect each guard and each title hook of the release to the client of the home that loads it.
 <!-- id: SRS-SK-08 | sdd: SDD-13.3 -->
 
-- Behavior: Codex gets a link to the command rules and the session title hook for four events, and Git gets the global hooks path of the release. Pi gets the seat guard in its extensions list and a copy of the session title extension, where the home holds a Pi agent folder.
+- Behavior: Codex gets a link to the command rules, the guard entry for its shell tools and the session title hook for four events, and Git gets the global hooks path of the release. Pi gets the seat guard in its extensions list and a copy of the session title extension, where the home holds a Pi agent folder.
 - Verified by: Tests for the Codex hooks file, the Pi settings, the Pi extension, and the hooks path when it is not set, old or foreign.
-- Limits: The other hooks, the other extensions and the other keys of each settings file stay. A hooks path or a link of an older platform release moves to the activated release.
+- Limits: The other hooks, the other extensions and the other keys of each settings file stay. A hooks path or a link of an older platform release moves to the activated release. A guard entry of Codex that names a different path moves to the stable path of the plugin.
 
 **SK-09.** Where the Codex config of a home states no sandbox mode, the equip command MUST set the mode that limits writes to the workspace.
 <!-- id: SRS-SK-09 | sdd: SDD-13.3 -->

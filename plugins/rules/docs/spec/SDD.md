@@ -231,23 +231,24 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - The tier 3 rule is skipped when the record of the project turns the Git rules off.
 
 #### SDD-5.10 The guard of a Pi seat
-<!-- id: SDD-5.10 | implements: SRS-GD-08 | code: pi/seat-guard.mjs#check, pi/seat-guard.mjs#GUARD, pi/seat-guard.mjs#seatGuard, lib/raspy_rules/guardrails.py#pi_guard | tests: none -->
+<!-- id: SDD-5.10 | implements: SRS-GD-08 | code: pi/seat-guard.mjs#check, pi/seat-guard.mjs#GUARD, pi/seat-guard.mjs#seatGuard, pi/seat-guard.mjs#SHELL_TOOLS, lib/raspy_rules/guardrails.py#pi_guard | tests: pi/check-seat-guard.mjs -->
 
 - `pi/seat-guard.mjs` is a Pi extension.
-- `seatGuard` listens to each `tool_call` event and acts only on the `bash` tool.
+- `seatGuard` listens to each `tool_call` event and acts only on the tools of `SHELL_TOOLS` (`bash`, `powershell`).
 - `check` starts `GUARD`, the guard script of the same release, with the input shape of Claude Code and a limit of 20 seconds.
 - Status 0 permits, status 2 blocks with the reason of the script, and each other result blocks with the reason that the guard could not run.
 - The launchers of a seat write the extension into the Pi agent folder of the seat, and `pi_guard` of `guardrails.py` adds it to the extensions of the owner's Pi.
 - `integrations/pi/check-seat-extensions.mjs` is the offline check of the extension, and the class `SeatExtensions` of `tests/test_openrig_launcher.py` runs it.
+- `pi/check-seat-guard.mjs` is the offline check of the guard alone, with a stub guard script and with the guard script of the plugin.
 
 #### SDD-5.11 The Codex rules and the Codex hook entry
-<!-- id: SDD-5.11 | implements: SRS-GD-23, SRS-GD-08 | code: hooks/codex.rules, hooks/codex-hooks.json, lib/raspy_rules/guardrails.py#codex_rules | tests: none -->
+<!-- id: SDD-5.11 | implements: SRS-GD-23, SRS-GD-08 | code: hooks/codex.rules, hooks/codex-hooks.json, lib/raspy_rules/guardrails.py#codex_rules, lib/raspy_rules/guardrails.py#codex_guard_hook | tests: tests/test_guard_entries.py -->
 
 - `hooks/codex.rules` is a list of `prefix_rule` lines.
 - Ten lines permit read commands and build commands.
 - The other lines forbid literal forms of a push to develop, main or master, a force push, `--no-verify`, a branch delete with force, `worktree remove`, `clean`, a history rewrite, `gh pr merge` and `gh pr ready`, a `gh api` call with PUT, and container, service and root shell commands.
 - `codex_rules` of `guardrails.py` links the file as the default rules of each home.
-- `hooks/codex-hooks.json` has the shape of the Codex hooks file and names the guard script for the shell tools; the platform does not write it into a home, and the owner merges it by hand.
+- `hooks/codex-hooks.json` has the shape of the Codex hooks file and names the guard script for the shell tools; `codex_guard_hook` of `guardrails.py` keeps its `PreToolUse` entry in the hooks file of each home.
 - `tests/test_rules.py` asks the installed Codex for its decision with `codex execpolicy check`.
 
 #### SDD-5.12 The pre-push hook and the global hooks path
@@ -489,12 +490,16 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - `bin/ai-title-bundle` imports the two rules for a machine that has no release. It reads the owner's words from the session entry, not from `owner_words`.
 
 #### SDD-13.3 The guards and hooks of a home
-<!-- id: SDD-13.3 | implements: SRS-SK-08, SRS-SK-09, SRS-SK-03 | code: lib/raspy_rules/guardrails.py#codex_rules, lib/raspy_rules/guardrails.py#codex_config, lib/raspy_rules/guardrails.py#codex_title_hook, lib/raspy_rules/guardrails.py#pi_title_extension, lib/raspy_rules/guardrails.py#pi_guard, lib/raspy_rules/guardrails.py#hooks_setting, lib/raspy_rules/guardrails.py#hooks_path, lib/raspy_rules/guardrails.py#config_file, lib/raspy_rules/guardrails.py#TITLE_EVENTS, lib/raspy_rules/guardrails.py#sessions_plugin | tests: tests/test_title_parts.py -->
+<!-- id: SDD-13.3 | implements: SRS-SK-08, SRS-SK-09, SRS-SK-03 | code: lib/raspy_rules/guardrails.py#codex_rules, lib/raspy_rules/guardrails.py#codex_config, lib/raspy_rules/guardrails.py#codex_title_hook, lib/raspy_rules/guardrails.py#codex_guard_hook, lib/raspy_rules/guardrails.py#codex_guard_group, lib/raspy_rules/guardrails.py#codex_guard_hooks, lib/raspy_rules/guardrails.py#codex_guard_status, lib/raspy_rules/guardrails.py#guard_target, lib/raspy_rules/guardrails.py#guard_path, lib/raspy_rules/guardrails.py#pi_title_extension, lib/raspy_rules/guardrails.py#pi_guard, lib/raspy_rules/guardrails.py#hooks_setting, lib/raspy_rules/guardrails.py#hooks_path, lib/raspy_rules/guardrails.py#config_file, lib/raspy_rules/guardrails.py#TITLE_EVENTS, lib/raspy_rules/guardrails.py#sessions_plugin | tests: tests/test_title_parts.py, tests/test_guard_entries.py -->
 
 - `codex_rules` links `~/.codex/rules/default.rules` to `hooks/codex.rules` of the release.
 - `codex_config` puts `sandbox_mode = "workspace-write"` above the first table of `~/.codex/config.toml` when no top-level line states the key.
 - `sessions_plugin` gives the folder of the plugin sessions by the home rule of the commands: `RASPY_HOME`, else the tree that holds this plugin. The installer takes files from it by path and imports no code of it.
 - `codex_title_hook` links `hooks/codex-session-title.py` of the plugin sessions into `~/.codex/hooks` and adds one command group for each event of `TITLE_EVENTS` to `~/.codex/hooks.json`; it does nothing when the installer of the title bundle already put the hook there, and it gives one note and links nothing when the plugin sessions has no such file.
+- `codex_guard_hook` puts the `PreToolUse` group of `hooks/codex-hooks.json` (`codex_guard_group`) into `~/.codex/hooks.json`, with the guard script at the stable path (`guard_target`).
+- `codex_guard_hooks` finds each hook that names the guard script, and `guard_path` gives its path.
+- `codex_guard_hook` adds an absent entry, replaces a hook at a different path or with a different matcher, removes a second copy and keeps each other hook; it gives one note when the entry is new or changed, and it leaves a file that it cannot read.
+- `codex_guard_status` gives the line that `status` prints for the entry.
 - `pi_title_extension` copies `pi/session-title.mjs` of the plugin sessions to the extensions folder of Pi as a `.ts` file (one note when the file is absent), and `pi_guard` puts `pi/seat-guard.mjs` at the end of the `extensions` list of the Pi settings.
 - `hooks_setting` reads `core.hooksPath` from the global Git config of the home (`hooks_path`, `config_file`) and sets it to `hooks/git` of the release when it is not set or points into a platform install.
 - Each function returns one note for a file that it left alone.

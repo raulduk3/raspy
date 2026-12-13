@@ -9,7 +9,7 @@ The tool needs Python 3, Bash and Git. It uses no package outside the standard l
 | Part | What it does |
 | --- | --- |
 | `bin/dev-project` | The project record: show, connect, sync and import the settings of a project, and the brief at the start of a session. |
-| `bin/ai-guardrails` | Equip one home with the skills of the plugins and of a platform release, the session entry, the Codex rules, the Git hooks and the Pi guard. |
+| `bin/ai-guardrails` | Equip one home with the skills of the plugins and of a platform release, the session entry, the Codex rules, the guard entry of Codex, the Git hooks and the Pi guard. |
 | `bin/ai-jev` | A classifier for closed questions (rank, verify, route, complete) with a monthly limit. |
 | `bin/dev-private` | The private check of a public repository: it fails on a home path of a person, a private network address, an account address or a word of the word list of the owner. It prints only the place of a hit. |
 | `lib/raspy_rules/tiers.py` | The source control tier of a repository, from its line in `repos.conf`. The hooks call it. |
@@ -21,8 +21,9 @@ The tool needs Python 3, Bash and Git. It uses no package outside the standard l
 | `hooks/post-tool-use-format.sh` | Format an edited file with the formatter of the repository. |
 | `hooks/notify.sh` | Send a notice when a session waits or fails. |
 | `hooks/hooks.json` | The hooks of the plugin for Claude Code. |
-| `hooks/claude-settings.hooks.json`, `hooks/codex-hooks.json`, `hooks/codex.rules` | The same hooks for a machine that installs the tree at `/opt/raspy/current`, and the rules for Codex. |
-| `pi/` | The guard and the session length limit for Pi. |
+| `hooks/claude-settings.hooks.json` | The same hooks for a machine that installs the tree at `/opt/raspy/current`, for the managed settings of Claude Code. |
+| `hooks/codex-hooks.json`, `hooks/codex.rules` | The guard entry for the hooks file of Codex, and the command rules for Codex. `ai-guardrails install` puts the two into a home. |
+| `pi/` | The guard extension (`seat-guard.mjs`) and the session length limit for Pi, with their offline checks (`check-*.mjs`). |
 | `schemas/jev/` | The schemas of the classifier questions. |
 | `skills/develop` | The session entry: how each session finds its context, the output format, and the source control tiers with the rules R1 to R11. It names the owner, the roles and the machine by general terms. `owner-words.md` beside it shows the form of a word list. |
 | `docs/source-control.md` | The tiers and their rules. |
@@ -40,11 +41,26 @@ The tool needs Python 3, Bash and Git. It uses no package outside the standard l
 
 Claude Code gets an include for each file. Codex and Pi get the text.
 
+## The controls at each entry
+
+An agent session starts in Claude Code, in Codex or in Pi. Each of them must send each shell command to the same guard script, `hooks/pre-tool-use-guard.sh`. The Git hooks apply to each commit and each push, from an agent and from a terminal.
+
+| Entry | Control | How it gets there |
+| --- | --- | --- |
+| Claude Code: each call of the Bash tool | The guard script, as a `PreToolUse` hook. | The managed settings of the machine, made from `hooks/claude-settings.hooks.json`. Without them, `hooks/hooks.json` of the enabled plugin. |
+| Codex: each call of a shell tool | The guard script, as the `PreToolUse` entry of `~/.codex/hooks.json`. The command rules `hooks/codex.rules` are a second layer. | `ai-guardrails install` adds the entry and the rules link, and corrects an entry that names a different path. Codex runs the entry only after the owner approves it in the hook review of Codex. |
+| Pi: each call of the `bash` tool or the `powershell` tool | The extension `pi/seat-guard.mjs`. It sends the command to the guard script and refuses the call when the script refuses it or cannot run. | `ai-guardrails install` puts the extension into the `extensions` list of `~/.pi/agent/settings.json`. The launcher of a seat writes it into the Pi agent folder of the seat. |
+| Git: each commit and each push | `hooks/git/` (`pre-commit`, `commit-msg`, `pre-push`). | `ai-guardrails install` sets the global `core.hooksPath`, when the home sets no path of its own. |
+
+`ai-guardrails status` prints one line for each control of Codex, Pi and Git that a home does not have, and exits with 1.
+
+The guard reads shell commands only. A command that the user types (a terminal, or a `!` command of Pi) does not go to the guard; the Git hooks still apply to it.
+
 ## Settings
 
 The settings of a project are in its record, `~/.config/dev-platform/projects/<name>.json`. Change a record with `dev-project`. The tiers come from `~/.config/dev-platform/repos.conf`; `dev-project sync` writes it from the records.
 
-`RASPY_HOME` names the raspy tree that holds the plugins. With no value, each command uses the tree that holds this plugin. In a release install (`<root>/releases/<name>` and a link `<root>/current` that resolves to it), that tree is named `<root>/current` (`paths.stable_tree`), so `ai-guardrails` writes paths into a home that survive the next install: the Git hooks path, the Codex rules link, the Pi guard, the title hook link and the naming document. A checkout or a plugin cache keeps its own path.
+`RASPY_HOME` names the raspy tree that holds the plugins. With no value, each command uses the tree that holds this plugin. In a release install (`<root>/releases/<name>` and a link `<root>/current` that resolves to it), that tree is named `<root>/current` (`paths.stable_tree`), so `ai-guardrails` writes paths into a home that survive the next install: the Git hooks path, the Codex rules link, the guard entry of the Codex hooks file, the Pi guard, the title hook link and the naming document. A checkout or a plugin cache keeps its own path.
 
 | Setting | Default | What it gives |
 | --- | --- | --- |
@@ -73,4 +89,6 @@ The plugin has its own specification in the form of the plugin `spec`: [docs/spe
 
 ```
 python3 -m unittest discover -s tests -p 'test_*.py'
+node pi/check-seat-guard.mjs
+node pi/check-session-length.mjs
 ```
