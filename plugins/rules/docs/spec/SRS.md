@@ -1206,9 +1206,9 @@ The reasons:
 <!-- id: SRS-SK-01 | sdd: SDD-13.1, SDD-14.27 -->
 
 - Actor: The owner, and the bootstrap of the machine for the home of each user.
-- Behavior: `ai-guardrails install` makes one link for each skill of the release and of each plugin of raspy in the skill folders of Claude Code, of Codex and of the shared agents folder. Each link points into the activated release or into the install of raspy. A skill of the release wins over a plugin skill of the same name. A platform link whose skill is gone is removed.
+- Behavior: `ai-guardrails install` makes one link for each skill of the release and of each plugin of raspy in the skill folder of Claude Code and in the shared agents folder, which Codex and Pi read. Each link points into the activated release or into the install of raspy. A skill of the release wins over a plugin skill of the same name. A platform link whose skill is gone is removed, and so is each platform link in the old skill folder of Codex.
 - Observable: `ai-guardrails status` prints no line for a skill.
-- Verified by: A test that equips a new home and compares the links with the skills of the release and of the plugins, a test of a skill name that the release and a plugin both hold, and a test with a link of an old layout.
+- Verified by: A test that equips a new home and compares the links with the skills of the release and of the plugins, a test of a skill name that the release and a plugin both hold, a test with a link of an old layout, and a test of the old skill folder of Codex.
 
 **SK-02.** Where the owner names a role, the equip command MUST link only the session entry and the skills of that role.
 <!-- id: SRS-SK-02 | sdd: SDD-13.1, SDD-14.27 -->

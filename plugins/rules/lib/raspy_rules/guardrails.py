@@ -8,7 +8,7 @@ of each shell command goes into the home: the hooks file of Codex and the extens
 
 What a home gets, all pointing into the activated release so an activation updates it:
 
-  ~/.claude/skills/NAME, ~/.codex/skills/NAME, ~/.agents/skills/NAME
+  ~/.claude/skills/NAME, ~/.agents/skills/NAME (Codex and Pi read the shared folder; ~/.codex/skills keeps no link of ours)
         the owner: a link per skill of the release and of each plugin of raspy. A role: the session entry (the
         skill develop) and the skills agents/skills.json gives it, the same table its Pi sessions load from.
         An entry of the table is a path in the release, or the name of a skill of a plugin
@@ -42,7 +42,9 @@ from pathlib import Path
 
 from . import paths, roles
 
-SKILL_DIRS = ('.claude/skills', '.codex/skills', '.agents/skills')
+SKILL_DIRS = ('.claude/skills', '.agents/skills')
+# An older install also linked each skill here. Codex reads ~/.agents/skills too, so the links of ours here are removed.
+OLD_SKILL_DIRS = ('.codex/skills',)
 BEGIN = '<!-- dev-platform guardrails: begin (managed by ai-guardrails; edit outside this block) -->'
 END = '<!-- dev-platform guardrails: end -->'
 # Links that once pointed into a platform install: the shared one, and the old Mac layouts.
@@ -162,6 +164,11 @@ def link_skills(home, release, role=None):
         for path in base.iterdir():
             if path.is_symlink() and _ours(os.readlink(path)) and path.name not in skills:
                 path.unlink()              # a platform skill that is gone, or another role's
+    for rel in OLD_SKILL_DIRS:
+        base = home / rel
+        for path in sorted(base.iterdir()) if base.is_dir() else []:
+            if path.is_symlink() and _ours(os.readlink(path)):
+                path.unlink()              # each skill is in ~/.agents/skills, which Codex reads
     return notes
 
 
@@ -558,6 +565,11 @@ def status(home, release, role=None):
             path = home / rel / name
             if not (path.is_symlink() and os.readlink(path) == str(folder)):
                 out.append(f'{path}: not linked to {folder}')
+    for rel in OLD_SKILL_DIRS:
+        base = home / rel
+        for path in sorted(base.iterdir()) if base.is_dir() else []:
+            if path.is_symlink() and _ours(os.readlink(path)):
+                out.append(f'{path}: an old link of the platform (Codex reads ~/.agents/skills)')
     for name, target in ({} if role else wanted_agents(release)).items():
         path = home / '.claude/agents' / f'{name}.md'
         if not (path.is_symlink() and os.readlink(path) == str(target)):

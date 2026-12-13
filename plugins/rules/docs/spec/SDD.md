@@ -470,11 +470,11 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 ## 13. Skills and method
 
 #### SDD-13.1 The skill links of a home
-<!-- id: SDD-13.1 | implements: SRS-SK-01, SRS-SK-02, SRS-SK-03 | code: lib/raspy_rules/guardrails.py#wanted_skills, lib/raspy_rules/guardrails.py#link_skills, lib/raspy_rules/guardrails.py#SKILL_DIRS, lib/raspy_rules/guardrails.py#OURS, lib/raspy_rules/guardrails.py#NoSkill | tests: tests/test_home_skills.py -->
+<!-- id: SDD-13.1 | implements: SRS-SK-01, SRS-SK-02, SRS-SK-03 | code: lib/raspy_rules/guardrails.py#wanted_skills, lib/raspy_rules/guardrails.py#link_skills, lib/raspy_rules/guardrails.py#SKILL_DIRS, lib/raspy_rules/guardrails.py#OURS, lib/raspy_rules/guardrails.py#NoSkill, lib/raspy_rules/guardrails.py#OLD_SKILL_DIRS | tests: tests/test_home_skills.py -->
 
 - `wanted_skills` returns the skill folders that a home gets, by name: each folder with a `SKILL.md` in `skills/` of each plugin of raspy, in `skills/` of the release and in the `skills` folder of each role of the release. A later folder wins, so a skill of the release replaces a plugin skill of the same name.
 - For a role it returns the session entry (the skill `develop` of that set) and the entries of the row of the role in `agents/skills.json`. An entry is the path of a skill folder in the release; an entry with no such folder names a skill of the set by its last part. An entry that names no skill raises `NoSkill`, and the command stops before it changes the home.
-- `link_skills` goes through the three folders of `SKILL_DIRS` (`.claude/skills`, `.codex/skills`, `.agents/skills`) and makes one symbolic link for each skill, into the release or into the install of raspy.
+- `link_skills` goes through the two folders of `SKILL_DIRS` (`.claude/skills`, `.agents/skills`) and makes one symbolic link for each skill, into the release or into the install of raspy. Codex and Pi read `.agents/skills`. In each folder of `OLD_SKILL_DIRS` (`.codex/skills`) it removes each link of ours, and `status` reports such a link.
 - A link that points into a platform install (`OURS`) is moved to the wanted folder or, when the home does not get its skill, removed.
 - A folder or a link of a different origin stays and gives one note; the function returns the notes and raises no error for them.
 
