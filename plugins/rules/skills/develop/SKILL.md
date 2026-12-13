@@ -4,6 +4,7 @@ description: >-
   Orient every new or resumed native agent session to its actual purpose, scope
   and existing assignment before working. Reuse on a change of task; do not
   automatically enroll ordinary conversations in an engineering sprint.
+disable-model-invocation: true
 ---
 
 # Session entry

@@ -39,6 +39,7 @@ How the method plugin is built to meet each requirement of [SRS.md](SRS.md), ite
 - `build` copies it over the copy of the vendor skill, so a file of the overlay replaces the file of the same path and each other file stays.
 - `adapt` adds the sentence `ADAPTED` to the platform line of a skill that has an overlay.
 - The overlays of `unslop` and `typescript-best-practices` are the vendor `SKILL.md` with no line `disable-model-invocation: true`, so the model starts each one when it fits, and the port writes no Codex setting for them.
+- The overlay of `setup-pstack` adds the line `disable-model-invocation: true`, so the model setup starts only on the word of the owner, and the port writes its Codex setting.
 - The overlay of the front door skill holds seven playbooks, `scripts/worktree-audit.sh` and `scripts/package.json`.
 - The audit script differs from the vendor script in two lines: the file time and the date come from the GNU form of `stat` and `date` first and from the BSD form second; it is the source of `skills/raspy/scripts/worktree-audit.sh`.
 - The package file keeps the dependencies of the vendor file, so the lock file stays valid, and has no script that names the left-out watcher.

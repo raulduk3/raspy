@@ -1282,7 +1282,7 @@ The reasons:
 
 - Behavior: The front matter opens on line 1, is closed, and is strict YAML. Its name is the name of the skill folder, and its description is not empty and not cut.
 - Verified by: A test that reads the front matter of each skill file of each plugin with a strict reader, and with a strict YAML parser where the machine has one.
-- Limits: The rule applies to each skill file of each plugin of raspy. The vendor copy of a plugin is not read.
+- Limits: The rule applies to each skill file of each plugin of raspy. The vendor copy of a plugin is not read. The session entry, the distill skill, the specification check and the new repository skill have the flag that stops a start by the model: the block of each instruction file holds the session entry, and the owner starts the other three by name.
 
 <!-- retired: SRS-SK-21 -->
 

@@ -4,6 +4,7 @@ description: >-
   Start a new project from zero: create a repository to the platform standard with
   `new-repo`, local by default or GitHub-backed on request, register it for the loop,
   then hand the goal to `intake`.
+disable-model-invocation: true
 ---
 
 # new-repo

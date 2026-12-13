@@ -42,9 +42,9 @@ The overlay `scripts/package.json` is her file without the two scripts that name
 ## Reaching a skill her text names
 
 Her skills set `disable-model-invocation: true`: a person starts one with `/<name>` (in Codex `$<name>`, in Pi
-`/skill:<name>`), and `/raspy` reaches the rest by reading them. Three ports have no flag, so the model
-starts each one when it fits: `setup-pstack`, and `unslop` and `typescript-best-practices`, whose overlays
-remove the flag. "The **how** skill" means read
+`/skill:<name>`), and `/raspy` reaches the rest by reading them. Two ports have no flag, so the model
+starts each one when it fits: `unslop` and `typescript-best-practices`, whose overlays remove the flag.
+The overlay of `setup-pstack` adds the flag. "The **how** skill" means read
 `skills/how/SKILL.md` in full, next to the skill you are in (installed:
 `~/.agents/skills/how/SKILL.md`, or `/opt/raspy/current/plugins/method/skills/how/SKILL.md`).
 Pi roles have skill discovery off; they read the same files by path.

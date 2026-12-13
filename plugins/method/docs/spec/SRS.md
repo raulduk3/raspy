@@ -201,7 +201,7 @@ The reasons:
 <!-- id: SRS-SK-47 | sdd: SDD-13.6 -->
 
 - Behavior: A home links a skill by its name, and a person starts it with a slash and that name. The list of the ported skills holds 46 names; the front door skill has the platform name `raspy`. The flag that stops a start by the model comes from the front matter of the vendor file or of the overlay file.
-- Observable: Each ported skill has the flag, except the model setup skill, which has none in the vendor copy, and the writing skill and the TypeScript skill, whose overlays remove it.
+- Observable: Each ported skill has the flag, except the writing skill and the TypeScript skill, whose overlays remove it. The model setup skill has no flag in the vendor copy, and its overlay adds one.
 - Verified by: A test that compares the skill folders with the list, and reads the name and the flag of each front matter.
 - Limits: A newer vendor copy can add or remove a skill; the list and the test then change with the port.
 
