@@ -54,7 +54,7 @@ The reasons:
 **SK-12.** The port MUST build each ported skill from the vendor copy and the overlay files, with only the declared changes.
 <!-- id: SRS-SK-12 | sdd: SDD-13.6 -->
 
-- Behavior: The declared changes are: the platform name of the front door skill, the folder name as the skill name, a tier slug for each model name, one line that points to the platform map, and the left-out paths. Each other file, a script included, is a byte copy.
+- Behavior: The declared changes are: the platform name of the front door skill, the folder name as the skill name, a tier slug for each model name, one line that points to the platform map, the left-out paths, and a Codex setting file in each skill whose front matter has the flag that stops a start by the model. Each other file, a script included, is a byte copy.
 - Observable: `pstack-port` prints the count of the skills that it wrote and the names of the parked skills, and writes the list of the ported skills.
 - Verified by: A test that compares each ported skill with a new port, and a test that each ported skill points to the platform map.
 - Limits: A parked skill is not ported. A skill that left the vendor copy loses its folder.
@@ -69,7 +69,7 @@ The reasons:
 **SK-14.** Where an overlay holds a file of a vendor skill, the port MUST use the overlay file in place of the vendor file.
 <!-- id: SRS-SK-14 | sdd: SDD-13.7 -->
 
-- Behavior: An overlay replaces a full file, and the platform line of the skill says that the copy is adapted. The overlays hold the model setup skill and, for the engineering mode, seven playbooks, the worktree audit script and the package file of its scripts.
+- Behavior: An overlay replaces a full file, and the platform line of the skill says that the copy is adapted. The overlays hold the model setup skill, the writing skill and the TypeScript skill with no invocation flag, and, for the engineering mode, seven playbooks, the worktree audit script and the package file of its scripts.
 - Verified by: The port test, and a test that reads the model setup skill for the paths of the platform.
 - Limits: Four playbooks are stubs that point to the development loop: Shipping, Babysit, Autopilot-full and Autopilot-stack. Three follow the tier of the repository: Opening a PR, Refactoring and Multi-phase plan.
 
@@ -200,8 +200,8 @@ The reasons:
 **SK-47.** Each ported skill MUST keep its listed name and the invocation flag of its source file.
 <!-- id: SRS-SK-47 | sdd: SDD-13.6 -->
 
-- Behavior: A home links a skill by its name, and a person starts it with a slash and that name. The list of the ported skills holds 46 names; the front door skill has the platform name `dev-plat`. The flag that stops a start by the model comes from the front matter of the vendor file or of the overlay file.
-- Observable: Each ported skill has the flag, except the model setup skill.
+- Behavior: A home links a skill by its name, and a person starts it with a slash and that name. The list of the ported skills holds 46 names; the front door skill has the platform name `raspy`. The flag that stops a start by the model comes from the front matter of the vendor file or of the overlay file.
+- Observable: Each ported skill has the flag, except the model setup skill, which has none in the vendor copy, and the writing skill and the TypeScript skill, whose overlays remove it.
 - Verified by: A test that compares the skill folders with the list, and reads the name and the flag of each front matter.
 - Limits: A newer vendor copy can add or remove a skill; the list and the test then change with the port.
 

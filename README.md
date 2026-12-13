@@ -10,7 +10,7 @@ Small tools for work with coding agents (Claude Code, Codex and Pi). Each tool i
 | [`rules`](plugins/rules) | The rules of each agent session. It gives each repository a source control tier, and its guard and Git hooks apply the rules of that tier. It also holds the project record (`dev-project`) and a classifier for closed questions (`ai-jev`). |
 | [`sessions`](plugins/sessions) | One title format and one index for the sessions of Claude Code, Codex and Pi. It also holds the account resolver with its usage record, and the menu `ai`. |
 | [`loop`](plugins/loop) | One goal on one branch with a team of workers: task files and their schema, the goal forge (`dev-loop`, `dev-forge`), and new repositories from templates (`new-repo`). |
-| [`method`](plugins/method) | The engineering method: 46 skills that are ports of pstack by Lauren Tan, with `/dev-plat` as the front door. It also holds the port tool (`pstack-port`) and the model resolver (`pstack-model`). |
+| [`method`](plugins/method) | The engineering method: 46 skills that are ports of pstack by Lauren Tan, with `/raspy` as the front door. It also holds the port tool (`pstack-port`) and the model resolver (`pstack-model`). |
 
 ## Install
 
@@ -32,7 +32,7 @@ Then install each plugin that you use:
 
 A plugin puts its commands on the command path of the session, and it adds its skills and its hooks.
 
-The skills of the plugins are the working method: the session entry `develop` (plugin `rules`), the engineering mode `/dev-plat` with its playbooks and principles (plugin `method`), `intake`, `distill` and `spec-lint` (plugin `spec`), `loop`, `new-repo` and `setup-rig` (plugin `loop`), and `development-workspace` (plugin `sessions`). The names of one machine are not in this repository: the session entry names the owner and the roles by general terms, and a machine gives its own names in one values file. See [plugins/rules/README.md](plugins/rules/README.md) and [plugins/rules/docs/roles.md](plugins/rules/docs/roles.md).
+The skills of the plugins are the working method: the session entry `develop` (plugin `rules`), the engineering mode `/raspy` with its playbooks and principles (plugin `method`), `intake`, `distill` and `spec-lint` (plugin `spec`), `loop`, `new-repo` and `setup-rig` (plugin `loop`), and `development-workspace` (plugin `sessions`). The names of one machine are not in this repository: the session entry names the owner and the roles by general terms, and a machine gives its own names in one values file. See [plugins/rules/README.md](plugins/rules/README.md) and [plugins/rules/docs/roles.md](plugins/rules/docs/roles.md).
 
 ## How the plugins use each other
 

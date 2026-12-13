@@ -53,7 +53,7 @@ Every family on a `tier` line and every concrete slug must be detected. `inherit
 
 ### 5. Write the file
 
-Write the machine's file (its source, where a machine layer installs it; or, for a personal override, `~/.config/dev-platform/pstack-models.md`): the `# budget` line with the chosen label and its target effort, the `tier` lines, and one line per role, using the same labels dev-plat uses. Overwrite the whole file so re-runs stay idempotent. The defaults, which `bin/pstack-model defaults` prints:
+Write the machine's file (its source, where a machine layer installs it; or, for a personal override, `~/.config/dev-platform/pstack-models.md`): the `# budget` line with the chosen label and its target effort, the `tier` lines, and one line per role, using the same labels the skill raspy uses. Overwrite the whole file so re-runs stay idempotent. The defaults, which `bin/pstack-model defaults` prints:
 
 ```
 # pstack model configuration. Tier lines map each tier to its model families, in order;

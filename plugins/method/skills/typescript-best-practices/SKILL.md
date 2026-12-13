@@ -2,10 +2,9 @@
 name: typescript-best-practices
 description: TypeScript best practices. Use when reading or editing any .ts or .tsx file.
 paths: ["**/*.ts", "**/*.tsx"]
-disable-model-invocation: true
 ---
 
-> **On this platform.** This is pstack's `typescript-best-practices` skill (MIT, Lauren Tan; the unmodified source is in `vendor/pstack` of the plugin `method` of raspy). Read [the platform map](../../docs/pstack-platform.md) (installed: `/opt/raspy/current/plugins/method/docs/pstack-platform.md`) once per session: it says what the Cursor tools named here are on this machine, and which steps the guard hook leaves to the owner.
+> **On this platform.** This is pstack's `typescript-best-practices` skill (MIT, Lauren Tan; the unmodified source is in `vendor/pstack` of the plugin `method` of raspy). This copy is adapted; `overlays/typescript-best-practices/` of the plugin holds every change. Read [the platform map](../../docs/pstack-platform.md) (installed: `/opt/raspy/current/plugins/method/docs/pstack-platform.md`) once per session: it says what the Cursor tools named here are on this machine, and which steps the guard hook leaves to the owner.
 
 # TypeScript best practices
 

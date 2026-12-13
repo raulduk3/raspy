@@ -5,7 +5,7 @@
   bin/pstack-port --check  exit 1 when skills/ differs from what a port would write
 
 Her text stays as she wrote it. A port makes only these changes:
-  - her front door, `poteto-mode`, is named `dev-plat` here (and its agent `dev-plat-agent`):
+  - her front door, `poteto-mode`, is named `raspy` here (and its agent `raspy-agent`):
     the folder, the frontmatter, its description, and every mention in the ported Markdown;
     her TypeScript keeps its internal names so its lockfile and tests stay hers;
   - the frontmatter `name` becomes the folder name (clients key skills by it);
@@ -14,7 +14,9 @@ Her text stays as she wrote it. A port makes only these changes:
   - one platform line after the frontmatter points at docs/pstack-platform.md, the map from
     Cursor's tools to this platform's;
   - files under overlays/<skill>/ replace the vendored file of the same path;
-  - the paths in LEFT_OUT are not copied: code of hers that nothing on this platform calls.
+  - the paths in LEFT_OUT are not copied: code of hers that nothing on this platform calls;
+  - a skill whose front matter has `disable-model-invocation: true` gets the file agents/openai.yaml (CODEX_POLICY):
+    Codex does not read that flag, and the file stops the same start by the model there.
 Skills in PARKED are not ported; the map says why. ported.txt lists the rest.
 """
 from pathlib import Path
@@ -32,11 +34,11 @@ SKILLS = ROOT / 'skills'
 PARKED = {
     'make-bot-ui': 'drives Cursor Automations webhooks, which this platform does not have',
 }
-RENAMED = {'poteto-mode': 'dev-plat'}
+RENAMED = {'poteto-mode': 'raspy'}
 # Paths of a vendor skill that the port leaves out. The watcher serves only her Babysit and
 # Shipping playbooks, which are stubs here (overlays/poteto-mode/playbooks).
 LEFT_OUT = {'poteto-mode': ('scripts/watch-pr',)}
-MARKDOWN_SUBS = (('poteto-mode', 'dev-plat'), ('poteto-agent', 'dev-plat-agent'))
+MARKDOWN_SUBS = (('poteto-mode', 'raspy'), ('poteto-agent', 'raspy-agent'))
 # Her defaults, by the tier they stand for. Her panels pair a first and second judgment family
 # with an implementation family; `.2` keeps that second family distinct.
 MODEL_SUBS = (
@@ -49,10 +51,13 @@ MODEL_SUBS = (
      'Families are the entries of the model file\'s `tier` lines; `pstack-model resolve` walks them.'),
 )
 DESCRIPTIONS = {
-    'dev-plat': ('"The platform\'s engineering mode, from pstack by Lauren Tan: concise, detailed responses,'
+    'raspy': ('"The platform\'s engineering mode, from pstack by Lauren Tan: concise, detailed responses,'
                  ' deliberate subagents, unslopped prose, simple code, and verified work, routed through'
-                 ' playbooks. Use for /dev-plat or any engineering task that needs rigor."'),
+                 ' playbooks. Use for /raspy or any engineering task that needs rigor."'),
 }
+# Codex reads no `disable-model-invocation`; it keeps a skill out of the model's context with this file of the skill.
+FLAG = 'disable-model-invocation: true'
+CODEX_POLICY = ('agents/openai.yaml', 'policy:\n  allow_implicit_invocation: false\n')
 IGNORE = shutil.ignore_patterns('node_modules', '.DS_Store', '*.log')
 NOTE = ('> **On this platform.** This is {origin} (MIT, Lauren Tan; the unmodified'
         ' source is in `vendor/pstack` of the plugin `method` of raspy).{adapted} Read'
@@ -84,6 +89,12 @@ def adapt(skill_md, name, upstream):
     if note not in text:
         lines[end + 1:end + 1] = ['', note]
     skill_md.write_text('\n'.join(lines))
+    if FLAG in lines[1:end]:
+        rel, policy = CODEX_POLICY
+        if (skill_md.parent / rel).exists():
+            sys.exit(f'pstack-port: {skill_md.parent / rel} exists in the vendor copy or an overlay')
+        (skill_md.parent / rel).parent.mkdir(parents=True, exist_ok=True)
+        (skill_md.parent / rel).write_text(policy)
 
 
 def build(target):

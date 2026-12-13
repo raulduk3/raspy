@@ -37,7 +37,7 @@ The role table has one row for each name. A row lists the skills that a home of 
 {
   "max": [],
   "kit": [],
-  "ada": ["agents/ada/skills/engineering", "dev-plat", "setup-rig"]
+  "ada": ["agents/ada/skills/engineering", "raspy", "setup-rig"]
 }
 ```
 
@@ -46,7 +46,7 @@ An entry has one of two forms:
 | Form | Example | Meaning |
 | --- | --- | --- |
 | A path in the release | `agents/ada/skills/engineering` | The skill folder at that path. |
-| A skill name | `dev-plat` | The skill of that name in a plugin of raspy or in the release. A skill of the release wins over a plugin skill of the same name. |
+| A skill name | `raspy` | The skill of that name in a plugin of raspy or in the release. A skill of the release wins over a plugin skill of the same name. |
 
 An entry that names no skill stops the installer with a message, and the installer changes nothing.
 

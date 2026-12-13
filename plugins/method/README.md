@@ -1,19 +1,19 @@
 # method
 
-The engineering method of the platform. The plugin holds 46 skills that are ports of pstack, the set of engineering skills by Lauren Tan (MIT). The skill `/dev-plat` is the front door: it routes an engineering task to a playbook, and the playbooks use the other skills and the 23 principle skills.
+The engineering method of the platform. The plugin holds 46 skills that are ports of pstack, the set of engineering skills by Lauren Tan (MIT). The skill `/raspy` is the front door: it routes an engineering task to a playbook, and the playbooks use the other skills and the 23 principle skills.
 
 The text of the vendor stays as she wrote it. A port makes a small set of declared changes, so that a newer vendor copy needs one new port and one read of the difference. The page [docs/pstack-platform.md](docs/pstack-platform.md) says what her Cursor names mean on this platform.
 
-The tools need Python 3. They use no package outside the standard library. Some scripts of the skill `dev-plat` need `bun` or `node`.
+The tools need Python 3. They use no package outside the standard library. Some scripts of the skill `raspy` need `bun` or `node`.
 
 ## What the plugin adds
 
 | Part | What it does |
 | --- | --- |
-| `skills/` | The 46 ported skills. `ported.txt` lists them. A person starts a skill with `/<name>`; only `setup-pstack` has no flag that stops a start by the model. |
+| `skills/` | The 46 ported skills. `ported.txt` lists them. A person starts a skill with `/<name>` (in Codex `$<name>`, in Pi `/skill:<name>`); three ports have no flag that stops a start by the model: `setup-pstack`, `unslop` and `typescript-best-practices`. A skill with the flag also has `agents/openai.yaml`, the same setting for Codex, which does not read the flag. |
 | `bin/pstack-port` | Builds `skills/` from the vendor copy and the overlays. `pstack-port --check` exits with 1 when `skills/` differs from a new port. |
 | `bin/pstack-model` | The model resolver. A skill names a tier of model (`judgment-max`, `implementation-xhigh`) and not a product. The resolver turns a role or a tier into one model and one effort for a runtime. |
-| `overlays/` | The files that replace a vendor file: the skill `setup-pstack`, and for `/dev-plat` seven playbooks, the worktree audit and the package file of its scripts. |
+| `overlays/` | The files that replace a vendor file: the skill `setup-pstack`, the skills `unslop` and `typescript-best-practices` with no invocation flag, and for `/raspy` seven playbooks, the worktree audit and the package file of its scripts. |
 | `vendor/pstack/` | The unmodified copy of pstack, with its license and the record `UPSTREAM` (source, commit, date). |
 | `docs/pstack-platform.md` | The map from the Cursor names of the vendor text to the tools of this platform. |
 

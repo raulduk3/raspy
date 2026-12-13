@@ -13,8 +13,9 @@ import unittest
 sys.dont_write_bytecode = True  # The port has no file ending; loading it must leave no cache in bin/.
 ROOT = Path(__file__).resolve().parents[1]
 PORTED = (ROOT / 'ported.txt').read_text().split()
-# The one port that a client can start with no word of a person: it has no invocation flag in the vendor copy.
-MODEL_INVOCATION = {'setup-pstack'}
+# The ports that the model can start alone: setup-pstack has no invocation flag in the vendor copy, and the overlays
+# of unslop and typescript-best-practices remove the flag (the owner, 2026-12-13), so that each applies when it fits.
+MODEL_INVOCATION = {'setup-pstack', 'unslop', 'typescript-best-practices'}
 
 
 class PstackPort(unittest.TestCase):
@@ -30,7 +31,7 @@ class PstackPort(unittest.TestCase):
         self.assertIn(license_text.strip(), (ROOT / 'NOTICE').read_text())
 
     def test_every_ported_skill_points_at_the_platform_map(self):
-        self.assertIn('dev-plat', PORTED)
+        self.assertIn('raspy', PORTED)
         self.assertNotIn('poteto-mode', PORTED)
         self.assertNotIn('make-bot-ui', PORTED)
         self.assertTrue((ROOT / 'docs/pstack-platform.md').is_file())
@@ -98,11 +99,17 @@ class PstackPort(unittest.TestCase):
                 head = (ROOT / 'skills' / name / 'SKILL.md').read_text().split('\n---\n', 1)[0]
                 self.assertIn(f'\nname: {name}\n', head + '\n')
                 self.assertEqual('disable-model-invocation: true' in head, name not in MODEL_INVOCATION)
+                # Codex reads no such flag: the port writes the Codex setting that stops the same start.
+                policy = ROOT / 'skills' / name / 'agents/openai.yaml'
+                if name in MODEL_INVOCATION:
+                    self.assertFalse(policy.exists())
+                else:
+                    self.assertEqual(policy.read_text(), 'policy:\n  allow_implicit_invocation: false\n')
 
     def test_the_overlays_and_the_map_use_the_general_terms_and_the_paths_of_a_home(self):
         stubs = ('shipping', 'babysit', 'autopilot-full', 'autopilot-stack')
         for name in stubs:
-            self.assertIn('The owner lands the goal.', (ROOT / 'skills/dev-plat/playbooks' / f'{name}.md').read_text())
+            self.assertIn('The owner lands the goal.', (ROOT / 'skills/raspy/playbooks' / f'{name}.md').read_text())
         for path in [*(ROOT / 'skills').rglob('*.md'), ROOT / 'docs/pstack-platform.md']:
             with self.subTest(path=str(path.relative_to(ROOT))):
                 # A skill is in a plugin now: a path into the skills folder of a machine release is stale.

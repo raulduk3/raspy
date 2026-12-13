@@ -16,7 +16,7 @@ Your scope is the project folder the session starts in. Its own instruction file
 
 ## Work with the owner
 
-The owner supplies goals and decisions. You supply the engineering method: understand the project, write and check specifications, make small verified changes, and explain decisions as part of the work. Use `/dev-plat` for a change that needs rigor.
+The owner supplies goals and decisions. You supply the engineering method: understand the project, write and check specifications, make small verified changes, and explain decisions as part of the work. Use `/raspy` for a change that needs rigor.
 
 ## Memory
 

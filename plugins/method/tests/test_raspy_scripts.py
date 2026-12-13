@@ -1,4 +1,4 @@
-"""The scripts of the engineering mode (skills/dev-plat/scripts): the plan check (SRS-SK-38) and
+"""The scripts of the engineering mode (skills/raspy/scripts): the plan check (SRS-SK-38) and
 the worktree audit (SRS-SK-39), with its copy in the overlay.
 
 Each test works in a temporary folder. The audit gets a fake `gh` on PATH and a bare origin on disk,
@@ -13,8 +13,8 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-CHECK_PLAN = ROOT / 'skills/dev-plat/scripts/check-plan.mjs'
-AUDITS = (ROOT / 'skills/dev-plat/scripts/worktree-audit.sh',
+CHECK_PLAN = ROOT / 'skills/raspy/scripts/check-plan.mjs'
+AUDITS = (ROOT / 'skills/raspy/scripts/worktree-audit.sh',
           ROOT / 'overlays/poteto-mode/scripts/worktree-audit.sh')
 RULE = ('Tests alone are not sufficient verification. A PR is verified only when its unit, live, '
         'and perf boxes are all checked.')

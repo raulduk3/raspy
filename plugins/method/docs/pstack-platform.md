@@ -1,7 +1,7 @@
 # pstack on this platform
 
 pstack is Lauren Tan's (poteto's) set of engineering skills for Cursor, MIT licensed. This
-platform uses it as its engineering method: `/dev-plat` is the front door for any engineering
+platform uses it as its engineering method: `/raspy` is the front door for any engineering
 task that needs rigor, and its playbooks, principles and routed skills are the shared contract
 between every tool, agent and seat that writes code here. Her text is kept as she wrote it. This
 page says what her Cursor-specific names mean on this machine. Where her text and this page
@@ -16,14 +16,16 @@ The paths of this table that start with no `/` and no `~` are paths of the plugi
 | --- | --- |
 | `vendor/pstack/` | Her tree, unmodified, at the commit in `vendor/pstack/UPSTREAM`. Never edit it. |
 | `skills/<name>/` | The installed copies, built by `bin/pstack-port`. The list is `ported.txt`. |
-| `overlays/<name>/` | Whole-file adaptations that replace the vendored file. Today `setup-pstack`, and for `/dev-plat` its playbooks (see "Playbooks that the platform hides"), `scripts/worktree-audit.sh` and `scripts/package.json`. |
+| `overlays/<name>/` | Whole-file adaptations that replace the vendored file. Today `setup-pstack`; `unslop` and `typescript-best-practices`, whose front matter has no `disable-model-invocation` here, so that the model applies each one when it fits; and for `/raspy` its playbooks (see "Playbooks that the platform hides"), `scripts/worktree-audit.sh` and `scripts/package.json`. |
 | `/etc/dev-platform/pstack-models.md` | The per-role model file (her `pstack-models.mdc`), one for the owner and every agent under every harness. Where a machine layer installs it, its source is a file of that layer, which `/setup-pstack` edits. |
 | `~/.config/dev-platform/pstack-models.md` | A user's personal override of single lines. `bin/pstack-model show` names the file each line comes from. |
 
-A port changes little. Her front door, `poteto-mode`, is named `/dev-plat` here, in its folder,
+A port changes little. Her front door, `poteto-mode`, is named `/raspy` here, in its folder,
 frontmatter, description and every mention in her Markdown (her TypeScript keeps its internal
 names). In every skill the frontmatter `name` becomes the folder name, and one line after the
-frontmatter points here. `bin/pstack-port --check` (run by the tests of this plugin) fails when
+frontmatter points here. A skill with `disable-model-invocation: true` also gets `agents/openai.yaml`
+with `allow_implicit_invocation: false`: Codex does not read the flag, and that file keeps the skill out of
+the context of its model. `bin/pstack-port --check` (run by the tests of this plugin) fails when
 `skills/` drifts from a fresh port.
 
 To take a newer pstack: replace `vendor/pstack/` with the new upstream path, update `UPSTREAM`,
@@ -32,15 +34,17 @@ run `bin/pstack-port`, read `git diff skills/`, and fix any overlay the upstream
 Not ported: `make-bot-ui` (it drives Cursor Automations webhooks) and the `automations/benny`
 skills (Cursor Automations triage and reproduce bots). They stay in `vendor/` for reference.
 
-Left out of a ported skill: `scripts/watch-pr` of `/dev-plat`, her pull request watcher. Only
+Left out of a ported skill: `scripts/watch-pr` of `/raspy`, her pull request watcher. Only
 her Babysit and Shipping playbooks call it, and they are stubs here. `LEFT_OUT` in
 `bin/pstack-port` is the list; the port does not copy a path in it, and the code stays in `vendor/`.
 The overlay `scripts/package.json` is her file without the two scripts that name the watcher.
 
 ## Reaching a skill her text names
 
-Her skills set `disable-model-invocation: true`: a person starts one with `/<name>`, and
-`/dev-plat` reaches the rest by reading them. "The **how** skill" means read
+Her skills set `disable-model-invocation: true`: a person starts one with `/<name>` (in Codex `$<name>`, in Pi
+`/skill:<name>`), and `/raspy` reaches the rest by reading them. Three ports have no flag, so the model
+starts each one when it fits: `setup-pstack`, and `unslop` and `typescript-best-practices`, whose overlays
+remove the flag. "The **how** skill" means read
 `skills/how/SKILL.md` in full, next to the skill you are in (installed:
 `~/.agents/skills/how/SKILL.md`, or `/opt/raspy/current/plugins/method/skills/how/SKILL.md`).
 Pi roles have skill discovery off; they read the same files by path.
@@ -51,7 +55,7 @@ Pi roles have skill discovery off; they read the same files by path.
 | --- | --- |
 | A `Task` subagent, `Task` tool | Claude Code's `Agent` tool (`run_in_background: true`, `subagent_type: general-purpose`). Codex: its own subagents, or `codex exec` started in the background. |
 | `subagent_type: "Comment Sicko"` (the `no-comments` skill) | `general-purpose`, with the brief's first line: read `vendor/pstack/agents/comment-sicko.md` (installed: `/opt/raspy/current/plugins/method/vendor/pstack/agents/comment-sicko.md`) in full and act as that agent. |
-| `subagent_type: "dev-plat-agent"` | `general-purpose`, with the brief's first line: read `skills/dev-plat/SKILL.md` in full, including its Principles index. |
+| `subagent_type: "raspy-agent"` | `general-purpose`, with the brief's first line: read `skills/raspy/SKILL.md` in full, including its Principles index. |
 | A model slug in `model:` | A tier slug (`judgment-max`, `judgment.2-max`, `implementation-xhigh`): the port rewrote her model names into tiers. Resolve the role's line with `bin/pstack-model resolve '<role>'` (`--all` for a panel, one subagent per line printed; `--runtime claude` inside Claude Code's `Agent`). It prints `<model>\t<effort>`: pass the model as `Agent`'s `model`; `--runtime pi` gives Pi's `openrouter/<maker>/<model>` (OpenRouter families come first in every tier) and `--runtime openrouter` only those, for a Pi seat of a team; the effort applies only where a process is started (`claude --effort`). A `codex:<model>` result runs as `codex exec --model <model>`, and `inherit` means omit `model`. |
 | `environment: "cloud"`, cloud VM, `cloud_base_branch` | There is no cloud. A worker runs on this machine in its own git worktree: `Agent` with `isolation: "worktree"`, a loop worker, or an OpenRig worker seat (`dev-workspace add-worker`). A base branch means the worktree is cut from that local branch. |
 | `~/.cursor/rules/pstack-models.mdc` | `/etc/dev-platform/pstack-models.md` (where a machine layer installs it, `/setup-pstack` edits the source file of that layer), overridden line by line by `~/.config/dev-platform/pstack-models.md`. Missing file or line: the default `bin/pstack-model defaults` prints, which matches her skill defaults tier for tier. |
@@ -69,11 +73,11 @@ Pi roles have skill discovery off; they read the same files by path.
 | The Cursor dashboard (cloud agent status) | `rig ps` and `rig_rig_nodes` for seats; `dev-loop status` for loop workers. |
 | `origin pr` (Origin forge) | Not installed. `gh` is the forge. |
 | `gt` (Graphite) | Not installed. Her Opening a PR playbook already says never require it. `orch frontier set` needs it; until a gh-based frontier exists, compute the frontier from `gh pr list` and `git`. |
-| `bun scripts/...` (orch) | Run with `~/.bun/bin/bun` from `skills/dev-plat/scripts` after `bun install`. `watch-pr` is not ported (see "Where it lives"). |
+| `bun scripts/...` (orch) | Run with `~/.bun/bin/bun` from `skills/raspy/scripts` after `bun install`. `watch-pr` is not ported (see "Where it lives"). |
 
 ## Playbooks that the platform hides
 
-Some `/dev-plat` playbooks conflict with the source control tiers (`docs/source-control.md` of the plugin `rules`). They squash-merge, rebase, open ready pull requests, or need `gt` or `origin`. The overlay folder `overlays/poteto-mode/playbooks/` replaces them. The port copies the overlay over the vendored file, so `bin/pstack-port --check` stays green.
+Some `/raspy` playbooks conflict with the source control tiers (`docs/source-control.md` of the plugin `rules`). They squash-merge, rebase, open ready pull requests, or need `gt` or `origin`. The overlay folder `overlays/poteto-mode/playbooks/` replaces them. The port copies the overlay over the vendored file, so `bin/pstack-port --check` stays green.
 
 | Playbook | Overlay |
 | --- | --- |
@@ -113,8 +117,8 @@ model, and the platform's publication rules decide whether an agent pushes at al
 
 In her Orchestrate playbook one coordinator owns the program and writes briefs; workers own units;
 a verifier on a different model family checks each unit. On OpenRig that is: the `control.lead`
-seat runs `/dev-plat` and follows Orchestrate; each `workers.*` seat runs `/dev-plat` with
-the playbook its brief names (Feature, Bug fix, Refactoring); the `review.overseer` seat runs
+seat runs `/raspy` and follows Orchestrate; each `workers.*` seat reads the playbook file that its
+brief names (Feature, Bug fix, Refactoring); the `review.overseer` seat runs
 `/interrogate` on a finished unit. Every brief carries her fields: GOAL, SCOPE, CONTEXT,
 ACCEPTANCE, VERIFY, TIMEBOX, FORBIDDEN, REPORT, STANDING. The seat definitions of a machine layer install no skill; a seat sees the skills of its home.
 
@@ -136,9 +140,11 @@ route by the kind of work before a pstack playbook starts:
 | --- | --- |
 | A goal, meeting notes, a transcript or a specification change | `intake`, checked with `spec-lint` (`distill` first for a raw record) |
 | Many ready tasks on one goal | `loop` (`dev-loop go`, `fold`, `land`) |
-| One engineering change that needs rigor: a feature, a refactoring, a bug, a review | `/dev-plat` and its playbooks |
+| One engineering change that needs rigor: a feature, a refactoring, a bug, a review | `/raspy` and its playbooks |
 | A new repository | `new-repo`, then `intake` |
 | Folding a task, landing a goal, a push or a merge | `dev-loop` and the owner; the Shipping, Babysit and Autopilot playbooks are stubs that say so |
 
-A loop worker gets its task from `.worker-brief.md`. The brief names no skill; a worker may use
-`/dev-plat` playbooks for the change itself, inside the scope of its task.
+A loop worker gets its task from `.worker-brief.md`. A worker runs with no person, so it cannot start
+a skill that only a person starts. The brief names the file to read instead: the playbook of `/raspy`
+that the labels of the task choose (`dev-loop method <labels>` prints the lines). The brief and the
+rules of the repository win where a playbook differs.
