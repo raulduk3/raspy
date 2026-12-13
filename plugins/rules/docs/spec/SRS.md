@@ -1201,6 +1201,7 @@ The reasons:
 - SK-46: One short file gives the names of a machine, so the public text needs no copy for each machine.
 - SK-49: Codex lists each skill with the flag in the context of its model, so the model can start a skill that only a person must start.
 - SK-50: Claude Code runs the same hook of a plugin and of a settings file two times, so each machine has one owner of its hooks.
+- SK-51: A machine that is not the server has no managed settings, and its sessions need the same guard as the server.
 
 **SK-01.** When the owner equips a home with no role, the equip command MUST link each platform skill into each skill folder of that home.
 <!-- id: SRS-SK-01 | sdd: SDD-13.1, SDD-14.27 -->
@@ -1273,9 +1274,10 @@ The reasons:
 **SK-10.** If the release folder holds no skills, then the equip command MUST exit with 1 and name the folder.
 <!-- id: SRS-SK-10 | sdd: SDD-13.4 -->
 
-- Behavior: `--release` names a release; with no option the command uses the activated release.
-- On failure: The message goes to the error stream, and the command changes no file of the home.
-- Verified by: A test that runs the command with a release folder that does not exist.
+- Behavior: `--release` names a release; with no option the command uses the activated release. With `--release none` the command equips a home from the install of raspy alone: the skills of the plugins, the session entry of the plugin rules, the guards and the hooks. `--values` names a folder with the values of the machine and the words of the owner; with a release the folder is the folder of the session entry in the release.
+- On failure: The message goes to the error stream, and the command changes no file of the home. A role with `--release none`, and a values folder that does not exist, also end the command with 1.
+- Verified by: A test that runs the command with a release folder that does not exist, and tests of a home with no release, with and without a values folder, and of the two refusals.
+- Limits: A home with no release gets no role file and no role skill.
 
 **SK-11.** Each skill MUST have a front matter that each client can read.
 <!-- id: SRS-SK-11 | sdd: SDD-13.5 -->
@@ -1391,6 +1393,15 @@ The reasons:
 - Observable: On such a machine a plugin that a project enables adds its skills and no second run of a hook.
 - Verified by: A test that reads each hook command of each plugin for the check and runs it with the variable, a test of the check with no variable and with a different value, and a test of the settings file of the hooks.
 - Limits: The hooks of the settings files do not read the variable. Where the settings own the hooks, the session title hook also comes from the settings, through the installer of the title bundle.
+
+**SK-51.** Where no managed settings hold the hooks of the plugin rules, the equip command MUST write them into the settings of the user.
+<!-- id: SRS-SK-51 | sdd: SDD-13.19 -->
+
+- Behavior: The hooks are those of the settings file of the hooks of the plugin rules, with the stable path of the install of raspy, and with the variable of the hook owner (SK-50). An older copy of these hooks is replaced; each other key and each other hook of the settings stays.
+- Observable: `ai-guardrails status` reports hooks that are missing or old in the settings of the user.
+- On failure: A settings file that is not valid JSON stays as it is, and the command prints one note.
+- Verified by: Tests of a home with no managed settings, with an older copy and a hook of the user, with managed settings that hold the hooks, and with a settings file that is not valid JSON.
+- Limits: The managed settings are in the folders of Linux and of macOS. A second install changes no file.
 
 ## ST. Specification tree
 <!-- section: SRS-ST | sys: SYS-PL-09 -->

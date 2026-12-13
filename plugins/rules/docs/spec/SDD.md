@@ -505,12 +505,13 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - Each function returns one note for a file that it left alone.
 
 #### SDD-13.4 The equip command: install and status
-<!-- id: SDD-13.4 | implements: SRS-SK-06, SRS-SK-07, SRS-SK-10 | code: bin/ai-guardrails, lib/raspy_rules/guardrails.py#install, lib/raspy_rules/guardrails.py#status, lib/raspy_rules/guardrails.py#main, lib/raspy_rules/roles.py#role_names, lib/raspy_rules/roles.py#role_of, lib/raspy_rules/roles.py#main | tests: tests/test_roles.py -->
+<!-- id: SDD-13.4 | implements: SRS-SK-06, SRS-SK-07, SRS-SK-10 | code: bin/ai-guardrails, lib/raspy_rules/guardrails.py#install, lib/raspy_rules/guardrails.py#status, lib/raspy_rules/guardrails.py#main, lib/raspy_rules/roles.py#role_names, lib/raspy_rules/roles.py#role_of, lib/raspy_rules/roles.py#main, lib/raspy_rules/guardrails.py#values_folder, lib/raspy_rules/guardrails.py#words_file | tests: tests/test_roles.py, tests/test_second_machine.py -->
 
-- `bin/ai-guardrails` starts `guardrails.main`, which takes the command `install` or `status` and the options `--home`, `--release` and `--role`.
+- `bin/ai-guardrails` starts `guardrails.main`, which takes the command `install` or `status` and the options `--home`, `--release`, `--values` and `--role`.
 - The one choice of `--role` is the name of the role assistant on this machine: `roles.role_names` reads `~/.config/dev-platform/roles.json`, keeps each entry of a known role whose name is a lowercase slug, and keeps the generic name for each other role.
 - `roles.role_of` gives the role of a name; the menu, the title hook, the session index and the conversations of the plugin sessions use the same module; a shell command such as `new-repo` of the plugin loop runs `roles.py ROLE`, which prints the name of the role.
-- The release is the activated one (`paths.install`) unless the option names one, and a release with no `skills` folder ends the command with 1.
+- The release is the activated one (`paths.install`) unless the option names one, and a release with no `skills` folder ends the command with 1. With `--release none` the release is `None`: `wanted_skills` and `wanted_agents` take nothing from a release, `session_entry` is the base of the plugin rules, and a role ends the command with 1.
+- `values_folder` gives the folder of `machine.md` and `owner-words.md`: the one that `--values` names, else `skills/develop` of the release; `machine_values`, `words_file` and `owner_words` read it, and `block` takes it as an argument.
 - `install` calls the link step, the Codex steps, the Pi steps, the block step and the Git step in a fixed sequence, and `main` prints each note on the error stream.
 - `status` builds the same wanted state and returns one line for each difference; `main` exits with 1 when the list is not empty.
 - Each step writes only on a difference, so a second run changes nothing.
@@ -574,6 +575,15 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - `hooks/claude-settings.hooks.json` of the plugin rules has the part `env` with `RASPY_HOOKS=settings` before its hooks. The bootstrap of a machine renders the whole file into the managed settings, so the variable comes with the hooks.
 - Each command of `hooks/hooks.json` of the plugins rules, sessions and spec starts with `[ "${RASPY_HOOKS:-}" = settings ] ||`. With the variable the shell ends the command with 0 before the hook starts.
 - `tests/test_hook_owner.py` reads the hook files of each plugin beside the plugin rules.
+
+#### SDD-13.19 The hooks of Claude Code in the settings of a user
+<!-- id: SDD-13.19 | implements: SRS-SK-51 | code: lib/raspy_rules/guardrails.py#managed_hooks, lib/raspy_rules/guardrails.py#managed_folders, lib/raspy_rules/guardrails.py#wanted_hooks, lib/raspy_rules/guardrails.py#merged_settings, lib/raspy_rules/guardrails.py#claude_hooks, lib/raspy_rules/guardrails.py#claude_hooks_status, lib/raspy_rules/guardrails.py#HOOKS_FILE, lib/raspy_rules/guardrails.py#HOOKS_MARK, lib/raspy_rules/guardrails.py#MANAGED | tests: tests/test_second_machine.py -->
+
+- `managed_hooks` reads the managed settings files of the machine (`managed-settings.json` and each file of `managed-settings.d` in the folders of `MANAGED`, or in the folder that `RASPY_MANAGED_SETTINGS` names for a test) and is true when one names the guard hook of the plugin rules (`HOOKS_MARK`).
+- `wanted_hooks` reads `hooks/claude-settings.hooks.json` (`HOOKS_FILE`) and puts the stable path of the install of raspy in place of each `${RASPY_HOME:-...}`.
+- `merged_settings` puts the variable of the part `env` into the settings of the user, removes each hook group with a command of the plugins rules or spec, and adds the wanted groups; each other key and group stays.
+- `claude_hooks` writes `~/.claude/settings.json` through a temporary file when the merged settings differ, and only when `managed_hooks` is false. `claude_hooks_status` reports a difference.
+- `install` calls `claude_hooks` last, and `status` adds the line of `claude_hooks_status`.
 
 ## 14. Release and machine
 

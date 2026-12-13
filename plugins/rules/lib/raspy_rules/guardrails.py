@@ -27,6 +27,11 @@ What a home gets, all pointing into the activated release so an activation updat
         its extensions list (the other keys and extensions stay)
   global core.hooksPath                hooks/git of the plugin rules (pre-push, commit-msg), only when
         it is unset or already points into a platform install; a value of its own is left alone
+  ~/.claude/settings.json              the hooks of Claude Code of the plugin rules with RASPY_HOOKS=settings, only
+        where no managed settings of the machine hold them (a machine that is not the server)
+
+With --release none the home gets the skills of the plugins of raspy alone, and the values of the owner from the
+folder that --values names (machine.md, owner-words.md).
 
 Nothing else in a home is touched: a real folder or someone else's link with a skill's name is
 left alone and reported, the owner's own lines around the marked block are kept, and only links
@@ -35,6 +40,7 @@ into a dev-platform install are ever removed (when their skill is gone).
 import argparse
 import json
 import os
+import re
 import shlex
 import subprocess
 import sys
@@ -118,9 +124,10 @@ class NoSkill(Exception):
 
 def wanted_skills(release, role=None):
     """name -> folder, for every skill the home should see."""
-    folders = sorted((release / 'skills').iterdir()) if (release / 'skills').is_dir() else []
+    # With no release (a machine that is not the server), the home gets the skills of the plugins only.
+    folders = sorted((release / 'skills').iterdir()) if release is not None and (release / 'skills').is_dir() else []
     # The roles are roles of the owner's own account: `claude --agent engineer` needs the skill that its role file names.
-    folders += sorted((release / 'agents').glob('*/skills/*'))
+    folders += sorted((release / 'agents').glob('*/skills/*')) if release is not None else []
     # The skills of the installed raspy plugins (the engineering method is the plugin method; intake, distill and
     # spec-lint are skills of the plugin spec). A skill of the release wins over a plugin skill of the same name.
     folders = sorted(raspy_home().glob('plugins/*/skills/*')) + folders
@@ -174,6 +181,8 @@ def link_skills(home, release, role=None):
 
 def wanted_agents(release):
     """role -> role file, for each role of the release that has a role.md."""
+    if release is None:
+        return {}
     return {path.parent.name: path for path in sorted((release / 'agents').glob('*/role.md'))}
 
 
@@ -470,6 +479,92 @@ def hooks_setting(home, release):
     return []
 
 
+# The hooks of Claude Code. The managed settings of a machine hold them where a bootstrap renders them (the server).
+# A machine with no such settings gets them in the settings of the user, with RASPY_HOOKS=settings, so that a plugin
+# that a project enables runs no hook a second time (SRS-SK-50, SRS-SK-51).
+HOOKS_FILE = 'hooks/claude-settings.hooks.json'
+HOOKS_MARK = 'plugins/rules/hooks/pre-tool-use-guard.sh'
+MANAGED = (Path('/etc/claude-code'), Path('/Library/Application Support/ClaudeCode'))
+
+
+def managed_folders():
+    """The folders of the managed settings: RASPY_MANAGED_SETTINGS (a test), else the folders of Linux and macOS."""
+    named = os.environ.get('RASPY_MANAGED_SETTINGS')
+    return (Path(named),) if named else MANAGED
+
+
+def managed_hooks():
+    """True when a managed settings file of the machine holds the hooks of the plugin rules."""
+    for folder in managed_folders():
+        for path in [folder / 'managed-settings.json', *sorted(folder.glob('managed-settings.d/*.json'))]:
+            try:
+                if HOOKS_MARK in path.read_text():
+                    return True
+            except OSError:
+                continue
+    return False
+
+
+def wanted_hooks():
+    """The settings of the hooks of the plugin rules, with the stable path of the install of raspy."""
+    text = (PLUGIN / HOOKS_FILE).read_text()
+    return json.loads(re.sub(r'\$\{RASPY_HOME:-[^}]*\}', lambda m: str(raspy_home()), text))
+
+
+def _our_hook(command):
+    return any(part in command for part in ('/plugins/rules/hooks/', '/plugins/rules/bin/dev-project', '/plugins/spec/hooks/'))
+
+
+def merged_settings(data):
+    """The settings of a user with the hooks of raspy in place of each older copy; each other key and hook stays."""
+    wanted = wanted_hooks()
+    data = json.loads(json.dumps(data))
+    data.setdefault('env', {}).update(wanted['env'])
+    hooks = data.setdefault('hooks', {})
+    for event in list(hooks):
+        kept = [group for group in hooks[event] if not any(_our_hook(h.get('command', '')) for h in group.get('hooks', []))]
+        if kept:
+            hooks[event] = kept
+        else:
+            del hooks[event]
+    for event, groups in wanted['hooks'].items():
+        hooks.setdefault(event, []).extend(groups)
+    return data
+
+
+def claude_hooks(home):
+    """Write the hooks of raspy into ~/.claude/settings.json where no managed settings hold them."""
+    if managed_hooks():
+        return []
+    path = home / '.claude/settings.json'
+    try:
+        data = json.loads(path.read_text()) if path.is_file() else {}
+    except ValueError:
+        return [f'{path}: not valid JSON; left alone (the hooks of the plugin rules are not in it)']
+    if not isinstance(data, dict):
+        return [f'{path}: unexpected shape; left alone']
+    new = merged_settings(data)
+    if new != data:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(path.name + '.new')
+        tmp.write_text(json.dumps(new, indent=2) + '\n')
+        os.replace(tmp, path)
+    return []
+
+
+def claude_hooks_status(home):
+    if managed_hooks():
+        return []
+    path = home / '.claude/settings.json'
+    try:
+        data = json.loads(path.read_text()) if path.is_file() else {}
+    except ValueError:
+        data = None
+    if not isinstance(data, dict) or merged_settings(data) != data:
+        return [f'{path}: the hooks of the plugin rules are missing or old (no managed settings hold them)']
+    return []
+
+
 OWNER_WORDS = 'skills/develop/owner-words.md'
 # The values of one machine for the session entry: the names of the owner and of the roles, and the rules that only
 # this machine has. The public base (skills/develop of this plugin) names them by general terms.
@@ -480,30 +575,46 @@ ENTRY = 'develop'
 def session_entry(release):
     """The folder of the session entry that a home gets: the skill develop of the release when it has one (a release
     from before the public base), else the public base, a skill of this plugin."""
-    return wanted_skills(release).get(ENTRY, release / 'skills' / ENTRY)
+    base = raspy_home() / 'plugins/rules/skills' / ENTRY
+    return wanted_skills(release).get(ENTRY, release / 'skills' / ENTRY if release is not None else base)
 
 
-def machine_values(release):
-    """The values file of the machine for the session entry, or None when the release has none."""
-    path = release / MACHINE_VALUES
-    return path if path.is_file() else None
+def values_folder(release, values=None):
+    """The folder of the values of a machine: the folder that --values names, else skills/develop of the release,
+    else None. It holds machine.md (the names for the general terms) and owner-words.md (the words of the owner)."""
+    if values is not None:
+        return Path(values)
+    return release / 'skills/develop' if release is not None else None
 
 
-def owner_words(release):
-    """The owner's word list and the ask-first rule (one source file in the release), or ''."""
-    path = release / OWNER_WORDS
-    return path.read_text().strip() if path.is_file() else ''
+def machine_values(release, values=None):
+    """The values file of the machine for the session entry, or None when there is none."""
+    folder = values_folder(release, values)
+    path = folder / Path(MACHINE_VALUES).name if folder is not None else None
+    return path if path is not None and path.is_file() else None
 
 
-def block(kind, release):
+def words_file(release, values=None):
+    folder = values_folder(release, values)
+    return folder / Path(OWNER_WORDS).name if folder is not None else None
+
+
+def owner_words(release, values=None):
+    """The owner's word list and the ask-first rule (one source file), or ''."""
+    path = words_file(release, values)
+    return path.read_text().strip() if path is not None and path.is_file() else ''
+
+
+def block(kind, release, values=None):
     entry = session_entry(release) / 'SKILL.md'
-    values = machine_values(release)
-    words = owner_words(release)
+    words = owner_words(release, values)
+    words_path = words_file(release, values)
+    values = machine_values(release, values)
     if kind == 'claude':
         first = f'@{entry}'
         # Claude Code follows the include, so an activation updates the values and the words with no reinstall.
         values = f'@{values}' if values else ''
-        words = f'@{release / OWNER_WORDS}' if words else ''
+        words = f'@{words_path}' if words else ''
     else:
         first = (f'At session start, on resume and when the task changes, read and apply {entry} '
                  '(the shared session entry).')
@@ -541,7 +652,7 @@ def prompt_files(home):
     return files
 
 
-def install(home, release, role=None):
+def install(home, release, role=None, values=None):
     notes = link_skills(home, release, role)
     if not role:
         notes += link_agents(home, release)
@@ -551,13 +662,14 @@ def install(home, release, role=None):
     notes += codex_guard_hook(home, release)
     notes += pi_title_extension(home, release)
     for path, kind in prompt_files(home):
-        write_block(path, block(kind, release))
+        write_block(path, block(kind, release, values))
     notes += pi_guard(home, release)
     notes += hooks_setting(home, release)
+    notes += claude_hooks(home)
     return notes
 
 
-def status(home, release, role=None):
+def status(home, release, role=None, values=None):
     """Problems, one line each; empty when the home is fully equipped."""
     out = []
     for rel in SKILL_DIRS:
@@ -584,7 +696,7 @@ def status(home, release, role=None):
         text = path.read_text() if path.exists() else ''
         if BEGIN not in text:
             out.append(f'{path}: no session-entry block')
-        elif block(kind, release) not in text:
+        elif block(kind, release, values) not in text:
             out.append(f'{path}: session-entry block is out of date')
     if (home / '.pi/agent').is_dir():
         guard = str(PLUGIN / 'pi/seat-guard.mjs')
@@ -600,6 +712,7 @@ def status(home, release, role=None):
         out.append(f'{config_file(home)}: core.hooksPath is not set (the platform hooks are {wanted})')
     elif current != wanted:
         out.append(f'{config_file(home)}: core.hooksPath is {current}, not {wanted}')
+    out += claude_hooks_status(home)
     return out
 
 
@@ -607,16 +720,26 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog='ai-guardrails', description=__doc__.split('\n')[0])
     parser.add_argument('command', choices=('install', 'status'))
     parser.add_argument('--home', type=Path, default=Path.home())
-    parser.add_argument('--release', type=Path, default=None,
-                        help='the release to point at (default: the activated one)')
+    parser.add_argument('--release', default=None,
+                        help='the release to point at (default: the activated one); none: the plugins of raspy alone')
+    parser.add_argument('--values', type=Path, default=None,
+                        help='the folder of the values of the machine (machine.md, owner-words.md); '
+                             'default: skills/develop of the release')
     # Assistant is the one role with a home of its own; Engineer and Ops are roles of the owner's home.
     # The name of the role on this machine comes from roles.json (raspy_rules.roles).
     parser.add_argument('--role', choices=(roles.role_names()['assistant'],), default=None,
                         help="link only this role's skills (agents/skills.json)")
     args = parser.parse_args(argv)
-    release = args.release or paths.install()
-    if not (release / 'skills').is_dir():
-        print(f'ai-guardrails: no platform release at {release}', file=sys.stderr)
+    release = None if args.release == 'none' else Path(args.release) if args.release else paths.install()
+    if release is None and args.role:
+        print('ai-guardrails: a role needs a release: its row is in agents/skills.json of the release', file=sys.stderr)
+        return 1
+    if release is not None and not (release / 'skills').is_dir():
+        print(f'ai-guardrails: no platform release at {release} (--release none equips a home from raspy alone)',
+              file=sys.stderr)
+        return 1
+    if args.values is not None and not args.values.is_dir():
+        print(f'ai-guardrails: no values folder at {args.values}', file=sys.stderr)
         return 1
     try:
         wanted_skills(release, args.role)       # a wrong role table stops the command before it changes the home
@@ -624,10 +747,10 @@ def main(argv=None):
         print(f'ai-guardrails: {fault}', file=sys.stderr)
         return 1
     if args.command == 'install':
-        for note in install(args.home, release, args.role):
+        for note in install(args.home, release, args.role, args.values):
             print(f'ai-guardrails: {note}', file=sys.stderr)
         return 0
-    problems = status(args.home, release, args.role)
+    problems = status(args.home, release, args.role, args.values)
     for line in problems:
         print(line)
     return 1 if problems else 0
