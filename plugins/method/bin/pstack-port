@@ -14,7 +14,9 @@ Her text stays as she wrote it. A port makes only these changes:
   - one platform line after the frontmatter points at docs/pstack-platform.md, the map from
     Cursor's tools to this platform's;
   - files under overlays/<skill>/ replace the vendored file of the same path;
-  - the paths in LEFT_OUT are not copied: code of hers that nothing on this platform calls.
+  - the paths in LEFT_OUT are not copied: code of hers that nothing on this platform calls;
+  - a skill whose front matter has `disable-model-invocation: true` gets the file agents/openai.yaml (CODEX_POLICY):
+    Codex does not read that flag, and the file stops the same start by the model there.
 Skills in PARKED are not ported; the map says why. ported.txt lists the rest.
 """
 from pathlib import Path
@@ -53,6 +55,9 @@ DESCRIPTIONS = {
                  ' deliberate subagents, unslopped prose, simple code, and verified work, routed through'
                  ' playbooks. Use for /raspy or any engineering task that needs rigor."'),
 }
+# Codex reads no `disable-model-invocation`; it keeps a skill out of the model's context with this file of the skill.
+FLAG = 'disable-model-invocation: true'
+CODEX_POLICY = ('agents/openai.yaml', 'policy:\n  allow_implicit_invocation: false\n')
 IGNORE = shutil.ignore_patterns('node_modules', '.DS_Store', '*.log')
 NOTE = ('> **On this platform.** This is {origin} (MIT, Lauren Tan; the unmodified'
         ' source is in `vendor/pstack` of the plugin `method` of raspy).{adapted} Read'
@@ -84,6 +89,12 @@ def adapt(skill_md, name, upstream):
     if note not in text:
         lines[end + 1:end + 1] = ['', note]
     skill_md.write_text('\n'.join(lines))
+    if FLAG in lines[1:end]:
+        rel, policy = CODEX_POLICY
+        if (skill_md.parent / rel).exists():
+            sys.exit(f'pstack-port: {skill_md.parent / rel} exists in the vendor copy or an overlay')
+        (skill_md.parent / rel).parent.mkdir(parents=True, exist_ok=True)
+        (skill_md.parent / rel).write_text(policy)
 
 
 def build(target):

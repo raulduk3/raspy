@@ -23,10 +23,10 @@ How the method plugin is built to meet each requirement of [SRS.md](SRS.md), ite
 ## 13. Skills and method
 
 #### SDD-13.6 The port and its check
-<!-- id: SDD-13.6 | implements: SRS-SK-12, SRS-SK-13, SRS-SK-15, SRS-SK-16, SRS-SK-17, SRS-SK-41, SRS-SK-47 | code: bin/pstack-port#build, bin/pstack-port#adapt, bin/pstack-port#same, bin/pstack-port#main, bin/pstack-port#PARKED, bin/pstack-port#RENAMED, bin/pstack-port#MARKDOWN_SUBS, bin/pstack-port#MODEL_SUBS, bin/pstack-port#NOTE, bin/pstack-port#LEFT_OUT, bin/pstack-port#other_skills, ported.txt, NOTICE | tests: tests/test_pstack_port.py -->
+<!-- id: SDD-13.6 | implements: SRS-SK-12, SRS-SK-13, SRS-SK-15, SRS-SK-16, SRS-SK-17, SRS-SK-41, SRS-SK-47 | code: bin/pstack-port#build, bin/pstack-port#adapt, bin/pstack-port#same, bin/pstack-port#main, bin/pstack-port#PARKED, bin/pstack-port#RENAMED, bin/pstack-port#MARKDOWN_SUBS, bin/pstack-port#MODEL_SUBS, bin/pstack-port#NOTE, bin/pstack-port#LEFT_OUT, bin/pstack-port#other_skills, ported.txt, NOTICE, bin/pstack-port#CODEX_POLICY, bin/pstack-port#FLAG | tests: tests/test_pstack_port.py -->
 
 - `build` copies each folder of `vendor/pstack/skills` that holds a `SKILL.md` into a target folder, except the names of `PARKED`, with the new name of `RENAMED`, then copies the overlay of that skill over it and removes each path that `LEFT_OUT` lists for the skill.
-- `adapt` applies `MARKDOWN_SUBS` and `MODEL_SUBS` to each Markdown file of the skill, writes the folder name and a fixed description (`DESCRIPTIONS`) into the front matter, and inserts the line `NOTE` below it.
+- `adapt` applies `MARKDOWN_SUBS` and `MODEL_SUBS` to each Markdown file of the skill, writes the folder name and a fixed description (`DESCRIPTIONS`) into the front matter, and inserts the line `NOTE` below it. When the front matter has `FLAG`, it writes `CODEX_POLICY` (`agents/openai.yaml`, the policy that turns off the implicit start in Codex), and it stops when the vendor copy or an overlay already holds that file.
 - `main` always builds into a temporary folder.
 - With `--check` it compares each built skill with `skills/<name>` through `same`, a full comparison of the two trees, compares the listing `ported.txt`, and exits with 1 and the names when one differs.
 - With no option it stops when a folder that the previous listing does not hold has a new name, or when a skill of a different plugin of the tree has that name (`other_skills`); then it removes each folder of the previous and the new listing, copies the built skills and writes the listing.

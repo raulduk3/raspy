@@ -85,6 +85,11 @@ def front_matter(text):
     return data
 
 
+# Codex does not read the flag `disable-model-invocation`. This file of a skill stops the same start in Codex.
+CODEX_POLICY = 'agents/openai.yaml'
+CODEX_TEXT = 'policy:\n  allow_implicit_invocation: false\n'
+
+
 class Reader(unittest.TestCase):
     def read(self, body):
         return front_matter(f'---\n{body}\n---\n# Text\n')
@@ -130,6 +135,12 @@ class SkillFrontMatter(unittest.TestCase):
                 assert isinstance(description, str)
                 self.assertTrue(description.strip(), f'{rel}: the description is empty')
                 self.assertFalse(description.rstrip().endswith(('…', '...')), f'{rel}: the description is cut')
+                policy = path.parent / CODEX_POLICY
+                if data.get('disable-model-invocation') is True:
+                    self.assertTrue(policy.is_file(), f'{rel}: a skill with the flag needs {CODEX_POLICY} for Codex')
+                    self.assertEqual(policy.read_text(), CODEX_TEXT, f'{rel}: {CODEX_POLICY}')
+                else:
+                    self.assertFalse(policy.exists(), f'{rel}: a skill with no flag has no {CODEX_POLICY}')
                 if yaml is not None:
                     lines = text.split('\n')
                     strict = yaml.safe_load('\n'.join(lines[1:lines.index('---', 1)]))

@@ -23,7 +23,9 @@ The paths of this table that start with no `/` and no `~` are paths of the plugi
 A port changes little. Her front door, `poteto-mode`, is named `/raspy` here, in its folder,
 frontmatter, description and every mention in her Markdown (her TypeScript keeps its internal
 names). In every skill the frontmatter `name` becomes the folder name, and one line after the
-frontmatter points here. `bin/pstack-port --check` (run by the tests of this plugin) fails when
+frontmatter points here. A skill with `disable-model-invocation: true` also gets `agents/openai.yaml`
+with `allow_implicit_invocation: false`: Codex does not read the flag, and that file keeps the skill out of
+the context of its model. `bin/pstack-port --check` (run by the tests of this plugin) fails when
 `skills/` drifts from a fresh port.
 
 To take a newer pstack: replace `vendor/pstack/` with the new upstream path, update `UPSTREAM`,
@@ -39,7 +41,8 @@ The overlay `scripts/package.json` is her file without the two scripts that name
 
 ## Reaching a skill her text names
 
-Her skills set `disable-model-invocation: true`: a person starts one with `/<name>`, and
+Her skills set `disable-model-invocation: true`: a person starts one with `/<name>` (in Codex `$<name>`, in Pi
+`/skill:<name>`), and
 `/raspy` reaches the rest by reading them. "The **how** skill" means read
 `skills/how/SKILL.md` in full, next to the skill you are in (installed:
 `~/.agents/skills/how/SKILL.md`, or `/opt/raspy/current/plugins/method/skills/how/SKILL.md`).

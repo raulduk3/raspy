@@ -1199,6 +1199,7 @@ The reasons:
 - SK-44: The output of a check goes into logs and reports, which other people can read.
 - SK-45: The method is public, and the names of one machine stay in the repository of that machine.
 - SK-46: One short file gives the names of a machine, so the public text needs no copy for each machine.
+- SK-49: Codex lists each skill with the flag in the context of its model, so the model can start a skill that only a person must start.
 
 **SK-01.** When the owner equips a home with no role, the equip command MUST link each platform skill into each skill folder of that home.
 <!-- id: SRS-SK-01 | sdd: SDD-13.1, SDD-14.27 -->
@@ -1373,6 +1374,14 @@ The reasons:
 - Observable: After a change of the values file, `ai-guardrails status` reports the block of Codex and of Pi as out of date.
 - Verified by: Tests of the block with and without the file for each client, of the sequence of its parts, and of a change of the file.
 - Limits: A release with no values file gives a block with no values.
+
+**SK-49.** Where a skill has the flag that stops a start by the model, the skill MUST hold the Codex setting that stops the same start.
+<!-- id: SRS-SK-49 | sdd: SDD-13.5 -->
+
+- Behavior: Claude Code and Pi read the flag `disable-model-invocation: true` of the front matter. Codex does not read it, and lists each other skill in the context of the model. The setting for Codex is one file of the skill that turns off the implicit start. A person still starts the skill by its name.
+- Observable: In a folder that holds the skills, the prompt that Codex renders lists no skill with the flag.
+- Verified by: The front matter test, which reads the setting of each skill with the flag and refuses the file in a skill with no flag. A render of the Codex prompt with copies of two skills with the flag and one skill with no flag.
+- Limits: The render is a manual proof; the check of the repository does not start Codex.
 
 ## ST. Specification tree
 <!-- section: SRS-ST | sys: SYS-PL-09 -->

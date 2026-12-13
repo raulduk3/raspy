@@ -98,6 +98,12 @@ class PstackPort(unittest.TestCase):
                 head = (ROOT / 'skills' / name / 'SKILL.md').read_text().split('\n---\n', 1)[0]
                 self.assertIn(f'\nname: {name}\n', head + '\n')
                 self.assertEqual('disable-model-invocation: true' in head, name not in MODEL_INVOCATION)
+                # Codex reads no such flag: the port writes the Codex setting that stops the same start.
+                policy = ROOT / 'skills' / name / 'agents/openai.yaml'
+                if name in MODEL_INVOCATION:
+                    self.assertFalse(policy.exists())
+                else:
+                    self.assertEqual(policy.read_text(), 'policy:\n  allow_implicit_invocation: false\n')
 
     def test_the_overlays_and_the_map_use_the_general_terms_and_the_paths_of_a_home(self):
         stubs = ('shipping', 'babysit', 'autopilot-full', 'autopilot-stack')
