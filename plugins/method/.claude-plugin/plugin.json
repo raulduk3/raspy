@@ -1,0 +1,10 @@
+{
+  "name": "method",
+  "version": "0.1.0",
+  "description": "The engineering method: 46 skills ported from pstack by Lauren Tan (MIT), with the port tool, the overlays and a model resolver that turns a role into a model for each runtime.",
+  "author": {
+    "name": "raspy contributors"
+  },
+  "license": "MIT",
+  "keywords": ["skills", "engineering", "pstack", "models"]
+}

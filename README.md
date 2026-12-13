@@ -10,6 +10,7 @@ Small tools for work with coding agents (Claude Code, Codex and Pi). Each tool i
 | [`rules`](plugins/rules) | The rules of each agent session. It gives each repository a source control tier, and its guard and Git hooks apply the rules of that tier. It also holds the project record (`dev-project`) and a classifier for closed questions (`ai-jev`). |
 | [`sessions`](plugins/sessions) | One title format and one index for the sessions of Claude Code, Codex and Pi. It also holds the account resolver with its usage record, and the menu `ai`. |
 | [`loop`](plugins/loop) | One goal on one branch with a team of workers: task files and their schema, the goal forge (`dev-loop`, `dev-forge`), and new repositories from templates (`new-repo`). |
+| [`method`](plugins/method) | The engineering method: 46 skills that are ports of pstack by Lauren Tan, with `/dev-plat` as the front door. It also holds the port tool (`pstack-port`) and the model resolver (`pstack-model`). |
 
 ## Install
 
@@ -26,6 +27,7 @@ Then install each plugin that you use:
 /plugin install rules@raspy
 /plugin install sessions@raspy
 /plugin install loop@raspy
+/plugin install method@raspy
 ```
 
 A plugin puts its commands on the command path of the session, and it adds its skills and its hooks.
@@ -39,6 +41,8 @@ loop  ->  sessions  ->  rules  ->  spec
 ```
 
 Install the plugins that a plugin uses with it. `rules` needs `spec`; `sessions` needs `rules`; `loop` needs `sessions`, `rules` and `spec`. The plugin `loop` also starts `ai-account` and `ai-title` of `sessions` by name, so these commands must be on the command path.
+
+The plugin `method` uses the code of no other plugin. The plugins `loop` and `sessions` start its command `pstack-model` by name, to get the model of a worker and of a session.
 
 A command finds a plugin X that it uses in `<home>/plugins/X/lib`. `<home>` is the value of `RASPY_HOME` when it is set. Else it is the folder two levels above the plugin of the command, which is the root of this repository in a clone.
 
@@ -73,3 +77,5 @@ The check first runs the private check (`dev-private` of the plugin `rules`): it
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+The plugin `method` holds pstack by Lauren Tan, which is also MIT. Its copyright line and its license text are in [plugins/method/NOTICE](plugins/method/NOTICE) and in `plugins/method/vendor/pstack/LICENSE`.

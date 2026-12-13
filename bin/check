@@ -27,7 +27,7 @@ for plugin in plugins/*/; do
     else
       echo "check: no node command; $script does not run" >&2
     fi
-  done < <(find "$plugin" -name 'check-*.mjs' -type f | sort)
+  done < <(find "$plugin" -path '*/pi/check-*.mjs' -type f | sort)
   if [ -f "$plugin/docs/spec/SRS.md" ]; then
     echo "check: specification of $plugin"
     plugins/spec/bin/dev-spec check --no-fetch --layout single --root "$plugin"
