@@ -32,6 +32,8 @@ Then install each plugin that you use:
 
 A plugin puts its commands on the command path of the session, and it adds its skills and its hooks.
 
+The skills of the plugins are the working method: the session entry `develop` (plugin `rules`), the engineering mode `/dev-plat` with its playbooks and principles (plugin `method`), `intake`, `distill` and `spec-lint` (plugin `spec`), `loop`, `new-repo` and `setup-rig` (plugin `loop`), and `development-workspace` (plugin `sessions`). The names of one machine are not in this repository: the session entry names the owner and the roles by general terms, and a machine gives its own names in one values file. See [plugins/rules/README.md](plugins/rules/README.md) and [plugins/rules/docs/roles.md](plugins/rules/docs/roles.md).
+
 ## How the plugins use each other
 
 A plugin can use the code of a plugin below it, in this direction only:
@@ -64,6 +66,7 @@ The settings folders, the state folders and the environment variables keep the o
 .claude-plugin/marketplace.json   the list of the plugins
 plugins/NAME/                     one plugin: bin/, lib/, hooks/, skills/, tests/, docs/
 bin/check                         the check of the repository
+.private-allow                    the exceptions of the private check
 ```
 
 ## Check
