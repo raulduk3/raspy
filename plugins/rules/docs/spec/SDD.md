@@ -549,6 +549,16 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - `check` prints one line for each hit with its place and its kind, then one line with the counts; it never prints the text of a hit.
 - `bin/check` of the repository runs the command first, before each test and each other check.
 
+#### SDD-13.5 The form of a skill file
+<!-- id: SDD-13.5 | implements: SRS-SK-11 | code: tests/test_skill_frontmatter.py#front_matter, tests/test_skill_frontmatter.py#skill_files | tests: tests/test_skill_frontmatter.py -->
+
+- No command holds this rule; the test is the check.
+- `skill_files` lists each `SKILL.md` in the `skills` folder of this plugin and of each plugin beside it; a vendor copy is not in such a folder.
+- `front_matter` reads the lines between the two `---` lines with the standard library only: a key at the first column with a plain value, a value in quote marks, a list in the JSON form, or a block value. It refuses each other text, for example a plain value that holds a colon and a space.
+- The test compares the name with the name of the folder and refuses a description that is empty or ends with the mark of a cut text.
+- Where the package `yaml` is installed, the test also compares the result with `yaml.safe_load`.
+- For a ported skill of the plugin method, the port writes the folder name into the front matter.
+
 ## 14. Release and machine
 
 #### SDD-14.4 The places of the platform on a machine

@@ -1272,6 +1272,13 @@ The reasons:
 - On failure: The message goes to the error stream, and the command changes no file of the home.
 - Verified by: A test that runs the command with a release folder that does not exist.
 
+**SK-11.** Each skill MUST have a front matter that each client can read.
+<!-- id: SRS-SK-11 | sdd: SDD-13.5 -->
+
+- Behavior: The front matter opens on line 1, is closed, and is strict YAML. Its name is the name of the skill folder, and its description is not empty and not cut.
+- Verified by: A test that reads the front matter of each skill file of each plugin with a strict reader, and with a strict YAML parser where the machine has one.
+- Limits: The rule applies to each skill file of each plugin of raspy. The vendor copy of a plugin is not read.
+
 **SK-21.** The model resolver MUST take each line from the user's file, else from the machine's file, else from the defaults.
 <!-- id: SRS-SK-21 | sdd: SDD-14.27 -->
 
