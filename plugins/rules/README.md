@@ -9,7 +9,7 @@ The tool needs Python 3, Bash and Git. It uses no package outside the standard l
 | Part | What it does |
 | --- | --- |
 | `bin/dev-project` | The project record: show, connect, sync and import the settings of a project, and the brief at the start of a session. |
-| `bin/ai-guardrails` | Equip one home with the skills of the plugins and of a platform release, the session entry, the Codex rules, the guard entry of Codex, the Git hooks and the Pi guard. |
+| `bin/ai-guardrails` | Equip one home with the skills of the plugins and of a platform release, the session entry, the Codex rules, the guard entry of Codex, the Git hooks and the Pi guard. With `--release none` it equips a home from raspy alone, and `--values DIR` gives the values of the owner. Where no managed settings hold the hooks of Claude Code, it writes them into `~/.claude/settings.json`. |
 | `bin/ai-jev` | A classifier for closed questions (rank, verify, route, complete) with a monthly limit. |
 | `bin/dev-private` | The private check of a public repository: it fails on a home path of a person, a private network address, an account address or a word of the word list of the owner. It prints only the place of a hit. |
 | `lib/raspy_rules/tiers.py` | The source control tier of a repository, from its line in `repos.conf`. The hooks call it. |
@@ -27,6 +27,7 @@ The tool needs Python 3, Bash and Git. It uses no package outside the standard l
 | `schemas/jev/` | The schemas of the classifier questions. |
 | `skills/develop` | The session entry: how each session finds its context, the output format, and the source control tiers with the rules R1 to R11. It names the owner, the roles and the machine by general terms. `owner-words.md` beside it shows the form of a word list. |
 | `docs/source-control.md` | The tiers and their rules. |
+| `docs/second-machine.md` | How a second machine (a laptop, a machine of a different person) gets the same skills, session entry and guards, and the rule of one hook owner on each machine. |
 | `docs/roles.md` | The three general roles, and the files that give a role its name, its text and its skills on one machine. |
 | `templates/agents/` | An example of a role table and of a role file with no identity. |
 
