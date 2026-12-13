@@ -2,14 +2,15 @@
 """ai: one menu over the whole AI environment.
 
 Arrow keys move, typing filters, Enter opens, Esc or Left goes back, Ctrl+C quits.
-The home screen is short: the journal (write, tasks, the inbox, chat and search) where the
+The home screen is short: the journal (write, the inbox, chat and search) where the
 machine layer is installed, the projects, the recent sessions, the roles and teams, the
 machine and the setup. A set of entries is one home entry that opens a list. The menu hands the
 terminal to the command that already does that job (ai-account, ai-session, agent,
-dev-workspace, rig, tmux, herdr, and the machine's note, task, tasks, say, recall, dash,
+dev-workspace, rig, tmux, herdr, and the machine's note, say, recall, dash,
 brief, ol-hold) and comes back when it exits. An entry whose command is not on the command
-path is not shown. It keeps no state of its own. `ai <text>` jumps straight to the project
-whose name matches. AI_MENU_DRY_RUN=1 prints each launch instead of running it.
+path is not shown, and the inbox entry is shown where the inbox folder is present. It keeps
+no state of its own. `ai <text>` jumps straight to the project whose name matches.
+AI_MENU_DRY_RUN=1 prints each launch instead of running it.
 """
 from datetime import datetime
 import json
@@ -1042,9 +1043,10 @@ def tasks_menu(project):
 
 
 # Machine layer --------------------------------------------------------------------------
-# The server's own commands (host/bin): the journal, its tasks, the inbox, the one chat,
+# The server's own commands (host/bin): the journal, the inbox, the one chat,
 # search and the machine's switches. Each entry is shown only where its command is on the
-# command path, so a machine without that layer shows none of them.
+# command path (the inbox entry: where the inbox folder is present), so a machine without
+# that layer shows none of them.
 
 JOURNAL = Path(os.environ.get("OL_JOURNAL", HOME / "journal"))
 INBOX = Path(os.environ.get("OL_INBOX", HOME / "inbox"))
@@ -1090,67 +1092,6 @@ def write_menu():
         pick()
 
 
-def journal_tasks():
-    return read_json(["tasks", "--json"]) or []
-
-
-def tasks_summary():
-    """One line from `tasks`: open, due today, overdue."""
-    return subprocess.run(["tasks", "--summary"], capture_output=True, text=True).stdout.strip()
-
-
-def task_label(task):
-    today = time.strftime("%Y-%m-%d")
-    bits = ([("overdue " if task["due"] < today else "due ") + task["due"]] if task.get("due") else []) + \
-        ([task["priority"]] if task.get("priority") else []) + ["#" + tag for tag in task.get("tags", [])]
-    return task["text"][:70] + (f"  · {', '.join(bits)}" if bits else "")
-
-
-def add_task(text=None, extra=()):
-    """`task` writes one file in the journal's open tasks; the code it returns is the hand-off's."""
-    text = text or ask("What needs doing: ")
-    if not text:
-        return None
-    argv = ["task", text, *extra]
-    if not extra:
-        due = ask("Due (a date, 'friday', or Enter for none): ")
-        priority = choose("Priority", [(p, p) for p in ("none", "highest", "high", "medium", "low")]) or "none"
-        tags = ask("Tags, separated by spaces (Enter for none): ")
-        argv += (["--due", due] if due else []) + (["--priority", priority] if priority != "none" else [])
-        argv += [a for tag in tags.split() for a in ("--tag", tag)]
-    return run(argv, pause=True)
-
-
-def journal_tasks_menu():
-    while True:
-        summary = tasks_summary()
-        # The fixed entries come first: a long task list must not hide them.
-        items = [("Add a task", "add"), ("Overdue", ["tasks", "--overdue"]),
-                 ("Due by the end of the week", ["tasks", "--due-by", "sunday", "--sort", "due"]),
-                 ("Finished", ["tasks", "--done"])]
-        items += [(task_label(t), t) for t in journal_tasks()]
-        pick = choose(summary.capitalize() or "Tasks", items, "Pick a task to finish or edit it.")
-        if pick is None:
-            return
-        if pick == "add":
-            add_task()
-        elif isinstance(pick, list):
-            page_through(pick)
-        else:
-            one_task_menu(pick)
-
-
-def one_task_menu(task):
-    page = JOURNAL / "tasks/open" / task["file"]
-    pick = choose(task_label(task), [("Done", "done"), ("Edit it", "edit"), ("Show it", "show")])
-    if pick == "done":
-        run(["tasks", "done", str(task["n"])], pause=True)
-    elif pick == "edit":
-        run([os.environ.get("EDITOR", "nvim"), page])
-    elif pick == "show":
-        run(["cat", page], pause=True)
-
-
 def inbox_items():
     if not INBOX.is_dir():
         return []
@@ -1159,8 +1100,8 @@ def inbox_items():
 
 
 def proposal(item):
-    """'task', 'journal-line' or 'work' for a role's proposal (<date>-<time>-<role>-<kind>-<id>.txt), else None."""
-    return next((kind for kind in ("journal-line", "task", "work") if f"-{kind}-" in item.name and item.suffix == ".txt"), None)
+    """'journal-line' or 'work' for a role's proposal (<date>-<time>-<role>-<kind>-<id>.txt), else None."""
+    return next((kind for kind in ("journal-line", "work") if f"-{kind}-" in item.name and item.suffix == ".txt"), None)
 
 
 def file_away(item):
@@ -1168,20 +1109,6 @@ def file_away(item):
     shelf = INBOX.parent / "archive/inbox"
     shelf.mkdir(parents=True, exist_ok=True)
     shutil.move(str(item), str(shelf / item.name))
-
-
-def take_task(item):
-    lines = item.read_text(errors="replace").splitlines() or [""]
-    extra = []
-    for line in lines[1:]:
-        key, sep, value = line.partition(":")
-        key, value = key.strip().lower(), value.strip()
-        if sep and value and key in ("due", "scheduled", "priority"):
-            extra += [f"--{key}", value]
-        elif sep and value and key == "tags":
-            extra += [a for tag in value.split() for a in ("--tag", tag.lstrip("#"))]
-    if add_task(lines[0].strip(), extra or ["--tag", "proposed"]) == 0:
-        file_away(item)
 
 
 def take_line(item):
@@ -1199,8 +1126,6 @@ def inbox_menu():
             return
         kind, text = proposal(item), item.suffix.lower() in (".txt", ".md", ".sh", ".json", ".csv", ".log", "")
         actions = [("Read it", lambda: page_through(["cat", item]) if text else run(["file", item], pause=True))]
-        if kind == "task":
-            actions.append(("Take it as a task", lambda: take_task(item)))
         if kind == "journal-line" and machine("note"):
             actions.append(("Add it to today's page", lambda: take_line(item)))
         if text:
@@ -1371,9 +1296,10 @@ def home():
         items = [(f"This project: {name(here)}", lambda: project_menu(here))] if here else []
         # A short home screen: the journal, the projects, the sessions, the roles and teams, the machine, the setup.
         # Each set of entries is one home entry (group); a set of one shows its entry directly.
-        journal = [(label, action) for label, command, action in (
-            ("Write", "note", write_menu), ("Tasks", "tasks", journal_tasks_menu), ("Inbox", "task", inbox_menu),
-            ("Chat", "say", chat_menu), ("Search everything", "recall", search_everything)) if machine(command)]
+        # The inbox has no command of its own: its entry is shown where the inbox folder is present.
+        journal = [(label, action) for label, present, action in (
+            ("Write", machine("note"), write_menu), ("Inbox", INBOX.is_dir(), inbox_menu),
+            ("Chat", machine("say"), chat_menu), ("Search everything", machine("recall"), search_everything)) if present]
         roles = [(f"{role_label('assistant')}, personal", lambda: start_role(ROLES["assistant"])),
                  (f"{role_label('ops')}, this machine", lambda: start_role(ROLES["ops"])),
                  (f"{role_label('engineer')}, on a project", engineer_menu),

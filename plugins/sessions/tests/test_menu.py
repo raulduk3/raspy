@@ -51,6 +51,8 @@ class Menu(unittest.TestCase):
         self.addCleanup(lookup.stop)
         # The commands of the other plugins and of the machine that the menu hands work to are on the fake path too.
         self.on_path(*OTHER_COMMANDS)
+        # The inbox is a test folder, absent unless a test makes it.
+        self.menu.INBOX = self.root / 'inbox'
         # The role names of the machine are not read in a test; the shapes come from a fixed list.
         self.menu.ROLES = {'engineer': 'engineer', 'assistant': 'assistant', 'ops': 'ops'}
         self.real_shapes = self.menu.shapes
@@ -580,7 +582,7 @@ class Menu(unittest.TestCase):
         # With no answers the home screen is shown once, so each numbered line is one of its entries.
         return [line.split(None, 1)[1] for line in output.splitlines() if line[:4].strip().isdigit()], output
 
-    MACHINE = ('note', 'tasks', 'task', 'say', 'recall', 'dash', 'ol-hold')
+    MACHINE = ('note', 'say', 'recall', 'dash', 'ol-hold')
 
     def test_a_machine_command_is_found_on_the_command_path(self):
         with mock.patch.dict(os.environ, {'PATH': str(self.machine_bin)}):
@@ -594,11 +596,12 @@ class Menu(unittest.TestCase):
 
     def test_the_home_screen_is_short_and_each_set_of_entries_is_one_entry(self):
         self.on_path(*self.MACHINE)
+        self.menu.INBOX.mkdir()
         labels, _ = self.home_labels(launcher='/usr/local/bin/agent')
         self.assertEqual(labels, ['Journal', 'Projects', 'Recent sessions', 'Roles and teams', 'This machine',
                                   'Accounts and setup'])
         for answer, title, entries in (
-                ('1', 'Journal', ['Write', 'Tasks', 'Inbox', 'Chat', 'Search everything']),
+                ('1', 'Journal', ['Write', 'Inbox', 'Chat', 'Search everything']),
                 ('4', 'Roles and teams', ['Assistant, personal', 'Ops, this machine', 'Engineer, on a project',
                                           'Role conversations in Pi', 'Teams'])):
             output = self.home_labels(answer, launcher='/usr/local/bin/agent')[1]
@@ -616,8 +619,8 @@ class Menu(unittest.TestCase):
                          ['Projects', 'Recent sessions', 'Roles', 'Accounts and setup'])
 
     def test_each_machine_entry_needs_its_own_command(self):
-        for command, entry in (('note', 'Write'), ('tasks', 'Tasks'), ('task', 'Inbox'), ('say', 'Chat'),
-                               ('recall', 'Search everything'), ('dash', 'This machine'), ('ol-hold', 'This machine')):
+        for command, entry in (('note', 'Write'), ('say', 'Chat'), ('recall', 'Search everything'),
+                               ('dash', 'This machine'), ('ol-hold', 'This machine')):
             for leftover in self.machine_bin.iterdir():
                 leftover.unlink()
             self.on_path(*OTHER_COMMANDS, command)
@@ -625,13 +628,20 @@ class Menu(unittest.TestCase):
             self.assertIn(entry, labels)
             self.assertEqual(len(labels), 5, (command, labels))
 
+    def test_the_inbox_entry_needs_the_inbox_folder_and_no_command(self):
+        self.assertNotIn('Inbox', self.home_labels()[0])
+        self.menu.INBOX.mkdir()
+        labels, _ = self.home_labels()
+        self.assertIn('Inbox', labels)
+        self.assertEqual(len(labels), 5, labels)
+
     def test_home_hands_write_chat_search_and_the_dashboard_to_their_commands(self):
         self.on_path(*self.MACHINE)
         self.assertEqual(self.runs(self.home_labels('1', '1', '1')[1]), ['note'])
         self.assertEqual(self.runs(self.home_labels('1', '1', '2')[1]), ['note yesterday'])
         self.assertEqual(self.runs(self.home_labels('1', '1', '3', 'paid the rent')[1]), ['note paid the rent'])
-        self.assertEqual(self.runs(self.home_labels('1', '4', '1', 'hello @assistant')[1]), ['say hello @assistant'])
-        self.assertEqual(self.runs(self.home_labels('1', '5', 'bank')[1]), ['sh -c "$@" 2>&1 | less -RFX sh recall bank'])
+        self.assertEqual(self.runs(self.home_labels('1', '2', '1', 'hello @assistant')[1]), ['say hello @assistant'])
+        self.assertEqual(self.runs(self.home_labels('1', '3', 'bank')[1]), ['sh -c "$@" 2>&1 | less -RFX sh recall bank'])
         self.assertEqual(self.runs(self.home_labels('5', '1')[1]), ['dash'])
 
     def test_the_project_list_holds_the_entry_for_a_new_project(self):
@@ -646,27 +656,25 @@ class Menu(unittest.TestCase):
         with mock.patch.object(self.menu, 'catalog', return_value=[self.project]):
             self.assertNotIn('Start a new project', self.drive(self.menu.projects_menu))
 
-    def test_a_journal_task_is_finished_or_added_through_task_and_tasks(self):
-        tasks = [{'n': 1, 'text': 'Call the bank', 'file': '1.txt', 'due': '2026-01-01', 'tags': ['home']}]
-        with mock.patch.object(self.menu, 'journal_tasks', return_value=tasks), \
-                mock.patch.object(self.menu, 'tasks_summary', return_value='1 open, 1 overdue'):
-            done = self.drive(self.menu.journal_tasks_menu, '5', '1')
-            added = self.runs(self.drive(self.menu.journal_tasks_menu, '1', 'Pay rent', 'friday', '3', 'home bills'))
-        self.assertLess(done.index('Add a task'), done.index('Call the bank'))
-        self.assertIn('1 open, 1 overdue', done)
-        self.assertIn('Call the bank  · overdue 2026-01-01, #home', done)
-        self.assertEqual(self.runs(done), ['tasks done 1'])
-        self.assertEqual(added, ['task Pay rent --due friday --priority high --tag home --tag bills'])
-
-    def test_a_proposal_in_the_inbox_is_taken_as_a_task_and_filed_away(self):
-        self.menu.INBOX = self.root / 'inbox'
+    def test_a_journal_line_in_the_inbox_is_added_to_the_page_and_filed_away(self):
+        self.on_path('note')
         self.menu.INBOX.mkdir()
-        item = self.menu.INBOX / '2026-11-23-0900-assistant-task-ab12.txt'
-        item.write_text('Call the bank\ndue: friday\ntags: #home\n')
+        item = self.menu.INBOX / '2026-11-23-0900-assistant-journal-line-ab12.txt'
+        item.write_text('Called the bank\n')
         output = self.drive(self.menu.inbox_menu, '1', '2')
         self.assertIn('Inbox · 1 waiting', output)
-        self.assertEqual(self.runs(output), ['task Call the bank --due friday --tag home'])
+        self.assertEqual(self.runs(output), ['note Called the bank'])
         self.assertFalse(item.exists())
+        self.assertTrue((self.root / 'archive/inbox' / item.name).is_file())
+
+    def test_a_file_with_the_old_task_name_is_a_plain_file_of_the_inbox(self):
+        self.menu.INBOX.mkdir()
+        item = self.menu.INBOX / '2026-11-23-0900-assistant-task-ab12.txt'
+        item.write_text('Call the bank\ndue: friday\n')
+        self.assertIsNone(self.menu.proposal(item))
+        output = self.drive(self.menu.inbox_menu, '1', '3')
+        self.assertNotIn('Take it as a task', output)
+        self.assertEqual(self.runs(output), [])
         self.assertTrue((self.root / 'archive/inbox' / item.name).is_file())
 
     def test_this_machine_shows_only_the_parts_whose_commands_are_present(self):
