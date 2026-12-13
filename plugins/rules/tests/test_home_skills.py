@@ -126,6 +126,30 @@ class Skills(Tree):
                                  'engineering': False, 'local': False})
 
 
+class Template(unittest.TestCase):
+    """The example of a role table and of a role file (templates/agents)."""
+
+    def test_the_role_file_has_the_parts_of_a_role_and_the_table_has_the_three_general_roles(self):
+        text = (ROOT / 'templates/agents/engineer/role.md').read_text()
+        self.assertTrue(text.startswith('---\nname: engineer\ndescription: '))
+        for part in ('## Scope', '## Work with the owner', '## Memory', '## Boundaries', '## Voice'):
+            self.assertIn(part, text, part)
+        table = json.loads((ROOT / 'templates/agents/skills.json').read_text())
+        self.assertEqual(sorted(table), ['assistant', 'engineer', 'ops'])
+
+    def test_each_entry_of_the_example_table_names_a_skill_of_a_plugin_of_this_tree(self):
+        plugins = ROOT.parent
+        if not (plugins / 'method/skills').is_dir():
+            self.skipTest('the plugins method and loop are not beside this plugin')
+        table = json.loads((ROOT / 'templates/agents/skills.json').read_text())
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {'RASPY_HOME': str(plugins.parent)}):
+            release = Path(tmp)
+            (release / 'agents').mkdir()
+            (release / 'agents/skills.json').write_text(json.dumps(table))
+            self.assertEqual(sorted(guardrails.wanted_skills(release, 'engineer')), ['dev-plat', 'develop', 'setup-rig'])
+            self.assertEqual(sorted(guardrails.wanted_skills(release, 'assistant')), ['develop'])
+
+
 class SessionEntry(Tree):
     """The marked block: the base of the plugin, then the values of the machine, the two rules and the words."""
 

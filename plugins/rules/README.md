@@ -26,6 +26,8 @@ The tool needs Python 3, Bash and Git. It uses no package outside the standard l
 | `schemas/jev/` | The schemas of the classifier questions. |
 | `skills/develop` | The session entry: how each session finds its context, the output format, and the source control tiers with the rules R1 to R11. It names the owner, the roles and the machine by general terms. `owner-words.md` beside it shows the form of a word list. |
 | `docs/source-control.md` | The tiers and their rules. |
+| `docs/roles.md` | The three general roles, and the files that give a role its name, its text and its skills on one machine. |
+| `templates/agents/` | An example of a role table and of a role file with no identity. |
 
 ## The session entry and the values of a machine
 
