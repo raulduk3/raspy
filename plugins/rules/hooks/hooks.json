@@ -1,5 +1,5 @@
 {
-  "description": "The rules of each agent session: the project brief at the start, the guard of each shell command, the format of an edited file, the check at a stop, the session length limit and the notices.",
+  "description": "The rules of each agent session: the project brief at the start, the guard of each shell command, the guard of a secret file, the format of an edited file, the check at a stop, the session length limit and the notices.",
   "hooks": {
     "SessionStart": [
       {
@@ -19,6 +19,16 @@
           {
             "type": "command",
             "command": "[ \"${RASPY_HOOKS:-}\" = settings ] || \"${CLAUDE_PLUGIN_ROOT}/hooks/pre-tool-use-guard.sh\""
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ \"${RASPY_HOOKS:-}\" = settings ] || python3 -I \"${CLAUDE_PLUGIN_ROOT}/hooks/guard_files.py\"",
+            "timeout": 10
           }
         ]
       }
