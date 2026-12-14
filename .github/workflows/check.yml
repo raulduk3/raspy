@@ -1,4 +1,4 @@
-# The check of this repository on a clean machine: a pull request into main, and each push of main.
+# The check of this repository on a clean machine: a pull request into main, each push of main, and a start by hand.
 # No secrets and no deploy. The job has no `claude` command, so bin/check does not validate the manifests there.
 name: check
 
@@ -9,6 +9,7 @@ on:
   push:
     branches:
       - main
+  workflow_dispatch:
 
 permissions:
   contents: read
