@@ -231,23 +231,24 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - The tier 3 rule is skipped when the record of the project turns the Git rules off.
 
 #### SDD-5.10 The guard of a Pi seat
-<!-- id: SDD-5.10 | implements: SRS-GD-08 | code: pi/seat-guard.mjs#check, pi/seat-guard.mjs#GUARD, pi/seat-guard.mjs#seatGuard, lib/raspy_rules/guardrails.py#pi_guard | tests: none -->
+<!-- id: SDD-5.10 | implements: SRS-GD-08 | code: pi/seat-guard.mjs#check, pi/seat-guard.mjs#GUARD, pi/seat-guard.mjs#seatGuard, pi/seat-guard.mjs#SHELL_TOOLS, lib/raspy_rules/guardrails.py#pi_guard | tests: pi/check-seat-guard.mjs -->
 
 - `pi/seat-guard.mjs` is a Pi extension.
-- `seatGuard` listens to each `tool_call` event and acts only on the `bash` tool.
+- `seatGuard` listens to each `tool_call` event and acts only on the tools of `SHELL_TOOLS` (`bash`, `powershell`).
 - `check` starts `GUARD`, the guard script of the same release, with the input shape of Claude Code and a limit of 20 seconds.
 - Status 0 permits, status 2 blocks with the reason of the script, and each other result blocks with the reason that the guard could not run.
 - The launchers of a seat write the extension into the Pi agent folder of the seat, and `pi_guard` of `guardrails.py` adds it to the extensions of the owner's Pi.
 - `integrations/pi/check-seat-extensions.mjs` is the offline check of the extension, and the class `SeatExtensions` of `tests/test_openrig_launcher.py` runs it.
+- `pi/check-seat-guard.mjs` is the offline check of the guard alone, with a stub guard script and with the guard script of the plugin.
 
 #### SDD-5.11 The Codex rules and the Codex hook entry
-<!-- id: SDD-5.11 | implements: SRS-GD-23, SRS-GD-08 | code: hooks/codex.rules, hooks/codex-hooks.json, lib/raspy_rules/guardrails.py#codex_rules | tests: none -->
+<!-- id: SDD-5.11 | implements: SRS-GD-23, SRS-GD-08 | code: hooks/codex.rules, hooks/codex-hooks.json, lib/raspy_rules/guardrails.py#codex_rules, lib/raspy_rules/guardrails.py#codex_guard_hook | tests: tests/test_guard_entries.py -->
 
 - `hooks/codex.rules` is a list of `prefix_rule` lines.
 - Ten lines permit read commands and build commands.
 - The other lines forbid literal forms of a push to develop, main or master, a force push, `--no-verify`, a branch delete with force, `worktree remove`, `clean`, a history rewrite, `gh pr merge` and `gh pr ready`, a `gh api` call with PUT, and container, service and root shell commands.
 - `codex_rules` of `guardrails.py` links the file as the default rules of each home.
-- `hooks/codex-hooks.json` has the shape of the Codex hooks file and names the guard script for the shell tools; the platform does not write it into a home, and the owner merges it by hand.
+- `hooks/codex-hooks.json` has the shape of the Codex hooks file and names the guard script for the shell tools; `codex_guard_hook` of `guardrails.py` keeps its `PreToolUse` entry in the hooks file of each home.
 - `tests/test_rules.py` asks the installed Codex for its decision with `codex execpolicy check`.
 
 #### SDD-5.12 The pre-push hook and the global hooks path
@@ -469,40 +470,48 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 ## 13. Skills and method
 
 #### SDD-13.1 The skill links of a home
-<!-- id: SDD-13.1 | implements: SRS-SK-01, SRS-SK-02, SRS-SK-03 | code: lib/raspy_rules/guardrails.py#wanted_skills, lib/raspy_rules/guardrails.py#link_skills, lib/raspy_rules/guardrails.py#SKILL_DIRS, lib/raspy_rules/guardrails.py#OURS | tests: none -->
+<!-- id: SDD-13.1 | implements: SRS-SK-01, SRS-SK-02, SRS-SK-03 | code: lib/raspy_rules/guardrails.py#wanted_skills, lib/raspy_rules/guardrails.py#link_skills, lib/raspy_rules/guardrails.py#SKILL_DIRS, lib/raspy_rules/guardrails.py#OURS, lib/raspy_rules/guardrails.py#NoSkill, lib/raspy_rules/guardrails.py#OLD_SKILL_DIRS | tests: tests/test_home_skills.py -->
 
-- `wanted_skills` returns the skill folders that a home gets: each folder of `skills/` with a `SKILL.md`, or for a role the session entry `skills/develop` and the paths of its row in `agents/skills.json`.
-- `link_skills` goes through the three folders of `SKILL_DIRS` (`.claude/skills`, `.codex/skills`, `.agents/skills`) and makes one symbolic link into the release for each skill.
-- A link that points into a platform install (`OURS`) is moved to the release or, when the home does not get its skill, removed.
+- `wanted_skills` returns the skill folders that a home gets, by name: each folder with a `SKILL.md` in `skills/` of each plugin of raspy, in `skills/` of the release and in the `skills` folder of each role of the release. A later folder wins, so a skill of the release replaces a plugin skill of the same name.
+- For a role it returns the session entry (the skill `develop` of that set) and the entries of the row of the role in `agents/skills.json`. An entry is the path of a skill folder in the release; an entry with no such folder names a skill of the set by its last part. An entry that names no skill raises `NoSkill`, and the command stops before it changes the home.
+- `link_skills` goes through the two folders of `SKILL_DIRS` (`.claude/skills`, `.agents/skills`) and makes one symbolic link for each skill, into the release or into the install of raspy. Codex and Pi read `.agents/skills`. In each folder of `OLD_SKILL_DIRS` (`.codex/skills`) it removes each link of ours, and `status` reports such a link.
+- A link that points into a platform install (`OURS`) is moved to the wanted folder or, when the home does not get its skill, removed.
 - A folder or a link of a different origin stays and gives one note; the function returns the notes and raises no error for them.
 
 #### SDD-13.2 The marked block of the instruction files
-<!-- id: SDD-13.2 | implements: SRS-SK-04, SRS-SK-05, SRS-SK-03 | code: lib/raspy_rules/guardrails.py#prompt_files, lib/raspy_rules/guardrails.py#block, lib/raspy_rules/guardrails.py#write_block, lib/raspy_rules/guardrails.py#owner_words, lib/raspy_rules/guardrails.py#COMMIT_RULE, lib/raspy_rules/guardrails.py#NAMING_RULE, lib/raspy_rules/guardrails.py#BEGIN | tests: none -->
+<!-- id: SDD-13.2 | implements: SRS-SK-04, SRS-SK-05, SRS-SK-03, SRS-SK-45, SRS-SK-46 | code: lib/raspy_rules/guardrails.py#prompt_files, lib/raspy_rules/guardrails.py#block, lib/raspy_rules/guardrails.py#write_block, lib/raspy_rules/guardrails.py#owner_words, lib/raspy_rules/guardrails.py#COMMIT_RULE, lib/raspy_rules/guardrails.py#NAMING_RULE, lib/raspy_rules/guardrails.py#BEGIN, lib/raspy_rules/guardrails.py#session_entry, lib/raspy_rules/guardrails.py#machine_values, lib/raspy_rules/guardrails.py#MACHINE_VALUES, skills/develop/SKILL.md, skills/develop/owner-words.md | tests: tests/test_home_skills.py -->
 
 - `prompt_files` lists the instruction files of a home with their kind: `~/.claude/CLAUDE.md`, the `CLAUDE.md` of each folder of `~/.claude-accounts` that holds a settings file, `~/.codex/AGENTS.md`, and `~/.pi/agent/APPEND_SYSTEM.md` when the Pi agent folder exists.
-- `block` builds the text between `BEGIN` and `END`: the include or the read instruction for `skills/develop/SKILL.md`, then `COMMIT_RULE`, `NAMING_RULE` and the words of `owner_words`, which reads `skills/develop/owner-words.md`.
-- For the kind `claude` the words are an include of the file in the release; for each other kind they are the text.
+- `session_entry` gives the folder of the session entry: the skill `develop` of the release when the release holds one, else `skills/develop` of this plugin, the public base. The base names the owner, the roles and the machine by general terms, and `skills/develop/owner-words.md` of the plugin shows the form of a word list.
+- `machine_values` gives the values file of the release, `skills/develop/machine.md` (`MACHINE_VALUES`), or nothing.
+- `block` builds the text between `BEGIN` and `END`: the include or the read instruction for the `SKILL.md` of the session entry, then the values of the machine when the release has them, then `COMMIT_RULE`, `NAMING_RULE` and the words of `owner_words`, which reads `skills/develop/owner-words.md` of the release.
+- For the kind `claude` the values and the words are an include of the file in the release; for each other kind they are the text.
 - `write_block` replaces the text between the two markers or adds the block at the end, keeps each other line, and writes through a temporary file only when the content differs.
 - `bin/ai-title-bundle` imports the two rules for a machine that has no release. It reads the owner's words from the session entry, not from `owner_words`.
 
 #### SDD-13.3 The guards and hooks of a home
-<!-- id: SDD-13.3 | implements: SRS-SK-08, SRS-SK-09, SRS-SK-03 | code: lib/raspy_rules/guardrails.py#codex_rules, lib/raspy_rules/guardrails.py#codex_config, lib/raspy_rules/guardrails.py#codex_title_hook, lib/raspy_rules/guardrails.py#pi_title_extension, lib/raspy_rules/guardrails.py#pi_guard, lib/raspy_rules/guardrails.py#hooks_setting, lib/raspy_rules/guardrails.py#hooks_path, lib/raspy_rules/guardrails.py#config_file, lib/raspy_rules/guardrails.py#TITLE_EVENTS, lib/raspy_rules/guardrails.py#sessions_plugin | tests: tests/test_title_parts.py -->
+<!-- id: SDD-13.3 | implements: SRS-SK-08, SRS-SK-09, SRS-SK-03 | code: lib/raspy_rules/guardrails.py#codex_rules, lib/raspy_rules/guardrails.py#codex_config, lib/raspy_rules/guardrails.py#codex_title_hook, lib/raspy_rules/guardrails.py#codex_guard_hook, lib/raspy_rules/guardrails.py#codex_guard_group, lib/raspy_rules/guardrails.py#codex_guard_hooks, lib/raspy_rules/guardrails.py#codex_guard_status, lib/raspy_rules/guardrails.py#guard_target, lib/raspy_rules/guardrails.py#guard_path, lib/raspy_rules/guardrails.py#pi_title_extension, lib/raspy_rules/guardrails.py#pi_guard, lib/raspy_rules/guardrails.py#hooks_setting, lib/raspy_rules/guardrails.py#hooks_path, lib/raspy_rules/guardrails.py#config_file, lib/raspy_rules/guardrails.py#TITLE_EVENTS, lib/raspy_rules/guardrails.py#sessions_plugin | tests: tests/test_title_parts.py, tests/test_guard_entries.py -->
 
 - `codex_rules` links `~/.codex/rules/default.rules` to `hooks/codex.rules` of the release.
 - `codex_config` puts `sandbox_mode = "workspace-write"` above the first table of `~/.codex/config.toml` when no top-level line states the key.
 - `sessions_plugin` gives the folder of the plugin sessions by the home rule of the commands: `RASPY_HOME`, else the tree that holds this plugin. The installer takes files from it by path and imports no code of it.
 - `codex_title_hook` links `hooks/codex-session-title.py` of the plugin sessions into `~/.codex/hooks` and adds one command group for each event of `TITLE_EVENTS` to `~/.codex/hooks.json`; it does nothing when the installer of the title bundle already put the hook there, and it gives one note and links nothing when the plugin sessions has no such file.
+- `codex_guard_hook` puts the `PreToolUse` group of `hooks/codex-hooks.json` (`codex_guard_group`) into `~/.codex/hooks.json`, with the guard script at the stable path (`guard_target`).
+- `codex_guard_hooks` finds each hook that names the guard script, and `guard_path` gives its path.
+- `codex_guard_hook` adds an absent entry, replaces a hook at a different path or with a different matcher, removes a second copy and keeps each other hook; it gives one note when the entry is new or changed, and it leaves a file that it cannot read.
+- `codex_guard_status` gives the line that `status` prints for the entry.
 - `pi_title_extension` copies `pi/session-title.mjs` of the plugin sessions to the extensions folder of Pi as a `.ts` file (one note when the file is absent), and `pi_guard` puts `pi/seat-guard.mjs` at the end of the `extensions` list of the Pi settings.
 - `hooks_setting` reads `core.hooksPath` from the global Git config of the home (`hooks_path`, `config_file`) and sets it to `hooks/git` of the release when it is not set or points into a platform install.
 - Each function returns one note for a file that it left alone.
 
 #### SDD-13.4 The equip command: install and status
-<!-- id: SDD-13.4 | implements: SRS-SK-06, SRS-SK-07, SRS-SK-10 | code: bin/ai-guardrails, lib/raspy_rules/guardrails.py#install, lib/raspy_rules/guardrails.py#status, lib/raspy_rules/guardrails.py#main, lib/raspy_rules/roles.py#role_names, lib/raspy_rules/roles.py#role_of, lib/raspy_rules/roles.py#main | tests: tests/test_roles.py -->
+<!-- id: SDD-13.4 | implements: SRS-SK-06, SRS-SK-07, SRS-SK-10 | code: bin/ai-guardrails, lib/raspy_rules/guardrails.py#install, lib/raspy_rules/guardrails.py#status, lib/raspy_rules/guardrails.py#main, lib/raspy_rules/roles.py#role_names, lib/raspy_rules/roles.py#role_of, lib/raspy_rules/roles.py#main, lib/raspy_rules/guardrails.py#values_folder, lib/raspy_rules/guardrails.py#words_file | tests: tests/test_roles.py, tests/test_second_machine.py -->
 
-- `bin/ai-guardrails` starts `guardrails.main`, which takes the command `install` or `status` and the options `--home`, `--release` and `--role`.
+- `bin/ai-guardrails` starts `guardrails.main`, which takes the command `install` or `status` and the options `--home`, `--release`, `--values` and `--role`.
 - The one choice of `--role` is the name of the role assistant on this machine: `roles.role_names` reads `~/.config/dev-platform/roles.json`, keeps each entry of a known role whose name is a lowercase slug, and keeps the generic name for each other role.
 - `roles.role_of` gives the role of a name; the menu, the title hook, the session index and the conversations of the plugin sessions use the same module; a shell command such as `new-repo` of the plugin loop runs `roles.py ROLE`, which prints the name of the role.
-- The release is the activated one (`paths.install`) unless the option names one, and a release with no `skills` folder ends the command with 1.
+- The release is the activated one (`paths.install`) unless the option names one, and a release with no `skills` folder ends the command with 1. With `--release none` the release is `None`: `wanted_skills` and `wanted_agents` take nothing from a release, `session_entry` is the base of the plugin rules, and a role ends the command with 1.
+- `values_folder` gives the folder of `machine.md` and `owner-words.md`: the one that `--values` names, else `skills/develop` of the release; `machine_values`, `words_file` and `owner_words` read it, and `block` takes it as an argument.
 - `install` calls the link step, the Codex steps, the Pi steps, the block step and the Git step in a fixed sequence, and `main` prints each note on the error stream.
 - `status` builds the same wanted state and returns one line for each difference; `main` exits with 1 when the list is not empty.
 - Each step writes only on a difference, so a second run changes nothing.
@@ -538,6 +547,44 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - `serve_mcp` reads one JSON-RPC message for each line, answers `initialize`, `tools/list`, `tools/call` and `ping`, and gives no answer to a notification.
 - A tool call loads the schema from the tool name, calls `decide` with the provider `openrouter`, and returns the answer as text or the `JevError` as an error result.
 
+#### SDD-13.17 The private check
+<!-- id: SDD-13.17 | implements: SRS-SK-42, SRS-SK-43, SRS-SK-44 | code: bin/dev-private, lib/raspy_rules/private.py#check, lib/raspy_rules/private.py#kinds_of, lib/raspy_rules/private.py#scan_files, lib/raspy_rules/private.py#scan_commits, lib/raspy_rules/private.py#read_allow, lib/raspy_rules/private.py#words_file, lib/raspy_rules/private.py#word_pattern, lib/raspy_rules/private.py#tracked, lib/raspy_rules/private.py#main | tests: tests/test_private.py -->
+
+- `bin/dev-private` starts `private.main`, which takes the command `check` and the options `--root`, `--words`, `--allow` and `--range`.
+- `tracked` lists the files of the checkout with `git ls-files` (the tracked files and the files that Git would track).
+- `kinds_of` examines one line: `HOME`, `NETWORK` and `ACCOUNT` are the three patterns, `PLACEHOLDERS` holds the names that are no person, and `word_pattern` makes one pattern from the word list with a full-word edge on each side.
+- `words_file` gives the word list: the file of `RASPY_PRIVATE_WORDS`, else `~/.config/raspy-public/denylist.txt`. `read_allow` reads `.private-allow` of the checkout: a `word` line removes one word from the list, and a `text` line is removed from each line before `kinds_of` reads it.
+- `scan_files` examines each path name, each link target and each line of each text file, and `scan_commits` examines the author and the message of each commit of the range (the default is `origin/main..HEAD`).
+- `check` prints one line for each hit with its place and its kind, then one line with the counts; it never prints the text of a hit.
+- `bin/check` of the repository runs the command first, before each test and each other check.
+
+#### SDD-13.5 The form of a skill file
+<!-- id: SDD-13.5 | implements: SRS-SK-11, SRS-SK-49 | code: tests/test_skill_frontmatter.py#front_matter, tests/test_skill_frontmatter.py#skill_files, tests/test_skill_frontmatter.py#CODEX_POLICY, tests/test_skill_frontmatter.py#CODEX_TEXT | tests: tests/test_skill_frontmatter.py -->
+
+- No command holds this rule; the test is the check.
+- `skill_files` lists each `SKILL.md` in the `skills` folder of this plugin and of each plugin beside it; a vendor copy is not in such a folder.
+- `front_matter` reads the lines between the two `---` lines with the standard library only: a key at the first column with a plain value, a value in quote marks, a list in the JSON form, or a block value. It refuses each other text, for example a plain value that holds a colon and a space.
+- The test compares the name with the name of the folder and refuses a description that is empty or ends with the mark of a cut text.
+- Where the package `yaml` is installed, the test also compares the result with `yaml.safe_load`.
+- For a skill whose front matter has `disable-model-invocation: true`, the test reads `agents/openai.yaml` of the skill (`CODEX_POLICY`) and compares it with `CODEX_TEXT`, the policy that turns off the implicit start in Codex. A skill with no flag has no such file.
+- For a ported skill of the plugin method, the port writes the folder name into the front matter and the file `agents/openai.yaml`.
+
+#### SDD-13.18 The owner of the hooks of a machine
+<!-- id: SDD-13.18 | implements: SRS-SK-50 | code: hooks/hooks.json, hooks/claude-settings.hooks.json | tests: tests/test_hook_owner.py -->
+
+- `hooks/claude-settings.hooks.json` of the plugin rules has the part `env` with `RASPY_HOOKS=settings` before its hooks. The bootstrap of a machine renders the whole file into the managed settings, so the variable comes with the hooks.
+- Each command of `hooks/hooks.json` of the plugins rules, sessions and spec starts with `[ "${RASPY_HOOKS:-}" = settings ] ||`. With the variable the shell ends the command with 0 before the hook starts.
+- `tests/test_hook_owner.py` reads the hook files of each plugin beside the plugin rules.
+
+#### SDD-13.19 The hooks of Claude Code in the settings of a user
+<!-- id: SDD-13.19 | implements: SRS-SK-51 | code: lib/raspy_rules/guardrails.py#managed_hooks, lib/raspy_rules/guardrails.py#managed_folders, lib/raspy_rules/guardrails.py#wanted_hooks, lib/raspy_rules/guardrails.py#merged_settings, lib/raspy_rules/guardrails.py#claude_hooks, lib/raspy_rules/guardrails.py#claude_hooks_status, lib/raspy_rules/guardrails.py#HOOKS_FILE, lib/raspy_rules/guardrails.py#HOOKS_MARK, lib/raspy_rules/guardrails.py#MANAGED | tests: tests/test_second_machine.py -->
+
+- `managed_hooks` reads the managed settings files of the machine (`managed-settings.json` and each file of `managed-settings.d` in the folders of `MANAGED`, or in the folder that `RASPY_MANAGED_SETTINGS` names for a test) and is true when one names the guard hook of the plugin rules (`HOOKS_MARK`).
+- `wanted_hooks` reads `hooks/claude-settings.hooks.json` (`HOOKS_FILE`) and puts the stable path of the install of raspy in place of each `${RASPY_HOME:-...}`.
+- `merged_settings` puts the variable of the part `env` into the settings of the user, removes each hook group with a command of the plugins rules or spec, and adds the wanted groups; each other key and group stays.
+- `claude_hooks` writes `~/.claude/settings.json` through a temporary file when the merged settings differ, and only when `managed_hooks` is false. `claude_hooks_status` reports a difference.
+- `install` calls `claude_hooks` last, and `status` adds the line of `claude_hooks_status`.
+
 ## 14. Release and machine
 
 #### SDD-14.4 The places of the platform on a machine
@@ -563,7 +610,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - This repository makes no link on the command path; the setup of the machine makes them.
 
 #### SDD-14.27 Managed hook settings and equipped homes
-<!-- id: SDD-14.27 | implements: SRS-MA-44, SRS-MA-45, SRS-MA-46, SRS-MA-47, SRS-MA-49, SRS-SK-01, SRS-SK-02, SRS-SK-21, SRS-SE-68 | code: hooks/claude-settings.hooks.json, lib/raspy_rules/guardrails.py#install | tests: none | gap: #40 -->
+<!-- id: SDD-14.27 | implements: SRS-MA-44, SRS-MA-45, SRS-MA-46, SRS-MA-47, SRS-MA-49, SRS-SK-01, SRS-SK-02, SRS-SE-68 | code: hooks/claude-settings.hooks.json, lib/raspy_rules/guardrails.py#install | tests: none | gap: #40 -->
 
 - The step "guardrails" writes the name of the owner to `/etc/dev-platform/owner` with mode 644.
 - When the release has `hooks/claude-settings.hooks.json` and `bin/ai-guardrails`, it replaces each `${DEV_PLATFORM_HOME:-...}` default with the fixed path of `current` with `jq`, and installs the result as `50-dev-platform.json` in the managed settings folder of Claude Code only when the first pre-tool hook then names that fixed path.

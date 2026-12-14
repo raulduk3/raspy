@@ -1,4 +1,5 @@
 """new-repo is installed as a link in ~/.local/bin and must still find the release's templates."""
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -122,6 +123,17 @@ class NewRepo(unittest.TestCase):
         result = self.new_repo('--tier', '7')
         self.assertEqual(result.returncode, 2)
         self.assertFalse((self.tmp / 'game').exists())
+
+    def test_the_repository_names_the_marketplace_and_three_plugins_of_raspy(self):
+        """The project settings turn the plugins on; a person installs them one time on a new machine (SRS-LP-63). The plugin
+        method stays out: on a machine with the skills as links its 46 descriptions would be in a list two times."""
+        self.assertEqual(self.new_repo().returncode, 0)
+        settings = json.loads((self.tmp / 'game/.claude/settings.json').read_text())
+        self.assertEqual(settings['extraKnownMarketplaces'],
+                         {'raspy': {'source': {'source': 'github', 'repo': 'raulduk3/raspy'}}})
+        self.assertEqual(settings['enabledPlugins'], {'spec@raspy': True, 'rules@raspy': True, 'loop@raspy': True})
+        tracked = subprocess.run(['git', 'ls-files', '.claude'], cwd=self.tmp / 'game', capture_output=True, text=True)
+        self.assertEqual(tracked.stdout.split(), ['.claude/settings.json'])
 
     def test_skeleton_is_language_neutral_and_versioned(self):
         result = self.new_repo()

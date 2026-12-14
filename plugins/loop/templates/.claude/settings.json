@@ -1,0 +1,15 @@
+{
+  "extraKnownMarketplaces": {
+    "raspy": {
+      "source": {
+        "source": "github",
+        "repo": "raulduk3/raspy"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "spec@raspy": true,
+    "rules@raspy": true,
+    "loop@raspy": true
+  }
+}

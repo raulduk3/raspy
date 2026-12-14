@@ -28,7 +28,7 @@ general orientation; this skill handles project attachment and continuity.
    the engineering skill of that role (a file of the machine, not of this plugin).
    An assigned engineering worker uses the relevant portion of its supplied
    workflow without assuming Engineer's identity. Independent work follows repository
-   instructions and `/dev-plat`, pstack's engineering front door
+   instructions and `/raspy`, pstack's engineering front door
    (`docs/pstack-platform.md` maps its Cursor names to this machine); do not load
    the Engineer framework automatically. `new-repo` starts a project; `distill`/`intake` turn a goal
    or source into decisions, specification and tasks; `loop` applies only when operating

@@ -204,7 +204,9 @@ apply the strictest rules there. Backups go to `~/.local/state/dev-platform-nami
 `owner-words.md` of the session entry gives each of the owner's short words one meaning, and holds the
 ask-first rule. It is the one source file. The owner decides each meaning.
 
-The session entry is personal, so no plugin holds `owner-words.md` or `ste100.md`.
+The word list and the writing standard of an owner are personal, so no plugin holds the `owner-words.md` or the
+`ste100.md` of a machine. The plugin `rules` holds only the form of a word list, as an example, beside its public
+session entry.
 `ai-title-bundle` reads them from the folder that `DEV_PLATFORM_SESSION_ENTRY` names, for example
 `DEV_PLATFORM_SESSION_ENTRY=/opt/dev-platform/current/skills/develop`. Without the variable or a
 file, the bundle has no owner words (with `--client`, no writing standard) and writes a note to stderr.

@@ -78,6 +78,8 @@
 # keep=a,b (trunks that tidy never lists or deletes: the ones the host protects or checks)
 # spec=single|domains decisions=none|frozen|open (skills/loop/scripts/spec-guard.py; none is the default).
 #   tier <path|owner/repo>               print the tier record (raspy_rules/tiers.py)       anyone
+#   method [labels]                      print the method lines that a worker brief gets
+#                                        for a task with these labels (comma list)         anyone
 #   land <repo>                          land the goal as its tier says: tier 1 fast-forward
 #                                        and push (assistant); tier 2 the owner's local land
 #                                        and push; tier 3 one push (bare) or one draft pull
@@ -105,6 +107,36 @@ TIERS="$home/plugins/rules/lib/raspy_rules/tiers.py"
 CONF="${DEV_PLATFORM_REPOS:-$HOME/.config/dev-platform/repos.conf}"
 if [ "${1:-}" = tier ]; then
   exec python3 -I "$TIERS" --conf "$CONF" "${2:?loop: tier <path|owner/repo>}"
+fi
+# The method lines of a worker brief (SDD-6.6). A worker runs with no person, so it cannot start a skill that only a
+# person starts: the brief names the playbook file of the skill raspy (plugin method) to read. The labels of the task
+# choose the playbook. No plugin method beside this plugin: no lines.
+method_text() {  # <labels>
+  local skills="$home/plugins/method/skills" playbook="" read_line
+  [ -f "$skills/raspy/SKILL.md" ] || return 0
+  case ",$1," in
+    *,spec,*) playbook="" ;;
+    *,documentation,*) playbook="doc" ;;
+    *,bug,*) playbook="bug-fix" ;;
+    *,refactor,*|*,refactoring,*) playbook="refactoring" ;;
+    *,performance,*|*,perf,*) playbook="perf-issue" ;;
+    *,enhancement,*|*,feature,*) playbook="feature" ;;
+    *) playbook="any" ;;
+  esac
+  case "$playbook" in
+    "") read_line="This task changes the specification: follow the rules of the repository for it." ;;
+    doc) read_line="Read \`$skills/technical-writing/SKILL.md\` and follow it for the text of this task." ;;
+    any) read_line="Read the playbook of the skill raspy that fits this task, \`$skills/raspy/playbooks/feature.md\`,
+   \`bug-fix.md\` or \`refactoring.md\` in the same folder, and follow it." ;;
+    *) read_line="Read \`$skills/raspy/playbooks/$playbook.md\`, the playbook of the skill raspy for this task, and follow it." ;;
+  esac
+  printf '%s\n' "Method: $read_line" \
+    "   Where a file names a skill or a principle, read \`$skills/<name>/SKILL.md\`. Do not start a skill by its name" \
+    "   here: no person can start it in this run. This brief and the rules of the repository win where a playbook" \
+    "   differs: no push, no pull request, no branch, no rebase, no background agent."
+}
+if [ "${1:-}" = method ]; then
+  method_text "${2:-}"; exit 0
 fi
 BRIEF_CONF="${DEV_PLATFORM_BRIEF:-$HOME/.config/dev-platform/brief.conf}"
 [ -f "$BRIEF_CONF" ] && . "$BRIEF_CONF"
@@ -421,7 +453,7 @@ section() {  # <file> <header text> -> the section body, without its header
   awk -v h="## $2" '$0==h {f=1; next} /^## / {f=0} f' "$1" | sed '/^Closes #[0-9]*$/d'
 }
 dispatch() {  # <issue>...
-  local dir base i j title labels scope slug kind branch wt model exclude req_file design_file
+  local dir base i j title labels scope slug kind branch wt model exclude req_file design_file method_lines
   dir="$(repo_dir)"
   base="$(git -C "$dir" rev-parse --short=8 "$rig")"
   # The worker's untracked files are excluded repository-wide (local only, never committed).
@@ -488,12 +520,15 @@ and the regenerated \`docs/spec/index.json\`."
    \`bash $HOOKS/check-once.sh\` (it runs the repository's check, \`bin/check\` or \`bun run check\`, and records the passing tree so the
    check is not repeated at exit). Keep its final lines for the next step."
     fi
+    method_lines="$(method_text "$labels")"
+    [ -z "$method_lines" ] || method_lines="
+$method_lines"
     cat > "$wt/.worker-brief.md" <<EOF
 # Worker brief: issue #$i
 Repository $repo. This directory is a work slot, detached at \`$rig\` ($base). Commit here, on
 the detached HEAD. Do not make a branch: the fold takes your commits by their commit ID.
 Read AGENTS.md and CONTRIBUTING.md here first; the repository's rules win over this brief.
-Write commit, PR and issue text in ASD-STE100 (short sentences, active voice). Keep the \`type(scope): summary\` form.
+Write commit, PR and issue text in ASD-STE100 (short sentences, active voice). Keep the \`type(scope): summary\` form.$method_lines
 Issue #$i: $title
 Scope (only these path prefixes may change): $scope
 The status marker that cites this task, and any lock digest that guards it, are always in scope

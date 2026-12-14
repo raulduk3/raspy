@@ -1,6 +1,7 @@
 ---
 name: distill
 description: Turn a raw record (meeting transcript, message, email, notes) into ranked, color-coded candidate requirement statements appended to one incoming HTML file that git does not track, for people to read, discuss and edit by hand. The file is `~/.local/state/dev-platform/incoming/<repo-name>.html`, or `docs/incoming.html` in the checkout, ignored by git, when the `repos.conf` line has `incoming=project`. Each candidate is ranked for congruency with the specification and for complexity. Nothing is filed, edited or opened; a person promotes a candidate by giving its ID to an `intake` session, or in a `decisions=frozen` repository by taking it into the specification by hand or with the `dev-spec` write commands.
+disable-model-invocation: true
 ---
 
 # distill

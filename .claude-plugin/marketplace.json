@@ -26,6 +26,11 @@
       "name": "loop",
       "source": "./plugins/loop",
       "description": "One goal on one branch with workers: task files and their schema, the goal forge, and new repositories from templates."
+    },
+    {
+      "name": "method",
+      "source": "./plugins/method",
+      "description": "The engineering method: 46 skills ported from pstack by Lauren Tan (MIT), with the port tool, the overlays and a model resolver for each runtime."
     }
   ]
 }

@@ -360,8 +360,8 @@ The reasons:
 - Behavior: The harness gives the guard the command and the folder of the session. The guard applies the tier and the current branch of the repository that the command names, through a folder option or a change of folder.
 - Observable: A refused command does not run, and the agent gets one line that starts with `dev-platform guard:` and gives the reason. A permitted command runs with no change.
 - On failure: Where the guard cannot read its Git rules, it refuses the command. Where the guard cannot run in a Pi seat, the seat refuses the command.
-- Verified by: The guard rule tests run the guard on real repositories with a main checkout and two linked worktrees. The check of the Pi seat extensions proves six refusals, four permitted commands and the refusal when the guard is absent.
-- Limits: The guard reads shell commands only, not the edit tools. Codex runs the guard only where the owner merged the hook entry into the Codex hooks file by hand.
+- Verified by: The guard rule tests run the guard on real repositories with a main checkout and two linked worktrees. The check of the Pi seat extensions proves six refusals, four permitted commands and the refusal when the guard is absent. The offline check of the Pi guard proves a refusal with the reason of the guard, a permitted command and the refusal when the guard cannot run.
+- Limits: The guard reads shell commands only, not the edit tools. Codex runs the guard only after the owner approves the hook entry in the hook review of Codex.
 
 **GD-09.** The command guard MUST apply a Git rule or a forge rule only to a command word of the command line.
 <!-- id: SRS-GD-09 | sdd: SDD-5.2 -->
@@ -1194,21 +1194,30 @@ The reasons:
 - SK-34: The count measures the words of the owner, so that the owner can give each frequent word one meaning.
 - SK-39: The removal of a worktree stays a step that a person approves.
 - SK-41: Copied code that nothing calls is not kept in the platform; the vendor copy and the Git history hold it.
+- SK-42: A public repository keeps each commit, so a private text must stop before the commit.
+- SK-43: No pattern knows the names of one machine, and the list of these names is itself private.
+- SK-44: The output of a check goes into logs and reports, which other people can read.
+- SK-45: The method is public, and the names of one machine stay in the repository of that machine.
+- SK-46: One short file gives the names of a machine, so the public text needs no copy for each machine.
+- SK-49: Codex lists each skill with the flag in the context of its model, so the model can start a skill that only a person must start.
+- SK-50: Claude Code runs the same hook of a plugin and of a settings file two times, so each machine has one owner of its hooks.
+- SK-51: A machine that is not the server has no managed settings, and its sessions need the same guard as the server.
 
 **SK-01.** When the owner equips a home with no role, the equip command MUST link each platform skill into each skill folder of that home.
 <!-- id: SRS-SK-01 | sdd: SDD-13.1, SDD-14.27 -->
 
 - Actor: The owner, and the bootstrap of the machine for the home of each user.
-- Behavior: `ai-guardrails install` makes one link for each skill of the release in the skill folders of Claude Code, of Codex and of the shared agents folder. Each link points into the activated release, and a platform link whose skill is gone from the release is removed.
+- Behavior: `ai-guardrails install` makes one link for each skill of the release and of each plugin of raspy in the skill folder of Claude Code and in the shared agents folder, which Codex and Pi read. Each link points into the activated release or into the install of raspy. A skill of the release wins over a plugin skill of the same name. A platform link whose skill is gone is removed, and so is each platform link in the old skill folder of Codex.
 - Observable: `ai-guardrails status` prints no line for a skill.
-- Verified by: A test that equips a new home and compares the links with the skills of the release, and a test with a link of an old layout.
+- Verified by: A test that equips a new home and compares the links with the skills of the release and of the plugins, a test of a skill name that the release and a plugin both hold, a test with a link of an old layout, and a test of the old skill folder of Codex.
 
 **SK-02.** Where the owner names a role, the equip command MUST link only the session entry and the skills of that role.
 <!-- id: SRS-SK-02 | sdd: SDD-13.1, SDD-14.27 -->
 
-- Behavior: The role table of the release gives the skills of each role, and the Pi sessions of the role load from the same table. A platform link of a skill that the role does not get is removed.
+- Behavior: The role table of the release gives the skills of each role, and the Pi sessions of the role load from the same table. An entry names a skill folder of the release by its path, or a skill of a plugin by its name. The session entry is the skill `develop` of the plugin rules, unless the release holds its own. A platform link of a skill that the role does not get is removed.
 - Observable: The skill folders of the home hold the session entry and the row of the role, and no other platform skill.
-- Verified by: A test that equips one home for each row of the role table and compares the folder names with the row, and a test of the command with the roles Engineer and Ops.
+- On failure: If an entry names no skill, the command names the entry on the error stream, exits with 1 and changes no file of the home.
+- Verified by: A test that resolves each row of a role table with entries by path and by name, a test of a path whose skill moved to a plugin, a test of an entry that names no skill, and a test of the command with the roles Engineer and Ops.
 - Limits: The command takes only `assistant` as a role. Engineer and Ops are roles of the home of the owner, which links each skill, and their rows stay in the table.
 
 **SK-03.** The equip command MUST NOT replace a file, a folder, a link or a setting that the platform did not make.
@@ -1221,7 +1230,7 @@ The reasons:
 **SK-04.** The equip command MUST write one marked block with the session entry into the global instruction file of each client.
 <!-- id: SRS-SK-04 | sdd: SDD-13.2 -->
 
-- Behavior: The block holds the session entry, the commit attribution rule, the session title rule and the words of the owner. Claude Code gets an include of the session entry; Codex and Pi get one line that tells the agent to read it at session start, on resume and on a change of task.
+- Behavior: The block holds the session entry, the values of the machine where the release has them, the commit attribution rule, the session title rule and the words of the owner. Claude Code gets an include of the session entry; Codex and Pi get one line that tells the agent to read it at session start, on resume and on a change of task.
 - Observable: The instruction file of Claude Code, of each Claude account folder, of Codex and of Pi holds one block between two marker lines.
 - Verified by: Tests that read each instruction file after the install and count the markers after a second install.
 - Limits: Pi gets the block only where the home holds a Pi agent folder. A second run replaces the block in place.
@@ -1237,7 +1246,7 @@ The reasons:
 **SK-06.** When the owner asks for the status of a home, the equip command MUST print one line for each missing or stale part.
 <!-- id: SRS-SK-06 | sdd: SDD-13.4 -->
 
-- Behavior: The parts are the skill links, the Codex rules link, the marked block of each instruction file, the Pi seat guard and the Git hooks path.
+- Behavior: The parts are the skill links, the Codex rules link, the guard entry of the Codex hooks file, the marked block of each instruction file, the Pi seat guard and the Git hooks path.
 - Observable: `ai-guardrails status` prints nothing and exits with 0 for a full home, and exits with 1 when it prints a line.
 - Verified by: Tests that read the status of a new home, of an equipped home and of a home with one part removed.
 - Limits: The status does not examine the Codex sandbox mode or the session title hooks.
@@ -1251,9 +1260,9 @@ The reasons:
 **SK-08.** The equip command MUST connect each guard and each title hook of the release to the client of the home that loads it.
 <!-- id: SRS-SK-08 | sdd: SDD-13.3 -->
 
-- Behavior: Codex gets a link to the command rules and the session title hook for four events, and Git gets the global hooks path of the release. Pi gets the seat guard in its extensions list and a copy of the session title extension, where the home holds a Pi agent folder.
+- Behavior: Codex gets a link to the command rules, the guard entry for its shell tools and the session title hook for four events, and Git gets the global hooks path of the release. Pi gets the seat guard in its extensions list and a copy of the session title extension, where the home holds a Pi agent folder.
 - Verified by: Tests for the Codex hooks file, the Pi settings, the Pi extension, and the hooks path when it is not set, old or foreign.
-- Limits: The other hooks, the other extensions and the other keys of each settings file stay. A hooks path or a link of an older platform release moves to the activated release.
+- Limits: The other hooks, the other extensions and the other keys of each settings file stay. A hooks path or a link of an older platform release moves to the activated release. A guard entry of Codex that names a different path moves to the stable path of the plugin.
 
 **SK-09.** Where the Codex config of a home states no sandbox mode, the equip command MUST set the mode that limits writes to the workspace.
 <!-- id: SRS-SK-09 | sdd: SDD-13.3 -->
@@ -1265,16 +1274,19 @@ The reasons:
 **SK-10.** If the release folder holds no skills, then the equip command MUST exit with 1 and name the folder.
 <!-- id: SRS-SK-10 | sdd: SDD-13.4 -->
 
-- Behavior: `--release` names a release; with no option the command uses the activated release.
-- On failure: The message goes to the error stream, and the command changes no file of the home.
-- Verified by: A test that runs the command with a release folder that does not exist.
+- Behavior: `--release` names a release; with no option the command uses the activated release. With `--release none` the command equips a home from the install of raspy alone: the skills of the plugins, the session entry of the plugin rules, the guards and the hooks. `--values` names a folder with the values of the machine and the words of the owner; with a release the folder is the folder of the session entry in the release.
+- On failure: The message goes to the error stream, and the command changes no file of the home. A role with `--release none`, and a values folder that does not exist, also end the command with 1.
+- Verified by: A test that runs the command with a release folder that does not exist, and tests of a home with no release, with and without a values folder, and of the two refusals.
+- Limits: A home with no release gets no role file and no role skill.
 
-**SK-21.** The model resolver MUST take each line from the user's file, else from the machine's file, else from the defaults.
-<!-- id: SRS-SK-21 | sdd: SDD-14.27 -->
+**SK-11.** Each skill MUST have a front matter that each client can read.
+<!-- id: SRS-SK-11 | sdd: SDD-13.5 -->
 
-- Behavior: A line of the user's file replaces only the same tier line or role line. Each user of the machine reads the same machine file.
-- Observable: `pstack-model source '<role>'` prints the file that states the line, or `default`.
-- Verified by: Tests with a machine file, with a user file that replaces one line, with no file, and with a second user.
+- Behavior: The front matter opens on line 1, is closed, and is strict YAML. Its name is the name of the skill folder, and its description is not empty and not cut.
+- Verified by: A test that reads the front matter of each skill file of each plugin with a strict reader, and with a strict YAML parser where the machine has one.
+- Limits: The rule applies to each skill file of each plugin of raspy. The vendor copy of a plugin is not read. The session entry, the distill skill, the specification check and the new repository skill have the flag that stops a start by the model: the block of each instruction file holds the session entry, and the owner starts the other three by name.
+
+<!-- retired: SRS-SK-21 -->
 
 **SK-27.** Each classifier schema MUST hold only closed questions: a choice, a score or a probability.
 <!-- id: SRS-SK-27 | sdd: SDD-13.10, SDD-13.12 -->
@@ -1324,6 +1336,72 @@ The reasons:
 - Behavior: `ai-jev mcp` serves on standard input and standard output; a tool has the name of its schema with the prefix `jev_` and takes the state. A call goes to the default provider under the same month limit.
 - On failure: A refused call comes back as an error result of the tool, and the server continues.
 - Verified by: A test that sends the start message, the list request and one tool call.
+
+**SK-42.** The private check MUST fail when a tracked file holds a home path of a person, a private network address or an account address.
+<!-- id: SRS-SK-42 | sdd: SDD-13.17 -->
+
+- Actor: The check of a public repository, and a person before a commit.
+- Behavior: `dev-private check` reads each file that Git tracks or would track, and each path name. A home path is the home folder of a named user on Linux or on a Mac. A private network address is an address of the private ranges (10, 172.16 to 172.31, 192.168) or of the shared range 100.64 to 100.127, or a host name of a tailnet. An account address is a mail address.
+- Observable: With no hit the command exits with 0. With a hit it exits with 1.
+- On failure: A folder that is no Git checkout, or an allow file with a wrong line, gives one message and the exit code 2.
+- Verified by: Tests with one line for each pattern, with each placeholder name, with an example address, with an item number that looks like an address, and with a line of the allow file.
+- Limits: A placeholder name (`owner`, `assistant`, `user`, `you`, `AGENT`) is no person. An address of an example domain is no account. The file `.private-allow` of the repository gives each other exception as an exact text. The text of a binary file and a file that Git ignores are not read.
+
+**SK-43.** Where the owner has a word list, the private check MUST fail when a file, a path or a new commit holds a listed word.
+<!-- id: SRS-SK-43 | sdd: SDD-13.17 -->
+
+- Behavior: The list is a file outside each repository: the file that `RASPY_PRIVATE_WORDS` names, else the deny list in the settings folder of the home. A word matches as a full word, in each letter case. A new commit is a commit that the main branch of the remote does not hold; the check reads its author and its message.
+- Observable: The last line of the output gives the count of the words and the count of the hits.
+- On failure: With no list the pattern part still runs, and one line on the error stream says that the word part did not run. With `RASPY_PRIVATE_WORDS_REQUIRED=1` a missing list gives the exit code 1.
+- Verified by: Tests with a word in a file, in a path name and in a commit message, with a word inside a longer word, with a phrase, with no list and with a required list.
+- Limits: The repository holds no word and no hash of a word. A `word` line of the allow file permits one word of the list. When the checkout does not have the range of the commits, no commit is read and one line says so.
+
+**SK-44.** The private check MUST print only the place of each hit, never the text of the hit.
+<!-- id: SRS-SK-44 | sdd: SDD-13.17 -->
+
+- Behavior: A place is a file with a line number, a path name, or the short identifier of a commit. Each line also names the kind of the hit: a private word, a home path, a network address or an account address.
+- Verified by: A test that reads the output for each private text of its files, and a test of a commit message.
+- Limits: A path name is printed, because it is the place. The line for a path names the kind and not the word.
+
+**SK-45.** The session entry of the plugin MUST name the owner, the roles and the machine only by general terms.
+<!-- id: SRS-SK-45 | sdd: SDD-13.2 -->
+
+- Behavior: The general terms are the owner, the engineering role, the operations role, the personal role and the machine. The entry holds the routing table of the contexts, the output format, the source control tiers with the rules R1 to R11, and the form of a word list with one example row.
+- Verified by: The private check of the repository, and a test that reads the entry for the general terms and for its parts.
+- Limits: A release that holds its own session entry keeps it, and the equip command then does not use the entry of the plugin.
+
+**SK-46.** Where the release holds a values file for the session entry, the marked block MUST give that file to each client after the session entry.
+<!-- id: SRS-SK-46 | sdd: SDD-13.2 -->
+
+- Behavior: The values file gives the names of the owner and of the roles of one machine, and the rules that only that machine has. Claude Code gets an include of the file, so an activation updates the values. Codex and Pi have no include and get a copy of the text.
+- Observable: After a change of the values file, `ai-guardrails status` reports the block of Codex and of Pi as out of date.
+- Verified by: Tests of the block with and without the file for each client, of the sequence of its parts, and of a change of the file.
+- Limits: A release with no values file gives a block with no values.
+
+**SK-49.** Where a skill has the flag that stops a start by the model, the skill MUST hold the Codex setting that stops the same start.
+<!-- id: SRS-SK-49 | sdd: SDD-13.5 -->
+
+- Behavior: Claude Code and Pi read the flag `disable-model-invocation: true` of the front matter. Codex does not read it, and lists each other skill in the context of the model. The setting for Codex is one file of the skill that turns off the implicit start. A person still starts the skill by its name.
+- Observable: In a folder that holds the skills, the prompt that Codex renders lists no skill with the flag.
+- Verified by: The front matter test, which reads the setting of each skill with the flag and refuses the file in a skill with no flag. A render of the Codex prompt with copies of two skills with the flag and one skill with no flag.
+- Limits: The render is a manual proof; the check of the repository does not start Codex.
+
+**SK-50.** Where the settings of a machine set the variable of the hook owner, each hook of a plugin MUST exit with 0 and do nothing.
+<!-- id: SRS-SK-50 | sdd: SDD-13.18 -->
+
+- Behavior: The variable is `RASPY_HOOKS` with the value `settings`. The settings file of the hooks of the plugin rules sets it in its `env` part, so the managed settings of a machine and the settings of a user that hold these hooks set it too. Each hook command of the plugins rules, sessions and spec starts with a check of the variable.
+- Observable: On such a machine a plugin that a project enables adds its skills and no second run of a hook.
+- Verified by: A test that reads each hook command of each plugin for the check and runs it with the variable, a test of the check with no variable and with a different value, and a test of the settings file of the hooks.
+- Limits: The hooks of the settings files do not read the variable. Where the settings own the hooks, the session title hook also comes from the settings, through the installer of the title bundle.
+
+**SK-51.** Where no managed settings hold the hooks of the plugin rules, the equip command MUST write them into the settings of the user.
+<!-- id: SRS-SK-51 | sdd: SDD-13.19 -->
+
+- Behavior: The hooks are those of the settings file of the hooks of the plugin rules, with the stable path of the install of raspy, and with the variable of the hook owner (SK-50). An older copy of these hooks is replaced; each other key and each other hook of the settings stays.
+- Observable: `ai-guardrails status` reports hooks that are missing or old in the settings of the user.
+- On failure: A settings file that is not valid JSON stays as it is, and the command prints one note.
+- Verified by: Tests of a home with no managed settings, with an older copy and a hook of the user, with managed settings that hold the hooks, and with a settings file that is not valid JSON.
+- Limits: The managed settings are in the folders of Linux and of macOS. A second install changes no file.
 
 ## ST. Specification tree
 <!-- section: SRS-ST | sys: SYS-PL-09 -->

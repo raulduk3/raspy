@@ -302,7 +302,9 @@ class Wiring(unittest.TestCase):
         self.assertEqual(sorted(hooks), ['PostToolUse', 'SessionStart', 'Stop', 'UserPromptSubmit'])
         for event, groups in hooks.items():
             commands = [h['command'] for g in groups for h in g['hooks']]
-            self.assertEqual(commands, ['python3 "${CLAUDE_PLUGIN_ROOT}/hooks/session-title.py"'], event)
+            # The check of the hook owner comes first: where the settings own the hooks, the plugin hook does nothing.
+            self.assertEqual(commands, ['[ "${RASPY_HOOKS:-}" = settings ] || python3 "${CLAUDE_PLUGIN_ROOT}/hooks/session-title.py"'],
+                             event)
         self.assertEqual(hooks['PostToolUse'][0]['matcher'], 'mcp__ccd_session_mgmt__set_session_title')
         self.assertTrue(os.access(HOOK, os.X_OK))
 

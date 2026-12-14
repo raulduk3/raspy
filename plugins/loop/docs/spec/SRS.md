@@ -758,6 +758,7 @@ This section says how a goal becomes tasks and how each task reaches one worker.
 
 The reasons:
 
+- LP-01: For 24 tasks in batches of 6, the full check runs 4 times and not 25 times (docs/forge.md).
 - LP-02: Git records that a JSON task is done, so the task needs no done field (decision 0002).
 - LP-04: Each repository keeps its tracker as it is: task files, GitHub issues or none (decision 0002).
 - LP-06: The history of a task is the file and the merge that closed it (docs/tasks/README.md).
@@ -783,28 +784,29 @@ The reasons:
 - LP-44: One warm check folder keeps the dependencies and the build output between batches (docs/forge.md).
 - LP-47: The orchestrator gives a failed task to the next free worker (lib/raspy_loop/forge.py, the culture text).
 - LP-52: One orchestrator and its workers share the tree, and the orchestrator runs the full check for each batch (docs/source-control.md).
+- LP-62: A worker runs with no person and cannot start a skill that only a person starts, so the brief names the file to read.
+- LP-63: A repository that the loop makes works on a machine with no install of raspy, when a person opens it there.
 - SC-08: One goal made 2N + 1 runs of the full check before; the design brings it to N + 1 (decision 0001).
-- LP-01: For 24 tasks in batches of 6, the full check runs 4 times and not 25 times (docs/forge.md).
 - SC-10: The candidates make no commit and no branch (decision 0001, point 4; docs/source-control.md).
 - SC-19: The specification is the only record of a requirement, and Git records each change of it (skills/intake/SKILL.md; docs/source-control.md).
-- SC-28: Git records each change of the specification, so a second ledger is not necessary (docs/source-control.md).
 - SC-22: One failed batch adds about three runs of the full check and loses no good task (docs/forge.md).
 - SC-23: No check, no automatic fold (docs/forge.md).
 - SC-24: A new context for each task is one of the mechanisms that make the forge fast (docs/forge.md).
 - SC-25: The places are for the whole machine, so that two rigs stand in one line (docs/forge.md).
 - SC-27: The rig is files, Git and shell commands, so that each runtime uses the same tools (docs/forge.md).
+- SC-28: Git records each change of the specification, so a second ledger is not necessary (docs/source-control.md).
 - TK-01: An audit of 1584 Markdown task files found free prose, acceptance mixed into the prose and stale status lines (decision 0002).
-- TK-12: The platform stays able to work with each kind of repository, and the move of a repository is a separate decision (decision 0002).
 - TK-02: One strict schema keeps the tasks of each owned repository in the same form (decision 0002).
 - TK-04: No task of the old form named a goal (decision 0002).
-- TK-15: A task that needs more than eight checks is two tasks (skills/intake/SKILL.md).
-- TK-16: Acceptance was mixed into the prose of the old tasks (decision 0002).
 - TK-05: One repository already had 891 commits with the work trailer, so three open tasks read as closed; no repository used the closing trailer (decision 0002).
-- TK-17: 1068 done task files still had the status ready; Git is the one record of done (decision 0002).
 - TK-07: The loop stays one tool for each kind of repository (decision 0002).
 - TK-10: The owner asked for typed tasks in each owned repository from now on, with no pilot in a company repository (decision 0002).
-- TK-20: A repository does not depend on the platform to validate its tasks (decision 0002; area PJ).
 - TK-11: A first conversion compressed the task text to fit the typed fields; the typed fields index the task and do not replace its meaning (decision 0002, point 7).
+- TK-12: The platform stays able to work with each kind of repository, and the move of a repository is a separate decision (decision 0002).
+- TK-15: A task that needs more than eight checks is two tasks (skills/intake/SKILL.md).
+- TK-16: Acceptance was mixed into the prose of the old tasks (decision 0002).
+- TK-17: 1068 done task files still had the status ready; Git is the one record of done (decision 0002).
+- TK-20: A repository does not depend on the platform to validate its tasks (decision 0002; area PJ).
 - TK-21: The system does not lose the meaning and the language of a task (decision 0002, point 7).
 
 **SC-08.** The full check MUST run one time on each worker result where the goal is not a forge.
@@ -1210,6 +1212,21 @@ The reasons:
 - Observable: `dev-loop tier` prints the value.
 - On failure: A value that is not `none`, `frozen` or `open` makes the registry line invalid, and the command exits with a failure.
 - Verified by: A test that reads the tier record of a line with no field, of a line with each value and of a path that no line names.
+
+**LP-62.** Where the plugin method is installed, the worker brief MUST name the file of the method that fits the labels of the task.
+<!-- id: SRS-LP-62 | sdd: SDD-6.6 -->
+
+- Behavior: A worker runs with no person, so it cannot start a skill that only a person starts. The brief names the playbook file of the skill raspy for a bug, a feature, a refactoring or a performance task, the writing standard for a documentation task, and three playbooks to choose from for a task with no such label. A specification task gets no playbook. The brief says that the worker reads a skill by its file and that the brief and the rules of the repository win over a playbook.
+- Observable: `dev-loop method <labels>` prints the lines that a brief gets for those labels.
+- Verified by: Tests of the lines for each kind of label, with no plugin method, and of each file that the lines name.
+- Limits: The labels choose only the file. The worker decides how to follow it inside the brief.
+
+**LP-63.** When the loop makes a new repository, the repository MUST name the marketplace raspy and its plugins spec, rules and loop in its project settings.
+<!-- id: SRS-LP-63 | sdd: SDD-7.4 -->
+
+- Behavior: The template holds the project settings file of Claude Code. It names the marketplace on GitHub and turns the three plugins on. Claude Code downloads no plugin for a project file: a person who opens the repository on a new machine installs each plugin one time, after the trust dialog (`claude plugin install spec@raspy --scope project`, and the same for rules and loop).
+- Verified by: A test that makes a repository and reads its project settings file and the tracked files of its settings folder.
+- Limits: The plugin method is not in the list: on a machine that links the skills, its descriptions would be in the list of a session two times. On a machine whose settings own the hooks, the hooks of the three plugins do nothing (the item SK-50 of the plugin rules).
 
 ## TK. Task items
 <!-- section: SRS-TK | sys: SYS-PL-02 -->
