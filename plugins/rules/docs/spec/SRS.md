@@ -257,6 +257,9 @@ The reasons:
 - GD-19: Engineering scripts belong in the worktree of the project.
 - GD-20: A deploy and a restart are the owner's, in a terminal.
 - GD-21: An agent does read-only diagnostics on a remote host; a change there is the owner's.
+- GD-39: A delete of a home folder or of a system folder has no undo, and one wrong folder or one empty variable causes it.
+- GD-40: A secret that enters the history stays readable there after a revert.
+- GD-41: A secret file is not in the history, so a write to it destroys the only copy.
 - GD-23: The rules are the second layer for Codex, which cannot state a rule for one repository; the hook entry covers the forms that a prefix cannot match.
 - GD-24: No tool or model attribution reaches the record of a professional repository.
 - GD-25: Tier 2 lands only through the owner, and the Git hooks cover each local push.
@@ -361,7 +364,7 @@ The reasons:
 - Observable: A refused command does not run, and the agent gets one line that starts with `dev-platform guard:` and gives the reason. A permitted command runs with no change.
 - On failure: Where the guard cannot read its Git rules, it refuses the command. Where the guard cannot run in a Pi seat, the seat refuses the command.
 - Verified by: The guard rule tests run the guard on real repositories with a main checkout and two linked worktrees. The check of the Pi seat extensions proves six refusals, four permitted commands and the refusal when the guard is absent. The offline check of the Pi guard proves a refusal with the reason of the guard, a permitted command and the refusal when the guard cannot run.
-- Limits: The guard reads shell commands only, not the edit tools. Codex runs the guard only after the owner approves the hook entry in the hook review of Codex.
+- Limits: The command guard reads shell commands only. The file guard of GD-41 reads the edit tools of Claude Code. Codex runs the guard only after the owner approves the hook entry in the hook review of Codex.
 
 **GD-09.** The command guard MUST apply a Git rule or a forge rule only to a command word of the command line.
 <!-- id: SRS-GD-09 | sdd: SDD-5.2 -->
@@ -465,6 +468,34 @@ The reasons:
 - Behavior: A remote shell as root always counts. For a different user, a remote command counts when it holds a word of restart, deploy, shutdown or removal, or the name of a container tool or a service tool.
 - Verified by: The guard tests of a remote shell as root. No test proves the rule for a different user.
 - Limits: A read-only remote command passes. The owner can lift this rule for one session with the variable `DEV_PLATFORM_ALLOW_MUTATIONS`.
+
+**GD-39.** If an agent command deletes a home folder or a system folder, then the command guard MUST refuse the command.
+<!-- id: SRS-GD-39 | sdd: SDD-5.21 -->
+
+- Actor: An agent in Claude Code, in Codex or in a Pi seat.
+- Behavior: The rule reads the targets of the `rm` command. A refused folder is the root folder, a system folder of the first level, the home folder of the user or the folder that holds the homes. A recursive delete of a refused folder counts. A delete of all the content of a refused folder through `*` counts with and without the recursive option. The guard resolves `~`, the home variable, `..` and a relative path from the folder of the command.
+- Observable: The reason names the folder.
+- Verified by: The file rule tests of the refused folders and of the folders below them, and the lines of the guard corpus for the delete rule.
+- Limits: A folder below a refused folder passes. The guard does not see a delete through a different program, for example `find` with its delete option or a script. It does not see a target that a variable other than the home variable holds.
+
+**GD-40.** If an agent command stages a file with a secret name, then the command guard MUST refuse the command.
+<!-- id: SRS-GD-40 | sdd: SDD-5.21 -->
+
+- Actor: An agent in Claude Code, in Codex or in a Pi seat.
+- Behavior: The rule reads the paths of `git add` and of `git stage`. A secret name is the name of an environment file (`.env` and `.env.` with a suffix), of a private key of the remote shell, or of a key store (`*.pem`, `*.p12`, `*.pfx`). A template with the ending `.example`, `.sample`, `.template` or `.dist` has no secret name.
+- Observable: The reason names the file and the pattern of the name.
+- Verified by: The file rule tests of the secret names and of the templates, and the lines of the guard corpus for the staging rule.
+- Limits: The rule sees only a path that the command names: `git add .`, `git add -A` and `git commit -a` pass. A public certificate with the ending `.pem` is refused also. The rule applies at each tier, and also where the record of the project turns the Git rules off.
+
+**GD-41.** If an edit tool of an agent changes an existing file with a secret name, then the file guard MUST refuse the change.
+<!-- id: SRS-GD-41 | sdd: SDD-5.22 -->
+
+- Actor: A Claude Code session, before its Edit tool, its Write tool, its MultiEdit tool or its NotebookEdit tool.
+- Behavior: The secret names are those of GD-40. A file that does not exist passes, so that an agent can make an environment file from its template.
+- Observable: The tool call does not run, and the agent gets one line that starts with `dev-platform guard:` and names the file.
+- On failure: With an input that it cannot read, the file guard permits the call.
+- Verified by: The file rule tests run the guard with an existing file, a new file, a template and a public key, and they read the two hook settings files for the entry.
+- Limits: The edit tools of Codex and of Pi have no file guard. A shell command that writes, moves or deletes such a file passes.
 
 **GD-23.** The Codex rules MUST forbid each listed literal form of a command that the command guard refuses.
 <!-- id: SRS-GD-23 | sdd: SDD-5.11 -->
