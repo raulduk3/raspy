@@ -10,6 +10,7 @@ import unittest
 
 PLATFORM = Path(__file__).resolve().parents[1]
 CLI = PLATFORM / 'bin/ai-session'
+ACCOUNTS = PLATFORM / 'tests/support/accounts.json'
 sys.path[:0] = [str(PLATFORM / 'lib'), str(Path(os.environ.get('RASPY_HOME') or PLATFORM.parents[1]) / 'plugins/rules/lib')]
 from raspy_sessions import transcript  # noqa: E402
 
@@ -75,7 +76,9 @@ class SessionText(unittest.TestCase):
         claude_session(self.agent / '.claude/projects/-home-assistant', str(self.agent))
         pi_session(self.agent / '.pi/agent/sessions/--home-assistant--/2026-09-29T14-28-01-547Z_x.jsonl', str(self.agent))
         self.env = {k: v for k, v in os.environ.items() if not k.startswith(('ANTHROPIC_', 'CLAUDE_CODE_USE_'))}
-        self.env.update(HOME=str(self.owner), PYTHONDONTWRITEBYTECODE='1')
+        # The account registry of the test, not that of the machine: the resume plan asks it which account is metered.
+        self.env.update(HOME=str(self.owner), PYTHONDONTWRITEBYTECODE='1', OL_ACCOUNTS_REGISTRY=str(ACCOUNTS),
+                        OL_ACCOUNTS_STATE=str(base / 'accounts'))
 
     def cli(self, *args, stdin=None, home=None):
         env = dict(self.env, HOME=str(home or self.owner))

@@ -419,7 +419,7 @@ class Relations(Write):
         (work / 'docs/spec/SRS.md').write_text(srs)
         (work / 'docs/spec/SDD.md').write_text(design)
         sh(work, 'git', 'add', 'docs/spec')
-        sh(work, 'git', 'commit', '-q', '-m', 'new names')
+        sh(work, 'git', '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-q', '-m', 'new names')
         done = subprocess.run([sys.executable, '-I', str(CLI), 'set', 'CA-03', '--text', '-'], env=self.env, capture_output=True, text=True,
                               cwd=work, input='The service MUST refuse a call that has no number.\n\n- Verified by: the refuse test.\n')
         self.assertEqual(done.returncode, 3, done.stderr)
