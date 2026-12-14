@@ -109,6 +109,38 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - `hooks/claude-settings.hooks.json` calls it at each session start.
 - Codex and Pi do not get the text yet.
 
+#### SDD-3.14 The examination of a folder
+<!-- id: SDD-3.14 | implements: SRS-PJ-11, SRS-PJ-12 | code: lib/raspy_rules/projectrecord.py, bin/dev-project | tests: none | gap: #41 -->
+
+- `dev-project examine PATH [--json]` is the verb. It resolves the main checkout as `proposal` does, and it accepts a folder that a record holds.
+- One function gives one row for each key of `GIT`, of `WORK`, of `PARTS` and of the fields of a repository and of a record that `raspy_spec.spectree` validates (`REPO_FIELDS`, `TOP_FIELDS`): the key, the value, the source and the reason.
+- The sources are `repository` (a fact that a Git command or a tracked file gives), `record` (the record that holds the folder), `default` (a default of `tiers.complete` or of the compiler) and `open`.
+- `proposal` takes its values from these rows, so that `connect` and `examine` give the same values. `connect --yes` refuses while a row has the source `open`.
+- The facts come from Git commands that read: `ls-files` for the languages by file ending and for the build files, `remote -v`, `for-each-ref` with the upstream distance, and `worktree list --porcelain`.
+- The live agent processes of a worktree come from the reader of the shared worktree rule (SDD-5.7).
+- The candidates for the check command are the result of `check_of`, then the test commands of the build files and of the README, each with its file and line.
+- The secret places come from the secret names of the file rules (SDD-5.21) on the tracked paths, and from one list of key patterns on the tracked text files. The output holds the path and the line number only.
+
+#### SDD-3.15 The change of a record
+<!-- id: SDD-3.15 | implements: SRS-PJ-13, SRS-PJ-14 | code: lib/raspy_rules/projectrecord.py, bin/dev-project | tests: none | gap: #42 -->
+
+- `same_repository` compares a folder with the checkout of each record: the hash of the first commit (`rev-list --max-parents=0`) and the address of each remote, with the scheme and the ending `.git` removed.
+- `proposal` calls it after `record_at`. With a hit, `connect` prints the record and the two folders and asks for one answer: `move` or `second`. With no terminal and no option `--same move|second`, it writes nothing.
+- `dev-project set NAME KEY=VALUE ... [--repository R] [--yes]` is the verb that changes a record. A key is a key of `GIT`, of `WORK`, or one of `name`, `path`, `remote`, `layout`, `parts`, `control` and the place fields of the schema. The key `name` also gives the record file its new name, and the command refuses a name that a record has.
+- It prints the old value, the new value and the result of `registry_line` for the changed record, and it writes the record file one time after the confirmation.
+- A key that is unknown, and a value that `registry_line` refuses, stop the command before the write.
+- The text of `brief_text` names this verb for a change of a setting.
+
+#### SDD-3.18 The reasons of a record
+<!-- id: SDD-3.18 | implements: SRS-PJ-21 | code: lib/raspy_rules/projectrecord.py, bin/dev-project | tests: none | gap: #45 -->
+
+- A record and each repository of a record can hold the object `reasons`. A key is the name of a setting of that level, with a dot for a setting of `git` or `work` (`git.tier`, `work.check`, `layout`, `parts`); a value is one sentence.
+- `record_of` writes the reason of each row of the examination (SDD-3.14), and a reason that the owner typed in the place of it.
+- `dev-project set` needs `--reason TEXT` for each change, or one question for each key in a terminal, and writes the reason with the value.
+- A setting that leaves a record takes its reason with it.
+- `examine` prints the reason of the record for a row with the source `record`, and the text `no reason in the record` where the object has no key for it.
+- `registry_line` and `env_text` do not read the object. The compiler accepts it and does not read it (SDD-3.5 of the plugin spec).
+
 ## 4. Source control
 
 #### SDD-4.1 The tier record of a repository

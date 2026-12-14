@@ -54,6 +54,18 @@ A second module, `lib/ai_ecosystem/specwrite.py`, holds the commands that explai
   - `side_done` moves the task file to the done folder and commits only that move in the side folder after the fold commit
 - The forge reads the same place through `task_home`.
 
+#### SDD-3.17 The adoption skill
+<!-- id: SDD-3.17 | implements: SRS-PJ-15, SRS-PJ-16, SRS-PJ-17, SRS-PJ-18, SRS-PJ-19, SRS-PJ-20 | code: skills/adopt-repo/SKILL.md | tests: none | gap: #44 -->
+
+- `skills/adopt-repo/SKILL.md` is the skill. It is in this plugin because this plugin can use each other plugin: the skill starts `dev-project` (rules), `dev-spec` (spec), `ai-session` (sessions) and `dev-forge init` (this plugin).
+- Its front matter has the flag that stops a start by the model, as `new-repo` has: only the owner starts an adoption.
+- The text is one procedure: examine (`dev-project examine PATH --json`), stop on a live session, page, record (`dev-project connect` or `dev-project set`, each with the reasons, then `dev-project sync --write`), specification (`dev-spec start`, then `dev-spec add` for one accepted section at a time), instruction file, page.
+- At tier 4, and where the owner says that the repository is not ours, the record step uses `dev-project connect --ghost`, and the skill leaves out the instruction file.
+- The skill holds no list of the settings: the output of `dev-project examine` is the list, so a new setting of the record needs no change of the skill.
+- The instruction file is `AGENTS.md`, and `CLAUDE.md` holds the one line that imports it, as the templates of `new-repo` do. The skill has its own short template, `skills/adopt-repo/AGENTS.template.md`, with the parts for the commands, the boundaries and the facts, and with the line that names `dev-project brief`.
+- The page is `~/inbox/<date>-adopt-<project>.html`, in the form of the output format rule of the session entry.
+- `tests/test_adopt_skill.py` reads the skill file: the front matter, the order of the steps, and that each command that the text names is a command of a plugin.
+
 ## 4. Source control
 
 #### SDD-4.1 The tier record of a repository

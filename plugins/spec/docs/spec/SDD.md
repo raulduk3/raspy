@@ -301,6 +301,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - With no `page` field the page is in the Git folder of the repository (SDD-1.7).
 - A repository of a record can also hold `remote`, `git` and `work`: the Git settings, the work settings and the check command (SDD-3.7).
 - The compiler accepts these fields and does not read them, and the record can also hold the list `parts` (SDD-3.8).
+- A record and a repository of a record can also hold the object `reasons`; `TOP_FIELDS` and `REPO_FIELDS` accept it, and no function reads it. Task 45 adds the field.
 
 #### SDD-3.10 The side folder of a ghost project
 <!-- id: SDD-3.10 | implements: PJ-10 | code: lib/raspy_spec/spectree.py#load_repo, lib/raspy_spec/specwrite.py#spec_home, lib/raspy_spec/specwrite.py#spec_paths, lib/raspy_spec/specwrite.py#config_of | tests: tests/test_spec_write.py -->
@@ -329,3 +330,14 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - A project name or `--config` together with `--layout` is refused.
 - With `--tdd`, the arguments have the old meaning: `--sdd` is the requirements.
 - Without it, `--srs` is the requirements and `--sdd` is the design; `--srs` together with `--tdd` is refused.
+
+#### SDD-3.16 The first documents, a system requirement and a section
+<!-- id: SDD-3.16 | implements: SRS-SW-16, SRS-SW-17 | code: lib/raspy_spec/specwrite.py, bin/dev-spec | tests: none | gap: #43 -->
+
+- `dev-spec start` is a write command of `specwrite`. It reads the settings as each write command does (`context`), and with `--layout single` it works on a folder with no record (SDD-3.13).
+- The text of the two empty documents is `templates/SRS.md` and `templates/SDD.md` of this plugin. The command writes them to the places of `default_places` below `spec_root`, and it refuses when one of the two files exists.
+- It writes the journal row and the hash of each file as `confirm` does, with no proposal: a new document has no related item.
+- `change_add` takes the level `system`: it puts the line and its comment `<!-- id: SYS-XX-nn -->` at the end of the first chapter, with a number from `numbers_used`.
+- `change_add` with `--section` and `--new` makes a section. For the requirements it writes the heading `## XX. Title` and the comment `<!-- section: SRS-XX | sys: SYS-ID -->`; `--owner` gives the system requirement. For the design it writes the heading `## N. Title` with the next chapter number.
+- The two changes go through `propose` and `confirm`; the related items are the last items of the document and the owner of the section.
+- A test of the plugin loop compares the empty documents of its templates with the two files of this plugin, so that a new repository and a started specification have one text.

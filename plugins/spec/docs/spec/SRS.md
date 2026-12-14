@@ -427,7 +427,7 @@ No agent edits a file of the system requirements, the SDD or the TDD. A command 
 - Behavior: `renumber` gives a SDD item a different free number of its section, only while the base branch of the repository does not hold the item. It changes each place of the specification that names the item. It lists each other file that names the item and does not change it.
 - Behavior: a command removes the status of each item that it changes. A status that cites a task stays as the gap.
 - Behavior: a command writes each identifier, heading and link field in the names of the tree that it changes. `add` takes the level `requirement` or `design`; the old level names keep their old meaning and print a note.
-- Limits: no command changes a top document that is a file of its own, except `dev-spec migrate` (ST-21), and no command adds a system requirement or a section.
+- Limits: no command changes a top document that is a file of its own, except `dev-spec migrate` (ST-21). The commands of SW-16 and SW-17 make a document, a system requirement and a section.
 - Verified by: a test of each command on a fixture.
 
 **SW-03.** When an agent proposes a change of an item, the command MUST show each related item with its text.
@@ -510,3 +510,21 @@ No agent edits a file of the system requirements, the SDD or the TDD. A command 
 
 - Behavior: the match uses the words of the text, with no model. Each line shows the identifier, the sentence, the file and the line.
 - Verified by: a test with two items that share a term.
+
+**SW-16.** Where a project has no specification file, `dev-spec` MUST make the two documents with the conventions of the specification standard.
+<!-- id: SRS-SW-16 | sdd: SDD-3.16 | gap: #43 -->
+
+- Behavior: `dev-spec start` makes the SRS and the SDD at the places that the settings of the project give: in the checkout, or in the side folder of a ghost project (PJ-10). Each document gets its document control, its normative language and its conventions. The SRS gets the empty chapter of the system requirements.
+- Behavior: the documents have the new names. The command records its change as each write command does (SW-10), so that the commit hook accepts the two files.
+- On failure: a document that exists stops the command, and no file changes.
+- Limits: the command makes the layout `single` only.
+- Verified by: a test that starts a specification in an empty repository and compiles it with no fault; a test with a document that exists.
+
+**SW-17.** `dev-spec` MUST add a system requirement and a section for an agent, one in each command.
+<!-- id: SRS-SW-17 | sdd: SDD-3.16 | gap: #43 -->
+
+- Behavior: `add` with the level `system` puts one system requirement at the end of the first chapter of the SRS, with the next number of its area that no item used before (SW-09).
+- Behavior: `add` with a new section name puts one section at the end of the SRS or of the SDD. A section of the SRS gets its area code and its one owner, which is a system requirement that exists. A section of the SDD gets the next chapter number.
+- Behavior: the rules of SW-03, SW-04, SW-06 and SW-07 apply to these commands.
+- On failure: a section name or an area code that the document holds stops the command.
+- Verified by: a test that adds a system requirement, a section with that owner and one item of the section, and then compiles the tree with no fault.
