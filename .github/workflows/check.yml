@@ -26,6 +26,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # The head commit of the pull request, not the merge commit that GitHub makes. The private check reads
+          # each commit that main does not hold, and the merge commit carries the account address of a person.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
           persist-credentials: false
 
