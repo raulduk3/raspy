@@ -9,6 +9,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import time
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -204,15 +205,26 @@ class GuardSharedWorktree(GuardFixture):
     of another failed with "tree or environment changed during check"."""
 
     def agent(self, name, cwd):
-        """A live process named NAME (claude or codex) with its working directory in CWD."""
+        """A live process named NAME (claude or codex) with its working directory in CWD.
+
+        The process is a copy of bash that waits for a line of input. A copy of `sleep` does not serve on each
+        machine: where one program holds all the core tools, it reads its own name and refuses the name of an agent.
+        """
         exe = self.tmp / 'bin' / name
         exe.parent.mkdir(exist_ok=True)
         if not exe.exists():
-            shutil.copy(shutil.which('sleep'), exe)
+            shutil.copy(shutil.which('bash'), exe)
         Path(cwd).mkdir(parents=True, exist_ok=True)
-        process = subprocess.Popen([str(exe), '60'], cwd=cwd)
+        process = subprocess.Popen([str(exe), '-c', 'read -r _'], cwd=cwd, stdin=subprocess.PIPE)
         self.addCleanup(process.wait)
+        self.addCleanup(process.stdin.close)
         self.addCleanup(process.kill)
+        # The guard reads the program of the process: wait until the copy runs under its own name.
+        link = Path(f'/proc/{process.pid}/exe')
+        for _ in range(200):
+            if not link.parent.is_dir() or os.path.realpath(link) == os.path.realpath(exe):
+                break
+            time.sleep(0.01)
         return process
 
     def guard_reason(self, command, cwd):
