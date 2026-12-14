@@ -155,13 +155,15 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 ## 5. Guards and checks
 
 #### SDD-5.1 The entry of the command guard
-<!-- id: SDD-5.1 | implements: SRS-GD-08 | code: hooks/pre-tool-use-guard.sh, hooks/guard_git.py#main, hooks/claude-settings.hooks.json | tests: tests/test_guard_rules.py -->
+<!-- id: SDD-5.1 | implements: SRS-GD-08 | code: hooks/pre-tool-use-guard.sh, hooks/guard_git.py#main, hooks/claude-settings.hooks.json | tests: tests/test_guard_rules.py, tests/test_guard_corpus.py -->
 
 - `hooks/pre-tool-use-guard.sh` reads the hook input from standard input: the command of `tool_input.command` and the folder `cwd`.
 - It asks `tiers.py` for the tier and the off parts of that folder, gives the command to `guard_git.py` and the input to `spec_guard.py` (SDD-3.4), and then applies its own text rules.
 - `refuse` prints one line with the prefix `dev-platform guard:` to standard error and exits with 2; exit 0 permits the command.
 - A status of `guard_git.py` that is not 0 or 2 is refused as a helper that could not run.
 - `hooks/claude-settings.hooks.json` names the script for the Bash tool of Claude Code, and `main` of `guard_git.py` is the entry of the helper.
+- `tests/guard_corpus.tsv` is the corpus of the guard: each line holds a tier, the expected decision and one command. `tests/test_guard_corpus.py` runs each line through the script and compares the decision.
+- The decisions `limit-allow` and `limit-refuse` mark a known miss and a known false refusal, so the corpus also records the limits of the guard.
 
 #### SDD-5.2 The shell word reader of the Git rules
 <!-- id: SDD-5.2 | implements: SRS-GD-08, SRS-GD-09, SRS-GD-14 | code: hooks/guard_git.py#parse, hooks/guard_git.py#match_paren, hooks/guard_git.py#command_words, hooks/guard_git.py#expand, hooks/guard_git.py#check, hooks/guard_git.py#git_segment, hooks/guard_git.py#Context, hooks/guard_git.py#LAND_VARIABLE | tests: tests/test_guard_rules.py -->
@@ -169,8 +171,8 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - `parse` splits a command line into simple commands the way a shell does: quoted text is one word, a comment and the body of a here-document are dropped, and a `$( )` or backtick substitution adds its commands (`match_paren`).
 - `command_words` drops assignments, keywords and wrappers such as `sudo` and `env`, and it refuses an assignment of `LAND_VARIABLE`.
 - `expand` reads the string of `bash -c` and of `eval` again, up to four levels.
-- `check` walks the commands in order: `cd` and `pushd` move the folder of the `Context`, a `git` command goes to `git_segment` and a `gh` command to `gh_segment`.
-- `git_segment` reads the `-C` option and the work tree option, so each rule gets the folder of the repository that the command names.
+- `check` walks the commands in order: `cd` and `pushd` move the folder of the `Context`, a `git` command goes to `git_segment`, a `gh` command to `gh_segment` and an `rm` command to the delete rule (SDD-5.21).
+- `git_segment` reads the `-C` option and the work tree option, so each rule gets the folder of the repository that the command names. It sends `add` and `stage` to the staging rule (SDD-5.21) before it reads the off parts of the project.
 - `Context` asks `tiers.py` for the tier and Git for the current branch, and it keeps a branch that an earlier `checkout` or `switch` of the same line selected.
 
 #### SDD-5.3 The push rules of the guard
@@ -326,6 +328,25 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - A stamp file for the user, the session, the event and the kind in the runtime folder holds the time of the last message; a stamp younger than 10 minutes stops the hook.
 - Else it gives the message and one line with the user, the host, the folder and the session to `notify`, with high priority for StopFailure, and exits with 0.
 - `tests/test_notify_hook.py` runs the hook with a fake `notify` on a command path of its own and proves the message, the priority, the limit of 10 minutes, the dropped kinds, the switch, the exit 0 on a fault of `notify` and the hook settings for the two events.
+
+#### SDD-5.21 The delete rule and the staging rule
+<!-- id: SDD-5.21 | implements: SRS-GD-39, SRS-GD-40 | code: hooks/guard_files.py#rule_delete, hooks/guard_files.py#refused_folder, hooks/guard_files.py#expand_home, hooks/guard_files.py#rule_add, hooks/guard_files.py#secret_name, hooks/guard_files.py#SECRET_NAMES, hooks/guard_files.py#TEMPLATE_ENDINGS, hooks/guard_files.py#SYSTEM_FOLDERS, hooks/guard_files.py#ALL_CONTENT | tests: tests/test_guard_files.py, tests/test_guard_corpus.py -->
+
+- `hooks/guard_files.py` holds the file rules. `guard_git.py` imports it, so the two rules get the command words of the shell word reader (SDD-5.2) and not the raw text.
+- `rule_delete` reads the words of an `rm` command: the recursive option in its long form and in a group of short letters, the mark `--`, and each target.
+- `refused_folder` resolves one target. `expand_home` replaces `~` and the home variable. A relative path starts at the folder of the command, and the path is made normal, so `..` counts.
+- A last part that is a name of `ALL_CONTENT` (`*` and the forms for hidden files) means all the content of the folder before it.
+- The refused folders are `SYSTEM_FOLDERS`, the home of the user and the folder that holds it. `rule_delete` refuses a refused folder with the recursive option, and all the content of a refused folder with each option.
+- `rule_add` reads the paths of `git add` and `git stage`. `secret_name` compares the last part of a path with the patterns of `SECRET_NAMES`, and a name with an ending of `TEMPLATE_ENDINGS` passes.
+- Each rule returns the reason as text, and `guard_git.py` refuses the command with it.
+
+#### SDD-5.22 The file guard of the edit tools
+<!-- id: SDD-5.22 | implements: SRS-GD-41 | code: hooks/guard_files.py#main, hooks/guard_files.py#EDIT_TOOLS, hooks/guard_files.py#secret_name, hooks/hooks.json, hooks/claude-settings.hooks.json | tests: tests/test_guard_files.py -->
+
+- `main` of `hooks/guard_files.py` is a `PreToolUse` hook. It reads the hook input from standard input: the tool name, the path of `tool_input.file_path` or `tool_input.notebook_path`, and the folder `cwd`.
+- For a tool of `EDIT_TOOLS` it asks `secret_name` for the path. When the name is a secret name and the file exists, it prints one line with the prefix `dev-platform guard:` to standard error and exits with 2.
+- Each other case exits with 0: a different tool, a file that does not exist, a template, and an input that is no JSON object.
+- `hooks/hooks.json` names the script for the edit tools where the plugin owns the hooks, and `hooks/claude-settings.hooks.json` names it for the managed settings of a machine.
 
 ## 6. Loop and forge
 
