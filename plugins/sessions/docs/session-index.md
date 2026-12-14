@@ -146,8 +146,8 @@ Read-only. Each check reports one state: `ok`, `missing`, `stale`, `unavailable`
 `unsupported` or `broken`. The checks (`ai-env doctor`):
 
 - whether `claude`, `codex`, `code`, `gh`, `git`, `jq`, `python3` and `ai-jev` are on PATH;
-- the platform skills and agent links in `~/.claude/skills`, `~/.codex/skills` and
-  `~/.agents/skills`: missing, broken, divergent, and `stale` for a link into another release.
+- the platform skills and agent links in `~/.claude/skills` and `~/.agents/skills` (Codex reads
+  the second one): missing, broken, divergent, and `stale` for a link into another release.
   The platform to compare is the activated release, else the checkout; `--platform-root`
   overrides it;
 - the platform itself, the Jev configuration and its monthly spend, provider overrides in the

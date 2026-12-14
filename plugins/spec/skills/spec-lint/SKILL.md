@@ -5,6 +5,7 @@ description: >-
   specification change merges: trace comments, status markers that cite an existing task,
   decision or issue, lock markers where used, no people or tools named. Reports findings;
   edits nothing.
+disable-model-invocation: true
 ---
 
 # spec-lint

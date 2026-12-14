@@ -1,4 +1,7 @@
 {
+  "env": {
+    "RASPY_HOOKS": "settings"
+  },
   "hooks": {
     "SessionStart": [
       {

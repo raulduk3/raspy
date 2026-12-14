@@ -14,6 +14,7 @@ The tool needs Bash, Git, Python 3 and `jq`. It uses no Python package outside t
 | `bin/ghx` | Run one `gh` command under the identity of the repository (its line in `repos.conf`). It starts `skills/loop/scripts/ghx`. |
 | `skills/loop` | Run the loop of a goal: start, dispatch, fold and land. The scripts of the loop are in `skills/loop/scripts`. |
 | `skills/new-repo` | Start a new project with `new-repo`, then give the goal to `intake`. |
+| `skills/setup-rig` | Shape the OpenRig team of a project: a named shape (build, review, solo) and the runtime of each seat. It uses `rig-shape`, a command of the machine layer; without that command the skill cannot write a team. |
 | `schemas/task` | The JSON schema of a task file (`docs/tasks/<N>.json`). |
 | `templates` | The files of a new repository: instructions, the empty specification, the task folder, the checks and the CI. |
 | `github/rulesets` | The branch rules that `new-repo --github` applies. |

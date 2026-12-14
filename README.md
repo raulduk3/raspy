@@ -10,6 +10,7 @@ Small tools for work with coding agents (Claude Code, Codex and Pi). Each tool i
 | [`rules`](plugins/rules) | The rules of each agent session. It gives each repository a source control tier, and its guard and Git hooks apply the rules of that tier. It also holds the project record (`dev-project`) and a classifier for closed questions (`ai-jev`). |
 | [`sessions`](plugins/sessions) | One title format and one index for the sessions of Claude Code, Codex and Pi. It also holds the account resolver with its usage record, and the menu `ai`. |
 | [`loop`](plugins/loop) | One goal on one branch with a team of workers: task files and their schema, the goal forge (`dev-loop`, `dev-forge`), and new repositories from templates (`new-repo`). |
+| [`method`](plugins/method) | The engineering method: 46 skills that are ports of pstack by Lauren Tan, with `/raspy` as the front door. It also holds the port tool (`pstack-port`) and the model resolver (`pstack-model`). |
 
 ## Install
 
@@ -26,9 +27,12 @@ Then install each plugin that you use:
 /plugin install rules@raspy
 /plugin install sessions@raspy
 /plugin install loop@raspy
+/plugin install method@raspy
 ```
 
 A plugin puts its commands on the command path of the session, and it adds its skills and its hooks.
+
+The skills of the plugins are the working method: the session entry `develop` (plugin `rules`), the engineering mode `/raspy` with its playbooks and principles (plugin `method`), `intake`, `distill` and `spec-lint` (plugin `spec`), `loop`, `new-repo` and `setup-rig` (plugin `loop`), and `development-workspace` (plugin `sessions`). The names of one machine are not in this repository: the session entry names the owner and the roles by general terms, and a machine gives its own names in one values file. See [plugins/rules/README.md](plugins/rules/README.md) and [plugins/rules/docs/roles.md](plugins/rules/docs/roles.md).
 
 ## How the plugins use each other
 
@@ -40,6 +44,8 @@ loop  ->  sessions  ->  rules  ->  spec
 
 Install the plugins that a plugin uses with it. `rules` needs `spec`; `sessions` needs `rules`; `loop` needs `sessions`, `rules` and `spec`. The plugin `loop` also starts `ai-account` and `ai-title` of `sessions` by name, so these commands must be on the command path.
 
+The plugin `method` uses the code of no other plugin. The plugins `loop` and `sessions` start its command `pstack-model` by name, to get the model of a worker and of a session.
+
 A command finds a plugin X that it uses in `<home>/plugins/X/lib`. `<home>` is the value of `RASPY_HOME` when it is set. Else it is the folder two levels above the plugin of the command, which is the root of this repository in a clone.
 
 A machine can install raspy as `<root>/releases/<name>` with a link `<root>/current` to the active release. When the tree of a plugin is such a release folder and `<root>/current` resolves to it, the tree is named `<root>/current` in each path that a command writes into a home or a settings file: the Git hooks path, the links and the settings that `ai-guardrails` writes, and the paths that the loop writes. These paths then survive the next install. A checkout or a plugin cache keeps its own path.
@@ -48,7 +54,9 @@ Claude Code copies each plugin that it installs into its own cache folder, so in
 
 ## Hooks: one owner on each machine
 
-The plugins `rules` and `sessions` have hooks for Claude Code (`hooks/hooks.json`). Some machines install the same hooks through their settings files, for example with `ai-guardrails` or with the installer of `ai-title-bundle`. On such a machine, do not also enable the hooks of the plugins. If you do, each hook runs two times for each event.
+A machine that is not the server gets the same skills, session entry and hooks with one command from a clone of this repository. See [plugins/rules/docs/second-machine.md](plugins/rules/docs/second-machine.md).
+
+The plugins `rules` and `sessions` have hooks for Claude Code (`hooks/hooks.json`). Some machines install the same hooks through their settings files, for example with `ai-guardrails` or with the installer of `ai-title-bundle`. A settings file that holds the hooks of raspy also sets the variable `RASPY_HOOKS=settings` (the part `env` of `plugins/rules/hooks/claude-settings.hooks.json`). Each hook of a plugin starts with a check of this variable and does nothing when it is set. So a plugin that a project enables on such a machine adds its skills, and no hook runs two times.
 
 ## Settings and names
 
@@ -60,6 +68,7 @@ The settings folders, the state folders and the environment variables keep the o
 .claude-plugin/marketplace.json   the list of the plugins
 plugins/NAME/                     one plugin: bin/, lib/, hooks/, skills/, tests/, docs/
 bin/check                         the check of the repository
+.private-allow                    the exceptions of the private check
 ```
 
 ## Check
@@ -68,8 +77,10 @@ bin/check                         the check of the repository
 bin/check
 ```
 
-The check runs, for each plugin, the syntax check of its shell scripts, its tests, its `.mjs` check files and the check of its specification. Then it validates the marketplace and each plugin manifest. It needs Bash, Git and Python 3. It runs the `.mjs` files when the `node` command is present, and it validates the manifests when the `claude` command is present.
+The check first runs the private check (`dev-private` of the plugin `rules`): it fails when a file, a path name or a new commit holds a home path of a person, a private network address, an account address or a word of the word list of the owner. The word list is a file outside the repository, and the file `.private-allow` gives the exceptions. Then the check runs, for each plugin, the syntax check of its shell scripts, its tests, its `.mjs` check files and the check of its specification. Then it validates the marketplace and each plugin manifest. It needs Bash, Git and Python 3. It runs the `.mjs` files when the `node` command is present, and it validates the manifests when the `claude` command is present.
 
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+The plugin `method` holds pstack by Lauren Tan, which is also MIT. Its copyright line and its license text are in [plugins/method/NOTICE](plugins/method/NOTICE) and in `plugins/method/vendor/pstack/LICENSE`.
