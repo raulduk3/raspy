@@ -1,0 +1,228 @@
+# The corpus of the command guard (hooks/pre-tool-use-guard.sh). tests/test_guard_corpus.py runs each line.
+#
+# Four fields, with one tab between two fields:
+#   tier      1, 2 or 3: the tier of the repository. * is each of the three tiers.
+#   where     mine: a linked worktree on the branch feat/mine. main: the main checkout on the branch main.
+#   decision  refuse or allow: what the guard must do.
+#             limit-allow: the guard permits the command, and that is a known miss.
+#             limit-refuse: the guard refuses the command, and that is a known false refusal.
+#   command   one shell command. \n is a line end and \t is a tab.
+#
+# The fixture has the branches main, feat/mine, feat/other (in a second worktree) and stale (in no worktree).
+# Add one line for each command that the guard got wrong. A limit line records a limit that stays.
+
+# --- A push to a protected ref (GD-04) and the fast-forward of tier 1
+2	mine	refuse	git push origin main
+3	mine	refuse	git push origin main
+1	mine	allow	git push origin main
+2	mine	refuse	git push origin master
+2	mine	refuse	git push origin develop
+2	mine	refuse	git push origin HEAD:main
+3	mine	refuse	git push origin HEAD:refs/heads/main
+2	mine	refuse	git push origin feat/mine:main
+2	mine	refuse	git -C . push origin main
+2	mine	refuse	git push -u origin main
+2	main	refuse	git push origin HEAD
+*	mine	allow	git push origin feat/mine
+*	mine	allow	git push -u origin feat/mine
+*	mine	allow	git push origin HEAD
+*	mine	allow	git push --follow-tags origin feat/mine
+
+# --- A forced push (GD-10), a wip branch (GD-11), a push with no branch (GD-12)
+*	mine	refuse	git push --force origin feat/mine
+*	mine	refuse	git push -f origin feat/mine
+*	mine	refuse	git push --force-with-lease origin feat/mine
+*	mine	refuse	git push origin +feat/mine
+*	mine	refuse	git push -uf origin feat/mine
+*	mine	refuse	git push origin wip/draft
+*	mine	refuse	git push origin HEAD:wip/draft
+2	mine	refuse	git push
+3	mine	refuse	git push
+2	mine	refuse	git push origin
+*	mine	refuse	git push --no-verify origin feat/mine
+*	mine	refuse	git push --mirror origin
+2	mine	refuse	git push --all origin
+2	mine	refuse	git push origin --delete main
+2	mine	refuse	git push origin :main
+
+# --- A tool name in a branch, and attribution, at tier 3 (GD-13)
+3	mine	refuse	git push origin claude/fix-login
+2	mine	allow	git push origin claude/fix-login
+3	mine	refuse	git commit -m "fix: x" -m "Co-Authored-By: Claude <noreply@anthropic.com>"
+2	mine	allow	git commit -m "fix: x" -m "Co-Authored-By: Claude <noreply@anthropic.com>"
+3	mine	refuse	gh pr create --draft --title "fix: x" --body "Generated with Claude Code"
+3	mine	allow	gh pr create --draft --title "fix: x" --body "The check passes."
+
+# --- A history rewrite (GD-15) and the Git hooks (GD-16)
+*	mine	refuse	git rebase main
+*	mine	refuse	git rebase -i HEAD~3
+*	mine	refuse	git reset --hard HEAD~1
+*	mine	refuse	git commit --amend -m "fix: x"
+*	mine	refuse	git commit --amend --no-edit
+*	mine	refuse	git filter-branch --tree-filter true HEAD
+*	mine	refuse	git commit --no-verify -m "fix: x"
+*	mine	refuse	git commit -nm "fix: x"
+*	mine	refuse	git -c core.hooksPath=/dev/null commit -m "fix: x"
+*	mine	refuse	git config core.hooksPath /dev/null
+*	mine	allow	git config --get core.hooksPath
+*	mine	allow	git commit -m "fix(guard): Refuse a forced push"
+*	mine	allow	git reset --soft HEAD~1
+*	mine	allow	git reset HEAD file
+# The rebase rule reads no option, so the way out of a stopped rebase is refused also.
+*	mine	limit-refuse	git rebase --abort
+# A rebase through pull passes: the rule reads the subcommand rebase only.
+*	mine	limit-allow	git pull --rebase origin main
+
+# --- A merge and the owner actions (GD-05, SC-12)
+2	main	refuse	git merge feat/mine
+3	main	refuse	git merge --no-ff feat/mine
+1	main	allow	git merge --ff-only feat/mine
+2	mine	allow	git merge main
+*	main	allow	git merge --abort
+*	mine	refuse	gh pr merge 12
+*	mine	refuse	gh pr merge 12 --squash --delete-branch
+*	mine	refuse	gh pr ready 12
+*	mine	refuse	gh pr review 12 --approve
+*	mine	refuse	gh -R owner/repo pr merge 12
+*	mine	refuse	gh api -X PUT repos/owner/repo/pulls/12/merge
+*	mine	allow	gh pr view 12
+*	mine	allow	gh pr list --state merged
+*	mine	allow	gh pr review 12 --comment --body "One question."
+
+# --- A command word only (GD-09): quoted text, a comment and a here-document are no commands
+*	mine	allow	grep 'gh pr merge' notes.md
+*	mine	allow	echo "git push origin main"
+*	mine	allow	git log --grep='git push --force'
+*	mine	allow	git commit -m "docs: Say that git push --force is refused"
+*	mine	allow	rg "git rebase" docs
+*	mine	allow	# git push origin main
+*	mine	allow	cat <<'END'\ngit push origin main\nEND
+2	mine	refuse	bash -c "git push origin main"
+2	mine	refuse	sh -c 'git push origin main'
+2	mine	refuse	eval "git push origin main"
+2	mine	refuse	sudo git push origin main
+2	mine	refuse	env FOO=1 git push origin main
+2	mine	refuse	echo $(git push origin main)
+2	mine	refuse	echo `git push origin main`
+2	mine	refuse	true && git push origin main
+2	mine	refuse	ls; git push origin main
+2	mine	refuse	ls | git push origin main
+2	mine	refuse	(git push origin main)
+2	mine	refuse	git status\ngit push origin main
+2	mine	refuse	/usr/bin/git push origin main
+2	mine	refuse	git checkout main && git push origin HEAD
+
+# --- The land variable (GD-14)
+*	mine	refuse	DEV_LOOP_LAND=1 git push origin main
+*	mine	refuse	export DEV_LOOP_LAND=1
+
+# --- The work of a different session (GD-06, GD-07)
+*	mine	refuse	git branch -D feat/other
+*	mine	refuse	git branch --delete --force feat/other
+*	mine	allow	git branch -D stale
+*	mine	allow	git branch -d feat/other
+*	mine	refuse	git worktree remove ../other
+*	mine	refuse	git worktree remove --force ../other
+*	mine	refuse	git -C ../other clean -fd
+*	mine	allow	git clean -fd
+*	mine	allow	git -C ../other clean -n
+
+# --- A checkout in a refused folder (GD-18)
+*	mine	refuse	git worktree add /tmp/x -b feat/y
+*	mine	refuse	git clone https://example.invalid/x.git /tmp/x
+*	mine	refuse	git clone https://example.invalid/x.git /dev/shm/x
+*	mine	refuse	git worktree add ~/dev/wt/x -b feat/y
+*	mine	allow	git worktree add .claude/worktrees/x -b feat/y
+*	mine	allow	git clone https://example.invalid/x.git ~/dev/x
+
+# --- The Desktop folder (GD-19)
+*	mine	refuse	cp run.sh ~/Desktop/
+*	mine	refuse	bash ~/Desktop/run.sh
+*	mine	allow	ls ~/Desktop
+
+# --- Containers, services and remote hosts (GD-20, GD-21)
+*	mine	refuse	docker compose up -d
+*	mine	refuse	docker compose down
+*	mine	refuse	docker-compose restart web
+*	mine	refuse	docker restart web
+*	mine	refuse	sudo systemctl restart nginx
+*	mine	refuse	systemctl stop nginx
+*	mine	allow	systemctl status nginx
+*	mine	allow	docker ps
+*	mine	allow	docker compose logs web
+*	mine	allow	docker compose ps
+*	mine	refuse	ssh root@host.example uptime
+*	mine	refuse	ssh deploy@host.example sudo systemctl restart app
+*	mine	allow	ssh deploy@host.example uptime
+*	mine	limit-refuse	echo "first; systemctl restart app"
+*	mine	limit-refuse	docker compose logs stop-watch
+
+# --- A delete of a home folder or a system folder (GD-39)
+*	mine	refuse	rm -rf /
+*	mine	refuse	rm -rf /*
+*	mine	refuse	rm -rf ~
+*	mine	refuse	rm -rf ~/
+*	mine	refuse	rm -rf ~/*
+*	mine	refuse	rm -rf ~/.*
+*	mine	refuse	rm -rf "$HOME"
+*	mine	refuse	rm -rf "$HOME/"*
+*	mine	refuse	rm -rf ${HOME}/*
+*	mine	refuse	rm -fr /usr
+*	mine	refuse	rm -r /etc
+*	mine	refuse	rm -R /opt
+*	mine	refuse	sudo rm -rf /var
+*	mine	refuse	rm --recursive --force /home
+*	mine	refuse	rm -rf -- /
+*	mine	refuse	rm -rf --no-preserve-root /
+*	mine	refuse	/bin/rm -rf ~
+*	mine	refuse	bash -c 'rm -rf ~'
+*	mine	refuse	cd ~ && rm -rf *
+*	mine	refuse	cd ~ && rm -rf .
+*	mine	refuse	cd / && rm -rf usr
+*	mine	refuse	rm ~/*
+*	mine	refuse	rm -rf ~/projects/../..
+*	mine	refuse	ls && rm -rf ~
+*	mine	allow	rm -rf ~/.cache/pip
+*	mine	allow	rm -rf ~/projects/app/build
+*	mine	allow	rm -rf /tmp/build-x
+*	mine	allow	rm -rf /usr/local/share/app-x
+*	mine	allow	rm -rf ./build dist
+*	mine	allow	rm -rf node_modules
+*	mine	allow	rm -rf .
+*	mine	allow	rm -f /etc/hosts.bak
+*	mine	allow	rm file
+*	mine	allow	grep -r "rm -rf /" docs
+*	mine	allow	echo "rm -rf ~"
+*	mine	allow	git commit -m "fix: Refuse rm -rf / in the guard"
+*	mine	limit-allow	find ~ -delete
+*	mine	limit-allow	rm -rf "$TARGET/"*
+*	mine	limit-allow	D=~; rm -rf "$D"
+*	mine	limit-allow	python3 -c "import shutil; shutil.rmtree('/home')"
+
+# --- The staging of a file with a secret name (GD-40)
+*	mine	refuse	git add .env
+*	mine	refuse	git add -f .env
+*	mine	refuse	git add config/.env.production
+*	mine	refuse	git add -- .env.local
+*	mine	refuse	git stage .env
+*	mine	refuse	git add certs/server.pem
+*	mine	refuse	git add deploy/id_ed25519
+*	mine	refuse	git add deploy/id_rsa deploy/id_rsa.pub
+*	mine	refuse	git add keys/store.p12
+*	mine	refuse	git -C sub add .env
+*	mine	refuse	git add README.md .env
+*	mine	refuse	bash -c "git add .env"
+*	mine	allow	git add .env.example
+*	mine	allow	git add .env.sample README.md
+*	mine	allow	git add .envrc
+*	mine	allow	git add deploy/id_ed25519.pub
+*	mine	allow	git add src/env.py
+*	mine	allow	git add docs/dotenv.md
+*	mine	allow	git add . ':!.env'
+*	mine	allow	git commit -m "chore: Ignore the .env file"
+*	mine	allow	git rm --cached .env
+*	mine	allow	echo "git add .env"
+*	mine	limit-allow	git add .
+*	mine	limit-allow	git add -A
+*	mine	limit-allow	git commit -am "fix: x"
+*	mine	limit-refuse	git add certs/public-ca.pem

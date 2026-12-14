@@ -10,6 +10,9 @@ bodies never count as commands, so `grep 'gh pr merge' file` passes. A rule appl
 command word: the start of a line, or the word after ; & | ( or $( . A `bash -c` or `eval`
 string is read again. The tier of the repository comes from lib/raspy_rules/tiers.py.
 
+Two file rules get the same command words (hooks/guard_files.py): `rm` of a home folder or a system
+folder, and `git add` of a file with a secret name.
+
 A command that moves HEAD or the index (checkout, switch, merge, reset, pull, cherry-pick, revert,
 stash pop and apply) is refused when another live agent process (Claude Code or Codex) has its
 working directory in the same worktree, or in a folder of it. Sessions that share a bench must not
@@ -21,6 +24,11 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+
+# The file rules are a file of this folder. The guard runs with -I, which leaves the folder off the module path.
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import guard_files  # noqa: E402
 
 PROTECTED = ('main', 'master', 'develop')
 TOOL_BRANCH = ('claude/', 'codex/', 'copilot/')
@@ -39,6 +47,12 @@ HEAD_MOVERS = {'checkout', 'switch', 'merge', 'reset', 'pull', 'cherry-pick', 'r
 
 class Refuse(Exception):
     pass
+
+
+def refuse_with(reason):
+    """Refuse the command when a file rule gave a REASON."""
+    if reason:
+        raise Refuse(reason)
 
 
 # ---------------------------------------------------------------- shell words
@@ -553,6 +567,8 @@ def git_segment(ctx, words):
     sub, args = words[i], words[i + 1:]
     if sub in HEAD_MOVERS or (sub == 'stash' and args[:1] in (['pop'], ['apply'])):
         rule_shared_worktree(ctx, gdir, sub, args)
+    if sub in ('add', 'stage'):
+        refuse_with(guard_files.rule_add(args))   # a secret file: at each tier, also where the Git rules are off
     if sub in ('push', 'merge', 'commit', 'rebase', 'filter-branch', 'reset', 'branch') and ctx.git_off(gdir):
         return   # the Git rules of this project are off; the rules for a second session and for the hooks stay
     if sub == 'push':
@@ -618,6 +634,8 @@ def check(command, cwd):
             git_segment(ctx, words)
         elif base == 'gh':
             gh_segment(ctx, words)
+        elif base == 'rm':
+            refuse_with(guard_files.rule_delete(words, ctx.dir))
 
 
 def main(argv):

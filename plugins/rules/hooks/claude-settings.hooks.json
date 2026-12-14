@@ -30,6 +30,11 @@
           {
             "type": "command",
             "command": "sh -c 'g=${RASPY_HOME:-/opt/raspy/current}/plugins/spec/hooks/spec_guard.py; [ -f \"$g\" ] || exit 0; exec python3 -I \"$g\"'"
+          },
+          {
+            "type": "command",
+            "command": "python3 -I ${RASPY_HOME:-/opt/raspy/current}/plugins/rules/hooks/guard_files.py",
+            "timeout": 10
           }
         ]
       }
