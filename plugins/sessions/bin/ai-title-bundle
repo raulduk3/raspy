@@ -44,7 +44,7 @@ except ImportError:
     sys.exit(f'ai-title-bundle: the plugin rules is not installed: {RULES / "lib/raspy_rules/guardrails.py"} is missing')
 
 # Paths in the plugin rules.
-CLIENT_FILES = ('hooks/pre-tool-use-guard.sh', 'hooks/guard_git.py', 'lib/raspy_rules/tiers.py',
+CLIENT_FILES = ('hooks/pre-tool-use-guard.sh', 'hooks/guard_git.py', 'hooks/guard_files.py', 'lib/raspy_rules/tiers.py',
                 'hooks/git/commit-msg', 'hooks/git/pre-push')
 # Files of the personal session entry, in the folder that DEV_PLATFORM_SESSION_ENTRY names.
 ENTRY_VARIABLE = 'DEV_PLATFORM_SESSION_ENTRY'

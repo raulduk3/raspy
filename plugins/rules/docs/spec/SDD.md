@@ -339,6 +339,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - The refused folders are `SYSTEM_FOLDERS`, the home of the user and the folder that holds it. `rule_delete` refuses a refused folder with the recursive option, and all the content of a refused folder with each option.
 - `rule_add` reads the paths of `git add` and `git stage`. `secret_name` compares the last part of a path with the patterns of `SECRET_NAMES`, and a name with an ending of `TEMPLATE_ENDINGS` passes.
 - Each rule returns the reason as text, and `guard_git.py` refuses the command with it.
+- A copy of the guard needs `guard_files.py` beside `guard_git.py`: the client installer of the plugin `sessions` names the two files in `CLIENT_FILES`, and its bundle test runs the delete rule and the staging rule from the installed copy.
 
 #### SDD-5.22 The file guard of the edit tools
 <!-- id: SDD-5.22 | implements: SRS-GD-41 | code: hooks/guard_files.py#main, hooks/guard_files.py#EDIT_TOOLS, hooks/guard_files.py#secret_name, hooks/hooks.json, hooks/claude-settings.hooks.json | tests: tests/test_guard_files.py -->

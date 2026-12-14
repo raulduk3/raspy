@@ -1,7 +1,7 @@
 {
   "name": "rules",
   "version": "0.1.0",
-  "description": "The rules of each agent session: source control tiers, a guard for shell commands, Git hooks, a check at a stop, a session length limit, the project record and a classifier for closed questions.",
+  "description": "The rules of each agent session: source control tiers, a guard for shell commands and for secret files, Git hooks, a check at a stop, a session length limit, the project record and a classifier for closed questions.",
   "author": {
     "name": "raspy contributors"
   },

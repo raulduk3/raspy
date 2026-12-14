@@ -204,6 +204,10 @@ class ClientBundle(unittest.TestCase):
         self.assertEqual(refused.returncode, 2)
         self.assertNotIn('could not run', refused.stderr)
         self.assertEqual(decide('git status').returncode, 0)
+        # The file rules are a second file of the guard: the bundle must carry it.
+        self.assertEqual(decide('rm -rf ~').returncode, 2)
+        self.assertEqual(decide('git add .env').returncode, 2)
+        self.assertEqual(decide('rm -rf build').returncode, 0)
         repo = self.tmp / 'repo'
         subprocess.run(['git', 'init', '-q', str(repo)], check=True, env=env)
         commit = ['git', '-C', str(repo), '-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-q',
