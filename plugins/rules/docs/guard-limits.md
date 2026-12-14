@@ -7,7 +7,7 @@ The guards stop a mistake of an agent before it causes damage. They are not a sa
 | Guard | Reads | Does not read |
 | --- | --- | --- |
 | The command guard (`hooks/pre-tool-use-guard.sh`) | Each shell command of an agent in Claude Code, in Codex and in a Pi seat. | A command that the user types. The edit tools. A command of Codex before the owner approves the hook entry. |
-| The file guard (`hooks/guard_files.py`) | The edit tools of Claude Code: Edit, Write, MultiEdit and NotebookEdit. | The edit tools of Codex and of Pi. A shell command that writes a file. |
+| The file guard (`hooks/guard_files.py`) | The edit tools of Claude Code: Edit, Write, MultiEdit and NotebookEdit. | The edit tools of Codex and of Pi. A shell command that writes a file. A machine that got its guard from the client installer of the plugin `sessions`: that installer adds the command guard only. |
 | The Git hooks (`hooks/git/`) | Each commit and each push on the machine, from an agent and from a terminal. | An operation that is no commit and no push. A repository that sets a hooks path of its own. |
 | The Codex rules (`hooks/codex.rules`) | The first words of a command of Codex, as literal text. | An option before the subcommand, a folder option and a ref with a `+` sign. The hook entry covers these forms. |
 
