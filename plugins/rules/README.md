@@ -15,6 +15,7 @@ The tool needs Python 3, Bash and Git. It uses no package outside the standard l
 | `lib/raspy_rules/tiers.py` | The source control tier of a repository, from its line in `repos.conf`. The hooks call it. |
 | `hooks/pre-tool-use-guard.sh` | A hook before each shell command. It refuses a command that the tier forbids, for example a push of a protected branch. |
 | `hooks/guard_git.py` | The Git rules of the guard. |
+| `hooks/guard_files.py` | The file rules of the guard: a delete of a home folder or a system folder, the staging of a file with a secret name, and, as a hook of the edit tools of Claude Code, a change of an existing secret file. |
 | `hooks/git/` | Git hooks for `core.hooksPath`: `pre-push`, `pre-commit` and `commit-msg`. |
 | `hooks/stop-check.sh`, `hooks/check-once.sh` | At a stop, run the full check of a changed tree one time. |
 | `hooks/session-length.sh` | Stop a session that is too long. |
@@ -27,6 +28,7 @@ The tool needs Python 3, Bash and Git. It uses no package outside the standard l
 | `schemas/jev/` | The schemas of the classifier questions. |
 | `skills/develop` | The session entry: how each session finds its context, the output format, and the source control tiers with the rules R1 to R11. It names the owner, the roles and the machine by general terms. `owner-words.md` beside it shows the form of a word list. |
 | `docs/source-control.md` | The tiers and their rules. |
+| `docs/guard-limits.md` | What each guard reads, what it cannot see and how it fails; the rule for unattended work; how to add a line to the guard corpus. |
 | `docs/second-machine.md` | How a second machine (a laptop, a machine of a different person) gets the same skills, session entry and guards, and the rule of one hook owner on each machine. |
 | `docs/roles.md` | The three general roles, and the files that give a role its name, its text and its skills on one machine. |
 | `templates/agents/` | An example of a role table and of a role file with no identity. |
@@ -55,7 +57,7 @@ An agent session starts in Claude Code, in Codex or in Pi. Each of them must sen
 
 `ai-guardrails status` prints one line for each control of Codex, Pi and Git that a home does not have, and exits with 1.
 
-The guard reads shell commands only. A command that the user types (a terminal, or a `!` command of Pi) does not go to the guard; the Git hooks still apply to it.
+The command guard reads shell commands only, and the file guard reads the edit tools of Claude Code only. [docs/guard-limits.md](docs/guard-limits.md) gives the limits of each guard. A command that the user types (a terminal, or a `!` command of Pi) does not go to the guard; the Git hooks still apply to it.
 
 ## Settings
 
@@ -84,7 +86,7 @@ The state folder, the settings folder and the environment variables keep the old
 
 ## The specification of the tool
 
-The plugin has its own specification in the form of the plugin `spec`: [docs/spec/SRS.md](docs/spec/SRS.md) holds 11 system requirements and 151 requirements, and [docs/spec/SDD.md](docs/spec/SDD.md) holds 52 design items with their code and tests. Many items are shared with other parts of the platform: the text describes the whole behavior, and the trace comments name only the paths of this plugin. Check it with `../spec/bin/dev-spec check --layout single` in this folder.
+The plugin has its own specification in the form of the plugin `spec`: [docs/spec/SRS.md](docs/spec/SRS.md) holds 11 system requirements and 162 requirements, and [docs/spec/SDD.md](docs/spec/SDD.md) holds 58 design items with their code and tests. Many items are shared with other parts of the platform: the text describes the whole behavior, and the trace comments name only the paths of this plugin. Check it with `../spec/bin/dev-spec check --layout single` in this folder.
 
 ## Tests
 

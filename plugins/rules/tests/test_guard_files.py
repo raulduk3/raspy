@@ -38,7 +38,7 @@ class SecretNames(unittest.TestCase):
     def test_a_secret_name_gives_its_pattern(self):
         for path, pattern in (('.env', '.env'), ('config/.env.production', '.env.*'), ('/srv/app/.env.local', '.env.*'),
                               ('certs/server.pem', '*.pem'), ('keys/store.p12', '*.p12'), ('keys/store.pfx', '*.pfx'),
-                              ('deploy/id_rsa', 'id_rsa'), ('/home/x/.ssh/id_ed25519', 'id_ed25519'),
+                              ('deploy/id_rsa', 'id_rsa'), ('/srv/keys/id_ed25519', 'id_ed25519'),
                               ('id_ecdsa', 'id_ecdsa'), ('id_dsa', 'id_dsa')):
             with self.subTest(path=path):
                 self.assertEqual(guard_files.secret_name(path), pattern)
