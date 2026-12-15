@@ -1531,27 +1531,30 @@ A repository does not depend on the platform, and the platform needs no file ins
 - Verified by: a test with a repository that has tests and no check file; a test of the write with no questions.
 
 **PJ-13.** If a different record holds a clone of the same repository, then the record command MUST name that record before it writes a record.
-<!-- id: SRS-PJ-13 | sdd: SDD-3.15 -->
+<!-- id: SRS-PJ-13 | sdd: SDD-3.15 | gap: #47 -->
 
 - Behavior: two folders are clones of one repository when they share the first commit or the address of a remote. A fork shares the first commit also, so the command asks and does not decide.
 - Behavior: the owner selects one answer: the record moves to this folder (PJ-14), or the two folders are two projects and this folder gets a record with its own name. With the first answer the owner can give the record a new name.
 - Behavior: where the folder of the record does not exist, the command says so in the question.
+- Behavior: a move changes only the folder and the remote name of the record, and the name where the owner gives one. An option for a different setting in the same command stops the command, and it names the change command.
 - On failure: with no answer the command writes nothing.
 - Verified by: a test with two clones of one repository, one of them in a record; a test with a fork.
 
 **PJ-14.** When the owner confirms a new value of a setting, the record command MUST write that value and keep each other field of the record.
-<!-- id: SRS-PJ-14 | sdd: SDD-3.15 -->
+<!-- id: SRS-PJ-14 | sdd: SDD-3.15 | gap: #47 -->
 
 - Behavior: the settings are the fields of PJ-01 and PJ-03, with the name of the project and the folder and the remote name of a repository. The command shows the old value, the new value and the registry line that results, and it names the sync as the next step.
 - Behavior: where the folder of a repository changes, the command takes the registry line of the old folder out of the registry, because the sync refuses a line that no record gives.
+- Behavior: a record has the schema of the new names where the tree of its folder has the new names, or where the folder has no specification file: a new specification gets the new names (SW-16 of the plugin spec). A change of a record with the old schema of such a folder gives the record the new schema, and it gives each place field its new name.
 - On failure: a value that the registry parser refuses stops the command, and the record stays unchanged.
-- Verified by: a test that changes the tier and the folder of a record and compares each other field; a test with a wrong value.
+- Verified by: a test that changes the tier and the folder of a record and compares each other field; a test with a wrong value; a test that changes a record with the old schema in a folder with no specification file.
 
 **PJ-21.** A project record MUST hold one reason for each setting that the owner confirmed through the record command.
-<!-- id: SRS-PJ-21 | sdd: SDD-3.18 -->
+<!-- id: SRS-PJ-21 | sdd: SDD-3.18 | gap: #47 -->
 
 - Behavior: the connect and the change of a record take one reason for each value. Where the owner gives none in a connect, the reason of the examination stays. The record keeps the reason next to its settings, so that the record is the one source of a setting and of its reason.
 - Behavior: the registry line holds no reason, and the compiler of the tree does not read the reasons.
+- Behavior: the schema, the top document, the list of the repositories and the name of a repository are the form of a record. The owner confirms none of them as a setting, so the examination prints a fixed reason for each of them.
 - On failure: a change of a setting with no reason stops the command, and the record stays unchanged.
 - Limits: a setting that a person wrote into the record file by hand can have no reason. The examination then prints that the record gives none.
 - Verified by: a test that connects a folder and reads a reason for each setting of the record; a test of a change with a reason and with none; a test that compiles the tree of a record with reasons.

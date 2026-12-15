@@ -521,9 +521,10 @@ No agent edits a file of the system requirements, the SDD or the TDD. A command 
 - Verified by: a test that starts a specification in an empty repository and compiles it with no fault; a test with a document that exists.
 
 **SW-17.** `dev-spec` MUST add a system requirement and a section for an agent, one in each command.
-<!-- id: SRS-SW-17 | sdd: SDD-3.16 -->
+<!-- id: SRS-SW-17 | sdd: SDD-3.16 | gap: #47 -->
 
 - Behavior: `add` with the level `system` puts one system requirement at the end of the first chapter of the SRS, with the next number of its area that no item used before (SW-09).
+- Behavior: the first system requirement takes the line of the empty chapter out of the first chapter. That line says that the chapter has no system requirement.
 - Behavior: `add` with a new section name puts one section at the end of the SRS or of the SDD. A section of the SRS gets its area code and its one owner, which is a system requirement that exists. A section of the SDD gets the next chapter number.
 - Behavior: the rules of SW-03, SW-04, SW-06 and SW-07 apply to these commands.
 - On failure: a section name or an area code that the document holds stops the command.

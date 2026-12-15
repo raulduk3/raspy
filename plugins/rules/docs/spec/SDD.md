@@ -122,7 +122,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - The secret places come from the secret names of the file rules (SDD-5.21) on the tracked paths, and from one list of key patterns on the tracked text files. The output holds the path and the line number only.
 
 #### SDD-3.15 The change of a record
-<!-- id: SDD-3.15 | implements: SRS-PJ-13, SRS-PJ-14 | code: lib/raspy_rules/projectrecord.py#same_repository, lib/raspy_rules/projectrecord.py#address, lib/raspy_rules/projectrecord.py#connect, lib/raspy_rules/projectrecord.py#setting_place, lib/raspy_rules/projectrecord.py#changed_record, lib/raspy_rules/projectrecord.py#write_change, lib/raspy_rules/projectrecord.py#drop_line, lib/raspy_rules/projectrecord.py#set_command, lib/raspy_rules/projectrecord.py#brief_text, bin/dev-project | tests: tests/test_project_record.py -->
+<!-- id: SDD-3.15 | implements: SRS-PJ-13, SRS-PJ-14 | code: lib/raspy_rules/projectrecord.py#same_repository, lib/raspy_rules/projectrecord.py#address, lib/raspy_rules/projectrecord.py#connect, lib/raspy_rules/projectrecord.py#setting_place, lib/raspy_rules/projectrecord.py#changed_record, lib/raspy_rules/projectrecord.py#write_change, lib/raspy_rules/projectrecord.py#drop_line, lib/raspy_rules/projectrecord.py#set_command, lib/raspy_rules/projectrecord.py#brief_text, bin/dev-project | tests: tests/test_project_record.py | gap: #47 -->
 
 - `same_repository` compares a folder with the checkout of each record: the hash of the first commit (`rev-list --max-parents=0`) and the address of each remote, with the scheme and the ending `.git` removed.
 - `proposal` calls it after `record_at`. With a hit, `connect` prints the record and the two folders and asks for one answer: `move` or `second`. With no terminal and no option `--same move|second`, it writes nothing.
@@ -132,15 +132,19 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - An empty value takes a setting out of the record.
 - After a change of `path`, `drop_line` takes the line of the old folder out of the registry file. `sync` keeps its refusal of a line with no record, because `new-repo` and a person can add a line.
 - The text of `brief_text` names this verb for a change of a setting.
+- With the answer `move`, `connect` refuses an option for the tier, the base, the check, the layout or a side folder, and names `dev-project set`.
+- `new_names` is true for a folder whose tracked files have the new names, and for a folder where `spec_of` finds no specification. `proposed_rows` gives such a folder the schema `@2`.
+- `changed_record` gives a record of one repository with the schema `@1` the schema `@2` where `new_names` is true: the place field `sdd` becomes `srs`, and `tdd` becomes `sdd`, with their reasons. The change is one of the lines that the command shows.
 
 #### SDD-3.18 The reasons of a record
-<!-- id: SDD-3.18 | implements: SRS-PJ-21 | code: lib/raspy_rules/projectrecord.py#record_of, lib/raspy_rules/projectrecord.py#given_reasons, lib/raspy_rules/projectrecord.py#changed_record, lib/raspy_rules/projectrecord.py#write_change, lib/raspy_rules/projectrecord.py#record_rows, lib/raspy_rules/projectrecord.py#proposal, bin/dev-project | tests: tests/test_project_record.py -->
+<!-- id: SDD-3.18 | implements: SRS-PJ-21 | code: lib/raspy_rules/projectrecord.py#record_of, lib/raspy_rules/projectrecord.py#given_reasons, lib/raspy_rules/projectrecord.py#changed_record, lib/raspy_rules/projectrecord.py#write_change, lib/raspy_rules/projectrecord.py#record_rows, lib/raspy_rules/projectrecord.py#proposal, bin/dev-project | tests: tests/test_project_record.py | gap: #47 -->
 
 - A record and each repository of a record can hold the object `reasons`. A key is the name of a setting of that level, with a dot for a setting of `git` or `work` (`git.tier`, `work.check`, `layout`, `parts`); a value is one sentence.
 - `record_of` writes the reason of each row of the examination (SDD-3.14), and a reason that the owner typed in the place of it.
 - `dev-project set` needs `--reason TEXT` for each change, or one question for each key in a terminal, and writes the reason with the value.
 - A setting that leaves a record takes its reason with it.
 - `examine` prints the reason of the record for a row with the source `record`, and the text `no reason in the record` where the object has no key for it.
+- `FORM` holds one fixed reason for each field of the form of a record: `schema`, `top`, `repositories` and the `name` of a repository. `record_rows` prints it where the record gives no reason for the field.
 - `registry_line` and `env_text` do not read the object. The compiler accepts it and does not read it (SDD-3.5 of the plugin spec).
 
 ## 4. Source control

@@ -332,7 +332,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - Without it, `--srs` is the requirements and `--sdd` is the design; `--srs` together with `--tdd` is refused.
 
 #### SDD-3.16 The first documents, a system requirement and a section
-<!-- id: SDD-3.16 | implements: SRS-SW-16, SRS-SW-17 | code: lib/raspy_spec/specwrite.py#start, lib/raspy_spec/specwrite.py#change_add, lib/raspy_spec/specwrite.py#add_system, lib/raspy_spec/specwrite.py#add_section, lib/raspy_spec/specwrite.py#sentence_faults, lib/raspy_spec/specwrite.py#propose, templates/SRS.md, templates/SDD.md, bin/dev-spec | tests: tests/test_spec_write.py -->
+<!-- id: SDD-3.16 | implements: SRS-SW-16, SRS-SW-17 | code: lib/raspy_spec/specwrite.py#start, lib/raspy_spec/specwrite.py#change_add, lib/raspy_spec/specwrite.py#add_system, lib/raspy_spec/specwrite.py#add_section, lib/raspy_spec/specwrite.py#sentence_faults, lib/raspy_spec/specwrite.py#propose, templates/SRS.md, templates/SDD.md, bin/dev-spec | tests: tests/test_spec_write.py | gap: #47 -->
 
 - `dev-spec start` is a write command of `specwrite`. It reads the settings as each write command does (`context`), and with `--layout single` it works on a folder with no record (SDD-3.13).
 - The text of the two empty documents is `templates/SRS.md` and `templates/SDD.md` of this plugin. The command writes them to the places of `default_places` below `spec_root`, and it refuses when one of the two files exists.
@@ -341,3 +341,4 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - `change_add` with `--section` and `--new` makes a section. For the requirements it writes the heading `## XX. Title` and the comment `<!-- section: SRS-XX | sys: SYS-ID -->`; `--owner` gives the system requirement. For the design it writes the heading `## N. Title` with the next chapter number.
 - The two changes go through `propose` and `confirm`; the related items are the last items of the document and the owner of the section.
 - A test of the plugin loop compares the empty documents of its templates with the two files of this plugin, so that a new repository and a started specification have one text.
+- `EMPTY_CHAPTER` is the line of the empty first chapter of `templates/SRS.md`. `add_system` takes it out when it adds the first system requirement of the chapter.
