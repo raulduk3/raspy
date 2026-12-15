@@ -8,7 +8,7 @@
 # specification itself changes; git records it. With decisions=none a deletion is allowed: the
 # owner can remove the old records, and the repository then holds none.
 # Where the control of the specification is on for the project, it refuses a specification change that no
-# dev-spec command made. Then it runs the repository's own pre-commit hook, so a global hooksPath does not turn it off.
+# raspy-spec command made. Then it runs the repository's own pre-commit hook, so a global hooksPath does not turn it off.
 set -u
 here="$(dirname "$(readlink -f "$0")")"
 
@@ -46,13 +46,14 @@ if [ "$decisions" != open ]; then
   fi
 fi
 
-# A controlled specification (docs/spec/SRS.md, area SW): refuse specification content that no dev-spec command
-# recorded, and a commit while an item that must change also is open. dev-spec reads the old and the new names of
+# A controlled specification (docs/spec/SRS.md, area SW): refuse specification content that no raspy-spec command
+# recorded, and a commit while an item that must change also is open. raspy-spec reads the old and the new names of
 # the documents from the tree of this commit. A repository with no project, or with the control off, passes. The
 # index of this commit stays in the environment.
-# dev-spec is the command of the plugin spec: RASPY_HOME, or the raspy tree that holds this plugin, or the path.
-spec_cli="${RASPY_HOME:-$here/../../../..}/plugins/spec/bin/dev-spec"
-[ -x "$spec_cli" ] || spec_cli="$(command -v dev-spec 2>/dev/null || true)"
+# raspy-spec is the command of the plugin spec: RASPY_HOME, or the raspy tree that holds this plugin, or the path.
+spec_cli="${RASPY_HOME:-$here/../../../..}/plugins/spec/bin/raspy-spec"
+# The command had the name dev-spec before; a machine with an older install has only that name on the command path.
+[ -x "$spec_cli" ] || spec_cli="$(command -v raspy-spec 2>/dev/null || command -v dev-spec 2>/dev/null || true)"
 if [ -n "$spec_cli" ] && [ -x "$spec_cli" ]; then
   "$spec_cli" staged || exit 1
 fi

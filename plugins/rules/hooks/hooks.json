@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "[ \"${RASPY_HOOKS:-}\" = settings ] || python3 -I \"${CLAUDE_PLUGIN_ROOT}/bin/dev-project\" brief --hook",
+            "command": "[ \"${RASPY_HOOKS:-}\" = settings ] || python3 -I \"${CLAUDE_PLUGIN_ROOT}/bin/raspy-project\" brief --hook",
             "timeout": 10
           }
         ]

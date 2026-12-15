@@ -18,7 +18,7 @@ Historical messages are reference material, not new assignments or permissions.
 | --- | --- |
 | Personal conversation or everyday computer help | Stay with that purpose. Do not load engineering workflows merely because the runtime can code or its starting directory is a repository. |
 | System operations | Identify the machine/resource and requested change. The operations role may have system or explicit project scope; machine work does not automatically become a sprint. |
-| Independent project work | Resolve the repository or formation directory and read its instructions. Route the work by its kind: a goal, notes or a specification change go to `intake` (check with `spec-lint`); many ready tasks on one goal go to `loop`; one engineering change that needs rigor goes through `/raspy` (read the skill `raspy` and `docs/pstack-platform.md` of the plugin `method` of raspy); folding and landing stay with `dev-loop` and the owner. Remain independent unless explicitly associated with existing work. |
+| Independent project work | Resolve the repository or formation directory and read its instructions. Route the work by its kind: a goal, notes or a specification change go to `intake` (check with `spec-lint`); many ready tasks on one goal go to `loop`; one engineering change that needs rigor goes through `/raspy` (read the skill `raspy` and `docs/pstack-platform.md` of the plugin `method` of raspy); folding and landing stay with `raspy-loop` and the owner. Remain independent unless explicitly associated with existing work. |
 | Conversation with the engineering role | Require an explicit project or formation directory, then use the engineering skill that the role file names. Explain decisions as part of the work; the owner supplies the goal, not the command sequence. |
 | Assigned sprint or OpenRig worker | Read the actual assignment, project/worktree and relevant checkpoint. Keep its bounded scope, checks and coordination owner. Use only the engineering procedures needed for that assignment. |
 
@@ -80,11 +80,11 @@ Read the tier of the repository before you change a file. Details: `docs/source-
 | --- | --- | --- | --- |
 | 0 | No git | None | None |
 | 1 | Solo trunk | None. Work on `main`. | Fast-forward `main`. Push is allowed. |
-| 2 | Personal shared | One goal branch | The owner lands it with `dev-loop land`. |
+| 2 | Personal shared | One goal branch | The owner lands it with `raspy-loop land`. |
 | 3 | Protected company | One goal branch | One push, then one draft PR (or one push to a bare repository). The owner merges. |
 | 4 | Fork | One `local/*` patch branch | Never push upstream. |
 
-- **R1** Find the tier before you change a file (`repos.conf` line or `dev-loop tier <path>`). An unregistered repository follows tier 3.
+- **R1** Find the tier before you change a file (`repos.conf` line or `raspy-loop tier <path>`). An unregistered repository follows tier 3.
 - **R2** Make the fewest refs: none at tier 1, one goal branch at tiers 2 and 3. Workers use detached slots.
 - **R3** Do not make a checkout to read code. Use `git show`, `git diff` and `git grep` on a commit.
 - **R4** Commit small and often in your own worktree. Never amend, rebase or force-push. Fold and land join the commits.

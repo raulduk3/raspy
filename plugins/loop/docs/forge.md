@@ -2,18 +2,18 @@
 
 Frozen on 2026-11-25 by the owner: the forge stays as it is, with no new work. Task 37 waits until the owner takes the freeze away.
 
-One goal is one forge. Many workers commit, each in its own slot. One orchestrator checks a batch of results with one full check and folds it. The command is `dev-forge` (`lib/raspy_loop/forge.py`). The requirements are SRS-SC-08, SRS-SC-22 to SRS-SC-27 and SRS-LP-25 to SRS-LP-44.
+One goal is one forge. Many workers commit, each in its own slot. One orchestrator checks a batch of results with one full check and folds it. The command is `raspy-forge` (`lib/raspy_loop/forge.py`). The requirements are SRS-SC-08, SRS-SC-22 to SRS-SC-27 and SRS-LP-25 to SRS-LP-44.
 
 ## Why it is fast
 
 | Mechanism | Tool |
 | --- | --- |
-| A worker writes code and tests and runs only a short proof. It runs no build and no full check. | `dev-forge brief`, `dev-forge loop` |
+| A worker writes code and tests and runs only a short proof. It runs no build and no full check. | `raspy-forge brief`, `raspy-forge loop` |
 | A worker has a new context for each task. The slot keeps the warm build. | The loop's slots |
-| Reports go up as small files. A background wait wakes the reader. | `dev-forge post`, `wait`, `stale` |
-| One full check for a batch of tasks, in one warm check folder. | `dev-forge batch` |
-| A task starts only when no running task shares a scope path with it. | `dev-forge ready` |
-| Heavy checks and short proofs take places of the machine, in one fair line. | `dev-forge run light|heavy` |
+| Reports go up as small files. A background wait wakes the reader. | `raspy-forge post`, `wait`, `stale` |
+| One full check for a batch of tasks, in one warm check folder. | `raspy-forge batch` |
+| A task starts only when no running task shares a scope path with it. | `raspy-forge ready` |
+| Heavy checks and short proofs take places of the machine, in one fair line. | `raspy-forge run light|heavy` |
 
 For 24 tasks in batches of 6, the full check runs 4 times and not 25 times. One failed batch adds about 3 runs.
 
@@ -21,7 +21,7 @@ For 24 tasks in batches of 6, the full check runs 4 times and not 25 times. One 
 
 A rig folder (`~/dev/rigs/<rig>`) holds `forge.json`, `culture.md`, `rig.yaml`, the inbox, the failure logs and the batch ledger. It is a Git repository of its own. The repository of the project gets no file of the forge.
 
-`dev-forge init <repo>` proposes the profile from the files of the checkout. Read each value. Then `dev-forge init <repo> --rig <folder> --write` makes the rig folder.
+`raspy-forge init <repo>` proposes the profile from the files of the checkout. Read each value. Then `raspy-forge init <repo> --rig <folder> --write` makes the rig folder.
 
 ```json
 {
@@ -43,7 +43,7 @@ A rig folder (`~/dev/rigs/<rig>`) holds `forge.json`, `culture.md`, `rig.yaml`, 
 ```
 
 - `forge.json` is the one profile of a rig. `rig.yaml` is only the file that OpenRig reads.
-- `project` names the project record (`dev-project show <name>`). The record gives the repository, the worker slots and the check command. `workers.limit: null` takes the slots of the record, and `commands.full: null` takes its check command. A value that the profile states wins. Where a project has more than one repository, `repository` names one. `repo: "owner/name"` is the older way, for a repository with no record.
+- `project` names the project record (`raspy-project show <name>`). The record gives the repository, the worker slots and the check command. `workers.limit: null` takes the slots of the record, and `commands.full: null` takes its check command. A value that the profile states wins. Where a project has more than one repository, `repository` names one. `repo: "owner/name"` is the older way, for a repository with no record.
 - `kind` says how a worker starts: `forge` (a headless run), `openrig` (a seat), `harness` (an agent in a session) or `api` (Pi on the OpenRouter key). It gives `workers.runtime` where the profile states none.
 - `commands.affected` can be an existing tool: `vitest --changed`, `jest --findRelatedTests`, pytest-testmon, `nx affected`.
 - `wide` lists the registry files that many tasks touch. They do not hold a task.
@@ -52,13 +52,13 @@ A rig folder (`~/dev/rigs/<rig>`) holds `forge.json`, `culture.md`, `rig.yaml`, 
 
 ## One goal
 
-1. `dev-forge loop -- start <type/slug>` makes the goal branch.
-2. `dev-forge ready` lists the ready tasks: FREE, IN WORK, or held by a running task.
-3. `dev-forge loop -- go only <N> ...` gives each task a slot and a brief. The brief names the short proof and forbids the full check.
-4. A worker commits in its slot and posts `READY #<N>` to the orchestrator. The orchestrator waits with `dev-forge wait orchestrator` as a background command.
-5. `dev-forge batch <N> ...` stacks the results on the goal tip in the check folder (`.claude/worktrees/forge-check`), runs the install command and the full check one time, and folds the tasks.
+1. `raspy-forge loop -- start <type/slug>` makes the goal branch.
+2. `raspy-forge ready` lists the ready tasks: FREE, IN WORK, or held by a running task.
+3. `raspy-forge loop -- go only <N> ...` gives each task a slot and a brief. The brief names the short proof and forbids the full check.
+4. A worker commits in its slot and posts `READY #<N>` to the orchestrator. The orchestrator waits with `raspy-forge wait orchestrator` as a background command.
+5. `raspy-forge batch <N> ...` stacks the results on the goal tip in the check folder (`.claude/worktrees/forge-check`), runs the install command and the full check one time, and folds the tasks.
 6. When the check fails, the batch searches the first bad task in halves. It folds the tasks before it, posts the failure with the log to the orchestrator, and leaves the later tasks for the next batch.
-7. `dev-loop land` lands the goal as the tier says. The check folder and the stop hook marker go away with the goal.
+7. `raspy-loop land` lands the goal as the tier says. The check folder and the stop hook marker go away with the goal.
 
 ## Runtimes
 

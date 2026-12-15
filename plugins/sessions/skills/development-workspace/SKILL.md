@@ -19,7 +19,7 @@ general orientation; this skill handles project attachment and continuity.
    Do not invent a repository association from a window title.
 2. **Reconcile ownership.** Inspect the existing assignment, checkpoint and live
    workers through their owning surfaces (`ai-session` for handoffs/sessions,
-   `dev-loop`/`ai-work loop` for loop work, `rig`/`herdr` for seats) before editing
+   `raspy-loop`/`ai-work loop` for loop work, `rig`/`herdr` for seats) before editing
    shared files. A direct Claude/Codex window is independent
    unless explicitly associated with existing work. For assigned work, retain its
    coordinator and isolated worktree. A Rig seat or new terminal does not create
@@ -47,7 +47,7 @@ general orientation; this skill handles project attachment and continuity.
 
 ## Review and merge a branch outside the loop
 
-Loop workers are reviewed and folded with `dev-loop fold`. Any other branch (an offshoot
+Loop workers are reviewed and folded with `raspy-loop fold`. Any other branch (an offshoot
 worktree, a Codex or Claude session's branch) is reviewed the same way: confirm the branch head,
 read `git diff <base>...<branch>` and the branch's own notes, resolve requirements through the
 project's spec/task reader, run the repository's declared check on that head in its worktree, and

@@ -1,5 +1,5 @@
 # <!-- spec-names: keep-file -->
-"""dev-spec compiles a project's specification tree (docs/spec/SDD.md, area ST)."""
+"""raspy-spec compiles a project's specification tree (docs/spec/SDD.md, area ST)."""
 import argparse
 import json
 import os
@@ -13,7 +13,7 @@ import unittest
 from unittest import mock
 
 PLATFORM = Path(__file__).resolve().parents[1]
-CLI = PLATFORM / 'bin/dev-spec'
+CLI = PLATFORM / 'bin/raspy-spec'
 sys.path.insert(0, str(PLATFORM / 'lib'))
 from raspy_spec import specnames, spectree  # noqa: E402
 
@@ -710,7 +710,7 @@ class Native(Fixture):
         for rel, digest in manifest['files'].items():
             text = (out / rel).read_text()
             self.assertEqual(hashlib.sha256(text.encode()).hexdigest(), digest)
-            for word in ('raspy', 'dev-platform', 'dev-spec', 'DEV_PLATFORM', 'RASPY_', 'export-begin'):
+            for word in ('raspy', 'dev-platform', 'raspy-spec', 'DEV_PLATFORM', 'RASPY_', 'export-begin'):
                 self.assertNotIn(word, text, rel)
         self.write('spec-tree.json', json.dumps({'schema': 'spec-tree@1', 'name': 'fixture', 'top': None,
                                                  'repositories': [{'name': 'r', 'path': '.', 'layout': 'single'}]}))
@@ -729,7 +729,7 @@ class Native(Fixture):
         self.assertEqual(sh(self.repo, 'git', 'status', '--porcelain'), '')
         done = subprocess.run([sys.executable, '-I', str(out / 'spec-tree'), 'export', str(self.tmp / 'again')], env=env, capture_output=True, text=True)
         self.assertEqual(done.returncode, 2)   # a copy makes no copy
-        done = subprocess.run([sys.executable, '-I', str(CLI), 'export', str(out), '--name', 'dev-spec'], env=self.env, capture_output=True, text=True)
+        done = subprocess.run([sys.executable, '-I', str(CLI), 'export', str(out), '--name', 'raspy-spec'], env=self.env, capture_output=True, text=True)
         self.assertEqual(done.returncode, 2)
 
 

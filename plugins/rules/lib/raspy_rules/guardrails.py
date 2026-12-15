@@ -516,7 +516,9 @@ def wanted_hooks():
 
 
 def _our_hook(command):
-    return any(part in command for part in ('/plugins/rules/hooks/', '/plugins/rules/bin/dev-project', '/plugins/spec/hooks/'))
+    # The command had the name dev-project before; a hook group of an older install has that name.
+    return any(part in command for part in ('/plugins/rules/hooks/', '/plugins/rules/bin/raspy-project',
+                                            '/plugins/rules/bin/dev-project', '/plugins/spec/hooks/'))
 
 
 def merged_settings(data):

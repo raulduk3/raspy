@@ -235,7 +235,7 @@ A second module, `lib/ai_ecosystem/specwrite.py`, holds the commands that explai
 #### SDD-4.18 The daily tidy timer
 <!-- id: SDD-4.18 | implements: SRS-SC-13, SRS-SC-33 | code: skills/loop/scripts/tidy-all.sh, systemd/, skills/loop/scripts/loop.sh | tests: none -->
 
-- `systemd/dev-loop-tidy.timer` starts `dev-loop-tidy.service` each day at 04:30 with a random delay of up to 15 minutes, and a missed run starts at the next boot.
+- `systemd/raspy-loop-tidy.timer` starts `raspy-loop-tidy.service` each day at 04:30 with a random delay of up to 15 minutes, and a missed run starts at the next boot.
 - The service runs `tidy-all.sh` of the release.
 - That script reads the first column of each line of the registry and runs `loop.sh tidy <repo> --apply` with the portal variable `unit` and `DEV_LOOP_TIDY_UNIT=1`, which `owner_terminal` accepts in place of a terminal.
 - It goes on after a failure and exits with 1 when one repository failed.
@@ -363,7 +363,7 @@ A second module, `lib/ai_ecosystem/specwrite.py`, holds the commands that explai
 - With `decisions=none` or `decisions=frozen` it adds the rule that no file of the decisions folder changes and no `SPEC-AMENDMENTS.md` is added, and with `spec=domains` the rules of that layout.
 - `loop.sh` names `check-once.sh` and `tiers.py` of the plugin rules below the stable tree: in a release install (`<root>/releases/<name>` and a link `<root>/current` that resolves to it) the tree is `<root>/current`, so the path in the brief and in the settings of a slot survives the next install.
 - `method_text` gives the method lines of the brief, after the line on the writing standard: the labels of the task choose the playbook file of the skill raspy in the plugin method beside the plugin (bug, enhancement or feature, refactor, perf), the writing standard for documentation, three playbooks for a task with no such label, and no playbook for a spec task. With no plugin method it gives no line. The verb `method` prints the lines for a label list.
-- Step 4 is the check: with no `LOOP_PROOF` the worker runs `hooks/check-once.sh`, which records the tree that passed; with `LOOP_PROOF`, which `dev-forge loop` sets, the brief names that proof and forbids the full check and the build.
+- Step 4 is the check: with no `LOOP_PROOF` the worker runs `hooks/check-once.sh`, which records the tree that passed; with `LOOP_PROOF`, which `raspy-forge loop` sets, the brief names that proof and forbids the full check and the build.
 - The worker ends with `.worker-pr.md` or `.worker-blocked.md`.
 - The fold runs no check, and `close` runs `check-once.sh` one time on the head of the goal branch.
 - After a batch of a forge that tree has a pass record (SDD-6.18), so `close` and `land` start no second check.
@@ -384,12 +384,12 @@ A second module, `lib/ai_ecosystem/specwrite.py`, holds the commands that explai
 - `tiers.py` accepts the registry field `incoming` with `state` and `project` (`KEYS`).
 - `with_incoming` adds `incoming_file` to each tier record: with `project` and a checkout it is `docs/incoming.html` of that checkout, else a file with the name of the repository in the incoming folder of the state folder.
 - `projectrecord.registry_line` writes the field from `work.incoming`.
-- `dev-loop tier` prints both fields.
+- `raspy-loop tier` prints both fields.
 
 #### SDD-6.12 The rig folder and the profile
-<!-- id: SDD-6.12 | implements: SRS-LP-25, SRS-LP-26, SRS-LP-27, SRS-LP-28 | code: bin/dev-forge, lib/raspy_loop/forge.py#main, lib/raspy_loop/forge.py#rig_dir, lib/raspy_loop/forge.py#load_profile, lib/raspy_loop/forge.py#merged, lib/raspy_loop/forge.py#resolved, lib/raspy_loop/forge.py#record_repository, lib/raspy_loop/forge.py#DEFAULT, lib/raspy_loop/forge.py#KINDS, lib/raspy_loop/forge.py#cmd_profile, lib/raspy_loop/forge.py#Refused, lib/raspy_loop/forge.py#REMOVED | tests: tests/test_forge.py -->
+<!-- id: SDD-6.12 | implements: SRS-LP-25, SRS-LP-26, SRS-LP-27, SRS-LP-28 | code: bin/raspy-forge, lib/raspy_loop/forge.py#main, lib/raspy_loop/forge.py#rig_dir, lib/raspy_loop/forge.py#load_profile, lib/raspy_loop/forge.py#merged, lib/raspy_loop/forge.py#resolved, lib/raspy_loop/forge.py#record_repository, lib/raspy_loop/forge.py#DEFAULT, lib/raspy_loop/forge.py#KINDS, lib/raspy_loop/forge.py#cmd_profile, lib/raspy_loop/forge.py#Refused, lib/raspy_loop/forge.py#REMOVED | tests: tests/test_forge.py -->
 
-- `bin/dev-forge` starts `forge.main`, which gives each verb to its function and prints a `Refused` error as one line with the exit code 2.
+- `bin/raspy-forge` starts `forge.main`, which gives each verb to its function and prints a `Refused` error as one line with the exit code 2.
 - `rig_dir` finds the rig folder: the option `--rig`, else `DEV_FORGE_RIG`, else the folder of the command or a parent with a `forge.json`.
 - `load_profile` reads that file over `DEFAULT` with `merged`, which refuses a field that `DEFAULT` does not hold, and examines the schema name and the count of places.
 - `resolved` then sets the kind and the worker runtime from `KINDS`, fills the repository, the worker limit and the full check from the project record (SDD-3.9), and examines the worker limit.
@@ -438,7 +438,7 @@ A second module, `lib/ai_ecosystem/specwrite.py`, holds the commands that explai
 <!-- id: SDD-6.17 | implements: SRS-SC-24, SRS-LP-18, SRS-LP-28, SRS-LP-29, SRS-LP-41, SRS-LP-42, SRS-LP-43, SRS-LP-52, SRS-LP-53 | code: lib/raspy_loop/forge.py#cmd_loop, lib/raspy_loop/forge.py#proof_line, lib/raspy_loop/forge.py#cmd_brief, lib/raspy_loop/forge.py#marker, lib/raspy_loop/forge.py#cmd_end, lib/raspy_loop/forge.py#RULES, lib/raspy_loop/forge.py#loop, skills/loop/scripts/loop.sh | tests: tests/test_forge.py -->
 
 - `cmd_loop` runs `loop.sh` with the values of the profile in the environment: `LOOP_CAP` from `workers.limit`, `LOOP_PROOF` from `proof_line`, `LOOP_MODEL` from `workers.model`, and `LOOP_RUNTIME` or the seat variables from the worker runtime.
-- `proof_line` joins the cheap command and the proof command through `dev-forge run light`.
+- `proof_line` joins the cheap command and the proof command through `raspy-forge run light`.
 - `loop.sh` starts the worker of that runtime: one headless run, one seat through `dev-workspace add-worker`, or nothing for the runtime `hand`.
 - On a passed `start`, `go` or `resume`, `cmd_loop` writes the file that `marker` names in the common Git folder, which `hooks/stop-check.sh` reads; on a passed `land`, `finish` or `close` it removes the file, and so does `cmd_end`.
 - `cmd_brief` prints a brief for one open task with its scope, the `workers.rules` of the profile (default `RULES`), the proof and the post command.
@@ -488,7 +488,7 @@ A second module, `lib/ai_ecosystem/specwrite.py`, holds the commands that explai
 #### SDD-7.3 The task view
 <!-- id: SDD-7.3 | implements: SRS-TK-08 | code: skills/loop/scripts/loop-tasks.py#html_table, skills/loop/scripts/loop.sh | tests: tests/test_loop_tasks_json.py -->
 
-- The verb `html` of `loop-tasks.py`, which `dev-loop tasks` reaches with the verb `view`, calls `html_table` with the open tasks.
+- The verb `html` of `loop-tasks.py`, which `raspy-loop tasks` reaches with the verb `view`, calls `html_table` with the open tasks.
 - The function writes one page with a heading, the count and one table.
 - Each cell is escaped text, and the checks of a JSON task are joined with line breaks.
 - The page has no `style` element, no class, no script and no link.

@@ -36,7 +36,7 @@ A repos.conf line is `owner/repo checkout local|owner|bot [base] [key=value ...]
 
   off=a,b           the parts of the platform that are off for this repository: git (the Git rules of the
                     hooks and the guard), check (the stop check), tree, loop, team. The project record
-                    states the parts that are on; dev-project sync writes this field.
+                    states the parts that are on; raspy-project sync writes this field.
 
 A line without `tier=` gets tier 3. A folder with no Git gets the line of its path, or of the
 nearest folder above it. A path that no line names gets tier 3 if it is a Git checkout, else

@@ -1,4 +1,4 @@
-"""dev-forge: one goal as a forge (docs/forge.md; docs/spec/SRS.md, items SC-08 and SC-22 to SC-27)."""
+"""raspy-forge: one goal as a forge (docs/forge.md; docs/spec/SRS.md, items SC-08 and SC-22 to SC-27)."""
 import json
 import os
 from pathlib import Path
@@ -9,7 +9,7 @@ import threading
 import unittest
 
 PLATFORM = Path(__file__).resolve().parents[1]
-CLI = PLATFORM / 'bin/dev-forge'
+CLI = PLATFORM / 'bin/raspy-forge'
 RASPY = Path(os.environ.get('RASPY_HOME') or PLATFORM.parents[1])
 sys.path[:0] = [str(PLATFORM / 'lib'), str(RASPY / 'plugins' / 'rules' / 'lib'), str(RASPY / 'plugins' / 'spec' / 'lib')]
 from raspy_loop import forge  # noqa: E402
@@ -84,7 +84,7 @@ class PlaceTests(KitFixture):
             with self.subTest(field=name):
                 self.profile(**over)
                 done = self.forge('profile', expected=2)
-                self.assertEqual(done.stderr, f'dev-forge: forge.json: {name} is removed and nothing reads it; '
+                self.assertEqual(done.stderr, f'raspy-forge: forge.json: {name} is removed and nothing reads it; '
                                               'delete it from the profile\n')
         self.profile()
         shown = json.loads(self.forge('profile').stdout)

@@ -6,7 +6,7 @@ description: >-
   repositories (task files) and GitHub-backed ones (task issues). By default a repository
   keeps no decision record (`decisions=none`): intake asks the owner, then changes the
   specification. In a repository with `decisions=frozen` it changes no specification: it stops
-  and points to distill, the owner's hand edit or the `dev-spec` write commands. With
+  and points to distill, the owner's hand edit or the `raspy-spec` write commands. With
   `decisions=open` it also drafts decision records. Use when asked to spec something out,
   plan work, or turn a request into tasks.
 ---
@@ -22,14 +22,14 @@ requirement. Git records each change, and the commit message gives the reason.
 
 Resolve the repository through `ai-work projects` or the repository's line in
 `~/.config/raspy/repos.conf` (`owner/repo checkout local|owner|bot [base] [key=value ...]`).
-Read the tier with `dev-loop tier <path>`. Read the tracker from the line: `tracker=files` or `tracker=github`.
+Read the tier with `raspy-loop tier <path>`. Read the tracker from the line: `tracker=files` or `tracker=github`.
 
 - **tracker=files** (the default for `local` mode): tasks are files under `docs/tasks/`, and
   nothing leaves the machine. `#N` means task N.
 - **tracker=github**: tasks are GitHub issues written through
   `<loop skill>/scripts/ghx <owner/repo> issue create ...`, which picks the identity. `#N` means
   issue N. Use GitHub issues only for this tracker.
-- Not listed: the `dev-loop` commands will refuse it. Propose the line
+- Not listed: the `raspy-loop` commands will refuse it. Propose the line
   (`<owner>/<name> <checkout> local <base> tier=2 tracker=files`) for the owner to add, or work with the files by hand
   in the same format.
 
@@ -61,7 +61,7 @@ path, also when you work in a worktree: a worktree does not have the ignored fil
 
 Intake changes no specification here (SRS-SC-20). This is the one difference from the default
 mode. The specification is the only record of a
-requirement, and only the owner changes it: by hand, or through an agent that uses the `dev-spec`
+requirement, and only the owner changes it: by hand, or through an agent that uses the `raspy-spec`
 write commands where the project has a specification tree (a project record in `~/.config/raspy/projects/`). The
 git pre-commit hook and the loop's fold refuse a change under `docs/decisions/` for every agent.
 
@@ -76,7 +76,7 @@ git pre-commit hook and the loop's fold refuse a change under `docs/decisions/` 
    sentences, and give the way that applies:
    - a raw record or many takeaways: run `distill`, which writes candidates to `incoming_file`;
    - one change: the owner changes the specification by hand, or, with a specification tree, the
-     owner tells an agent to make the change with the `dev-spec` write commands.
+     owner tells an agent to make the change with the `raspy-spec` write commands.
 2. **Tasks only.** After the owner changed the specification, or when the source names items that
    the specification already holds, intake may cut tasks for the gaps between the code and those
    items, as in Procedure step 6. Each task cites current IDs in `refs`. A build task changes only
@@ -85,7 +85,7 @@ git pre-commit hook and the loop's fold refuse a change under `docs/decisions/` 
 3. **Candidates.** When the owner took a candidate in or rejected it, remove its block from
    `incoming_file` (SRS-SC-21) and add its ID to the commit message of the tasks.
 
-A self-test of this mode: `dev-loop tier <path>` prints `decisions=frozen`. A plan that names a
+A self-test of this mode: `raspy-loop tier <path>` prints `decisions=frozen`. A plan that names a
 path under `docs/decisions/` or a change of a specification file is wrong.
 
 ## Procedure
@@ -105,7 +105,7 @@ This is the procedure for `decisions=none`, the default.
    the SDD (`docs/spec/SDD.md`, old name `docs/spec/TDD.md`). The files of the tree show which
    names the repository uses.
    <!-- spec-names: end -->
-   Read open tasks with `dev-loop tasks <repo>` when the tracker is files and `ghx`/GitHub when the tracker is github.
+   Read open tasks with `raspy-loop tasks <repo>` when the tracker is files and `ghx`/GitHub when the tracker is github.
    Then inspect only the code that the design document or the spec reader names.
 3. **Map** each takeaway. Already satisfied: nothing. Contradicted or left open: one question
    for the owner. An empty specification (a new repository) leaves everything open; the first
@@ -120,24 +120,24 @@ This is the procedure for `decisions=none`, the default.
    a `kind: decision` task where the line has `tasks=json`, or an issue on the owner's word
    where the tracker is github.
 5. **Specification change**, after acceptance, as the first commit on the goal's branch. At
-   tier 2 or 3, run `dev-loop start <repo> <type/slug>` first, then commit the spec and the tasks
+   tier 2 or 3, run `raspy-loop start <repo> <type/slug>` first, then commit the spec and the tasks
    in the rig worktree. At tier 1, commit on `main`. Make no separate `docs/<slug>` branch and no
    separate spec merge. Edit the exact requirement and design lines and give each touched item
    the field `gap: #<task>` (in a document that still has a status field: the status `pending:#<task>`). Where the project has a specification tree with the control on, make each
-   change with the `dev-spec` write commands. The commit message gives the reason of the change,
+   change with the `raspy-spec` write commands. The commit message gives the reason of the change,
    the date of the owner's acceptance and the ID of each candidate. Write no decision record and
    no amendment ledger.
 6. **Cut tasks** from the spec diff, dependency ordered, each small enough for one worker. Use the
    task backend chosen above; do not hand-write task records when the backend command can create
    and validate them.
-   - files: `dev-loop tasks <repo> new "<title>" --scope <prefixes> --depends "#N"|none
+   - files: `raspy-loop tasks <repo> new "<title>" --scope <prefixes> --depends "#N"|none
      [--labels spec|enhancement|documentation] [--ready]`, run inside the rig worktree; it
      picks the number and writes the file in `docs/tasks/README.md` format.
      <!-- spec-names: keep -->
      Replace the body with what to build, the acceptance criteria and the SRS/SDD items or, in a
      tree with the old names, the SDD/TDD items that govern it.
      <!-- spec-names: end -->
-     Then `dev-loop tasks <repo> check` must report ok.
+     Then `raspy-loop tasks <repo> check` must report ok.
    - files with `tasks=json` on the `repos.conf` line (decision 0002 of the platform): add
      `--goal G-n`; the command writes `docs/tasks/<N>.json`. Write the `brief` as you would
      write the body of a Markdown task (what is true now, the change and why, in the
@@ -180,7 +180,7 @@ a build task, and the loop's fold refuses a build branch that edits spec text.
 
 - **From zero:** `new-repo --register --personal`, then intake in the new repository with the
   goal as the source: Engineer in its project, or Claude Code or Codex opened there (the `ai` menu
-  opens any of them in the project). The owner accepts each change. Then `dev-loop start <repo>
+  opens any of them in the project). The owner accepts each change. Then `raspy-loop start <repo>
   <type/slug>` makes the goal branch, and the spec commit comes first on it.
 - **During a goal:** a worker that finds the spec wrong blocks. The control seat, a policy or
   review seat, or the owner runs intake for that one change and writes it as a task labeled

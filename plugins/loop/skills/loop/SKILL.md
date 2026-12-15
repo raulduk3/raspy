@@ -10,23 +10,23 @@ description: >-
 # loop
 
 One goal is one branch and one logical change. The repository's tier in `repos.conf`
-(`dev-loop tier <path>`) sets how the goal lands. See `docs/source-control.md`.
+(`raspy-loop tier <path>`) sets how the goal lands. See `docs/source-control.md`.
 
-1. **The goal gets a branch.** `dev-loop start <owner/repo> <type/slug>` cuts an ordinary branch
+1. **The goal gets a branch.** `raspy-loop start <owner/repo> <type/slug>` cuts an ordinary branch
    from the base, for example `feat/snake-game`. This is the rig branch. Its worktree is
    `.claude/worktrees/rig-<type>-<slug>` in the checkout.
-2. **Each task gets a slot, not a branch.** `dev-loop go` gives every ready task a worker (headless,
+2. **Each task gets a slot, not a branch.** `raspy-loop go` gives every ready task a worker (headless,
    or an OpenRig seat) in a free slot: `.claude/worktrees/slot-1` to `slot-S`, detached at the rig
    branch. S is `slots=` in `repos.conf` (default 2). A slot stays on disk and the next task reuses
    it. A large repository (`large=1`) gets a sparse cone from the task scope.
-3. **Finished tasks fold as one commit.** `dev-loop fold <owner/repo> N` squashes the worker's
+3. **Finished tasks fold as one commit.** `raspy-loop fold <owner/repo> N` squashes the worker's
    commits into one commit on the rig branch and moves the task file to `docs/tasks/done/` in that
    commit. It releases the worker's seat and the slot. It refuses a running or blocked worker, a
    dirty slot, files outside the task scope, a change to the specification by a task without the
    `spec` label, `.worker-*` files, OpenRig's managed context, and a conflict. It does not run the
    full check: the worker ran it, and `close` or `land` runs it once. `fold N --from <branch>`
    takes a cloud agent's branch (tier 2 or 3 GitHub repositories) and then deletes that branch.
-4. **The goal lands once.** `dev-loop land <owner/repo>` follows the tier:
+4. **The goal lands once.** `raspy-loop land <owner/repo>` follows the tier:
    - tier 1: the assistant fast-forwards the base and pushes it;
    - tier 2: the owner, in a terminal; a fast-forward when it can be one, then a push;
    - tier 3: the owner; one draft pull request (GitHub) or one push of the goal branch (bare repository);
@@ -47,7 +47,7 @@ the rig branch, where to read the diff (`git diff <base>...<rig branch>`), and t
 | `land` at tiers 2 to 4, `close --merge`, `close --push` (professional), `finish`, `tidy --apply` | the owner, in a terminal; an agent is refused (the daily tidy timer runs `tidy --apply`) |
 | `close --push` without `--ready` in a personal repository | the assistant may run it |
 
-The header of `dev-loop` (the script) is the full verb table; this table follows it. Every lever
+The header of `raspy-loop` (the script) is the full verb table; this table follows it. Every lever
 is also in the `ai` menu under a project's Development loop: the goal branch, each worker
 branch under it (diff, report, open or release its seat, resume, merge up), dispatch, landing,
 tasks and tidy. The menu is the owner's terminal, so it runs the owner verbs after asking.
@@ -59,7 +59,7 @@ local|owner|bot [base-branch]`, separated by spaces or tabs. `new-repo --registe
 `local` never touches GitHub. `owner` makes the two GitHub writes (`pr create` at close, `issue
 close` at finish) with the owner's own `gh` login; `bot` uses the machine user's token.
 `~/.config/raspy/brief.conf` sets `LOOP_STATE_DIR` (default
-`~/.local/state/raspy/loop`). A project is named the same everywhere: `dev-loop` takes
+`~/.local/state/raspy/loop`). A project is named the same everywhere: `raspy-loop` takes
 `owner/repo`; `ai-work loop` takes `owner/repo`, the project id, or the checkout path.
 
 ## Local and GitHub, one motion
@@ -67,7 +67,7 @@ close` at finish) with the owner's own `gh` login; `bot` uses the machine user's
 The steps above are the same for both. The differences:
 
 - Tasks: `docs/tasks/<N>-<slug>.md` files on the base (local), or GitHub issues labeled
-  `sprint-ready` (GitHub). `dev-loop tasks <repo> [list|next|new|check]` writes and checks local
+  `sprint-ready` (GitHub). `raspy-loop tasks <repo> [list|next|new|check]` writes and checks local
   task files; the `intake` skill decides what they are.
 - `start` fetches the base first only for GitHub.
 - Landing: `close --merge` merges locally and moves the folded task files to `docs/tasks/done/`;
@@ -81,7 +81,7 @@ A repository with `tasks=json` on its `repos.conf` line keeps each task as `docs
 checked against the platform schema `schemas/task/v1.schema.json` (decision 0002). The loop reads
 both formats in one shape. A JSON task has no done field: fold ends its squash commit with the
 trailers `Task: #<N>` and `Closes: #<N>`; `Closes` closes it, and the file stays. Only a ready code or spec task whose
-assignee is not a person goes to a worker. `dev-loop tasks <repo> view` prints the open tasks as
+assignee is not a person goes to a worker. `raspy-loop tasks <repo> view` prints the open tasks as
 an HTML table with no styles.
 
 Every task carries `Scope: <comma-separated path prefixes>` and `Depends on: #N, #M` or `Depends
@@ -95,7 +95,7 @@ worker that finds the spec wrong writes `.worker-blocked.md`, and the fix become
 
 ### Decision records and spec-direct mode
 
-A `repos.conf` line carries `spec=single|domains` and `decisions=none|frozen|open` (`dev-loop
+A `repos.conf` line carries `spec=single|domains` and `decisions=none|frozen|open` (`raspy-loop
 tier <path>` prints both). The default is `decisions=none`: the repository keeps no decision
 record. With `none`, `frozen` or `spec=domains` the fold runs `scripts/spec-guard.py` on each branch:
 
@@ -120,16 +120,16 @@ record. With `none`, `frozen` or `spec=domains` the fold runs `scripts/spec-guar
 
 ## Goal forge
 
-For a goal with many tasks, run the loop through `dev-forge` (`docs/forge.md`). A rig folder holds one
-profile, `forge.json`. `dev-forge loop -- <dev-loop arguments>` is the door: it gives the loop the
+For a goal with many tasks, run the loop through `raspy-forge` (`docs/forge.md`). A rig folder holds one
+profile, `forge.json`. `raspy-forge loop -- <raspy-loop arguments>` is the door: it gives the loop the
 worker limit and the short proof of the profile. Then:
 
-- a worker runs only the short proof and posts `READY #N` (`dev-forge post orchestrator <name>`);
-- `dev-forge ready` lists the tasks that no running task holds by a shared scope path;
-- `dev-forge batch N ...` stacks the results, runs the full check one time and folds the good tasks;
+- a worker runs only the short proof and posts `READY #N` (`raspy-forge post orchestrator <name>`);
+- `raspy-forge ready` lists the tasks that no running task holds by a shared scope path;
+- `raspy-forge batch N ...` stacks the results, runs the full check one time and folds the good tasks;
   a failed batch folds the tasks before the first bad task and posts the failure.
 
-A profile with no full check folds nothing. Heavy commands go through `dev-forge run heavy`.
+A profile with no full check folds nothing. Heavy commands go through `raspy-forge run heavy`.
 
 ## Workers
 
@@ -152,13 +152,13 @@ blocked worker is never folded, so its seat stays until the owner or control sea
 
 ## Other verbs
 
-- `dev-loop status <owner/repo>`: steer, the rig branch, running workers, worker branches and their
+- `raspy-loop status <owner/repo>`: steer, the rig branch, running workers, worker branches and their
   state, folded tasks, the pull request; with none open, the last rig branch that landed.
-- `dev-loop collect <owner/repo>`: the CYCLE report, with seat workers counted.
-- `dev-loop tick <owner/repo>` does what `go` does from a schedule, only when the steer says `go`.
+- `raspy-loop collect <owner/repo>`: the CYCLE report, with seat workers counted.
+- `raspy-loop tick <owner/repo>` does what `go` does from a schedule, only when the steer says `go`.
   The steer is the gate: first word `go` or `pause`; a missing file means pause. Landing writes
   `pause`.
-- `dev-loop tidy <owner/repo>`: read-only list of merged branches and clean, unused worktrees;
+- `raspy-loop tidy <owner/repo>`: read-only list of merged branches and clean, unused worktrees;
   `--apply` bundles every ref first, then deletes. It never lists the base or a trunk in the
   `keep=a,b` field of the `repos.conf` line. Put each trunk that the host protects or checks there.
   A local repository with `forge=bare` has a real origin: tidy also lists the origin branches that

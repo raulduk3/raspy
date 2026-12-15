@@ -25,7 +25,7 @@ unset RASPY_CHECK DEV_PLATFORM_CHECK
 # An environment file that was written before the rename states the check with the older name.
 RASPY_CHECK="${RASPY_CHECK:-${DEV_PLATFORM_CHECK:-}}"
 if [ -n "${RASPY_CHECK:-}" ]; then
-  # The project record states the check command (work.check; dev-project sync writes this file).
+  # The project record states the check command (work.check; raspy-project sync writes this file).
   check_cmd=(bash -c "$RASPY_CHECK"); check_name="$RASPY_CHECK"
 elif [ -x "$root/bin/check" ]; then
   check_cmd=("$root/bin/check"); check_name=bin/check

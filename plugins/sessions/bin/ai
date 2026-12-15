@@ -383,7 +383,7 @@ def project_menu(project):
                  ("Resume a session here", lambda: sessions_menu(project))]
         if project["loop_enabled"]:
             items.append(("Write or change the spec", lambda: spec_session(project)))
-            if have("dev-loop"):
+            if have("raspy-loop"):
                 items.append(("Development loop", lambda: loop_menu(project)))
         more = []
         if project["source"] == "repos.conf" and role_launcher():
@@ -452,7 +452,7 @@ def open_client(project, client, prompt=None, role=None):
 
 SPEC_PROMPT = ("Use the intake skill to spec out this project. The goal: {goal}. Ask me each open question and show "
                "me the exact requirement sentences. Write them in docs/spec only after I accept them, then write the "
-               "task files with dev-loop tasks, as the intake skill says for this repository. "
+               "task files with raspy-loop tasks, as the intake skill says for this repository. "
                "Cut the work into ready tasks whose Scope paths do not overlap, so several workers can build them at "
                "once, and mark each one ready. Stop when the specification and the tasks are ready for me.")
 
@@ -887,7 +887,7 @@ def worker_seat(project, team, action):
         issue = marker.read_text().strip() if marker.is_file() else (re.match(r"loop-(\d+)-", folder.name) or [None, None])[1]
         if issue and project["repo"]:
             note(f"Folding releases the seat itself; to fold it into the goal's branch, run:\n"
-                 f"  dev-loop fold {project['repo']} {issue}")
+                 f"  raspy-loop fold {project['repo']} {issue}")
         return
     client = choose("Which agent?", [("Claude", "claude"), ("Codex", "codex")])
     account = client and pick_account(client)
@@ -899,9 +899,9 @@ def worker_seat(project, team, action):
 # Loop -----------------------------------------------------------------------------------
 
 def dev_loop(project, verb, *args):
-    """The loop script itself (dev-loop, a command of the plugin loop). Its owner verbs (land, finish, tidy --apply)
+    """The loop script itself (raspy-loop, a command of the plugin loop). Its owner verbs (land, finish, tidy --apply)
     run here because this menu is the owner's terminal; the script still refuses them from an agent."""
-    return tool("dev-loop") + [verb, project["repo"], *args]
+    return tool("raspy-loop") + [verb, project["repo"], *args]
 
 
 def loop_state(project):

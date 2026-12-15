@@ -96,7 +96,7 @@ A specification tree joins the levels of a project's specification, from the top
 **ST-08.** When an operator compiles a tree, the compiler MUST use only kept test results and run no test.
 <!-- id: SRS-ST-08 | sdd: SDD-1.8 -->
 
-- Behavior: `dev-spec test` runs the test command of each repository and keeps the result with the revision that it ran on. The result is a JUnit report in the state folder of the platform, with the revision and the count of uncommitted paths. One test run at a time for each repository.
+- Behavior: `raspy-spec test` runs the test command of each repository and keeps the result with the revision that it ran on. The result is a JUnit report in the state folder of the platform, with the revision and the count of uncommitted paths. One test run at a time for each repository.
 - Behavior: where a pipeline ran the tests already, the test command takes the JUnit file of that run, keeps it as the result of the present revision and runs no test.
 - Limits: a compile from kept results takes less than 30 seconds for a tree of 1,000 SRS items.
 - Verified by: a test with a fixture repository and a small test command, and a test with a JUnit file.
@@ -128,7 +128,7 @@ A specification tree joins the levels of a project's specification, from the top
 **ST-12.** When a tree has a fault, the check command MUST exit with a failure.
 <!-- id: SRS-ST-12 | sdd: SDD-1.10 -->
 
-- Behavior: the check command is `dev-spec check <project>`.
+- Behavior: the check command is `raspy-spec check <project>`.
 - Observable: each fault is one line: `file:line: problem`.
 - Verified by: a fixture with a fault.
 
@@ -148,15 +148,15 @@ A specification tree joins the levels of a project's specification, from the top
 **ST-15.** The compiler MUST read each setting of a project from the one project record of that project.
 <!-- id: SRS-ST-15 | sdd: SDD-1.1 -->
 
-- Behavior: the record is one file with the name of the project, in the projects folder of the platform, outside each repository (PJ-01). `dev-spec` accepts the project name, or the path of a record with `--config`. A command with no name uses the record whose repository holds the folder of the command.
+- Behavior: the record is one file with the name of the project, in the projects folder of the platform, outside each repository (PJ-01). `raspy-spec` accepts the project name, or the path of a record with `--config`. A command with no name uses the record whose repository holds the folder of the command.
 - On failure: a record with an unknown field, a missing field or a path that does not exist stops the compile with one line for each problem.
 - Verified by: tests for each kind of record problem.
 
 **ST-16.** The platform MUST hold the only copy of the compiler.
 <!-- id: SRS-ST-16 | sdd: SDD-1.10 -->
 
-- Behavior: `dev-spec` is a command of the platform release. It uses the Python standard library only. A repository of a project holds its specification and its top document; it holds no file of the compiler and no config (PJ-02).
-- Verified by: the release check lists `dev-spec`; a test runs it with an isolated Python environment.
+- Behavior: `raspy-spec` is a command of the platform release. It uses the Python standard library only. A repository of a project holds its specification and its top document; it holds no file of the compiler and no config (PJ-02).
+- Verified by: the release check lists `raspy-spec`; a test runs it with an isolated Python environment.
 
 **ST-17.** Where an operator asks for the proof gate, the check MUST fail when an SRS item is not proved and names no gap.
 <!-- id: SRS-ST-17 | sdd: SDD-1.10 -->
@@ -185,7 +185,7 @@ A specification tree joins the levels of a project's specification, from the top
 <!-- id: SRS-ST-20 | sdd: SDD-1.12 -->
 
 - Behavior: schema `raspy.spec-tree@2` has the fields `srs` (the requirements) and `sdd` (the design). Schema `raspy.spec-tree@1` keeps the meaning that it had.
-- Behavior: a record of each schema gives the same settings. A command that connects a tree with the new names writes schema `@2`. Only `dev-spec migrate --record` changes the schema of a record that exists.
+- Behavior: a record of each schema gives the same settings. A command that connects a tree with the new names writes schema `@2`. Only `raspy-spec migrate --record` changes the schema of a record that exists.
 - Verified by: a test of the two schemas, and a connect test for a tree with each set of names.
 
 **ST-23.** The compiler MUST NOT change the checkout or the worktree of a session.
@@ -325,7 +325,7 @@ One form for the specification of each project. This area is written in the form
 **SP-20.** Where a project turns the lock on, each section MUST carry a lock comment with the hash of its text.
 <!-- id: SRS-SP-20 | sdd: none | gap: #33 -->
 
-- Behavior: `dev-spec lock` stamps the hashes, and `dev-spec check` fails when a locked section differs from its hash.
+- Behavior: `raspy-spec lock` stamps the hashes, and `raspy-spec check` fails when a locked section differs from its hash.
 - Verified by: a fixture with a locked section that changed.
 
 **SP-21.** An identifier MUST NOT change after an item cites it.
@@ -419,7 +419,7 @@ No agent edits a file of the system requirements, the SDD or the TDD. A command 
 - Behavior: each other document of the project is free. The record gives the paths of the three levels.
 - Verified by: the guard test and the hook test of SW-11 and SW-12.
 
-**SW-02.** `dev-spec` MUST make each change of a specification file for an agent, one change in each command.
+**SW-02.** `raspy-spec` MUST make each change of a specification file for an agent, one change in each command.
 <!-- id: SRS-SW-02 | sdd: SDD-3.2 -->
 
 - Behavior: the write commands are `add`, `set`, `remove`, `link`, `unlink`, `bind`, `unbind`, `own`, `move`, `renumber` and `text`. `remove` also takes out an old text block that only a trace comment names. `own` sets the one owner of a section, or one more owner of one item. `text` changes the text of a section that is outside its items.
@@ -427,7 +427,7 @@ No agent edits a file of the system requirements, the SDD or the TDD. A command 
 - Behavior: `renumber` gives a SDD item a different free number of its section, only while the base branch of the repository does not hold the item. It changes each place of the specification that names the item. It lists each other file that names the item and does not change it.
 - Behavior: a command removes the status of each item that it changes. A status that cites a task stays as the gap.
 - Behavior: a command writes each identifier, heading and link field in the names of the tree that it changes. `add` takes the level `requirement` or `design`; the old level names keep their old meaning and print a note.
-- Limits: no command changes a top document that is a file of its own, except `dev-spec migrate` (ST-21). The commands of SW-16 and SW-17 make a document, a system requirement and a section.
+- Limits: no command changes a top document that is a file of its own, except `raspy-spec migrate` (ST-21). The commands of SW-16 and SW-17 make a document, a system requirement and a section.
 - Verified by: a test of each command on a fixture.
 
 **SW-03.** When an agent proposes a change of an item, the command MUST show each related item with its text.
@@ -446,7 +446,7 @@ No agent edits a file of the system requirements, the SDD or the TDD. A command 
 **SW-05.** While an item has the answer `change` and no later change, the commit hook MUST refuse a commit of the specification.
 <!-- id: SRS-SW-05 | sdd: SDD-3.3, SDD-3.4 -->
 
-- Behavior: `dev-spec open` lists these items. A `set` of the item, or the answer `same` for it in a later proposal, closes it. Each checkout has its own list, so that an open item of one session does not stop a session in a second worktree.
+- Behavior: `raspy-spec open` lists these items. A `set` of the item, or the answer `same` for it in a later proposal, closes it. Each checkout has its own list, so that an open item of one session does not stop a session in a second worktree.
 - Verified by: a test with one open item, and a test with a second worktree.
 
 **SW-06.** If a change breaks the item form, then the command MUST refuse it and write nothing.
@@ -496,16 +496,16 @@ No agent edits a file of the system requirements, the SDD or the TDD. A command 
 **SW-13.** Where the owner confirms a hand edit in a terminal, the commit hook MUST accept it when the form and the tree hold.
 <!-- id: SRS-SW-13 | sdd: SDD-3.4 -->
 
-- Behavior: `dev-spec accept` runs only in a terminal. It records the present content as the edit of the owner, after the checks of SW-06 and SW-07 for each changed item.
+- Behavior: `raspy-spec accept` runs only in a terminal. It records the present content as the edit of the owner, after the checks of SW-06 and SW-07 for each changed item.
 - Verified by: a test with a terminal and with none.
 
-**SW-14.** `dev-spec why` MUST print the chain of an identifier or a path, from the system requirement to the tests.
+**SW-14.** `raspy-spec why` MUST print the chain of an identifier or a path, from the system requirement to the tests.
 <!-- id: SRS-SW-14 | sdd: SDD-3.1 -->
 
 - Behavior: for a code file or a test file, the chain starts at the SDD items that name it. A file that no SDD item names gets that answer.
 - Verified by: a test with an SRS item, a SDD item, a code path and a file with no owner.
 
-**SW-15.** `dev-spec find` MUST list the items that match a text, in the order of the sections.
+**SW-15.** `raspy-spec find` MUST list the items that match a text, in the order of the sections.
 <!-- id: SRS-SW-15 | sdd: SDD-3.1 -->
 
 - Behavior: the match uses the words of the text, with no model. Each line shows the identifier, the sentence, the file and the line.

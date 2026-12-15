@@ -1,4 +1,4 @@
-# The exceptions of the private check of this repository (plugins/rules/bin/dev-private).
+# The exceptions of the private check of this repository (plugins/rules/bin/raspy-private).
 #   word WORD   a word of a private list that this repository can hold
 #   text TEXT   an exact text that is removed from each line before the check reads the line
 # Product names that this repository uses in public.

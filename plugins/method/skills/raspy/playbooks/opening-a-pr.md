@@ -1,6 +1,6 @@
 ### Opening a PR
 
-Invoked at the end of every other playbook. On this platform the tier of the repository decides what "open" means. Run `dev-loop tier <path>` first.
+Invoked at the end of every other playbook. On this platform the tier of the repository decides what "open" means. Run `raspy-loop tier <path>` first.
 
 **Commits.** Commit small and often in your own worktree. Never rebase, amend or force-push. Fold and land join the commits.
 
@@ -8,7 +8,7 @@ Invoked at the end of every other playbook. On this platform the tier of the rep
 
 **Tier 1.** Make no PR and no branch. Commit on `main`.
 
-**Tier 2.** Make no PR. Write the briefing in `.worker-pr.md`. The owner lands the goal branch with `dev-loop land`.
+**Tier 2.** Make no PR. Write the briefing in `.worker-pr.md`. The owner lands the goal branch with `raspy-loop land`.
 
 **Tier 3.** Push the goal branch once. Open one draft PR, or push once to the bare repository. Never open a ready PR. The owner marks it ready and merges it.
 

@@ -1,6 +1,6 @@
 """The private check: stop a private text before a public repository holds it.
 
-  dev-private check [--root DIR] [--words FILE] [--allow FILE] [--range REV..REV]
+  raspy-private check [--root DIR] [--words FILE] [--allow FILE] [--range REV..REV]
 
 The check examines each file that Git tracks or would track in DIR, each path name, and each commit of the range
 (the default: the commits that origin/main does not hold). It has two parts.
@@ -177,18 +177,18 @@ def check(root, words=None, allow=None, revisions=DEFAULT_RANGE, out=sys.stdout,
     for line in hits + (commits or []):
         print(line, file=out)
     if commits is None:
-        print(f'dev-private: no commit is examined: the checkout does not have {revisions}', file=err)
+        print(f'raspy-private: no commit is examined: the checkout does not have {revisions}', file=err)
     total = len(hits) + len(commits or [])
     if count is None:
-        print('dev-private: the word part did not run: there is no word list', file=err)
-        print(f'dev-private: patterns only, {total} hit(s)', file=out)
+        print('raspy-private: the word part did not run: there is no word list', file=err)
+        print(f'raspy-private: patterns only, {total} hit(s)', file=out)
         return 1 if total or os.environ.get(REQUIRED_ENV) == '1' else 0
-    print(f'dev-private: patterns and {count} word(s) of the list, {total} hit(s)', file=out)
+    print(f'raspy-private: patterns and {count} word(s) of the list, {total} hit(s)', file=out)
     return 1 if total else 0
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(prog='dev-private', description='Stop a private text before a public repository holds it.')
+    parser = argparse.ArgumentParser(prog='raspy-private', description='Stop a private text before a public repository holds it.')
     parser.add_argument('command', choices=('check',))
     parser.add_argument('--root', default='.', help='the checkout to examine (default: this folder)')
     parser.add_argument('--words', help=f'the word list (default: ${WORDS_ENV}, else ~/{DEFAULT_WORDS})')
@@ -199,7 +199,7 @@ def main(argv=None):
     try:
         return check(args.root, args.words, args.allow, args.revisions)
     except Fault as fault:
-        print(f'dev-private: {fault}', file=sys.stderr)
+        print(f'raspy-private: {fault}', file=sys.stderr)
         return 2
 
 

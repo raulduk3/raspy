@@ -182,7 +182,7 @@ reads dev-server's homes. Use the client installer in place of `naming-install.p
 - the Claude Code PreToolUse guard (`hooks/pre-tool-use-guard.sh`) in each Claude Code home;
 - the global git hooks (`hooks/git`) through `git config --global core.hooksPath`.
 
-It leaves out the parts that need dev-server: `dev-loop`, the `/opt` release, the platform skills and
+It leaves out the parts that need dev-server: `raspy-loop`, the `/opt` release, the platform skills and
 the accounts. It does not change the Codex sandbox or approval settings, or any credential.
 
 1. On dev-server, write the installer: `bin/ai-title-bundle --client > ~/.local/share/dev-platform/client-install.py`.

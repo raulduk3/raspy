@@ -21,7 +21,7 @@ How the specification tool is built to meet each requirement of [SRS.md](SRS.md)
 
 ## 1. Specification tree
 
-One module, `lib/raspy_spec/spectree.py`, holds the compiler. `bin/dev-spec` only starts it. The module reads the config, makes one record for each repository (its SRS items, its SDD items, the paths that they name, the kept test results), joins the optional top document to the SRS items, and writes the page and the JSON tree from that one data structure. The start of the module is the script of the Acme company specification of 2026-11-17; on that day the two programs gave the same status, links and paths for each of 1,011 SRS items and 668 SDD items.
+One module, `lib/raspy_spec/spectree.py`, holds the compiler. `bin/raspy-spec` only starts it. The module reads the config, makes one record for each repository (its SRS items, its SDD items, the paths that they name, the kept test results), joins the optional top document to the SRS items, and writes the page and the JSON tree from that one data structure. The start of the module is the script of the Acme company specification of 2026-11-17; on that day the two programs gave the same status, links and paths for each of 1,011 SRS items and 668 SDD items.
 
 #### SDD-1.1 The config and the project name
 
@@ -122,9 +122,9 @@ One module, `lib/raspy_spec/spectree.py`, holds the compiler. `bin/dev-spec` onl
 
 #### SDD-1.10 The command
 
-<!-- id: SDD-1.10 | implements: ST-12, ST-16, SRS-ST-17, SRS-ST-24 | code: bin/dev-spec, lib/raspy_spec/spectree.py#main, lib/raspy_spec/spectree.py#not_proved | tests: tests/test_spec_tree.py -->
+<!-- id: SDD-1.10 | implements: ST-12, ST-16, SRS-ST-17, SRS-ST-24 | code: bin/raspy-spec, lib/raspy_spec/spectree.py#main, lib/raspy_spec/spectree.py#not_proved | tests: tests/test_spec_tree.py -->
 
-- `dev-spec` has four commands of the tree.
+- `raspy-spec` has four commands of the tree.
 - `compile` writes the page and the JSON tree.
 - `check` prints each fault as `file:line: problem` and exits with 1 when the list of faults is not empty; a gap and a measure are not in that list.
 - With `--proved` it also prints the rows of `not_proved` (each SRS item whose status is not `proved` and whose trace comment has no gap) and exits with 1 when one exists.
@@ -132,7 +132,7 @@ One module, `lib/raspy_spec/spectree.py`, holds the compiler. `bin/dev-spec` onl
 - `form` prints each break of the item form (SDD-2.1).
 - `main` gives each other command to the module of the write commands (chapter 3), and `export` to `specexport.py`.
 - The module imports only the standard library.
-- `bin/dev-spec` gives the verb `migrate` to `specmigrate` (SDD-1.13) before `main` runs.
+- `bin/raspy-spec` gives the verb `migrate` to `specmigrate` (SDD-1.13) before `main` runs.
 
 #### SDD-1.11 The copy of the tool
 <!-- id: SDD-1.11 | implements: ST-18, PJ-02 | code: lib/raspy_spec/specexport.py#neutral, lib/raspy_spec/specexport.py#main, lib/raspy_spec/spectree.py#native_config, lib/raspy_spec/specexport.py#SOURCES | tests: tests/test_spec_tree.py -->
@@ -174,7 +174,7 @@ The checks of area SP are functions of the same module, `lib/raspy_spec/spectree
 
 <!-- id: SDD-2.2 | implements: SP-17 | code: lib/raspy_spec/spectree.py#form_command, lib/raspy_spec/spectree.py#touched_lines | tests: tests/test_spec_tree.py -->
 
-- `dev-spec form` prints one line for each break: the file, the line, the identifier, the rule and the reason, and exits with 1 when it prints a line.
+- `raspy-spec form` prints one line for each break: the file, the line, the identifier, the rule and the reason, and exits with 1 when it prints a line.
 - With `--base`, `touched_lines` reads `git diff -U0` against that revision, and the command examines only an item whose lines overlap a changed range.
 - The commit hook does not call this command yet; task 33 adds that.
 
@@ -275,7 +275,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - One `conflict` stops it and marks the proposal.
 - An item with the answer `change` goes to the open list of the checkout of the proposal (`open_files`: one file for each checkout in the folder `open`); a later change of that item, or the answer `same` for it, takes it out.
 - `read_open` also reads the one `open.json` that the release before wrote for each checkout.
-- `dev-spec open` lists the open items and exits with 1 when one exists.
+- `raspy-spec open` lists the open items and exits with 1 when one exists.
 - The commit hook refuses a commit of a specification file while the list of its checkout holds an item (SDD-3.4).
 
 #### SDD-3.4 The control: the commit hook, the guard and accept
@@ -283,7 +283,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 
 - Where the record of a project has `control` set, three functions enforce that a command makes each change of a specification file.
 - `spec_paths` gives the paths of the system requirements, the SRS and the SDD of the repository of a checkout; each other file is free.
-- `staged` is the check of the commit hook: `hooks/git/pre-commit` calls `dev-spec staged`.
+- `staged` is the check of the commit hook: `hooks/git/pre-commit` calls `raspy-spec staged`.
 - It takes the hash of each staged specification file and looks for it in the hashes that `confirm` and `accept` wrote to `journal.jsonl`; a content with no record is refused, and so is a commit while `open.json` holds an item.
 - `hooks/spec_guard.py` is the harness guard: for an edit tool it refuses a path of the specification, and for a shell command it refuses a redirect, an in-place edit, `tee`, `rm`, and `mv` or `cp` with the specification file as the target.
 - The pre-tool guard calls it for each shell command, and the Claude Code settings call it for the edit tools.

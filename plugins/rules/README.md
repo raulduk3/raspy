@@ -8,10 +8,10 @@ The tool needs Python 3, Bash and Git. It uses no package outside the standard l
 
 | Part | What it does |
 | --- | --- |
-| `bin/dev-project` | The project record: show, examine, connect, set, sync and import the settings of a project, and the brief at the start of a session. `set` changes settings of a record after the owner confirms them, and each new value needs a reason (`--reason`). The record keeps the reason of each setting. `examine` only reads: it gives each setting of a folder with its value and its reason, and the facts of the repository. |
+| `bin/raspy-project` | The project record: show, examine, connect, set, sync and import the settings of a project, and the brief at the start of a session. `set` changes settings of a record after the owner confirms them, and each new value needs a reason (`--reason`). The record keeps the reason of each setting. `examine` only reads: it gives each setting of a folder with its value and its reason, and the facts of the repository. |
 | `bin/ai-guardrails` | Equip one home with the skills of the plugins and of a platform release, the session entry, the Codex rules, the guard entry of Codex, the Git hooks and the Pi guard. With `--release none` it equips a home from raspy alone, and `--values DIR` gives the values of the owner. Where no managed settings hold the hooks of Claude Code, it writes them into `~/.claude/settings.json`. |
 | `bin/ai-jev` | A classifier for closed questions (rank, verify, route, complete) with a monthly limit. |
-| `bin/dev-private` | The private check of a public repository: it fails on a home path of a person, a private network address, an account address or a word of the word list of the owner. It prints only the place of a hit. |
+| `bin/raspy-private` | The private check of a public repository: it fails on a home path of a person, a private network address, an account address or a word of the word list of the owner. It prints only the place of a hit. |
 | `bin/raspy-names` | Move the folders of the tools from the older name `dev-platform` to the name `raspy`. With no option it prints each folder and its step and changes nothing. With `--apply` it moves each folder that the machine has only with the older name and leaves a link with the older name. It is safe to run again. |
 | `lib/raspy_rules/tiers.py` | The source control tier of a repository, from its line in `repos.conf`. The hooks call it. |
 | `hooks/pre-tool-use-guard.sh` | A hook before each shell command. It refuses a command that the tier forbids, for example a push of a protected branch. |
@@ -63,7 +63,7 @@ The command guard reads shell commands only, and the file guard reads the edit t
 
 ## Settings
 
-The settings of a project are in its record, `~/.config/raspy/projects/<name>.json`. Change a record with `dev-project set <name> KEY=VALUE`. The tiers come from `~/.config/raspy/repos.conf`; `dev-project sync` writes it from the records.
+The settings of a project are in its record, `~/.config/raspy/projects/<name>.json`. Change a record with `raspy-project set <name> KEY=VALUE`. The tiers come from `~/.config/raspy/repos.conf`; `raspy-project sync` writes it from the records.
 
 `RASPY_HOME` names the raspy tree that holds the plugins. With no value, each command uses the tree that holds this plugin. In a release install (`<root>/releases/<name>` and a link `<root>/current` that resolves to it), that tree is named `<root>/current` (`paths.stable_tree`), so `ai-guardrails` writes paths into a home that survive the next install: the Git hooks path, the Codex rules link, the guard entry of the Codex hooks file, the Pi guard, the title hook link and the naming document. A checkout or a plugin cache keeps its own path.
 
@@ -84,11 +84,11 @@ Without the plugin `sessions`, the install prints one line for each absent hook 
 
 ## Names that will change
 
-The state folder, the settings folder, the folder `/etc/raspy` and each variable `RASPY_NAME` had the name `dev-platform` (`DEV_PLATFORM_NAME`) before, and so did the folder `raspy` in a Git folder, the secret `raspy-jev` and the marks of the block in an instruction file. For one release a tool reads the older name where the machine does not have the new one, and it writes the new name. An identifier in stored data is the exception: the older identifier is read with no time limit. The default of the install folder of a machine layer stays `/opt/dev-platform` in this version.
+The state folder, the settings folder, the folder `/etc/raspy` and each variable `RASPY_NAME` had the name `dev-platform` (`DEV_PLATFORM_NAME`) before, and so did the folder `raspy` in a Git folder, the secret `raspy-jev` and the marks of the block in an instruction file. For one release a tool reads the older name where the machine does not have the new one, and it writes the new name. An identifier in stored data is the exception: the older identifier is read with no time limit. The default of the install folder of a machine layer stays `/opt/dev-platform` in this version. The commands `raspy-spec`, `raspy-loop`, `raspy-forge`, `raspy-project` and `raspy-private` had the prefix `dev-` before. For one release each older name is a link to the command.
 
 ## The specification of the tool
 
-The plugin has its own specification in the form of the plugin `spec`: [docs/spec/SRS.md](docs/spec/SRS.md) holds 11 system requirements and 162 requirements, and [docs/spec/SDD.md](docs/spec/SDD.md) holds 58 design items with their code and tests. Many items are shared with other parts of the platform: the text describes the whole behavior, and the trace comments name only the paths of this plugin. Check it with `../spec/bin/dev-spec check --layout single` in this folder.
+The plugin has its own specification in the form of the plugin `spec`: [docs/spec/SRS.md](docs/spec/SRS.md) holds 11 system requirements and 162 requirements, and [docs/spec/SDD.md](docs/spec/SDD.md) holds 58 design items with their code and tests. Many items are shared with other parts of the platform: the text describes the whole behavior, and the trace comments name only the paths of this plugin. Check it with `../spec/bin/raspy-spec check --layout single` in this folder.
 
 ## Tests
 

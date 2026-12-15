@@ -386,7 +386,7 @@ class SpecControlHookTests(GitHookFixture):
         self.control()
         for name in self.OLD:
             with self.subTest(name=name):
-                self.refused(self.edit(name), f'{name}: this content was not written by a dev-spec command')
+                self.refused(self.edit(name), f'{name}: this content was not written by a raspy-spec command')
                 self.git(self.repo, 'reset', '-q', '--hard')
         self.commit('README.md')   # each other file is free
 
@@ -395,7 +395,7 @@ class SpecControlHookTests(GitHookFixture):
         self.control()
         for name in self.NEW:
             with self.subTest(name=name):
-                self.refused(self.edit(name), f'{name}: this content was not written by a dev-spec command')
+                self.refused(self.edit(name), f'{name}: this content was not written by a raspy-spec command')
                 self.git(self.repo, 'reset', '-q', '--hard')
         self.commit('README.md')
 

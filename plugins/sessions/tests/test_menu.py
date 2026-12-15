@@ -14,7 +14,7 @@ from unittest import mock
 
 MENU = Path(__file__).resolve().parents[1] / 'bin/ai'
 # Commands that are not in this plugin. The menu finds them on the command path.
-OTHER_COMMANDS = ('rig', 'rig-shape', 'dev-workspace', 'new-repo', 'dev-loop', 'ai-env', 'ai-jev', 'ol-login')
+OTHER_COMMANDS = ('rig', 'rig-shape', 'dev-workspace', 'new-repo', 'raspy-loop', 'ai-env', 'ai-jev', 'ol-login')
 # What `rig-shape list` gives, in its order.
 SHAPES = {'build': 'build: a control seat, an overseer and one worker seat per task.',
           'review': 'review: a control seat, two overseers and worker seats.',
@@ -455,7 +455,7 @@ class Menu(unittest.TestCase):
         self.assertTrue(four[0].endswith('go LOOP_SEAT_RIG=engineer-research-agent LOOP_CAP=4'))
 
     def test_landing_asks_first_and_runs_the_owner_verb_directly(self):
-        loop = str(self.machine_bin / 'dev-loop')
+        loop = str(self.machine_bin / 'raspy-loop')
         with self.open_goal():
             self.assertEqual(self.loop_runs('7', 'n'), [])
             self.assertEqual(self.loop_runs('7', 'y'), [f'{loop} close owner/repo --merge'])
@@ -503,7 +503,7 @@ class Menu(unittest.TestCase):
         self.assertEqual(self.runs(self.drive(self.menu.new_project, '')), [])
 
     def test_a_worker_is_merged_up_released_or_resumed_from_its_own_menu(self):
-        loop = str(self.machine_bin / 'dev-loop')
+        loop = str(self.machine_bin / 'raspy-loop')
         with self.open_goal():
             self.assertEqual(self.loop_runs('1', '5'), [f'{loop} fold owner/repo 1'])
             released = self.loop_runs('1', '4')
@@ -514,7 +514,7 @@ class Menu(unittest.TestCase):
             self.assertEqual(self.loop_runs('1', '4'), [f'{loop} resume owner/repo 1'])
 
     def test_tasks_are_listed_checked_and_written_from_the_menu(self):
-        loop = str(self.machine_bin / 'dev-loop')
+        loop = str(self.machine_bin / 'raspy-loop')
         with mock.patch.object(self.menu, 'loop_state', return_value={}):
             self.project['mode'] = 'local'
             runs = self.loop_runs('5', '3', 'Score', 'src/score/', '#1', 'y')
@@ -706,7 +706,7 @@ class Menu(unittest.TestCase):
         self.assertEqual(self.runs(output), ['tmux attach -t work:'])
 
     def test_a_worker_is_dropped_only_after_a_yes(self):
-        loop = str(self.machine_bin / 'dev-loop')
+        loop = str(self.machine_bin / 'raspy-loop')
         with self.open_goal():
             self.assertEqual(self.loop_runs('1', '6', 'n'), [])
             self.assertEqual(self.loop_runs('1', '6', 'y'), [f'{loop} drop owner/repo 1'])

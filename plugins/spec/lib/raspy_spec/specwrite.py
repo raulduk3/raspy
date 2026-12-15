@@ -1,26 +1,26 @@
 # <!-- spec-names: keep-file -->
-"""dev-spec: the commands that explain and change a specification (docs/spec/SDD.md, area SW).
+"""raspy-spec: the commands that explain and change a specification (docs/spec/SDD.md, area SW).
 
-    dev-spec find  "text"                      the items that match, in the order of the sections
-    dev-spec why   ID | PATH                   the chain from the system requirement to the tests
-    dev-spec set   ID --text FILE [--gap #N]   a new text for an item
-    dev-spec start [--layout single]           the two documents of a specification, where the project has none
-    dev-spec add   --level requirement|design --section S [--area XX] --text FILE [--implements IDS]
-    dev-spec add   --level system --area XX --text FILE          a system requirement, in the first chapter
-    dev-spec add   --level requirement --section CODE --new TITLE --owner SYS-ID    a section of the requirements
-    dev-spec add   --level design --new TITLE                    a section of the design, with the next chapter number
-    dev-spec remove ID                         an item, or an old text block that only a trace comment names
-    dev-spec remove SYS-ID                     a system requirement that no section and no requirement item names
-    dev-spec remove --level requirement|design --section S    a section that holds no item
-    dev-spec move  ID --section S
-    dev-spec renumber DESIGN-ID DESIGN-ID      a free number of the same section, for a design item that the base branch does not hold
-    dev-spec text  --level requirement|design [--section S] --text FILE    the text of a section that is outside its items
-    dev-spec link | unlink  DESIGN-ID REQUIREMENT-ID
-    dev-spec bind | unbind  DESIGN-ID --code PATH | --test PATH
-    dev-spec own   SECTION SYS-ID              the one owner of a section
-    dev-spec own   ID SYS-ID | none            one more owner for one requirement item
-    dev-spec confirm N ID=same|change|conflict ...
-    dev-spec open
+    raspy-spec find  "text"                      the items that match, in the order of the sections
+    raspy-spec why   ID | PATH                   the chain from the system requirement to the tests
+    raspy-spec set   ID --text FILE [--gap #N]   a new text for an item
+    raspy-spec start [--layout single]           the two documents of a specification, where the project has none
+    raspy-spec add   --level requirement|design --section S [--area XX] --text FILE [--implements IDS]
+    raspy-spec add   --level system --area XX --text FILE          a system requirement, in the first chapter
+    raspy-spec add   --level requirement --section CODE --new TITLE --owner SYS-ID    a section of the requirements
+    raspy-spec add   --level design --new TITLE                    a section of the design, with the next chapter number
+    raspy-spec remove ID                         an item, or an old text block that only a trace comment names
+    raspy-spec remove SYS-ID                     a system requirement that no section and no requirement item names
+    raspy-spec remove --level requirement|design --section S    a section that holds no item
+    raspy-spec move  ID --section S
+    raspy-spec renumber DESIGN-ID DESIGN-ID      a free number of the same section, for a design item that the base branch does not hold
+    raspy-spec text  --level requirement|design [--section S] --text FILE    the text of a section that is outside its items
+    raspy-spec link | unlink  DESIGN-ID REQUIREMENT-ID
+    raspy-spec bind | unbind  DESIGN-ID --code PATH | --test PATH
+    raspy-spec own   SECTION SYS-ID              the one owner of a section
+    raspy-spec own   ID SYS-ID | none            one more owner for one requirement item
+    raspy-spec confirm N ID=same|change|conflict ...
+    raspy-spec open
 
 A tree uses the old names (the SDD holds the requirements, the TDD the design) or the new names (the SRS holds the
 requirements, the SDD the design); specnames gives the names and the vocabulary of a tree. Each command reads the two,
@@ -516,7 +516,7 @@ def change_retire(tree, repo, req):
     names = [next(g['title'] for g in tree['repos'][r]['groups'] if g['key'] == key) for r, key in req['groups']] + [i for _, i in req['items']]
     if names:
         raise Refused(f'{req["id"]} is the owner of: ' + ', '.join(names) + '\n'
-                      '  give each one a different owner (dev-spec own), or remove it, and then remove the system requirement')
+                      '  give each one a different owner (raspy-spec own), or remove it, and then remove the system requirement')
     lines = list(repo['files'][req['file']])
     end = req['line']
     while end < len(lines):
@@ -556,7 +556,7 @@ def change_section(tree, repo, level, section):
     span = lines[first - 1:last]
     old = [row.strip()[:60] for _, row in st.lines_outside_fences('\n'.join(span)) if st.trace_comment(row) is not None]
     if old:
-        raise Refused(f'the section {group["title"]} holds an old text block: {old[0]}\n  remove it first with: dev-spec remove ID')
+        raise Refused(f'the section {group["title"]} holds an old text block: {old[0]}\n  remove it first with: raspy-spec remove ID')
     retired = re.findall(r'<!--\s*retired:\s*(\S+)\s*-->', '\n'.join(span))
     rest = lines[:first - 1] + lines[last:]
     rest = [row for n, row in enumerate(rest) if row.strip() or n == 0 or rest[n - 1].strip()]
@@ -1108,7 +1108,7 @@ def propose(conf, args):
     if note:
         print(note)
     if not affected:
-        print(f'No related item. Write the change with: dev-spec confirm {number}')
+        print(f'No related item. Write the change with: raspy-spec confirm {number}')
         return 3
     print(f'Read each related item. Then answer for each one: same (it still agrees), change (it must change also), conflict (the two contradict).\n')
     for i, reasons in affected.items():
@@ -1116,7 +1116,7 @@ def propose(conf, args):
         print(f'--- {i}  ({"; ".join(reasons)})')
         print(text_of(other_repo or repo, other_level, other))
         print()
-    print(f'dev-spec confirm {number} ' + ' '.join(f'{i}=same' for i in affected))
+    print(f'raspy-spec confirm {number} ' + ' '.join(f'{i}=same' for i in affected))
     return 3
 
 
@@ -1218,7 +1218,7 @@ def confirm(conf, args):
     path.rename(path.with_suffix('.done'))
     print(f'Written: {proposal["command"]} {proposal["target"]} ({", ".join(proposal["files"])}). The tree has no new fault.')
     if opened:
-        print('Open items that must change also: ' + ', '.join(sorted(opened)) + '  (dev-spec open)')
+        print('Open items that must change also: ' + ', '.join(sorted(opened)) + '  (raspy-spec open)')
     return 0
 
 
@@ -1289,15 +1289,15 @@ def staged(conf, top):
             blob = subprocess.run(['git', '-C', top, 'show', f':{rel}'], capture_output=True).stdout
             digest = hashlib.sha256(blob).hexdigest()
         if digest not in known.get(rel, ()):
-            problems.append(f'{rel}: this content was not written by a dev-spec command')
+            problems.append(f'{rel}: this content was not written by a raspy-spec command')
     still = read_open(conf, top)
     if touched and still:
-        problems.append('open items that must change also: ' + ', '.join(sorted(still)) + ' (dev-spec open)')
+        problems.append('open items that must change also: ' + ', '.join(sorted(still)) + ' (raspy-spec open)')
     for problem in problems:
-        print(f'dev-spec: {problem}', file=sys.stderr)
+        print(f'raspy-spec: {problem}', file=sys.stderr)
     if problems:
-        print('dev-spec: change a specification file with dev-spec set, add, remove, link, bind, own, move, renumber or text. '
-              'The owner records a hand edit with: dev-spec accept (in a terminal).', file=sys.stderr)
+        print('raspy-spec: change a specification file with raspy-spec set, add, remove, link, bind, own, move, renumber or text. '
+              'The owner records a hand edit with: raspy-spec accept (in a terminal).', file=sys.stderr)
     return 1 if problems else 0
 
 
@@ -1343,7 +1343,7 @@ def main(argv):
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument('--config', default=argparse.SUPPRESS, help='the tree config; the default is the config of the repository of this folder')
     common.add_argument('--root', default=argparse.SUPPRESS, help='the checkout to work on; the default is this folder')
-    ap = argparse.ArgumentParser(prog='dev-spec', description='Explain and change a specification through commands.', parents=[common])
+    ap = argparse.ArgumentParser(prog='raspy-spec', description='Explain and change a specification through commands.', parents=[common])
     sub = ap.add_subparsers(dest='command', required=True)
     settings = argparse.ArgumentParser(add_help=False)   # a read command works on a folder that no record holds (SDD-PJ-09)
     st.settings_arguments(settings)
@@ -1401,7 +1401,7 @@ def main(argv):
     args = ap.parse_args(argv)
     args.config, args.root = getattr(args, 'config', None), getattr(args, 'root', None)
     if getattr(args, 'level', None) in OLD_LEVELS:   # the old value keeps its meaning in each vocabulary
-        print(f'dev-spec: --level {args.level} is an old value; use --level {OLD_LEVELS[args.level]}', file=sys.stderr)
+        print(f'raspy-spec: --level {args.level} is an old value; use --level {OLD_LEVELS[args.level]}', file=sys.stderr)
         args.level = OLD_LEVELS[args.level]
     try:
         if args.command == 'staged':   # the commit hook: a repository with no project, or with the control off, passes
@@ -1425,9 +1425,9 @@ def main(argv):
         tree = st.build(conf, fetch=False)
         return find(tree, args.query) if args.command == 'find' else why(tree, args.target)
     except Refused as error:
-        print(f'dev-spec: refused: {error}', file=sys.stderr)
+        print(f'raspy-spec: refused: {error}', file=sys.stderr)
         return 1
     except st.ConfigError as error:
         for line in error.problems:
-            print(f'dev-spec: {line}', file=sys.stderr)
+            print(f'raspy-spec: {line}', file=sys.stderr)
         return 2

@@ -1,5 +1,5 @@
 # <!-- spec-names: keep-file -->
-"""dev-project: the project record is the source of the registry and of the check environment (docs/spec/SDD.md, area PJ)."""
+"""raspy-project: the project record is the source of the registry and of the check environment (docs/spec/SDD.md, area PJ)."""
 import json
 import os
 from pathlib import Path
@@ -11,10 +11,10 @@ import time
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-CLI = ROOT / 'bin/dev-project'
-# The specification tool is the plugin spec of raspy: these tests prove that it reads the records that dev-project writes.
+CLI = ROOT / 'bin/raspy-project'
+# The specification tool is the plugin spec of raspy: these tests prove that it reads the records that raspy-project writes.
 RASPY_SPEC = Path(os.environ.get('RASPY_HOME') or ROOT.parents[1]) / 'plugins/spec'
-SPEC = RASPY_SPEC / 'bin/dev-spec'
+SPEC = RASPY_SPEC / 'bin/raspy-spec'
 TIERS = ROOT / 'lib/raspy_rules/tiers.py'
 HOOK = ROOT / 'hooks/check-once.sh'
 
@@ -77,7 +77,7 @@ class Record(Fixture):
         self.run_cli('sync', '--check', expected=1)
         done = self.run_cli('sync', '--write')
         self.assertIn('# a note of the owner', (self.tmp / 'repos.conf.by-hand').read_text())   # the notes of the owner are kept one time
-        self.assertTrue(self.conf.read_text().startswith('# Made by dev-project sync'))
+        self.assertTrue(self.conf.read_text().startswith('# Made by raspy-project sync'))
         self.assertEqual({name: self.tier(name) for name in before}, before)
         self.assertIn(f'export PATH={Path.home()}/.bun/bin:"$PATH"', (self.tmp / 'env.d/company.sh').read_text())
         self.run_cli('sync', '--check')
@@ -289,7 +289,7 @@ class Connect(Fixture):
 
     def test_connect_writes_the_record_and_changes_no_file_of_the_repository(self):   # SDD-PJ-05
         before = self.snapshot(self.foreign)
-        self.assertIn('dev-project sync --write', self.run_cli('connect', str(self.foreign), '--yes').stdout)
+        self.assertIn('raspy-project sync --write', self.run_cli('connect', str(self.foreign), '--yes').stdout)
         self.assertEqual(self.snapshot(self.foreign), before)
         repo = self.record('foreign')['repositories'][0]
         self.assertEqual((repo['path'], repo['layout'], repo['remote']), (str(self.foreign), 'single', 'Other/foreign-tool'))
@@ -364,7 +364,7 @@ class Connect(Fixture):
 
     def test_a_session_in_a_connected_folder_gets_the_parts_and_their_rules(self):   # SDD-PJ-07
         hook = json.loads((ROOT / 'hooks/claude-settings.hooks.json').read_text())['hooks']['SessionStart'][0]['hooks'][0]
-        self.assertIn('bin/dev-project brief --hook', hook['command'])
+        self.assertIn('bin/raspy-project brief --hook', hook['command'])
         brief = lambda cwd: subprocess.run([sys.executable, '-I', str(CLI), 'brief', '--hook'], input=json.dumps({'cwd': str(cwd)}),
                                            env=self.env, capture_output=True, text=True)
         done = brief(self.foreign)

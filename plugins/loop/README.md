@@ -8,8 +8,8 @@ The tool needs Bash, Git, Python 3 and `jq`. It uses no Python package outside t
 
 | Part | What it does |
 | --- | --- |
-| `bin/dev-loop` | The loop command. It starts `skills/loop/scripts/loop.sh`. |
-| `bin/dev-forge` | One goal as a forge: workers commit, one orchestrator checks a batch with one full check and folds it. See [docs/forge.md](docs/forge.md). |
+| `bin/raspy-loop` | The loop command. It starts `skills/loop/scripts/loop.sh`. |
+| `bin/raspy-forge` | One goal as a forge: workers commit, one orchestrator checks a batch with one full check and folds it. See [docs/forge.md](docs/forge.md). |
 | `bin/new-repo` | Make a repository from `templates/`, with the tier in `AGENTS.md`, and register it for the loop. |
 | `bin/ghx` | Run one `gh` command under the identity of the repository (its line in `repos.conf`). It starts `skills/loop/scripts/ghx`. |
 | `skills/loop` | Run the loop of a goal: start, dispatch, fold and land. The scripts of the loop are in `skills/loop/scripts`. |
@@ -20,25 +20,25 @@ The tool needs Bash, Git, Python 3 and `jq`. It uses no Python package outside t
 | `templates` | The files of a new repository: instructions, the empty specification, the task folder, the checks and the CI. |
 | `github/rulesets` | The branch rules that `new-repo --github` applies. |
 | `runbooks` | The procedures for the bot account, an incident, a new repository and a release. |
-| `systemd` | A user timer that runs `dev-loop tidy --apply` for each registered repository once a day. |
+| `systemd` | A user timer that runs `raspy-loop tidy --apply` for each registered repository once a day. |
 | `pi/worker-limits.mjs` | A Pi extension: the turn and token limits of a headless Pi worker. |
 
 ## Commands
 
 ```
-dev-loop tier <path|owner/repo>
-dev-loop status <owner/repo>
-dev-loop start <owner/repo> <type/slug>
-dev-loop go <owner/repo>
-dev-loop fold <owner/repo> <N>
-dev-loop land <owner/repo>
-dev-loop tasks <owner/repo> list|next|check|new
-dev-forge init <repo> --rig <folder> --write
+raspy-loop tier <path|owner/repo>
+raspy-loop status <owner/repo>
+raspy-loop start <owner/repo> <type/slug>
+raspy-loop go <owner/repo>
+raspy-loop fold <owner/repo> <N>
+raspy-loop land <owner/repo>
+raspy-loop tasks <owner/repo> list|next|check|new
+raspy-forge init <repo> --rig <folder> --write
 new-repo <directory> --register [--personal] [--tier N]
 ghx <owner/repo> <gh arguments>
 ```
 
-The head of `skills/loop/scripts/loop.sh` lists each verb and who can use it. `dev-forge --help` lists the forge commands.
+The head of `skills/loop/scripts/loop.sh` lists each verb and who can use it. `raspy-forge --help` lists the forge commands.
 
 ## What the plugin uses
 
@@ -64,7 +64,7 @@ The registry of the repositories is `~/.config/raspy/repos.conf` (`RASPY_REPOS`)
 | Setting | Default | What it gives |
 | --- | --- | --- |
 | `RASPY_OWNER_NAME` | `The owner` | The name of the owner that `new-repo` writes into `AGENTS.md` (and, at tiers 1, 2 and 4, into `CONTRIBUTING.md`) of a new repository, for example "NAME runs this command". |
-| `RASPY_RIG_AGENTS` | `/opt/dev-platform/current/integrations/openrig/agents` | The folder of the OpenRig agent files `control` and `overseer` that `dev-forge init --write` names in `rig.yaml`. The files are not in this plugin. |
+| `RASPY_RIG_AGENTS` | `/opt/dev-platform/current/integrations/openrig/agents` | The folder of the OpenRig agent files `control` and `overseer` that `raspy-forge init --write` names in `rig.yaml`. The files are not in this plugin. |
 | `~/.config/raspy/roles.json` | `engineer` | The name of the engineering role on this machine, read through `raspy_rules.roles` of the plugin `rules`. `new-repo` names it, with a capital letter, in its last message. |
 
 ## The specification of the plugin
@@ -72,12 +72,12 @@ The registry of the repositories is `~/.config/raspy/repos.conf` (`RASPY_REPOS`)
 The plugin has its own specification in the form of the plugin `spec`: [docs/spec/SRS.md](docs/spec/SRS.md) holds 182 requirements and 6 system requirements, and [docs/spec/SDD.md](docs/spec/SDD.md) holds 49 design items with their code and tests. Check it from the root of the raspy tree:
 
 ```
-plugins/spec/bin/dev-spec check --no-fetch --layout single --root plugins/loop
+plugins/spec/bin/raspy-spec check --no-fetch --layout single --root plugins/loop
 ```
 
 ## Names that will change
 
-The state folder, the settings folder and each variable `RASPY_NAME` had the name `dev-platform` (`DEV_PLATFORM_NAME`) before, and so did the folder `raspy` in a Git folder, the identifiers `raspy/task@1` and `raspy.forge@1`, and the 1Password item `raspy bot GitHub token`. For one release a tool reads the older name where the machine does not have the new one, and it writes the new name. An identifier in stored data is the exception: the older identifier is read with no time limit.
+The state folder, the settings folder and each variable `RASPY_NAME` had the name `dev-platform` (`DEV_PLATFORM_NAME`) before, and so did the folder `raspy` in a Git folder, the identifiers `raspy/task@1` and `raspy.forge@1`, and the 1Password item `raspy bot GitHub token`. For one release a tool reads the older name where the machine does not have the new one, and it writes the new name. An identifier in stored data is the exception: the older identifier is read with no time limit. The commands `raspy-spec`, `raspy-loop`, `raspy-forge`, `raspy-project` and `raspy-private` had the prefix `dev-` before. For one release each older name is a link to the command.
 
 ## Tests
 

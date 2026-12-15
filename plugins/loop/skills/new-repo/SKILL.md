@@ -36,7 +36,7 @@ It commits on `main`, tags `v0.1.0`, and writes the source control tier in `AGEN
      to `~/.config/raspy/repos.conf`. The base is `main`, or `develop` at tier 3.
      The tracker is `files` for a local repository and `github` for a GitHub-backed one.
 3. **Verify** from the new checkout: `git branch --show-current` is the base,
-   `dev-loop tier .` prints the tier, `dev-loop status <owner>/<name>` resolves the repository,
+   `raspy-loop tier .` prints the tier, `raspy-loop status <owner>/<name>` resolves the repository,
    and `scripts/check` passes.
 4. **Hand over** to `intake` with the owner's goal as the source. It asks the owner each open
    question, writes the first requirements in the empty specification after the owner accepts

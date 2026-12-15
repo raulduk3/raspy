@@ -63,14 +63,14 @@ Pi roles have skill discovery off; they read the same files by path.
 | Cursor's built-in `create-skill` | The Authoring playbook with the `skill-creator` skill where the client has it. Validate with the rules of `tests/test_skill_frontmatter.py` of the plugin `rules`: strict YAML, `name` equal to the folder, a whole description. |
 | `AskQuestion` | `AskUserQuestion` in Claude Code. Elsewhere, a question with numbered options. |
 | `agent-transcripts/` for the active workspace | Claude Code: `~/.claude/projects/<workspace path with / as ->/*.jsonl`. Codex: `~/.codex/sessions/<yyyy>/<mm>/<dd>/*.jsonl`, filtered by `cwd`. Her rule stands: only the active workspace's records. |
-| Cursor's `/loop`, wake chain, heartbeat | Claude Code's `/loop` and a background `Monitor` or shell watcher. The development loop's `dev-loop tick` is the owner's to schedule, never an agent's. |
+| Cursor's `/loop`, wake chain, heartbeat | Claude Code's `/loop` and a background `Monitor` or shell watcher. The development loop's `raspy-loop tick` is the owner's to schedule, never an agent's. |
 | `cursor-team-kit` `/deslop` | The `simplify` skill on the diff. |
 | `control-ui` | The built-in browser pane or Claude in Chrome, or the `run` skill. |
 | `control-cli` | The real terminal, or the `run` skill. |
 | Cursor's built-in babysit skill | Not present. Her Babysit playbook is the only one. |
 | Bugbot, agentic security review | GitHub review comments when a repository has them; `/code-review` and `/security-review` otherwise. Same skeptical triage. |
 | MCPs "the Cursor environment" exposes | The session's MCP servers; `ToolSearch` lists deferred ones. |
-| The Cursor dashboard (cloud agent status) | `rig ps` and `rig_rig_nodes` for seats; `dev-loop status` for loop workers. |
+| The Cursor dashboard (cloud agent status) | `rig ps` and `rig_rig_nodes` for seats; `raspy-loop status` for loop workers. |
 | `origin pr` (Origin forge) | Not installed. `gh` is the forge. |
 | `gt` (Graphite) | Not installed. Her Opening a PR playbook already says never require it. `orch frontier set` needs it; until a gh-based frontier exists, compute the frontier from `gh pr list` and `git`. |
 | `bun scripts/...` (orch) | Run with `~/.bun/bin/bun` from `skills/raspy/scripts` after `bun install`. `watch-pr` is not ported (see "Where it lives"). |
@@ -81,7 +81,7 @@ Some `/raspy` playbooks conflict with the source control tiers (`docs/source-con
 
 | Playbook | Overlay |
 | --- | --- |
-| Shipping, Babysit, Autopilot-full, Autopilot-stack | A stub. It says the playbook is not available and points to `dev-loop`. |
+| Shipping, Babysit, Autopilot-full, Autopilot-stack | A stub. It says the playbook is not available and points to `raspy-loop`. |
 | Opening a PR | A tier-aware version. It makes no ready PR, no rebase and no stack. |
 | Refactoring | The same text, but "commit in small ordered steps" replaces "rebase". |
 | Multi-phase plan | The same text, but the forge, ready-PR and rebase lines follow the tier. |
@@ -93,7 +93,7 @@ To hide another playbook, add a file with the same name to the overlay folder an
 `repos.conf` marks each repository `local`, `owner` or `bot`. A `local` repository has no pull
 requests. Every step that opens, edits or watches a pull request becomes: the branch is ready,
 its briefing-style body (her Opening a PR sections) is in the worker's `.worker-pr.md`, and the
-owner lands the goal with `dev-loop land`. Tasks are `docs/tasks/`
+owner lands the goal with `raspy-loop land`. Tasks are `docs/tasks/`
 files (see the `intake` and `loop` skills); a task number is the issue number her text cites.
 
 ## What the guard hook leaves to the owner
@@ -125,10 +125,10 @@ ACCEPTANCE, VERIFY, TIMEBOX, FORBIDDEN, REPORT, STANDING. The seat definitions o
 ### Branches, not days
 
 A branch is the only unit of work. A goal gets one ordinary `type/slug` branch cut from the base,
-the goal branch (`dev-loop start <repo> feat/snake-game`). Each task gets a detached slot at the
-tip of the goal branch; a slot has no branch. `dev-loop fold` adds one squash commit for a
+the goal branch (`raspy-loop start <repo> feat/snake-game`). Each task gets a detached slot at the
+tip of the goal branch; a slot has no branch. `raspy-loop fold` adds one squash commit for a
 finished task to the goal branch and releases the worker's seat. The goal lands once, as the tier
-says (`dev-loop land`). That is her stack with one level, landed without a rebase, which the guard
+says (`raspy-loop land`). That is her stack with one level, landed without a rebase, which the guard
 hook refuses. The loop is a way to repeat this until the goal is done, not a daily clock.
 
 ## Which skill takes which work
@@ -139,12 +139,12 @@ route by the kind of work before a pstack playbook starts:
 | Work | Skill |
 | --- | --- |
 | A goal, meeting notes, a transcript or a specification change | `intake`, checked with `spec-lint` (`distill` first for a raw record) |
-| Many ready tasks on one goal | `loop` (`dev-loop go`, `fold`, `land`) |
+| Many ready tasks on one goal | `loop` (`raspy-loop go`, `fold`, `land`) |
 | One engineering change that needs rigor: a feature, a refactoring, a bug, a review | `/raspy` and its playbooks |
 | A new repository | `new-repo`, then `intake` |
-| Folding a task, landing a goal, a push or a merge | `dev-loop` and the owner; the Shipping, Babysit and Autopilot playbooks are stubs that say so |
+| Folding a task, landing a goal, a push or a merge | `raspy-loop` and the owner; the Shipping, Babysit and Autopilot playbooks are stubs that say so |
 
 A loop worker gets its task from `.worker-brief.md`. A worker runs with no person, so it cannot start
 a skill that only a person starts. The brief names the file to read instead: the playbook of `/raspy`
-that the labels of the task choose (`dev-loop method <labels>` prints the lines). The brief and the
+that the labels of the task choose (`raspy-loop method <labels>` prints the lines). The brief and the
 rules of the repository win where a playbook differs.

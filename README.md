@@ -6,10 +6,10 @@ Small tools for work with coding agents (Claude Code, Codex and Pi). Each tool i
 
 | Plugin | What it does |
 | --- | --- |
-| [`spec`](plugins/spec) | A specification tree for a project: requirements, design, code and tests in one chain. The command `dev-spec` checks the tree and makes each change of a specification file. |
-| [`rules`](plugins/rules) | The rules of each agent session. It gives each repository a source control tier, and its guard and Git hooks apply the rules of that tier. It also holds the project record (`dev-project`) and a classifier for closed questions (`ai-jev`). |
+| [`spec`](plugins/spec) | A specification tree for a project: requirements, design, code and tests in one chain. The command `raspy-spec` checks the tree and makes each change of a specification file. |
+| [`rules`](plugins/rules) | The rules of each agent session. It gives each repository a source control tier, and its guard and Git hooks apply the rules of that tier. It also holds the project record (`raspy-project`) and a classifier for closed questions (`ai-jev`). |
 | [`sessions`](plugins/sessions) | One title format and one index for the sessions of Claude Code, Codex and Pi. It also holds the account resolver with its usage record, and the menu `ai`. |
-| [`loop`](plugins/loop) | One goal on one branch with a team of workers: task files and their schema, the goal forge (`dev-loop`, `dev-forge`), new repositories from templates (`new-repo`), and the adoption of an existing repository (the skill `adopt-repo`). |
+| [`loop`](plugins/loop) | One goal on one branch with a team of workers: task files and their schema, the goal forge (`raspy-loop`, `raspy-forge`), new repositories from templates (`new-repo`), and the adoption of an existing repository (the skill `adopt-repo`). |
 | [`method`](plugins/method) | The engineering method: 46 skills that are ports of pstack by Lauren Tan, with `/raspy` as the front door. It also holds the port tool (`pstack-port`) and the model resolver (`pstack-model`). |
 
 ## Install
@@ -62,7 +62,7 @@ The plugins `rules` and `sessions` have hooks for Claude Code (`hooks/hooks.json
 
 The settings of the tools are in `~/.config/raspy` for one user and in `/etc/raspy` for each user of the machine. Their state is in `~/.local/state/raspy`. Their variables have the prefix `RASPY_`. A machine layer gives its own places to the tools with the variables `RASPY_MACHINE_HOME`, `RASPY_MACHINE_SHARE` and `RASPY_MACHINE_CHECKOUT`. The README of each plugin lists the settings that it reads.
 
-These names had the name `dev-platform` before: the folders `~/.config/dev-platform`, `~/.local/state/dev-platform` and `/etc/dev-platform`, a variable `DEV_PLATFORM_NAME`, the folder `dev-platform` in a Git folder, the folder `dev-platform-naming` of the naming installer, an identifier in stored data, the name of a secret, and the marks of a block in an instruction file. For one release a tool reads the older name where the machine does not have the new one, and it writes the new name. An identifier in stored data is the exception: the older identifier is read with no time limit. The default of the install folder of a machine layer stays `/opt/dev-platform` in this version.
+These names had the name `dev-platform` before: the folders `~/.config/dev-platform`, `~/.local/state/dev-platform` and `/etc/dev-platform`, a variable `DEV_PLATFORM_NAME`, the folder `dev-platform` in a Git folder, the folder `dev-platform-naming` of the naming installer, an identifier in stored data, the name of a secret, and the marks of a block in an instruction file. For one release a tool reads the older name where the machine does not have the new one, and it writes the new name. An identifier in stored data is the exception: the older identifier is read with no time limit. The default of the install folder of a machine layer stays `/opt/dev-platform` in this version. The commands `raspy-spec`, `raspy-loop`, `raspy-forge`, `raspy-project` and `raspy-private` had the prefix `dev-` before. For one release each older name is a link to the command.
 
 ## Layout
 
@@ -79,7 +79,7 @@ bin/check                         the check of the repository
 bin/check
 ```
 
-The check first runs the private check (`dev-private` of the plugin `rules`): it fails when a file, a path name or a new commit holds a home path of a person, a private network address, an account address or a word of the word list of the owner. The word list is a file outside the repository, and the file `.private-allow` gives the exceptions. Then the check runs, for each plugin, the syntax check of its shell scripts, its tests, its `.mjs` check files and the check of its specification. Then it validates the marketplace and each plugin manifest. It needs Bash, Git and Python 3. It runs the `.mjs` files when the `node` command is present, and it validates the manifests when the `claude` command is present.
+The check first runs the private check (`raspy-private` of the plugin `rules`): it fails when a file, a path name or a new commit holds a home path of a person, a private network address, an account address or a word of the word list of the owner. The word list is a file outside the repository, and the file `.private-allow` gives the exceptions. Then the check runs, for each plugin, the syntax check of its shell scripts, its tests, its `.mjs` check files and the check of its specification. Then it validates the marketplace and each plugin manifest. It needs Bash, Git and Python 3. It runs the `.mjs` files when the `node` command is present, and it validates the manifests when the `claude` command is present.
 
 The workflow `.github/workflows/check.yml` runs the same check for a pull request into `main` and for each push of `main`. The owner can also start it by hand. It needs GitHub Actions on for the repository, with the actions that GitHub owns permitted.
 

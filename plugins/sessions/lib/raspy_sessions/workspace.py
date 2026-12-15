@@ -171,7 +171,7 @@ def loop_argv(project, verb, selectors):
                         or any(not re.fullmatch(r'[1-9][0-9]*', n) for n in selectors[1:])):
         raise ValueError('only go accepts selectors: only|skip followed by positive issue numbers')
     # The loop is a command of the plugin loop, called by its name on the command path.
-    return ['dev-loop', verb, project['repo'], *selectors]
+    return ['raspy-loop', verb, project['repo'], *selectors]
 
 
 def digest(data):

@@ -513,7 +513,7 @@ The specification is \`docs/spec/<domain>/$req_file\` and \`$design_file\`; find
 A build task may change only the \`status:\`, \`tests:\` and \`code:\` lines of the items it cites,
 and the regenerated \`docs/spec/index.json\`."
     fi
-    # A goal forge (dev-forge loop sets LOOP_PROOF): the worker runs the short proof of the profile, and the
+    # A goal forge (raspy-forge loop sets LOOP_PROOF): the worker runs the short proof of the profile, and the
     # orchestrator runs the full check one time on the batch (SDD-SC-08, SDD-SC-22).
     if [ -n "${LOOP_PROOF:-}" ]; then
       proof_text="Run this short proof on the final head: $LOOP_PROOF."
@@ -758,7 +758,7 @@ PY
 end_rig() {  # remove the rig worktree and branch, record the rig closed, steer pause
   local dir; dir="$(repo_dir)"
   [ -d "$(rig_wt "$rig")" ] && git -C "$dir" worktree remove --force "$(rig_wt "$rig")"
-  # The check folder and the marker of a goal forge end with the goal (dev-forge batch, dev-forge loop).
+  # The check folder and the marker of a goal forge end with the goal (raspy-forge batch, raspy-forge loop).
   [ ! -d "$dir/.claude/worktrees/forge-check" ] || git -C "$dir" worktree remove --force "$dir/.claude/worktrees/forge-check" || true
   # The folder of the marker had the name dev-platform before; a marker there ends too.
   rm -f "$(git -C "$dir" rev-parse --path-format=absolute --git-common-dir)/raspy/orchestrated" \

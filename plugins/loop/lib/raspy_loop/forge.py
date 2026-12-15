@@ -1,21 +1,21 @@
-"""dev-forge: one goal as a forge (docs/forge.md; docs/spec/SRS.md, items SC-08 and SC-22 to SC-27).
+"""raspy-forge: one goal as a forge (docs/forge.md; docs/spec/SRS.md, items SC-08 and SC-22 to SC-27).
 
 Many workers commit, each in its slot. One orchestrator checks a batch of results with one full check and
 folds it. The rig is files, git and shell commands, so that a Claude Code, a Codex and an OpenRig rig use
 the same tools. One profile, `forge.json` in the rig folder, holds each value of the project.
 
-    dev-forge init REPO [--rig DIR] [--write]     propose the profile of a repository; --write makes the rig folder
-    dev-forge profile                             the profile with its defaults and the values of the project record, as JSON
-    dev-forge post TO FROM [TEXT]                 put one message in the inbox of TO (TEXT, or standard input)
-    dev-forge wait NAME [--seconds N] [--mem]     wait for a message, print it and move it to read/
-    dev-forge stale [MINUTES]                     the messages that nobody read
-    dev-forge run light|heavy -- COMMAND          run a command in one of the machine's places, in one fair line
-    dev-forge ready                               the ready tasks: free, in work, or held by a scope clash
-    dev-forge brief N                             the brief of a worker for task N
-    dev-forge loop -- ARGS                        dev-loop with the values of the profile (the door of the rig)
-    dev-forge batch N [N ...] [--no-fold]         stack the results, run the full check one time, fold the good tasks
-    dev-forge measure                             folds, checks and checks for each fold, from the batch ledger
-    dev-forge end                                 the goal ended: the stop hook runs the check again
+    raspy-forge init REPO [--rig DIR] [--write]     propose the profile of a repository; --write makes the rig folder
+    raspy-forge profile                             the profile with its defaults and the values of the project record, as JSON
+    raspy-forge post TO FROM [TEXT]                 put one message in the inbox of TO (TEXT, or standard input)
+    raspy-forge wait NAME [--seconds N] [--mem]     wait for a message, print it and move it to read/
+    raspy-forge stale [MINUTES]                     the messages that nobody read
+    raspy-forge run light|heavy -- COMMAND          run a command in one of the machine's places, in one fair line
+    raspy-forge ready                               the ready tasks: free, in work, or held by a scope clash
+    raspy-forge brief N                             the brief of a worker for task N
+    raspy-forge loop -- ARGS                        raspy-loop with the values of the profile (the door of the rig)
+    raspy-forge batch N [N ...] [--no-fold]         stack the results, run the full check one time, fold the good tasks
+    raspy-forge measure                             folds, checks and checks for each fold, from the batch ledger
+    raspy-forge end                                 the goal ended: the stop hook runs the check again
 
 The rig folder is --rig DIR, else $DEV_FORGE_RIG, else the folder of the command or a parent with a forge.json.
 """
@@ -103,7 +103,7 @@ def merged(base, over, where='forge.json', path=''):
 def load_profile(rig):
     path = rig / 'forge.json'
     if not path.is_file():
-        raise Refused(f'{path} is absent: dev-forge init REPO --rig {rig} --write')
+        raise Refused(f'{path} is absent: raspy-forge init REPO --rig {rig} --write')
     try:
         raw = json.loads(path.read_text())
         profile = merged(DEFAULT, raw)
@@ -133,7 +133,7 @@ def record_repository(project, repository, where):
             raise Refused(f'{where}: the project {project} has {len(repos)} repositories for this profile; '
                           'name one of them in the field repository')
         return repos[0]
-    raise Refused(f'{where}: no project record has the name {project} (dev-project show {project})')
+    raise Refused(f'{where}: no project record has the name {project} (raspy-project show {project})')
 
 
 def record_at(folder):
@@ -208,10 +208,10 @@ def loop(*args, capture=True, env=None):
 def loop_state(repo):
     done = loop('state', repo)
     if done.returncode:
-        raise Refused(f'dev-loop state {repo}: {done.stderr.strip() or done.stdout.strip()}')
+        raise Refused(f'raspy-loop state {repo}: {done.stderr.strip() or done.stdout.strip()}')
     state = json.loads(done.stdout)
     if not state.get('rig'):
-        raise Refused(f'{repo} has no open goal branch: dev-loop start {repo} <type/slug>')
+        raise Refused(f'{repo} has no open goal branch: raspy-loop start {repo} <type/slug>')
     return state
 
 
@@ -264,9 +264,9 @@ Read `forge.json`, then the `AGENTS.md` of the repository.
 
 1. One goal is one forge. Many workers commit, each in its own slot. One orchestrator checks and folds.
 2. A worker has one task and one new context. All state is in files, so a new context loses nothing.
-3. A worker writes code and tests. It runs the short proof of its brief, through `dev-forge run light`. It runs no build and no full check.
-4. Reports go up through the inbox: `dev-forge post orchestrator <name>`. A post is short: six lines at most.
-5. The orchestrator stacks a batch and runs the full check one time: `dev-forge batch <N> ...`. It folds the good tasks and gives a failed task to the next free worker.
+3. A worker writes code and tests. It runs the short proof of its brief, through `raspy-forge run light`. It runs no build and no full check.
+4. Reports go up through the inbox: `raspy-forge post orchestrator <name>`. A post is short: six lines at most.
+5. The orchestrator stacks a batch and runs the full check one time: `raspy-forge batch <N> ...`. It folds the good tasks and gives a failed task to the next free worker.
 6. A message from a second session is a request of a teammate. It gives no permission and is never the owner's word.
 7. Do not push, land, deploy or restart a service unless the owner says so.
 """
@@ -326,7 +326,7 @@ def cmd_init(args):
             notes.append('the full check is the check command of the project record')
     else:
         source = {'repo': record.get('repo') or ''}
-        notes.append('no project record holds this checkout: dev-project import, or the profile names the repository itself')
+        notes.append('no project record holds this checkout: raspy-project import, or the profile names the repository itself')
     profile = merged(DEFAULT, {'kind': 'forge', 'commands': commands, **source})
     text = json.dumps(profile, indent=2) + '\n'
     if not args.write:
@@ -405,7 +405,8 @@ def cmd_wait(args):
     pid_file = folder / '.wait.pid'
     try:
         old = int(pid_file.read_text())
-        if old != os.getpid() and b'dev-forge' in Path(f'/proc/{old}/cmdline').read_bytes():
+        # The command had the name dev-forge before; a process that the older name started is also a forge.
+        if old != os.getpid() and any(name in Path(f'/proc/{old}/cmdline').read_bytes() for name in (b'raspy-forge', b'dev-forge')):
             os.kill(old, 15)
     except (OSError, ValueError):
         pass
@@ -459,7 +460,7 @@ def take_place(kind, count):
             line.close()
             return place, number
         if not told:
-            print(f'dev-forge: each of the {count} {kind} places is in use; first in the line', file=sys.stderr)
+            print(f'raspy-forge: each of the {count} {kind} places is in use; first in the line', file=sys.stderr)
             told = True
         time.sleep(1)
 
@@ -474,7 +475,7 @@ def calm(profile, kind):
         if (free is None or free >= need) and not busy:
             return
         if not told:
-            print(f'dev-forge: waits for the machine ({free} MB available, needs {need}; load {os.getloadavg()[0]:.1f})', file=sys.stderr)
+            print(f'raspy-forge: waits for the machine ({free} MB available, needs {need}; load {os.getloadavg()[0]:.1f})', file=sys.stderr)
             told = True
         time.sleep(10)
 
@@ -492,7 +493,7 @@ def gated(profile, kind, command, cwd=None, log=None):
     place, number = take_place(kind, profile['places'][kind])
     try:
         calm(profile, kind)
-        print(f'dev-forge: {kind} place {number} of {profile["places"][kind]}: {command}', file=sys.stderr)
+        print(f'raspy-forge: {kind} place {number} of {profile["places"][kind]}: {command}', file=sys.stderr)
         if log is None:
             return subprocess.run(['bash', '-c', command], cwd=cwd, preexec_fn=low_priority).returncode
         with open(log, 'w') as out:
@@ -597,7 +598,7 @@ def proof_line(profile):
         steps.append(f'`{commands["cheap"]}`')
     if commands['proof']:
         tests = f'the output of `{commands["affected"]}`' if commands['affected'] else 'the test files of your change'
-        steps.append(f'`dev-forge run light -- {commands["proof"]}`' + (f', where `{{tests}}` is {tests}' if '{tests}' in commands['proof'] else ''))
+        steps.append(f'`raspy-forge run light -- {commands["proof"]}`' + (f', where `{{tests}}` is {tests}' if '{tests}' in commands['proof'] else ''))
     return '; then '.join(steps)
 
 
@@ -620,7 +621,7 @@ def cmd_brief(args):
     last = len(profile['workers']['rules']) + 3
     print(f'{last}. Proof: {proof_line(profile) or "the profile names no proof; run nothing"}.')
     print(f'{last + 1}. Commit small, in the form `type(scope): summary`, with the trailer `Task: #{task["number"]}`. Then post, in six lines at most:')
-    print(f'   `DEV_FORGE_RIG={rig} dev-forge post orchestrator {name} "READY #{task["number"]} <head commit>; <tests>; <each gap of the specification>"`')
+    print(f'   `DEV_FORGE_RIG={rig} raspy-forge post orchestrator {name} "READY #{task["number"]} <head commit>; <tests>; <each gap of the specification>"`')
     return 0
 
 
@@ -638,7 +639,7 @@ def cmd_loop(args):
     """The one door to the loop for this rig: the worker limit and the short proof come from the profile."""
     profile = load_profile(rig_dir(args))
     if not args.arguments:
-        raise Refused('loop: give the dev-loop arguments after --, for example: dev-forge loop -- go')
+        raise Refused('loop: give the raspy-loop arguments after --, for example: raspy-forge loop -- go')
     env = dict(os.environ, LOOP_CAP=str(profile['workers']['limit']))
     proof = proof_line(profile)
     env['LOOP_PROOF'] = proof or 'none'
@@ -661,7 +662,7 @@ def cmd_loop(args):
         if action in ('start', 'go', 'resume'):
             # The stop hook reads this marker and runs no check: the orchestrator checks the batch.
             flag.parent.mkdir(parents=True, exist_ok=True)
-            flag.write_text('dev-forge\n')
+            flag.write_text('raspy-forge\n')
         elif action in ('land', 'finish', 'close'):
             flag.unlink(missing_ok=True)
     return done.returncode
@@ -820,7 +821,7 @@ def cmd_measure(args):
 def main(argv=None):
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument('--rig')
-    ap = argparse.ArgumentParser(prog='dev-forge', description='One goal as a forge: workers commit, one orchestrator checks batches and folds.')
+    ap = argparse.ArgumentParser(prog='raspy-forge', description='One goal as a forge: workers commit, one orchestrator checks batches and folds.')
     sub = ap.add_subparsers(dest='action', required=True)
     p = sub.add_parser('init', parents=[common]); p.add_argument('repo'); p.add_argument('--write', action='store_true')
     sub.add_parser('profile', parents=[common])
@@ -845,7 +846,7 @@ def main(argv=None):
     try:
         return handlers[args.action](args)
     except Refused as error:
-        print(f'dev-forge: {error}', file=sys.stderr)
+        print(f'raspy-forge: {error}', file=sys.stderr)
         return 2
 
 

@@ -1,25 +1,25 @@
 # <!-- spec-names: keep-file -->
-"""dev-project: the project record is the one source of the settings of a project (docs/spec/SDD.md, area PJ).
+"""raspy-project: the project record is the one source of the settings of a project (docs/spec/SDD.md, area PJ).
 
-    dev-project show   PATH|NAME        the record of a folder or a project, and the registry line that it gives
-    dev-project import [--write]        make or complete a record for each line of the registry (one time)
-    dev-project sync   [--write|--check]  make the registry and the check environment files from the records
-    dev-project connect PATH [--name N] [--ghost [--side DIR]] [--tier T] [--base B] [--check CMD] [--layout L]
+    raspy-project show   PATH|NAME        the record of a folder or a project, and the registry line that it gives
+    raspy-project import [--write]        make or complete a record for each line of the registry (one time)
+    raspy-project sync   [--write|--check]  make the registry and the check environment files from the records
+    raspy-project connect PATH [--name N] [--ghost [--side DIR]] [--tier T] [--base B] [--check CMD] [--layout L]
                        [--same move|second] [--reason [KEY=]TEXT ...] [--yes]
                                         propose a record for a folder; write it after the owner confirms each value.
                                         Where a record holds a different clone of the repository, the owner answers
                                         first: the record moves to this folder, or this folder gets a second record
-    dev-project set NAME KEY=VALUE ... --reason [KEY=]TEXT ... [--repository R] [--yes]
+    raspy-project set NAME KEY=VALUE ... --reason [KEY=]TEXT ... [--repository R] [--yes]
                                         change settings of a record; an empty value takes a setting out. Each new
                                         value needs a reason: one text for each change, or KEY=TEXT for one key
 
 A record keeps one reason for each setting that the owner confirmed, in the object `reasons` of the record (name,
 parts, control) and of each repository (path, layout, git.tier, work.check): SDD-3.18. `connect` writes the reason of
 the examination, or the reason of the owner for a value that the owner gave.
-    dev-project examine PATH [--name N] [--json]
+    raspy-project examine PATH [--name N] [--json]
                                         each setting of a folder with one value, its source and one reason, and the facts
                                         of the repository; it writes no file
-    dev-project brief  [PATH] [--hook]  the text for an agent at the start of a session in a connected folder
+    raspy-project brief  [PATH] [--hook]  the text for an agent at the start of a session in a connected folder
 
 A record is ~/.config/raspy/projects/<name>.json. Beside the fields of the specification tree, a repository
 of a record has:
@@ -58,7 +58,7 @@ from . import paths, tiers
 # record that it changes, and writes @2 only for a new record of a folder whose tree has the new names.
 SCHEMA = 'raspy.spec-tree@1'
 SCHEMA_V2 = SCHEMA[:-1] + '2'
-HEAD = '# Made by dev-project sync from the project records. Do not edit: change the record, then run dev-project sync.'
+HEAD = '# Made by raspy-project sync from the project records. Do not edit: change the record, then run raspy-project sync.'
 GIT = {'tier': int, 'mode': str, 'base': str, 'forge': str, 'keep': list, 'slots': int, 'large': bool}
 WORK = {'tracker': str, 'tasks': str, 'decisions': str, 'incoming': str, 'check': str, 'check_path': list, 'env': dict}
 NAME = re.compile(r'[A-Za-z_][A-Za-z0-9_]*')
@@ -295,7 +295,7 @@ def sync(args):
     registry, envs, seen = generated()
     for entry in tiers.read_conf():
         if str(Path(entry['path']).resolve()) not in seen:
-            raise Refused(f'the registry line of {entry["repo"]} has no record with Git settings; run dev-project import --write first')
+            raise Refused(f'the registry line of {entry["repo"]} has no record with Git settings; run raspy-project import --write first')
     changed = differences(registry, envs)
     for file, now, new in changed:
         if args.write:
@@ -312,7 +312,7 @@ def sync(args):
     if not changed:
         print('The registry and the check environment files are equal to the records.')
     elif not args.write:
-        print(f'{len(changed)} files differ from the records. Write them with: dev-project sync --write')
+        print(f'{len(changed)} files differ from the records. Write them with: raspy-project sync --write')
     return 1 if changed and args.check else 0
 
 
@@ -330,7 +330,7 @@ def do_import(args):
     if not changed:
         print('Each line of the registry has a record with its settings.')
     elif not args.write:
-        print(f'{len(changed)} records to write. Write them with: dev-project import --write')
+        print(f'{len(changed)} records to write. Write them with: raspy-project import --write')
     return 0
 
 
@@ -362,15 +362,15 @@ PROJECT = re.compile(r'[A-Za-z0-9_][A-Za-z0-9._-]*')
 LANDING = {
     0: 'no Git: no refs and no landing',
     1: 'solo trunk: work on the base branch and fast-forward it; push is allowed',
-    2: 'personal shared: one goal branch; the owner lands it with dev-loop land',
+    2: 'personal shared: one goal branch; the owner lands it with raspy-loop land',
     3: 'protected company: one goal branch; one push, then one draft pull request; the owner merges',
     4: 'fork: one local/* patch branch; never push upstream',
 }
 RULES = {
     'git': 'the Git hooks and the guard apply the rules of the tier',
     'check': 'a stop runs the full check (hooks/check-once.sh) on a changed tree',
-    'tree': 'dev-spec compiles the specification tree',
-    'control': 'change the specification only with the dev-spec write commands; the guard refuses an edit',
+    'tree': 'raspy-spec compiles the specification tree',
+    'control': 'change the specification only with the raspy-spec write commands; the guard refuses an edit',
     'loop': 'the loop starts, dispatches, folds and lands the work of a goal',
     'team': 'the seats of a team can start in the project',
 }
@@ -466,8 +466,8 @@ def proposal(args):
     folder, common = main_checkout(args.path)
     held = record_at(folder)
     if held:
-        raise Refused(f'the record {held[0]} already holds {folder}; change that record with dev-project set, or see it with: '
-                      f'dev-project show {folder}')
+        raise Refused(f'the record {held[0]} already holds {folder}; change that record with raspy-project set, or see it with: '
+                      f'raspy-project show {folder}')
     name = args.name or folder.name.lower()
     if not PROJECT.fullmatch(name):
         raise Refused(f'{name} is no project name; give --name with letters, digits, ".", "_" and "-"')
@@ -608,7 +608,7 @@ def connect(args):
     file.parent.mkdir(parents=True, exist_ok=True)
     file.write_text(json.dumps(data, indent=2) + '\n')
     print(f'written: {file}')
-    print('Next: write the registry line and the check environment file with: dev-project sync --write')
+    print('Next: write the registry line and the check environment file with: raspy-project sync --write')
     return 0
 
 
@@ -1269,7 +1269,7 @@ def brief_text(folder):
     listed = data.get('parts')
     on = [p for p in PARTS if (p in listed if isinstance(listed, list) else (p != 'control' or data.get('control') is True))]
     lines = [f'raspy: this folder belongs to the project {data.get("name", file.stem)} (record {short(str(file))}). '
-             f'The record holds its settings; the files of the repository do not. Change a setting with: dev-project set '
+             f'The record holds its settings; the files of the repository do not. Change a setting with: raspy-project set '
              f'{data.get("name", file.stem)} KEY=VALUE.']
     if isinstance(git.get('tier'), int) and git['tier'] in LANDING:
         lines.append(f'- Tier {git["tier"]}, {LANDING[git["tier"]]}. Base branch: {git.get("base") or "the default branch"}.')
@@ -1287,7 +1287,7 @@ def brief_text(folder):
     else:
         fields = place_fields(data.get('schema'))
         paths = ', '.join(filter(None, (repo.get(fields[sn.REQ]), repo.get(fields[sn.DESIGN])))) or 'the default paths'
-        lines.append(f'- Specification: layout {layout} in {short(place)} ({paths}). Read and change it with dev-spec.'
+        lines.append(f'- Specification: layout {layout} in {short(place)} ({paths}). Read and change it with raspy-spec.'
                      + (' It is in the side folder: put no file of the specification into the repository.' if side else ''))
     tasks = {'side': f'task files in {short(side)}/docs/tasks', 'github': f'GitHub issues of {repo.get("remote")}',
              'files': 'task files in docs/tasks of the repository'}.get(work.get('tracker'), 'none stated')
@@ -1310,14 +1310,14 @@ def brief(args):
         return 0
     text = brief_text(args.path)
     if not text:
-        print(f'no record holds {Path(args.path).resolve()}; connect it with: dev-project connect {args.path}', file=sys.stderr)
+        print(f'no record holds {Path(args.path).resolve()}; connect it with: raspy-project connect {args.path}', file=sys.stderr)
         return 1
     print(text)
     return 0
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(prog='dev-project', description='The project record is the source of the settings of a project.')
+    ap = argparse.ArgumentParser(prog='raspy-project', description='The project record is the source of the settings of a project.')
     sub = ap.add_subparsers(dest='command', required=True)
     sub.add_parser('show', help='the record of a folder or a project').add_argument('target')
     p = sub.add_parser('connect', help='propose a record for a folder; write it after the owner confirms each value')
@@ -1358,10 +1358,10 @@ def main(argv=None):
     try:
         return {'show': show, 'import': do_import, 'sync': sync, 'connect': connect, 'set': set_command, 'examine': examine, 'brief': brief}[args.command](args)
     except Refused as error:
-        print(f'dev-project: refused: {error}', file=sys.stderr)
+        print(f'raspy-project: refused: {error}', file=sys.stderr)
         return 1
     except ValueError as error:   # a malformed line of the registry
-        print(f'dev-project: {error}', file=sys.stderr)
+        print(f'raspy-project: {error}', file=sys.stderr)
         return 2
 
 

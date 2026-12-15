@@ -1,4 +1,4 @@
-"""dev-loop reads Markdown and JSON tasks in one repository in one shape (SRS-TK-06, TK-07)."""
+"""raspy-loop reads Markdown and JSON tasks in one repository in one shape (SRS-TK-06, TK-07)."""
 import json
 from pathlib import Path
 import shutil

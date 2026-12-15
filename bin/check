@@ -11,7 +11,7 @@ done
 # The private check runs first: this repository is public, and Git keeps each commit. It reads the word list of the
 # owner where the machine has one (plugins/rules/lib/raspy_rules/private.py); the patterns run on each machine.
 echo "check: private text"
-plugins/rules/bin/dev-private check </dev/null
+plugins/rules/bin/raspy-private check </dev/null
 for plugin in plugins/*/; do
   plugin="${plugin%/}"
   while IFS= read -r script; do bash -n "$script"; done < <(find "$plugin" -name '*.sh' -o -path '*/hooks/git/*' -type f)
@@ -30,7 +30,7 @@ for plugin in plugins/*/; do
   done < <(find "$plugin" -path '*/pi/check-*.mjs' -type f | sort)
   if [ -f "$plugin/docs/spec/SRS.md" ]; then
     echo "check: specification of $plugin"
-    plugins/spec/bin/dev-spec check --no-fetch --layout single --root "$plugin"
+    plugins/spec/bin/raspy-spec check --no-fetch --layout single --root "$plugin"
   fi
 done
 # The validation needs the claude command. A machine that does not have it runs the tests only.

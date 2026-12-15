@@ -8,7 +8,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 -I ${RASPY_HOME:-/opt/raspy/current}/plugins/rules/bin/dev-project brief --hook",
+            "command": "python3 -I ${RASPY_HOME:-/opt/raspy/current}/plugins/rules/bin/raspy-project brief --hook",
             "timeout": 10
           }
         ]

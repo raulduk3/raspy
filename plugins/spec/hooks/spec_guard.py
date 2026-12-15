@@ -36,8 +36,8 @@ def controlled(folder):
 
 def refuse(rel):
     reason = (f'raspy guard: {rel} is a specification file of a controlled project. No agent edits it directly. '
-              'Change it with a command: dev-spec set, add, remove, link, unlink, bind, unbind, own or move '
-              '(dev-spec set --help). The owner records a hand edit with dev-spec accept in a terminal.')
+              'Change it with a command: raspy-spec set, add, remove, link, unlink, bind, unbind, own or move '
+              '(raspy-spec set --help). The owner records a hand edit with raspy-spec accept in a terminal.')
     print(reason)
     print(reason, file=sys.stderr)
     return 2

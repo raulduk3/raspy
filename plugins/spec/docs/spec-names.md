@@ -43,9 +43,9 @@ Each spec tree uses one vocabulary. The files of the tree show which one:
 - A tree with an SRS file or an SRS folder (`SRS.md`, `srs.md` or `SRS/`) uses the new names.
 - All other trees use the old names. A tree with only an `SDD.md` is old: a new tree always has an SRS.
 
-In one tree there is no ambiguity. `dev-loop tier <path>` gives the layout (`spec=single|domains`). The files give the vocabulary.
+In one tree there is no ambiguity. `raspy-loop tier <path>` gives the layout (`spec=single|domains`). The files give the vocabulary.
 
-Write new items in the vocabulary of the tree. Do not mix the two vocabularies in one tree. Do not rename files or IDs by hand: use `dev-spec migrate`.
+Write new items in the vocabulary of the tree. Do not mix the two vocabularies in one tree. Do not rename files or IDs by hand: use `raspy-spec migrate`.
 
 ## Cites across time
 
@@ -62,12 +62,12 @@ Only the vocabulary of the tree resolves these exceptions:
 
 ## Transition
 
-1. Phase 0: a dual-read release of the platform. The `dev-spec` tool, the global Git hooks and the guards read the two vocabularies. A project record with the schema `@2` has the fields `srs` and `sdd`. A record with the schema `@1` keeps the old meaning: `sdd` is the requirements and `tdd` is the design.
+1. Phase 0: a dual-read release of the platform. The `raspy-spec` tool, the global Git hooks and the guards read the two vocabularies. A project record with the schema `@2` has the fields `srs` and `sdd`. A record with the schema `@1` keeps the old meaning: `sdd` is the requirements and `tdd` is the design.
 2. Phase 1: dev-platform and the personal repositories.
 3. Phase 2: the Acme repositories. Each gets one draft PR, and the owner merges it.
 4. Phase 3: voice-agent-server, only on the word of the owner.
 
-`dev-spec migrate` converts one checkout in one commit. It is deterministic and idempotent. With `--dry-run` it shows the change and writes nothing. It refuses a tree with uncommitted changes. It calculates the lock hashes again. It can convert an open branch before its merge.
+`raspy-spec migrate` converts one checkout in one commit. It is deterministic and idempotent. With `--dry-run` it shows the change and writes nothing. It refuses a tree with uncommitted changes. It calculates the lock hashes again. It can convert an open branch before its merge.
 
 After all phases, the tool continues to read the old names, because the history uses them. It gives a warning about old names in new commits.
 

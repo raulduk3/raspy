@@ -8,7 +8,7 @@ else.
 ## A JSON task (`tasks=json`)
 
 `docs/tasks/<N>.json`, checked against `task.schema.json` in this folder by `scripts/check`.
-`dev-loop tasks <repo> new "<title>" --scope <prefixes> --goal G-1` writes a draft. Write the
+`raspy-loop tasks <repo> new "<title>" --scope <prefixes> --goal G-1` writes a draft. Write the
 brief and the checks in place of each `TO WRITE:` line; `check` refuses a ready task that still
 has one.
 

@@ -115,7 +115,7 @@ The reasons:
 <!-- id: SRS-SC-01 | sdd: SDD-4.1 -->
 
 - Behavior: The tier names the kind of the repository: 0 no Git, 1 solo trunk, 2 personal shared, 3 protected company, 4 fork. The registry line states it in the setting `tier`.
-- Observable: `dev-loop tier` with a path or a repository name prints the tier and each other setting with its value.
+- Observable: `raspy-loop tier` with a path or a repository name prints the tier and each other setting with its value.
 - Verified by: A loop test that reads the tier of a registered line, and the tests of the loop, the hooks and the wrapper at each tier.
 - Limits: A registered line with no tier gets tier 3.
 
@@ -130,7 +130,7 @@ The reasons:
 <!-- id: SRS-SC-10 | sdd: SDD-6.9 -->
 
 - Behavior: The skill adds each batch of candidates to one HTML file for each repository. Where the file is in the project folder, the skill makes sure that Git ignores it and stops when Git tracks it.
-- Observable: `dev-loop tier` prints the place of the file.
+- Observable: `raspy-loop tier` prints the place of the file.
 - Verified by: The test of the tier record for the place of the file; the text of the distill skill for the write.
 
 **SC-19.** Where a repository has `decisions=none` or `decisions=frozen`, an agent or a terminal MUST NOT change a decision record.
@@ -160,14 +160,14 @@ The reasons:
 
 - Behavior: Tier 0 is the kind with no Git: it has no ref, no fold and no land. The land refuses a repository of tier 0.
 - Behavior: A folder with no Git has no common Git folder. The platform finds its registry line by the resolved path of the line: the folder of the line or a folder in it.
-- Observable: `dev-loop tier` prints tier 0 for the folder. For a registered folder it also prints the repository and the settings of the line.
+- Observable: `raspy-loop tier` prints tier 0 for the folder. For a registered folder it also prints the repository and the settings of the line.
 - Verified by: A loop test that reads the tier of a folder outside each repository, and a test that reads the tier of a registered folder with no Git.
 
 **SC-36.** If a registry line breaks its form, then each reader of the registry MUST stop and name the file and the line.
 <!-- id: SRS-SC-36 | sdd: SDD-4.1 -->
 
 - Behavior: A line has the repository name, the checkout folder, the mode, an optional base, and then the settings as pairs of key and value. An unknown key, and a value outside the list of its key, break the form.
-- Observable: `dev-loop tier` and each other loop verb exit with code 2.
+- Observable: `raspy-loop tier` and each other loop verb exit with code 2.
 - Verified by: A test with a wrong value of one setting, and a tidy test with a wrong list of kept branches.
 - Limits: The project catalog reads the registry with the same reader, so a line that breaks its form also stops the catalog.
 
@@ -204,7 +204,7 @@ The reasons:
 <!-- id: SRS-SC-43 | sdd: SDD-4.1 -->
 
 - Behavior: The forge is the kind of the remote host: `github`, `bare` or `none`. The modes `owner` and `bot` give `github`; the mode `local` gives `bare` where the checkout has the remote `origin`, else `none`.
-- Observable: `dev-loop tier` prints the forge.
+- Observable: `raspy-loop tier` prints the forge.
 - Verified by: A test that reads the forge of a line of each mode, with a remote and with no remote. No test does this today.
 
 **SC-91.** The catalog MUST list each repository of the registry as one project with a stable identifier.
@@ -515,7 +515,7 @@ The reasons:
 **GD-25.** When the land verb pushes, the Git hooks MUST allow a fast-forward of a protected ref at tier 1 and tier 2.
 <!-- id: SRS-GD-25 | sdd: SDD-5.12 -->
 
-- Actor: A person or an agent that runs `dev-loop land`.
+- Actor: A person or an agent that runs `raspy-loop land`.
 - Behavior: The land verb sets the land variable for its own push. At tier 3 and tier 4 the variable changes nothing.
 - Verified by: The pre-push tests of the land variable at tiers 1 and 2, with a force update and at tier 3.
 - Limits: A force update stays refused with the variable set. The command guard refuses an agent command that sets the variable.
@@ -818,7 +818,7 @@ The reasons:
 **LP-53.** When a goal lands on the local base, the platform MUST remove the check folder and the mark of the forge.
 <!-- id: SRS-LP-53 | sdd: SDD-6.17 -->
 
-- Behavior: This is the land at the tiers 1 and 2, the local merge, and the finish of a local project. `dev-forge end` removes only the mark, so that a stop runs the check again.
+- Behavior: This is the land at the tiers 1 and 2, the local merge, and the finish of a local project. `raspy-forge end` removes only the mark, so that a stop runs the check again.
 - Verified by: The forge test of the end command; a test of the check folder at the land is not written.
 - Limits: The finish of a pushed goal does not remove the check folder.
 
@@ -828,7 +828,7 @@ The reasons:
 - Behavior: With `decisions=none` the repository keeps no decision record and no amendment log. The specification is the one record of a requirement, and Git records each change of it.
 - Behavior: A repository that the registry does not name gets `decisions=open`. The platform sets no rule for the decision files of a repository that it does not know.
 - Behavior: A new repository from the platform template holds no decision template and no amendment log.
-- Observable: `dev-loop tier` prints the value.
+- Observable: `raspy-loop tier` prints the value.
 - On failure: A value that is not `none`, `frozen` or `open` makes the registry line invalid, and the command exits with a failure.
 - Verified by: A test that reads the tier record of a line with no field, of a line with each value and of a path that no line names.
 
@@ -841,7 +841,7 @@ Decision: 0002.
 <!-- id: SRS-TK-01 | sdd: SDD-7.4 -->
 
 - Behavior: The task form is Markdown or JSON, and Markdown is the default. The file has the number of the task as its name, in the task folder of the repository.
-- Observable: `dev-loop tier` prints the task form.
+- Observable: `raspy-loop tier` prints the task form.
 - Verified by: The tests that read the tier record of a personal repository, of a company repository and of a folder with no registry line.
 
 **TK-10.** When the owner makes a personal repository, the platform MUST register the repository with the JSON task form.
@@ -1372,7 +1372,7 @@ The reasons:
 <!-- id: SRS-SK-42 | sdd: SDD-13.17 -->
 
 - Actor: The check of a public repository, and a person before a commit.
-- Behavior: `dev-private check` reads each file that Git tracks or would track, and each path name. A home path is the home folder of a named user on Linux or on a Mac. A private network address is an address of the private ranges (10, 172.16 to 172.31, 192.168) or of the shared range 100.64 to 100.127, or a host name of a tailnet. An account address is a mail address.
+- Behavior: `raspy-private check` reads each file that Git tracks or would track, and each path name. A home path is the home folder of a named user on Linux or on a Mac. A private network address is an address of the private ranges (10, 172.16 to 172.31, 192.168) or of the shared range 100.64 to 100.127, or a host name of a tailnet. An account address is a mail address.
 - Observable: With no hit the command exits with 0. With a hit it exits with 1.
 - On failure: A folder that is no Git checkout, or an allow file with a wrong line, gives one message and the exit code 2.
 - Verified by: Tests with one line for each pattern, with each placeholder name, with an example address, with an item number that looks like an address, and with a line of the allow file.
@@ -1460,7 +1460,7 @@ A specification tree joins the levels of a project's specification, from the top
 <!-- id: SRS-ST-20 | sdd: SDD-1.12 -->
 
 - Behavior: schema `raspy.spec-tree@2` has the fields `srs` (the requirements) and `sdd` (the design). Schema `raspy.spec-tree@1` keeps the meaning that it had.
-- Behavior: a record of each schema gives the same settings. A command that connects a tree with the new names writes schema `@2`. Only `dev-spec migrate --record` changes the schema of a record that exists.
+- Behavior: a record of each schema gives the same settings. A command that connects a tree with the new names writes schema `@2`. Only `raspy-spec migrate --record` changes the schema of a record that exists.
 - Verified by: a test of the two schemas, and a connect test for a tree with each set of names.
 
 ## PJ. Project record
@@ -1581,7 +1581,7 @@ No agent edits a file of the system requirements, the SDD or the TDD. A command 
 **SW-05.** While an item has the answer `change` and no later change, the commit hook MUST refuse a commit of the specification.
 <!-- id: SRS-SW-05 | sdd: SDD-3.4 -->
 
-- Behavior: `dev-spec open` lists these items. A `set` of the item, or the answer `same` for it in a later proposal, closes it. Each checkout has its own list, so that an open item of one session does not stop a session in a second worktree.
+- Behavior: `raspy-spec open` lists these items. A `set` of the item, or the answer `same` for it in a later proposal, closes it. Each checkout has its own list, so that an open item of one session does not stop a session in a second worktree.
 - Verified by: a test with one open item, and a test with a second worktree.
 
 **SW-11.** When a commit changes a specification file, the commit hook MUST refuse a content that no command recorded.
@@ -1600,7 +1600,7 @@ No agent edits a file of the system requirements, the SDD or the TDD. A command 
 **SW-13.** Where the owner confirms a hand edit in a terminal, the commit hook MUST accept it when the form and the tree hold.
 <!-- id: SRS-SW-13 | sdd: SDD-3.4 -->
 
-- Behavior: `dev-spec accept` runs only in a terminal. It records the present content as the edit of the owner, after the checks of SW-06 and SW-07 for each changed item.
+- Behavior: `raspy-spec accept` runs only in a terminal. It records the present content as the edit of the owner, after the checks of SW-06 and SW-07 for each changed item.
 - Verified by: a test with a terminal and with none.
 
 ## RL. Release and machine

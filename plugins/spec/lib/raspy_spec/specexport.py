@@ -1,4 +1,4 @@
-"""dev-spec export DIR [--name NAME]: a copy of the tool for a repository that owns it (docs/spec/SRS.md, ST-18).
+"""raspy-spec export DIR [--name NAME]: a copy of the tool for a repository that owns it (docs/spec/SRS.md, ST-18).
 
 A native project keeps the tool in its own repository, and its pipeline runs that copy. The copy names no platform:
 the command, the module, the schema, the variables and the folders get the neutral name. The copy has no `export`
@@ -40,18 +40,18 @@ def neutral(text, name):
     for old, new in (('raspy.spec-tree@1', f'{name}@1'), ('raspy.spec-tree@2', f'{name}@2'),
                      ('dev-platform.spec-tree@1', f'{name}@1'), ('dev-platform.spec-tree@2', f'{name}@2'),
                      ('RASPY_', module.upper() + '_'), ('DEV_PLATFORM_', module.upper() + '_'), ('raspy_spec', module),
-                     ('dev-platform', name), ('dev-spec', name), ('raspy', name)):
+                     ('dev-platform', name), ('dev-spec', name), ('raspy-spec', name), ('raspy', name)):
         text = text.replace(old, new)
     return text
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(prog='dev-spec export', description='Write a copy of the tool with a neutral name into a folder.')
+    ap = argparse.ArgumentParser(prog='raspy-spec export', description='Write a copy of the tool with a neutral name into a folder.')
     ap.add_argument('folder')
     ap.add_argument('--name', default='spec-tree', help='the name of the command in the copy (default: spec-tree)')
     args = ap.parse_args(argv)
     if not re.fullmatch(r'[a-z][a-z0-9]*(-[a-z0-9]+)*', args.name) or FORBIDDEN.search(args.name):
-        print('dev-spec export: the name is lowercase words with hyphens, and no name of the platform', file=sys.stderr)
+        print('raspy-spec export: the name is lowercase words with hyphens, and no name of the platform', file=sys.stderr)
         return 2
     here = Path(__file__).resolve().parent
     module = args.name.replace('-', '_')
@@ -61,7 +61,7 @@ def main(argv=None):
         files[f'{module}/{source}'] = neutral((here / source).read_text(encoding='utf-8'), args.name)
     left = sorted({f'{rel}: {found.group(0)}' for rel, text in files.items() for found in FORBIDDEN.finditer(text)})
     if left:
-        print('dev-spec export: refused: the copy would hold a name of the platform:\n  ' + '\n  '.join(left), file=sys.stderr)
+        print('raspy-spec export: refused: the copy would hold a name of the platform:\n  ' + '\n  '.join(left), file=sys.stderr)
         return 1
     commit = subprocess.run(['git', '-C', str(here), 'rev-parse', 'HEAD'], capture_output=True, text=True).stdout.strip()
     out = Path(args.folder)

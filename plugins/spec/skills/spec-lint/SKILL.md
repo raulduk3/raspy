@@ -12,7 +12,7 @@ disable-model-invocation: true
 
 Read-only. Report each finding as `file:line: problem`; fix nothing unless asked.
 
-Read the mode with `dev-loop tier <path>`: `spec=single|domains`, `decisions=none|frozen|open`
+Read the mode with `raspy-loop tier <path>`: `spec=single|domains`, `decisions=none|frozen|open`
 (default `none`).
 
 <!-- spec-names: keep -->
@@ -64,4 +64,4 @@ single requirements file (`SRS.md`, old name `SDD.md`); there is none.
    specification with none is not a finding.
 4. No section names a person, agent, model, session or process history.
 5. Every `Describes release:` header matches the current tag or candidate.
-6. In a local repository, `dev-loop tasks <repo> check` reports ok.
+6. In a local repository, `raspy-loop tasks <repo> check` reports ok.

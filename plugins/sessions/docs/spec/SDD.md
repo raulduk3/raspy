@@ -54,7 +54,7 @@ How the plugin sessions is built to meet each requirement of [SRS.md](SRS.md), i
 #### SDD-4.23 The loop bridge of the workspace command
 <!-- id: SDD-4.23 | implements: SRS-SC-95 | code: lib/raspy_sessions/workspace.py#loop_argv, lib/raspy_sessions/workspace.py#VERBS, lib/raspy_sessions/workspace.py#main, bin/ai-work | tests: tests/test_workspace.py -->
 
-- `loop_argv` builds the argument list for `loop.sh` (the command `dev-loop`) from a project of the catalog.
+- `loop_argv` builds the argument list for `loop.sh` (the command `raspy-loop`) from a project of the catalog.
 - It refuses a project with `loop_enabled` false or with no checkout, a verb outside `VERBS`, a start with no valid goal branch name, and each selector that is not `only` or `skip` with positive numbers after the go verb.
 - `main` runs the list with `subprocess.run` and no shell, and it sets the registry variable to the registry that the catalog read; with `--dry-run` it prints the list.
 - The menu (`bin/ai`) and the goal forge start the same `loop.sh`, so the ledger, the lock and the steer are shared.
@@ -399,7 +399,7 @@ How the plugin sessions is built to meet each requirement of [SRS.md](SRS.md), i
 <!-- id: SDD-14.5 | implements: SRS-PJ-08 | code: bin/ai#tool, bin/ai#upgrade_if_released | tests: tests/test_menu.py -->
 
 - Each command file of `bin` that loads the library resolves the links of its own path (`resolve` in Python, `readlink -f` in shell) and takes the library from that platform folder, so a link on the command path to `current/bin/<command>` runs the code of one release.
-- The hook settings of Claude Code and of Codex name each hook as `${RASPY_MACHINE_HOME:-/opt/dev-platform/current}/hooks/<file>`, the text that `SHELL_HOME` holds; the session start hook of Claude Code names `bin/dev-project` of the same folder.
+- The hook settings of Claude Code and of Codex name each hook as `${RASPY_MACHINE_HOME:-/opt/dev-platform/current}/hooks/<file>`, the text that `SHELL_HOME` holds; the session start hook of Claude Code names `bin/raspy-project` of the same folder.
 - The menu starts each tool with `tool`, from its own platform folder, and `upgrade_if_released` moves an open menu to the active release (T13).
 - `stale_release` of the diagnostic command finds a skill link that points into a different release or into the checkout.
 - This repository makes no link on the command path; the setup of the machine makes them.
@@ -461,7 +461,7 @@ How the plugin sessions is built to meet each requirement of [SRS.md](SRS.md), i
 <!-- id: SDD-14.17 | implements: SRS-RL-31, SRS-RL-47, SRS-RL-48 | code: bin/ai#loop_menu, bin/ai#loop_state, bin/ai#dev_loop, bin/ai#team_running, bin/ai#worker_menu, bin/ai#worker_seat, bin/ai#worktrees, bin/ai#tasks_menu | tests: tests/test_menu.py -->
 
 - `loop_menu` reads the state of the goal with `loop_state` and builds the entries: each worker, the dispatch, the pause, the diff, the editor, the land, and the entries for status, plan, report, tasks and tidy.
-- `dev_loop` returns the command of the loop script (`dev-loop` of the plugin loop, by its name on the command path) for the verbs of the owner; the other verbs go through `ai-work`.
+- `dev_loop` returns the command of the loop script (`raspy-loop` of the plugin loop, by its name on the command path) for the verbs of the owner; the other verbs go through `ai-work`.
 - `team_running` gates the dispatch as seats, and `confirm` gates the land, the tidy with `--apply` and the drop of a worker.
 - `worker_menu` shows the diff and the report of one worker and runs the fold, the drop, the resume or the seat commands; `worker_seat` and `worktrees` seat a worker folder in the team, and `tasks_menu` runs the task verbs in the project folder.
 

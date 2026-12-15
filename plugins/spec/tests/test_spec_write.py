@@ -1,5 +1,5 @@
 # <!-- spec-names: keep-file -->
-"""dev-spec changes a specification through commands (docs/spec/SDD.md, area SW)."""
+"""raspy-spec changes a specification through commands (docs/spec/SDD.md, area SW)."""
 import json
 import os
 import re
@@ -95,7 +95,7 @@ class Write(Fixture):
 
     def answers(self, done, **other):
         """The number and the answers of the confirm line that a proposal prints, with a different answer for some items."""
-        line = [line for line in done.stdout.splitlines() if line.startswith('dev-spec confirm ')][-1].split()[2:]
+        line = [line for line in done.stdout.splitlines() if line.startswith('raspy-spec confirm ')][-1].split()[2:]
         return [line[0]] + [f'{i}={other.get(i.replace("-", "_").replace(".", "_"), "same")}' for i in (a.split('=')[0] for a in line[1:])]
 
 
@@ -126,7 +126,7 @@ class Change(Write):
         # the same level first, then the other level (a TDD item of a different SDD item)
         self.assertEqual(shown, ['TDD-1.2', 'CA-01', 'SYS-ID-01', 'CA-03', 'RE-01', 'TDD-1.1'])
         self.assertIn('**CA-01.** When a call arrives, the service MUST answer the call.', done.stdout)
-        self.assertIn('dev-spec confirm 1 TDD-1.2=same CA-01=same SYS-ID-01=same CA-03=same RE-01=same TDD-1.1=same', done.stdout)
+        self.assertIn('raspy-spec confirm 1 TDD-1.2=same CA-01=same SYS-ID-01=same CA-03=same RE-01=same TDD-1.1=same', done.stdout)
         done = self.spec('confirm', '1', 'TDD-1.2=same', 'CA-01=same', expected=1)
         self.assertIn('SW-04: no answer for: SYS-ID-01, CA-03, RE-01, TDD-1.1', done.stderr)
         self.assertEqual(self.sdd(), before)
@@ -401,7 +401,7 @@ class Relations(Write):
         done = subprocess.run([sys.executable, '-I', str(CLI), 'set', 'CA-03', '--text', '-'], env=self.env, capture_output=True, text=True,
                               cwd=work, input='The service MUST refuse a call that has no number.\n\n- Verified by: the refuse test.\n')
         self.assertEqual(done.returncode, 3, done.stderr)
-        answers = [line for line in done.stdout.splitlines() if line.startswith('dev-spec confirm ')][-1].split()[2:]
+        answers = [line for line in done.stdout.splitlines() if line.startswith('raspy-spec confirm ')][-1].split()[2:]
         done = subprocess.run([sys.executable, '-I', str(CLI), 'confirm', *answers], env=self.env, capture_output=True, text=True, cwd=work)
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertIn('a call that has no number', (work / 'docs/spec/SDD.md').read_text())   # the worktree of the session changed
@@ -423,7 +423,7 @@ class Relations(Write):
         done = subprocess.run([sys.executable, '-I', str(CLI), 'set', 'CA-03', '--text', '-'], env=self.env, capture_output=True, text=True,
                               cwd=work, input='The service MUST refuse a call that has no number.\n\n- Verified by: the refuse test.\n')
         self.assertEqual(done.returncode, 3, done.stderr)
-        answers = [line for line in done.stdout.splitlines() if line.startswith('dev-spec confirm ')][-1].split()[2:]
+        answers = [line for line in done.stdout.splitlines() if line.startswith('raspy-spec confirm ')][-1].split()[2:]
         done = subprocess.run([sys.executable, '-I', str(CLI), 'confirm', *answers], env=self.env, capture_output=True, text=True, cwd=work)
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertIn('a call that has no number', (work / 'docs/spec/SRS.md').read_text())
@@ -470,7 +470,7 @@ class Controlled(Write):
     def by_command(self):
         done = self.here('set', 'CA-03', '--text', '-', expected=3,
                          input='The service MUST refuse a call that has no number.\n\n- Verified by: the refuse test.\n')
-        answers = [line for line in done.stdout.splitlines() if line.startswith('dev-spec confirm ')][-1].split()[2:]
+        answers = [line for line in done.stdout.splitlines() if line.startswith('raspy-spec confirm ')][-1].split()[2:]
         return answers
 
     def commit_with_the_hook(self, expected):
@@ -487,7 +487,7 @@ class Control(Controlled):
         self.write('docs/spec/SDD.md', SDD.replace('with no number', 'that has no number'))   # a direct edit
         sh(self.repo, 'git', 'add', '-A')
         done = self.commit_with_the_hook(expected=1)
-        self.assertIn('docs/spec/SDD.md: this content was not written by a dev-spec command', done.stderr)
+        self.assertIn('docs/spec/SDD.md: this content was not written by a raspy-spec command', done.stderr)
         sh(self.repo, 'git', 'checkout', '-q', 'HEAD', '--', 'docs/spec/SDD.md')
         self.here('confirm', *self.by_command())   # the same change through the command
         self.write('README.md', 'A free document.\n')   # each other document is free
@@ -535,7 +535,7 @@ class Control(Controlled):
 
     def test_move_puts_an_sdd_item_into_a_different_section_with_its_identifier(self):   # SDD-SW-02
         done = self.here('move', 'CA-03', '--section', '3', expected=3)
-        self.here('confirm', *[line for line in done.stdout.splitlines() if line.startswith('dev-spec confirm ')][-1].split()[2:])
+        self.here('confirm', *[line for line in done.stdout.splitlines() if line.startswith('raspy-spec confirm ')][-1].split()[2:])
         after = self.sdd()
         self.assertIn('- Verified by: the retention test.\n\n**CA-03.** The service MUST refuse a call with no number.\n'
                       '<!-- id: SDD-CA-03 | tdd: none -->\n\n- Verified by: the refuse test.\n', after)
@@ -557,7 +557,7 @@ class Control(Controlled):
         code, reason = ask('Edit', file_path=str(self.repo / 'docs/spec/SDD.md'))
         self.assertEqual(code, 2)
         self.assertIn('docs/spec/SDD.md is a specification file of a controlled project', reason)
-        self.assertIn('dev-spec set', reason)
+        self.assertIn('raspy-spec set', reason)
         self.assertEqual(ask('Write', file_path='docs/spec/TDD.md')[0], 2)
         self.assertEqual(ask('Write', file_path=str(self.repo / 'README.md'))[0], 0)          # each other document is free
         self.assertEqual(ask('Write', file_path=str(self.repo / 'docs/spec/notes.txt'))[0], 0)
@@ -566,7 +566,7 @@ class Control(Controlled):
             with self.subTest(command=command):
                 self.assertEqual(ask('Bash', command=command)[0], 2)
         for command in ('cat docs/spec/SDD.md', "sed -n '1,5p' docs/spec/SDD.md", 'cp docs/spec/SDD.md /tmp/copy.md', 'grep -n MUST docs/spec/SDD.md',
-                        'dev-spec set CA-03 --text new.txt', 'git diff -- docs/spec/SDD.md', 'echo x > notes.md'):
+                        'raspy-spec set CA-03 --text new.txt', 'git diff -- docs/spec/SDD.md', 'echo x > notes.md'):
             with self.subTest(command=command):
                 self.assertEqual(ask('Bash', command=command)[0], 0)
         self.record(control=False)
@@ -600,11 +600,11 @@ class NamesControl(Controlled):
         srs = (self.repo / 'docs/spec/SRS.md').read_text()
         self.write('docs/spec/SRS.md', srs.replace('with no number', 'that has no number'))   # a direct edit
         sh(self.repo, 'git', 'add', '-A')
-        self.assertIn('docs/spec/SRS.md: this content was not written by a dev-spec command', self.commit_with_the_hook(expected=1).stderr)
+        self.assertIn('docs/spec/SRS.md: this content was not written by a raspy-spec command', self.commit_with_the_hook(expected=1).stderr)
         sh(self.repo, 'git', 'checkout', '-q', 'HEAD', '--', 'docs/spec/SRS.md')
         self.write('docs/spec/SDD.md', (self.repo / 'docs/spec/SDD.md').read_text() + '\nLoose text.\n')
         sh(self.repo, 'git', 'add', '-A')
-        self.assertIn('docs/spec/SDD.md: this content was not written by a dev-spec command', self.commit_with_the_hook(expected=1).stderr)
+        self.assertIn('docs/spec/SDD.md: this content was not written by a raspy-spec command', self.commit_with_the_hook(expected=1).stderr)
         self.record(control=False)   # with the control off, the hook refuses nothing
         self.commit_with_the_hook(expected=0)
 
@@ -622,7 +622,7 @@ class NamesControl(Controlled):
         self.assertEqual(self.ask('Write', file_path=str(self.repo / 'docs/spec/notes.md')), 0)
         (self.repo / 'docs/spec/SRS/2.1.md').unlink()
         sh(self.repo, 'git', 'add', '-A')
-        self.assertIn('docs/spec/SRS/2.1.md: this content was not written by a dev-spec command', self.commit_with_the_hook(expected=1).stderr)
+        self.assertIn('docs/spec/SRS/2.1.md: this content was not written by a raspy-spec command', self.commit_with_the_hook(expected=1).stderr)
 
     def test_a_repository_with_no_spec_is_free(self):
         (self.projects / 'fixture.json').unlink()
@@ -678,7 +678,7 @@ class SectionFiles(Controlled):
         self.commit_with_the_hook(expected=0)
         (self.repo / 'docs/spec/TDD/1.1.md').unlink()   # a file that no command removed
         sh(self.repo, 'git', 'add', '-A')
-        self.assertIn('docs/spec/TDD/1.1.md: this content was not written by a dev-spec command', self.commit_with_the_hook(expected=1).stderr)
+        self.assertIn('docs/spec/TDD/1.1.md: this content was not written by a raspy-spec command', self.commit_with_the_hook(expected=1).stderr)
 
 
 class Ghost(Write):
@@ -742,7 +742,7 @@ class Ghost(Write):
 
     def test_the_control_holds_in_the_side_folder(self):
         (self.side / 'docs/spec/SDD.md').write_text(self.side_sdd().replace('with no number', 'that has no number'))   # a direct edit
-        self.assertIn('docs/spec/SDD.md: this content was not written by a dev-spec command', self.commit_side(expected=1).stderr)
+        self.assertIn('docs/spec/SDD.md: this content was not written by a raspy-spec command', self.commit_side(expected=1).stderr)
         guard = CLI.parents[1] / 'hooks/spec_guard.py'
         ask = lambda path, cwd: subprocess.run([sys.executable, '-I', str(guard)], env=self.env, capture_output=True, text=True, input=json.dumps(
             {'tool_name': 'Edit', 'tool_input': {'file_path': str(path)}, 'cwd': str(cwd)})).returncode

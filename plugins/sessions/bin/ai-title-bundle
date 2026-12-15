@@ -12,7 +12,7 @@ machine (the laptop) follow the same rules as dev-server: the STE writing standa
 (ste100.md of the session entry, in its ste100 markers), the commit rule, the rule that engineering on a
 platform repository runs on dev-server over SSH, the Claude Code PreToolUse guard
 (hooks/pre-tool-use-guard.sh) and the global git hooks (hooks/git, through core.hooksPath). It
-leaves out what needs dev-server: dev-loop, the /opt release, the platform skills and the accounts.
+leaves out what needs dev-server: raspy-loop, the /opt release, the platform skills and the accounts.
 It does not change Codex sandbox or approval settings, or any credential.
 
 The installer carries the title formatter, the Claude Code hook and the Codex hook. It puts

@@ -101,7 +101,7 @@ class Repository(unittest.TestCase):
         self.write('README.md', 'A tool.\n')
         code, out, _ = self.check()
         self.assertEqual(code, 0)
-        self.assertEqual(out.strip(), 'dev-private: patterns and 3 word(s) of the list, 0 hit(s)')
+        self.assertEqual(out.strip(), 'raspy-private: patterns and 3 word(s) of the list, 0 hit(s)')
 
     def test_each_hit_names_its_place_and_never_its_text(self):
         self.write('docs/a.md', f'one\nthe host {WORD}\n{HOME_PATH}/x and {LAN}\n')
@@ -130,7 +130,7 @@ class Repository(unittest.TestCase):
         self.assertEqual(self.check()[0], 1)
         self.write(private.ALLOW_FILE, f'# reasons\nword widget\ntext {MAIL}\n')
         code, out, _ = self.check()
-        self.assertEqual((code, out.strip()), (0, 'dev-private: patterns and 2 word(s) of the list, 0 hit(s)'))
+        self.assertEqual((code, out.strip()), (0, 'raspy-private: patterns and 2 word(s) of the list, 0 hit(s)'))
         self.write(private.ALLOW_FILE, 'anything else\n')
         with self.assertRaises(private.Fault):
             self.check()
@@ -159,7 +159,7 @@ class Repository(unittest.TestCase):
         code, out, err = self.check(words=False)
         self.assertEqual(code, 0)
         self.assertIn('the word part did not run', err)
-        self.assertEqual(out.strip(), 'dev-private: patterns only, 0 hit(s)')
+        self.assertEqual(out.strip(), 'raspy-private: patterns only, 0 hit(s)')
         self.write('b.md', f'{LAN}\n')
         self.assertEqual(self.check(words=False)[0], 1)
 
@@ -170,7 +170,7 @@ class Repository(unittest.TestCase):
 
     def test_the_command_reads_the_list_that_the_environment_names(self):
         self.write('a.md', f'the host {WORD}\n')
-        command = [sys.executable, str(ROOT / 'bin/dev-private'), 'check', '--root', str(self.repo), '--range', 'main..HEAD']
+        command = [sys.executable, str(ROOT / 'bin/raspy-private'), 'check', '--root', str(self.repo), '--range', 'main..HEAD']
         done = subprocess.run(command, capture_output=True, text=True, env={**self.env, private.WORDS_ENV: str(self.words)})
         self.assertEqual(done.returncode, 1, done.stderr)
         self.assertIn('a.md:1: private word', done.stdout)

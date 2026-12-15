@@ -2,7 +2,7 @@
 
 Each repository has one tier in `~/.config/raspy/repos.conf`. The tier sets the refs, the checkouts, the landing and the forge use for every agent and every interface.
 
-Find the tier: `dev-loop tier <path>`. An unregistered repository follows tier 3.
+Find the tier: `raspy-loop tier <path>`. An unregistered repository follows tier 3.
 
 ## Tiers
 
@@ -10,7 +10,7 @@ Find the tier: `dev-loop tier <path>`. An unregistered repository follows tier 3
 | --- | --- | --- | --- |
 | 0 | No git | None | None |
 | 1 | Solo trunk | None. Work on `main`. | An agent can fast-forward and push `main`. |
-| 2 | Personal shared | One goal branch | The owner lands it with `dev-loop land`. |
+| 2 | Personal shared | One goal branch | The owner lands it with `raspy-loop land`. |
 | 3 | Protected company | One goal branch | One push, then one draft PR, or one push to a bare repository. The owner merges. |
 | 4 | Fork | One `local/*` patch branch | Never push upstream. |
 
@@ -18,14 +18,14 @@ Tiers 1 and 2 use `main` and release tags. They have no `develop` branch. Acme r
 
 ## One goal
 
-1. `dev-loop start <repo> <type/slug>` makes the goal branch (none at tier 1). The spec change is the first commit.
-2. `dev-loop go <repo>` gives each ready task to a worker in a detached slot. A slot has no branch.
+1. `raspy-loop start <repo> <type/slug>` makes the goal branch (none at tier 1). The spec change is the first commit.
+2. `raspy-loop go <repo>` gives each ready task to a worker in a detached slot. A slot has no branch.
 3. Each worker commits small and often, runs the full check once, and reports.
-4. `dev-loop fold <repo> <N>` adds one squash commit for the task to the goal branch.
-5. `dev-loop land <repo>` lands the goal. The owner runs it. The full check runs once at the land.
-6. `dev-loop tidy <repo>` removes merged refs and old worktrees. A daily timer also runs it. Tidy never removes the base or a trunk in the `keep=` field of the `repos.conf` line. Put each trunk that the host protects or checks in `keep=`, for example `keep=feat/example`.
+4. `raspy-loop fold <repo> <N>` adds one squash commit for the task to the goal branch.
+5. `raspy-loop land <repo>` lands the goal. The owner runs it. The full check runs once at the land.
+6. `raspy-loop tidy <repo>` removes merged refs and old worktrees. A daily timer also runs it. Tidy never removes the base or a trunk in the `keep=` field of the `repos.conf` line. Put each trunk that the host protects or checks in `keep=`, for example `keep=feat/example`.
 
-A goal can run as a forge: workers run a short proof, and one orchestrator runs the full check one time for each batch of results, then folds the batch (`dev-forge`, `docs/forge.md`).
+A goal can run as a forge: workers run a short proof, and one orchestrator runs the full check one time for each batch of results, then folds the batch (`raspy-forge`, `docs/forge.md`).
 
 Readers (reviewer, overseer, control seat) get no checkout. They read with `git show`, `git diff` and `git grep`.
 
@@ -40,8 +40,8 @@ A desktop session uses a `wip/*` branch. Never push it. Rename it to `type/slug`
 Two fields on a `repos.conf` line set how agents change the specification:
 
 - `spec=domains`: the specification is one requirements file and one design file for each domain under `docs/spec/<domain>/`, found through `docs/spec/index.json`. The default `spec=single` is one requirements file and one design file in `docs/spec/`. [spec-names.md](../../spec/docs/spec-names.md) gives the file names in the old and the new vocabulary.
-- `decisions=none` (the default of a registered line): the repository keeps no decision record and no amendment ledger. The specification is the one record of a requirement. Intake asks the owner each open question in the conversation and changes the specification after the owner accepts the change. Git records the change, and the commit message gives the reason. The git pre-commit hook and `dev-loop fold` refuse a new or changed file under `docs/decisions/` and a new `SPEC-AMENDMENTS.md`. Files that are there are history; a commit can delete them.
-- `decisions=frozen`: as `none`, but no commit deletes a decision file, and intake changes no specification. Distill still writes candidates. The owner takes a candidate in by hand, or an agent uses the `dev-spec` write commands where the project has a specification tree.
+- `decisions=none` (the default of a registered line): the repository keeps no decision record and no amendment ledger. The specification is the one record of a requirement. Intake asks the owner each open question in the conversation and changes the specification after the owner accepts the change. Git records the change, and the commit message gives the reason. The git pre-commit hook and `raspy-loop fold` refuse a new or changed file under `docs/decisions/` and a new `SPEC-AMENDMENTS.md`. Files that are there are history; a commit can delete them.
+- `decisions=frozen`: as `none`, but no commit deletes a decision file, and intake changes no specification. Distill still writes candidates. The owner takes a candidate in by hand, or an agent uses the `raspy-spec` write commands where the project has a specification tree.
 - `decisions=open`: the repository keeps decision records, and intake drafts them. Set it only for a repository whose own rules need the records.
 - A path that no line names has `decisions=open`: the platform sets no rule for the decision files of a repository that it does not know.
 
@@ -49,7 +49,7 @@ The `intake`, `distill`, `spec-lint` and `loop` skills read both fields. The rep
 
 ## Incoming candidates
 
-Distill writes candidates to one HTML file for each repository. Git never tracks it, so it makes no commit and no branch. The `incoming=` field of the `repos.conf` line sets the place, and `dev-loop tier <path>` prints it as `incoming_file`:
+Distill writes candidates to one HTML file for each repository. Git never tracks it, so it makes no commit and no branch. The `incoming=` field of the `repos.conf` line sets the place, and `raspy-loop tier <path>` prints it as `incoming_file`:
 
 - `incoming=state` (the default): `~/.local/state/raspy/incoming/<repo>.html`.
 - `incoming=project`: `docs/incoming.html` in the main checkout. Distill adds it to the `info/exclude` file of git when the repository does not ignore it.

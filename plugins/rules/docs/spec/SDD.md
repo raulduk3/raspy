@@ -22,7 +22,7 @@ How the rules plugin is built to meet each requirement of [SRS.md](SRS.md), item
 
 ## 1. Specification tree
 
-One module, `lib/raspy_spec/spectree.py`, holds the compiler. `bin/dev-spec` only starts it. The module reads the config, makes one record for each repository (its SRS items, its SDD items, the paths that they name, the kept test results), joins the optional top document to the SRS items, and writes the page and the JSON tree from that one data structure. The start of the module is the script of the Acme company specification of 2026-11-17; on that day the two programs gave the same status, links and paths for each of 1,011 SRS items and 668 SDD items.
+One module, `lib/raspy_spec/spectree.py`, holds the compiler. `bin/raspy-spec` only starts it. The module reads the config, makes one record for each repository (its SRS items, its SDD items, the paths that they name, the kept test results), joins the optional top document to the SRS items, and writes the page and the JSON tree from that one data structure. The start of the module is the script of the Acme company specification of 2026-11-17; on that day the two programs gave the same status, links and paths for each of 1,011 SRS items and 668 SDD items.
 
 #### SDD-1.12 The two sets of names
 <!-- id: SDD-1.12 | implements: SRS-ST-19, SRS-ST-20 | code: lib/raspy_rules/projectrecord.py | tests: tests/test_project_record.py -->
@@ -45,7 +45,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 
 - Where the record of a project has `control` set, three functions enforce that a command makes each change of a specification file.
 - `spec_paths` gives the paths of the system requirements, the SRS and the SDD of the repository of a checkout; each other file is free.
-- `staged` is the check of the commit hook: `hooks/git/pre-commit` calls `dev-spec staged`.
+- `staged` is the check of the commit hook: `hooks/git/pre-commit` calls `raspy-spec staged`.
 - It takes the hash of each staged specification file and looks for it in the hashes that `confirm` and `accept` wrote to `journal.jsonl`; a content with no record is refused, and so is a commit while `open.json` holds an item.
 - `hooks/spec_guard.py` is the harness guard: for an edit tool it refuses a path of the specification, and for a shell command it refuses a redirect, an in-place edit, `tee`, `rm`, and `mv` or `cp` with the specification file as the target.
 - The pre-tool guard calls it for each shell command, and the Claude Code settings call it for the edit tools.
@@ -55,9 +55,9 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - `hooks/spec_guard.py` compares the path of a shell write from the top of the checkout, so a file with the same name in a different folder, for example a template, is free.
 
 #### SDD-3.7 The record as the source of the registry
-<!-- id: SDD-3.7 | implements: PJ-01 | code: lib/raspy_rules/projectrecord.py#generated, lib/raspy_rules/projectrecord.py#imported, lib/raspy_rules/projectrecord.py#sync, bin/dev-project, hooks/check-once.sh | tests: tests/test_project_record.py -->
+<!-- id: SDD-3.7 | implements: PJ-01 | code: lib/raspy_rules/projectrecord.py#generated, lib/raspy_rules/projectrecord.py#imported, lib/raspy_rules/projectrecord.py#sync, bin/raspy-project, hooks/check-once.sh | tests: tests/test_project_record.py -->
 
-- `dev-project` is the command (`projectrecord.py`).
+- `raspy-project` is the command (`projectrecord.py`).
 - A repository of a record can hold `remote`, an object `git` (`tier`, `mode`, `base`, `forge`, `keep`, `slots`, `large`) and an object `work` (`tracker`, `tasks`, `decisions`, `incoming`, `check`, `check_path`, `env`).
 - `registry_line` makes one line of the registry from these, with each field stated, and reads it back with the parser of `tiers.py`, so that a wrong value stops the command.
 - The layout `domains` of the record gives `spec=domains`; each other layout gives `spec=single`.
@@ -86,7 +86,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - The check of the commit hook for a controlled specification belongs to the control, so it still runs when the Git rules are off.
 
 #### SDD-3.11 Connect a folder
-<!-- id: SDD-3.11 | implements: SRS-PJ-05, SRS-PJ-10 | code: lib/raspy_rules/projectrecord.py#proposal, lib/raspy_rules/projectrecord.py#record_of, lib/raspy_rules/projectrecord.py#connect, lib/raspy_rules/projectrecord.py#check_of, lib/raspy_rules/projectrecord.py#spec_of, lib/raspy_rules/projectrecord.py#record_at, bin/dev-project | tests: tests/test_project_record.py -->
+<!-- id: SDD-3.11 | implements: SRS-PJ-05, SRS-PJ-10 | code: lib/raspy_rules/projectrecord.py#proposal, lib/raspy_rules/projectrecord.py#record_of, lib/raspy_rules/projectrecord.py#connect, lib/raspy_rules/projectrecord.py#check_of, lib/raspy_rules/projectrecord.py#spec_of, lib/raspy_rules/projectrecord.py#record_at, bin/raspy-project | tests: tests/test_project_record.py -->
 
 - `projectrecord.proposal` resolves the main checkout of a folder.
 - It refuses a folder that `record_at` finds in a record, and a name that the projects folder already holds.
@@ -319,7 +319,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 
 - `hooks/git/pre-commit` reads the field `decisions` of the tier record.
 - With `none` or `frozen` it lists the staged paths below `docs/decisions` and each added file with the name `SPEC-AMENDMENTS.md`, prints up to ten of them and exits with 1.
-- It then calls `dev-spec staged`, the check of a controlled specification (SDD-3.4), and last `chain` runs the `pre-commit` hook of the repository.
+- It then calls `raspy-spec staged`, the check of a controlled specification (SDD-3.4), and last `chain` runs the `pre-commit` hook of the repository.
 - `tests/test_git_hooks.py` also holds two tests of the tier record itself: the fields `spec` and `decisions` with their defaults, and the place of the incoming file.
 
 #### SDD-5.15 The source of the full check
@@ -396,7 +396,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - `dispatch` in `loop.sh` writes `.worker-brief.md` in the slot and the number of the task in `.worker-issue`.
 - The brief names the repository, the goal branch, the task, the scope line and the limits, and it says where the task is: the task file in the slot, the task file in the side folder, or the GitHub issue.
 - With `decisions=none` or `decisions=frozen` it adds the rule that no file of the decisions folder changes and no `SPEC-AMENDMENTS.md` is added, and with `spec=domains` the rules of that layout.
-- Step 4 is the check: with no `LOOP_PROOF` the worker runs `hooks/check-once.sh`, which records the tree that passed; with `LOOP_PROOF`, which `dev-forge loop` sets, the brief names that proof and forbids the full check and the build.
+- Step 4 is the check: with no `LOOP_PROOF` the worker runs `hooks/check-once.sh`, which records the tree that passed; with `LOOP_PROOF`, which `raspy-forge loop` sets, the brief names that proof and forbids the full check and the build.
 - The worker ends with `.worker-pr.md` or `.worker-blocked.md`.
 - The fold runs no check, and `close` runs `check-once.sh` one time on the head of the goal branch.
 - After a batch of a forge that tree has a pass record (SDD-6.18), so `close` and `land` start no second check.
@@ -417,13 +417,13 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - `tiers.py` accepts the registry field `incoming` with `state` and `project` (`KEYS`).
 - `with_incoming` adds `incoming_file` to each tier record: with `project` and a checkout it is `docs/incoming.html` of that checkout, else a file with the name of the repository in the incoming folder of the state folder.
 - `projectrecord.registry_line` writes the field from `work.incoming`.
-- `dev-loop tier` prints both fields.
+- `raspy-loop tier` prints both fields.
 
 #### SDD-6.17 The loop door and the task brief
 <!-- id: SDD-6.17 | implements: SRS-SC-24, SRS-LP-18, SRS-LP-28, SRS-LP-29, SRS-LP-41, SRS-LP-42, SRS-LP-43, SRS-LP-52, SRS-LP-53 | code: hooks/stop-check.sh | tests: none -->
 
 - `cmd_loop` runs `loop.sh` with the values of the profile in the environment: `LOOP_CAP` from `workers.limit`, `LOOP_PROOF` from `proof_line`, `LOOP_MODEL` from `workers.model`, and `LOOP_RUNTIME` or the seat variables from the worker runtime.
-- `proof_line` joins the cheap command and the proof command through `dev-forge run light`.
+- `proof_line` joins the cheap command and the proof command through `raspy-forge run light`.
 - `loop.sh` starts the worker of that runtime: one headless run, one seat through `dev-workspace add-worker`, or nothing for the runtime `hand`.
 - On a passed `start`, `go` or `resume`, `cmd_loop` writes the file that `marker` names in the common Git folder, which `hooks/stop-check.sh` reads; on a passed `land`, `finish` or `close` it removes the file, and so does `cmd_end`.
 - `cmd_brief` prints a brief for one open task with its scope, the `workers.rules` of the profile (default `RULES`), the proof and the post command.
@@ -610,9 +610,9 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - A tool call loads the schema from the tool name, calls `decide` with the provider `openrouter`, and returns the answer as text or the `JevError` as an error result.
 
 #### SDD-13.17 The private check
-<!-- id: SDD-13.17 | implements: SRS-SK-42, SRS-SK-43, SRS-SK-44 | code: bin/dev-private, lib/raspy_rules/private.py#check, lib/raspy_rules/private.py#kinds_of, lib/raspy_rules/private.py#scan_files, lib/raspy_rules/private.py#scan_commits, lib/raspy_rules/private.py#read_allow, lib/raspy_rules/private.py#words_file, lib/raspy_rules/private.py#word_pattern, lib/raspy_rules/private.py#tracked, lib/raspy_rules/private.py#main | tests: tests/test_private.py -->
+<!-- id: SDD-13.17 | implements: SRS-SK-42, SRS-SK-43, SRS-SK-44 | code: bin/raspy-private, lib/raspy_rules/private.py#check, lib/raspy_rules/private.py#kinds_of, lib/raspy_rules/private.py#scan_files, lib/raspy_rules/private.py#scan_commits, lib/raspy_rules/private.py#read_allow, lib/raspy_rules/private.py#words_file, lib/raspy_rules/private.py#word_pattern, lib/raspy_rules/private.py#tracked, lib/raspy_rules/private.py#main | tests: tests/test_private.py -->
 
-- `bin/dev-private` starts `private.main`, which takes the command `check` and the options `--root`, `--words`, `--allow` and `--range`.
+- `bin/raspy-private` starts `private.main`, which takes the command `check` and the options `--root`, `--words`, `--allow` and `--range`.
 - `tracked` lists the files of the checkout with `git ls-files` (the tracked files and the files that Git would track).
 - `kinds_of` examines one line: `HOME`, `NETWORK` and `ACCOUNT` are the three patterns, `PLACEHOLDERS` holds the names that are no person, and `word_pattern` makes one pattern from the word list with a full-word edge on each side.
 - `words_file` gives the word list: the file of `RASPY_PRIVATE_WORDS`, else `~/.config/raspy-public/denylist.txt`. `read_allow` reads `.private-allow` of the checkout: a `word` line removes one word from the list, and a `text` line is removed from each line before `kinds_of` reads it.
@@ -675,7 +675,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 <!-- id: SDD-14.5 | implements: SRS-PJ-08 | code: lib/raspy_rules/paths.py#install, lib/raspy_rules/paths.py#SHELL_HOME, hooks/claude-settings.hooks.json, hooks/codex-hooks.json | tests: tests/test_paths.py -->
 
 - Each command file of `bin` that loads the library resolves the links of its own path (`resolve` in Python, `readlink -f` in shell) and takes the library from that platform folder, so a link on the command path to `current/bin/<command>` runs the code of one release.
-- The hook settings of Claude Code and of Codex name each hook as `${RASPY_MACHINE_HOME:-/opt/dev-platform/current}/hooks/<file>`, the text that `SHELL_HOME` holds; the session start hook of Claude Code names `bin/dev-project` of the same folder.
+- The hook settings of Claude Code and of Codex name each hook as `${RASPY_MACHINE_HOME:-/opt/dev-platform/current}/hooks/<file>`, the text that `SHELL_HOME` holds; the session start hook of Claude Code names `bin/raspy-project` of the same folder.
 - The menu starts each tool with `tool`, from its own platform folder, and `upgrade_if_released` moves an open menu to the active release (T13).
 - `stale_release` of the diagnostic command finds a skill link that points into a different release or into the checkout.
 - This repository makes no link on the command path; the setup of the machine makes them.

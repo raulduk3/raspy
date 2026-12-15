@@ -1,9 +1,9 @@
 # <!-- spec-names: keep-file -->
-"""dev-spec: compile a project's specification tree (docs/spec/SDD.md, area ST).
+"""raspy-spec: compile a project's specification tree (docs/spec/SDD.md, area ST).
 
-    dev-spec compile <project> | --config FILE     write the page and the JSON tree
-    dev-spec check   <project> | --config FILE     exit 1 when the tree has a fault
-    dev-spec test    <project> | --config FILE     run each repository's tests and keep the results
+    raspy-spec compile <project> | --config FILE     write the page and the JSON tree
+    raspy-spec check   <project> | --config FILE     exit 1 when the tree has a fault
+    raspy-spec test    <project> | --config FILE     run each repository's tests and keep the results
 
 The levels: an optional top document, the requirements, the design, and the code and test paths that the
 design items name. The compiler reads; it writes only the page, the JSON tree, its state folder and its
@@ -839,7 +839,7 @@ def results_valid(repo, root, head, rev):
 
 
 def keep_results(conf, junit):
-    """dev-spec test --junit FILE: a pipeline ran the tests already. Keep its report as the result of the present revision."""
+    """raspy-spec test --junit FILE: a pipeline ran the tests already. Keep its report as the result of the present revision."""
     repos = [r for r in conf['repositories'] if r['layout'] != 'none']
     if len(repos) != 1:
         raise ConfigError([f'--junit needs a config with one repository that has a specification; this one has {len(repos)}'])
@@ -871,7 +871,7 @@ def not_proved(tree):
 
 
 def run_tests(conf):
-    """dev-spec test: run each repository's test command and keep the JUnit report with its revision."""
+    """raspy-spec test: run each repository's test command and keep the JUnit report with its revision."""
     status = 0
     for repo in conf['repositories']:
         if not repo.get('test') or repo['layout'] == 'none':
@@ -1817,7 +1817,7 @@ def render(tree):
     render_lists(h, 'form', 'The item form of the standard', blocks['form'],
                  f'Items that break a rule of the specification standard (area SP). {clean} of {total} SRS items break no rule. '
                  f'{sum(1 for t in designs if not t["form"])} of {len(designs)} SDD items break no rule. '
-                 'dev-spec form refuses these for the items that a change touches.')
+                 'raspy-spec form refuses these for the items that a change touches.')
     render_lists(h, 'measures', 'Measures', blocks['measure'], 'A measure counts. It fails nothing.')
     render_lists(h, 'unnamed', 'Files that no SDD item names', blocks['unnamed'])
     h += ['</body>', '</html>']
@@ -1891,12 +1891,12 @@ def own_ignore(folder):
         return False
     ignore = Path(folder) / '.gitignore'
     if not ignore.is_file():
-        ignore.write_text('# Written by dev-spec: this folder holds compiled files of the platform.\n*\n', encoding='utf-8')
+        ignore.write_text('# Written by raspy-spec: this folder holds compiled files of the platform.\n*\n', encoding='utf-8')
     return True
 
 
 def form_command(tree, base):
-    """dev-spec form: one line for each rule that an item breaks. With --base, only the items that a change touches."""
+    """raspy-spec form: one line for each rule that an item breaks. With --base, only the items that a change touches."""
     found = 0
     for r in tree['repos'].values():
         if r['layout'] == 'none':
@@ -1926,9 +1926,9 @@ def main(argv=None):
     first = next((word for word in argv if word in known + specwrite.COMMANDS), None)
     if first in specwrite.COMMANDS:
         return specwrite.main(argv)
-    ap = argparse.ArgumentParser(prog='dev-spec', description='Compile a project\'s specification tree: top document > SRS > SDD > code and tests.',
+    ap = argparse.ArgumentParser(prog='raspy-spec', description='Compile a project\'s specification tree: top document > SRS > SDD > code and tests.',
                                  epilog='Explain and change: find, why, open, set, add, remove, move, text, link, unlink, bind, unbind, own, confirm, accept. '
-                                        'See dev-spec find --help.')
+                                        'See raspy-spec find --help.')
     ap.add_argument('command', choices=('compile', 'check', 'test', 'form'))
     ap.add_argument('project', nargs='?', help='the name of a project that has a record in the projects folder of the platform')
     ap.add_argument('--config', help='the path of a project config')
@@ -1956,7 +1956,7 @@ def main(argv=None):
         tree = build(conf, fetch=not args.no_fetch)
     except ConfigError as error:
         for line in error.problems:
-            print(f'dev-spec: {line}', file=sys.stderr)
+            print(f'raspy-spec: {line}', file=sys.stderr)
         return 2
     if args.command == 'form':
         return form_command(tree, args.base)

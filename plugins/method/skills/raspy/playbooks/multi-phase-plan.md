@@ -54,7 +54,7 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 
 ### PR mechanics, for every PR
 
-- [ ] Resolve the tier with `dev-loop tier <path>`. Use `gh` only when the tier requires it. Never require `gt` or `origin`.
+- [ ] Resolve the tier with `raspy-loop tier <path>`. Use `gh` only when the tier requires it. Never require `gt` or `origin`.
 - [ ] Open no ready PR. At tier 3 open one draft PR. At tier 2 write `.worker-pr.md`. The owner lands. Make no stack.
 - [ ] Run the repo's lint and typecheck once before the PR-facing push. Push with hooks on.
 - [ ] Run `/deslop` before each commit and `/no-comments` before review.
