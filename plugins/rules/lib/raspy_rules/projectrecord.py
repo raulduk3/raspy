@@ -4,8 +4,13 @@
     dev-project show   PATH|NAME        the record of a folder or a project, and the registry line that it gives
     dev-project import [--write]        make or complete a record for each line of the registry (one time)
     dev-project sync   [--write|--check]  make the registry and the check environment files from the records
-    dev-project connect PATH [--name N] [--ghost [--side DIR]] [--tier T] [--base B] [--check CMD] [--layout L] [--yes]
-                                        propose a record for a folder; write it after the owner confirms each value
+    dev-project connect PATH [--name N] [--ghost [--side DIR]] [--tier T] [--base B] [--check CMD] [--layout L]
+                       [--same move|second] [--yes]
+                                        propose a record for a folder; write it after the owner confirms each value.
+                                        Where a record holds a different clone of the repository, the owner answers
+                                        first: the record moves to this folder, or this folder gets a second record
+    dev-project set NAME KEY=VALUE ... [--repository R] [--yes]
+                                        change settings of a record; an empty value takes a setting out
     dev-project examine PATH [--name N] [--json]
                                         each setting of a folder with one value, its source and one reason, and the facts
                                         of the repository; it writes no file
@@ -450,7 +455,8 @@ def proposal(args):
     folder, common = main_checkout(args.path)
     held = record_at(folder)
     if held:
-        raise Refused(f'the record {held[0]} already holds {folder}; change that record, or see it with: dev-project show {folder}')
+        raise Refused(f'the record {held[0]} already holds {folder}; change that record with dev-project set, or see it with: '
+                      f'dev-project show {folder}')
     name = args.name or folder.name.lower()
     if not PROJECT.fullmatch(name):
         raise Refused(f'{name} is no project name; give --name with letters, digits, ".", "_" and "-"')
@@ -505,6 +511,29 @@ def record_of(folder, values):
 
 
 def connect(args):
+    folder, common = main_checkout(args.path)
+    clones = same_repository(folder) if common and not record_at(folder) else []
+    answer = args.same
+    if clones and answer is None:   # SRS-PJ-13: a moved clone and a fork look equal, so the owner answers
+        print(f'A record holds a clone of the repository in {folder}:')
+        for clone in clones:
+            print(f'  {clone["file"]}: {clone["folder"]}{"" if clone["exists"] else " (this folder does not exist)"}; '
+                  f'it shares {" and ".join(clone["shares"])}')
+        print('Give one answer: --same move (the record moves to this folder; --name gives it a new name) or '
+              '--same second (the two folders are two projects, and this folder gets a record with its own name).')
+        if not sys.stdin.isatty():
+            print('Nothing written.')
+            return 0
+        answer = input('move or second: ').strip().lower()
+        if answer not in ('move', 'second'):
+            print('Nothing written.')
+            return 0
+    if clones and answer == 'move':
+        if len(clones) > 1:
+            raise Refused('more than one record holds a clone of this repository; change one record with dev-project set')
+        pairs = [('path', str(folder)), ('remote', remote_of(git_out(folder, 'remote', 'get-url', 'origin'), folder)[0])]
+        pairs += [('name', args.name)] if args.name else []
+        return write_change(clones[0]['file'], clones[0]['data'], clones[0]['repo'], pairs, args.yes)
     folder, values, still_open = proposal(args)
     print(f'Proposed record for {folder}. The repository gets no file.')
     for key, value in values.items():
@@ -747,6 +776,8 @@ def facts_of(folder, common):
             'check_candidates': check_candidates(folder, files),
             'remotes': remotes, 'branches': branches,
             'worktrees': worktrees_of(folder) if common else [{'path': str(folder), 'branch': None, 'live': []}],
+            'records_of_clones': [{'record': str(clone['file']), 'folder': clone['folder'], 'exists': clone['exists'], 'shares': clone['shares']}
+                                  for clone in same_repository(folder)],
             'secrets': secrets_of(folder, files)}
 
 
@@ -922,12 +953,208 @@ def examine(args):
         live = ('not known' if row['live'] is None else
                 ', '.join(f'{agent["name"]} (process {agent["pid"]})' for agent in row['live']) or 'none')
         print(f'  worktree: {row["path"]}  [{row["branch"] or "no branch"}]  live: {live}')
+    for row in facts['records_of_clones']:
+        print(f'  record of a clone: {row["record"]}  {row["folder"]}{"" if row["exists"] else " (this folder does not exist)"}  '
+              f'(it shares {" and ".join(row["shares"])})')
     for row in facts['secrets']:
         print(f'  possible secret: {row["path"]}{":" + str(row["line"]) if row["line"] else ""}  ({row["kind"]})')
     if not facts['secrets']:
         print('  possible secrets: none found in the tracked files')
     print('Open settings: ' + (', '.join(data['open']) or 'none'))
     return 0
+
+
+# ---------- a clone in a record, and the change of a record (SDD-3.15) ----------
+
+def address(url):
+    """The address of a remote for a compare: no scheme, no login, no ending .git, small letters."""
+    text = re.sub(r'^[a-z+]+://', '', url.strip())
+    text = re.sub(r'^[^/@:]+@', '', text)
+    text = re.sub(r'^([^/:]+):(?!\d+/)', r'\1/', text)   # host:path, the short form of an SSH address
+    return re.sub(r'(\.git)?/*$', '', text).lower()
+
+
+def remote_addresses(folder):
+    return {address(line.split()[1]) for line in git_out(folder, 'remote', '-v').splitlines() if len(line.split()) > 1}
+
+
+def same_repository(folder):
+    """[{file, data, repo, folder, exists, shares}] for each record that holds a different clone of the repository in
+    FOLDER: the two share the first commit or the address of a remote. A fork shares the first commit also, so the
+    caller asks the owner and does not decide (SRS-PJ-13)."""
+    mine = tiers.identity(folder)
+    if not mine:
+        return []
+    roots = set(git_out(folder, 'rev-list', '--max-parents=0', 'HEAD').split())
+    addresses = remote_addresses(folder)
+    out = []
+    for file, data in load_records():
+        for repo in data['repositories']:
+            if not isinstance(repo, dict):
+                continue
+            place = checkout(file, repo)
+            exists = Path(place).is_dir()
+            if exists and tiers.identity(place) == mine:   # the same repository on the disk: record_at finds it
+                continue
+            shares = []
+            if exists and roots & set(git_out(place, 'rev-list', '--max-parents=0', 'HEAD').split()):
+                shares.append('the same first commit')
+            if exists and addresses & remote_addresses(place):
+                shares.append('the address of a remote')
+            name = str(repo.get('remote') or '').lower()
+            if not shares and name and not name.startswith('local/') and any(a == name or a.endswith('/' + name) for a in addresses):
+                shares.append('the remote name of the record')
+            if shares:
+                out.append({'file': file, 'data': data, 'repo': repo, 'folder': place, 'exists': exists, 'shares': shares})
+    return out
+
+
+def setting_place(key, schema):
+    """(the object of the record that holds a key: project, repository, git or work; the name in it; its type)."""
+    fields = place_fields(schema)
+    for part, kinds in (('git', GIT), ('work', WORK)):
+        name = key.removeprefix(part + '.')
+        if name in kinds and (key == name or key == f'{part}.{name}'):
+            return part, name, kinds[name]
+    if key in ('name', 'parts', 'control'):
+        return 'project', key, {'name': str, 'parts': list, 'control': bool}[key]
+    if key in ('path', 'remote', 'layout', fields[sn.REQ], fields[sn.DESIGN]):
+        return 'repository', key, str
+    raise Refused(f'{key} is no setting that this command changes; the keys are those of git ({", ".join(GIT)}) and of work '
+                  f'({", ".join(WORK)}), and name, path, remote, layout, parts, control, {fields[sn.REQ]} and {fields[sn.DESIGN]}')
+
+
+def typed(label, kind, text):
+    """The value of a setting from the text of the command line."""
+    if kind is int:
+        if not re.fullmatch(r'\d+', text):
+            raise Refused(f'{label} needs a number, not {text}')
+        return int(text)
+    if kind is bool:
+        if text.lower() not in ('true', 'false'):
+            raise Refused(f'{label} needs true or false, not {text}')
+        return text.lower() == 'true'
+    if kind is list:
+        return [part for part in text.split(',') if part]
+    if kind is dict:
+        pairs = [part.partition('=') for part in text.split(',') if part]
+        if any(not sep or not name for name, sep, _ in pairs):
+            raise Refused(f'{label} needs NAME=value pairs with commas between them')
+        return {name: value for name, _, value in pairs}
+    return text
+
+
+def changed_record(file, data, repo, pairs):
+    """(the record file, the record, [(key, old value, new value)], the registry line) after the changes of PAIRS, a list
+    of (key, text). An empty text takes the setting out. A wrong key or value stops it; nothing is written here."""
+    new = json.loads(json.dumps(data))
+    target = new['repositories'][data['repositories'].index(repo)]
+    schema = data.get('schema') if isinstance(data.get('schema'), str) else SCHEMA
+    new_file, lines = file, []
+    for key, text in pairs:
+        where, name, kind = setting_place(key, schema)
+        label = name if where in ('project', 'repository') else f'{where}.{name}'
+        holder = new if where == 'project' else target if where == 'repository' else target.get(where)
+        old = holder.get(name) if isinstance(holder, dict) else None
+        value = typed(label, kind, text) if text != '' else None
+        if label in ('name', 'path') and value is None:
+            raise Refused(f'{label} is necessary')
+        if label == 'name':
+            if not PROJECT.fullmatch(value):
+                raise Refused(f'{value} is no project name; use letters, digits, ".", "_" and "-"')
+            new_file = projects_dir() / f'{value}.json'
+            if new_file.exists() and new_file != file:
+                raise Refused(f'the record {new_file.name} exists; give a different name')
+            if target.get('name') == data.get('name'):   # the repository of a project with one repository has its name
+                target['name'] = value
+        elif label == 'path':
+            folder = Path(value).expanduser().resolve()
+            if not folder.is_dir():
+                raise Refused(f'{folder} is no folder')
+            held = record_at(folder)
+            if held and held[0] != file:
+                raise Refused(f'the record {held[0]} already holds {folder}')
+            value = short(str(folder))
+        elif label == 'layout' and value not in LAYOUTS:
+            raise Refused(f'layout is {value}; use one of {", ".join(LAYOUTS)}')
+        if value is None:
+            if isinstance(holder, dict):
+                holder.pop(name, None)
+        else:
+            if holder is None:
+                holder = target.setdefault(where, {})
+            holder[name] = value
+        if old != value:
+            lines.append((label, old, value))
+    return new_file, new, lines, registry_line(new_file, target, parts_off(new_file, new))
+
+
+def drop_line(folder):
+    """Take the registry line of a checkout out of the registry, and return it. The record of the line left that
+    folder, and sync refuses a line with no record, because a line can be the work of a person or of new-repo."""
+    conf = tiers.conf_path()
+    kept, gone = [], None
+    for line in conf.read_text().splitlines(True) if conf.is_file() else []:
+        try:
+            entry = tiers.parse_line(line)
+        except ValueError:
+            entry = None
+        if entry and str(Path(entry['path']).resolve()) == folder:
+            gone = line.strip()
+        else:
+            kept.append(line)
+    if gone:
+        conf.write_text(''.join(kept))
+    return gone
+
+
+def write_change(file, data, repo, pairs, yes):
+    """Show a change of a record, and write the record file one time after the confirmation (SRS-PJ-14)."""
+    new_file, new, lines, line = changed_record(file, data, repo, pairs)
+    if not lines:
+        print(f'The record {file} has these values already. Nothing written.')
+        return 0
+    print(f'Change of the record {file}:')
+    for label, old, value in lines:
+        print(f'  {label}: {shown(old)} -> {shown(value)}')
+    print(f'registry line: {line or "none: the record has no Git settings"}')
+    if not yes:
+        if not sys.stdin.isatty():
+            print('Nothing written. Run the command in a terminal to confirm the change, or give --yes.')
+            return 0
+        if input('Write the record? [y/N] ').strip().lower() not in ('y', 'yes'):
+            print('Nothing written.')
+            return 0
+    new_file.write_text(json.dumps(new, indent=2) + '\n')
+    if new_file != file:
+        file.unlink()
+        print(f'removed: {file}')
+    print(f'written: {new_file}')
+    before, after = checkout(file, repo), checkout(new_file, new['repositories'][data['repositories'].index(repo)])
+    gone = drop_line(before) if before != after else None
+    if gone:
+        print(f'removed from the registry, the line of the old folder: {gone}')
+    print('Next: write the registry line and the check environment file with: dev-project sync --write')
+    return 0
+
+
+def set_command(args):
+    found = [(file, data) for file, data in load_records() if args.name in (data.get('name'), file.stem)]
+    if not found:
+        raise Refused(f'no record has the name {args.name}')
+    file, data = found[0]
+    repos = [repo for repo in data['repositories'] if isinstance(repo, dict)]
+    if args.repository:
+        repos = [repo for repo in repos if repo.get('name') == args.repository]
+    if len(repos) != 1:
+        raise Refused(f'the record {file.name} has {len(repos)} repositories with this name; give --repository with the name of one')
+    pairs = []
+    for change in args.changes:
+        key, sep, text = change.partition('=')
+        if not sep or not key:
+            raise Refused(f'{change} is no change; give KEY=VALUE, with an empty value to take a setting out')
+        pairs.append((key, text))
+    return write_change(file, data, repos[0], pairs, args.yes)
 
 
 def brief_text(folder):
@@ -941,7 +1168,8 @@ def brief_text(folder):
     listed = data.get('parts')
     on = [p for p in PARTS if (p in listed if isinstance(listed, list) else (p != 'control' or data.get('control') is True))]
     lines = [f'dev-platform: this folder belongs to the project {data.get("name", file.stem)} (record {short(str(file))}). '
-             'The record holds its settings; the files of the repository do not. Change a setting with dev-project.']
+             f'The record holds its settings; the files of the repository do not. Change a setting with: dev-project set '
+             f'{data.get("name", file.stem)} KEY=VALUE.']
     if isinstance(git.get('tier'), int) and git['tier'] in LANDING:
         lines.append(f'- Tier {git["tier"]}, {LANDING[git["tier"]]}. Base branch: {git.get("base") or "the default branch"}.')
     else:
@@ -1000,7 +1228,15 @@ def main(argv=None):
     p.add_argument('--base')
     p.add_argument('--check', help='the check command; give "" for none')
     p.add_argument('--layout', choices=LAYOUTS)
+    p.add_argument('--same', choices=('move', 'second'), help='where a record holds a clone of the same repository: move that '
+                   'record to this folder, or write a second record')
     p.add_argument('--yes', action='store_true', help='write the proposal with no questions')
+    p = sub.add_parser('set', help='change settings of a record; the owner confirms the change')
+    p.add_argument('name', help='the name of the project')
+    p.add_argument('changes', nargs='+', metavar='KEY=VALUE', help='a key of git or work, or name, path, remote, layout, parts, '
+                   'control or a place of the specification; an empty value takes the setting out')
+    p.add_argument('--repository', help='the repository of a record that has more than one')
+    p.add_argument('--yes', action='store_true', help='write the change with no question')
     p = sub.add_parser('examine', help='each setting of a folder with its value, its source and its reason; it writes no file')
     p.add_argument('path')
     p.add_argument('--name', help='the name of the project for a folder that no record holds; the default is the name of the folder')
@@ -1015,7 +1251,7 @@ def main(argv=None):
     p.add_argument('--check', action='store_true', help='exit with 1 when a file differs from the records')
     args = ap.parse_args(argv)
     try:
-        return {'show': show, 'import': do_import, 'sync': sync, 'connect': connect, 'examine': examine, 'brief': brief}[args.command](args)
+        return {'show': show, 'import': do_import, 'sync': sync, 'connect': connect, 'set': set_command, 'examine': examine, 'brief': brief}[args.command](args)
     except Refused as error:
         print(f'dev-project: refused: {error}', file=sys.stderr)
         return 1

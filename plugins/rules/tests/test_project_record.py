@@ -602,5 +602,132 @@ class Examine(Fixture):
         self.assertIn('is no folder', self.run_cli('examine', str(self.tmp / 'missing'), expected=1).stderr)
 
 
+class Change(Fixture):
+    """connect names a record of a clone of the same repository, and set changes a record (SRS-PJ-13, SRS-PJ-14)."""
+
+    def setUp(self):
+        super().setUp()
+        # The repositories of Fixture can share one commit hash: one tree, made in one second. This one has its own first commit.
+        self.git(self.tmp, 'init', '-q', '-b', 'main', str(self.tmp / 'first'))
+        (self.tmp / 'first/only.txt').write_text('only this repository has this file\n')
+        self.git(self.tmp / 'first', 'add', '-A')
+        self.git(self.tmp / 'first', '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-q', '-m', 'first')
+        self.conf.write_text(self.conf.read_text() + f'me/first {self.tmp}/first local main tier=2\n')
+        self.run_cli('import', '--write')
+        self.copy = self.tmp / 'Copy'
+        self.git(self.tmp, 'clone', '-q', str(self.tmp / 'first'), str(self.copy))   # a second clone: the same first commit
+
+    def git(self, cwd, *args):
+        return subprocess.run(('git',) + args, cwd=cwd, env=self.env, check=True, capture_output=True, text=True).stdout.strip()
+
+    def files(self):
+        return {file.name: file.read_bytes() for file in sorted(self.projects.glob('*.json'))}
+
+    def test_connect_names_the_record_of_a_clone_and_writes_nothing_with_no_answer(self):   # SRS-PJ-13
+        before = self.files()
+        done = self.run_cli('connect', str(self.copy), '--check', '', '--yes')
+        for words in (str(self.projects / 'first.json'), str(self.tmp / 'first'), str(self.copy), 'the same first commit',
+                      '--same move', '--same second', 'Nothing written'):
+            self.assertIn(words, done.stdout)
+        self.assertEqual(self.files(), before)
+        # A fork has the same first commit and a different remote: the same question, and no decision.
+        self.git(self.copy, 'remote', 'set-url', 'origin', 'https://example.invalid/other/fork.git')
+        done = self.run_cli('connect', str(self.copy), '--check', '', '--yes')
+        self.assertIn('--same move', done.stdout)
+        self.assertEqual(self.files(), before)
+        clones = json.loads(self.run_cli('examine', str(self.copy), '--json').stdout)['facts']['records_of_clones']
+        self.assertEqual(clones, [{'record': str(self.projects / 'first.json'), 'folder': str(self.tmp / 'first'), 'exists': True,
+                                   'shares': ['the same first commit']}])
+
+    def test_the_answer_second_writes_a_record_with_its_own_name(self):   # SRS-PJ-13
+        before = self.files()
+        self.run_cli('connect', str(self.copy), '--same', 'second', '--check', '', '--yes')
+        after = self.files()
+        self.assertEqual(after.pop('copy.json') and after, before)   # the record of the first clone stays as it is
+        self.assertEqual(self.record('copy')['repositories'][0]['path'], str(self.copy))
+
+    def test_the_answer_move_gives_the_record_the_folder_the_remote_and_a_new_name(self):   # SRS-PJ-13, SRS-PJ-14
+        self.git(self.copy, 'remote', 'set-url', 'origin', 'git@github.com:me/first-tool.git')
+        old = self.record('first')
+        done = self.run_cli('connect', str(self.copy), '--same', 'move', '--name', 'first-tool', '--yes')
+        self.assertIn(f'path: {self.tmp / "first"} -> {self.copy}', done.stdout)
+        self.assertIn('remote: me/first -> me/first-tool', done.stdout)
+        self.assertFalse((self.projects / 'first.json').exists())
+        new = self.record('first-tool')
+        self.assertEqual((new['name'], new['repositories'][0]['name'], new['repositories'][0]['path'], new['repositories'][0]['remote']),
+                         ('first-tool', 'first-tool', str(self.copy), 'me/first-tool'))
+        for data in (old, new):   # each other field keeps its value
+            data.pop('name')
+            for key in ('name', 'path', 'remote'):
+                data['repositories'][0].pop(key)
+        self.assertEqual(new, old)
+        self.assertNotIn('copy.json', self.files())
+        self.run_cli('sync', '--write')   # the sync accepts the moved record
+        self.assertEqual((self.tier('Copy')['repo'], self.tier('first')['registered']), ('me/first-tool', 0))
+
+    def test_the_question_says_that_the_folder_of_the_record_does_not_exist(self):   # SRS-PJ-13
+        shutil.rmtree(self.tmp / 'first')
+        self.git(self.copy, 'remote', 'set-url', 'origin', 'https://github.com/me/first.git')   # the remote name of the record
+        done = self.run_cli('connect', str(self.copy), '--check', '', '--yes')
+        self.assertIn(f'{self.tmp / "first"} (this folder does not exist)', done.stdout)
+        self.assertIn('the remote name of the record', done.stdout)
+        self.assertIn('Nothing written', done.stdout)
+
+    def test_set_changes_the_named_settings_and_keeps_each_other_field(self):   # SRS-PJ-14
+        old = self.record('first')
+        before = self.files()
+        done = self.run_cli('set', 'first', 'tier=1', f'path={self.copy}')   # no terminal and no --yes: the change is shown only
+        self.assertIn('  git.tier: 2 -> 1\n', done.stdout)
+        self.assertIn('Nothing written', done.stdout)
+        self.assertEqual(self.files(), before)
+        self.run_cli('sync', '--write')
+        registry = self.conf.read_text()
+        self.assertIn(f'me/first {self.tmp}/first local main tier=2', registry)
+        done = self.run_cli('set', 'first', 'tier=1', f'path={self.copy}', 'git.slots=3', '--yes')
+        # The line of the old folder leaves the registry with the record, so that the sync accepts the record.
+        self.assertIn(f'removed from the registry, the line of the old folder: me/first {self.tmp}/first local main tier=2', done.stdout)
+        self.assertEqual(self.conf.read_text(), ''.join(line for line in registry.splitlines(True) if not line.startswith('me/first ')))
+        for words in ('  git.tier: 2 -> 1\n', f'  path: {self.tmp / "first"} -> {self.copy}\n', '  git.slots: 2 -> 3\n',
+                      f'registry line: me/first {self.copy} local main tier=1', 'dev-project sync --write'):
+            self.assertIn(words, done.stdout)
+        new = self.record('first')
+        self.assertEqual((new['repositories'][0]['git']['tier'], new['repositories'][0]['git']['slots'], new['repositories'][0]['path']),
+                         (1, 3, str(self.copy)))
+        for data in (old, new):
+            data['repositories'][0].pop('path')
+            for key in ('tier', 'slots'):
+                data['repositories'][0]['git'].pop(key)
+        self.assertEqual(new, old)
+        self.run_cli('sync', '--write')
+        self.assertEqual((self.tier('Copy')['tier'], self.tier('Copy')['slots'], self.tier('first')['registered']), ('1', '3', 0))
+
+    def test_set_changes_the_parts_the_check_and_the_name_of_a_record(self):   # SRS-PJ-14
+        done = self.run_cli('set', 'first', 'parts=git,check', 'check=bin/check', 'keep=main,release', 'large=true', '--yes')
+        self.assertIn('off=tree,loop,team', done.stdout)
+        data = self.record('first')
+        self.assertEqual((data['parts'], data['repositories'][0]['work']['check'], data['repositories'][0]['git']['keep'],
+                          data['repositories'][0]['git']['large']), (['git', 'check'], 'bin/check', ['main', 'release'], True))
+        self.run_cli('set', 'first', 'parts=', 'check=', '--yes')   # an empty value takes the setting out
+        data = self.record('first')
+        self.assertFalse('parts' in data or 'check' in data['repositories'][0]['work'])
+        self.run_cli('set', 'first', 'name=mine', '--yes')
+        self.assertFalse((self.projects / 'first.json').exists())
+        self.assertEqual((self.record('mine')['name'], self.record('mine')['repositories'][0]['name']), ('mine', 'mine'))
+        self.assertIn('the record company.json exists', self.run_cli('set', 'mine', 'name=company', '--yes', expected=1).stderr)
+
+    def test_set_refuses_an_unknown_key_and_a_wrong_value_and_writes_nothing(self):   # SRS-PJ-14
+        before = self.files()
+        for change, words in (('colour=red', 'colour is no setting'), ('tier=9', 'tier=9'), ('forge=gitlab', 'forge=gitlab'),
+                              ('tier=two', 'tier'), ('tier=', 'git.tier is necessary'), ('parts=git,paint', 'parts'),
+                              ('layout=flat', 'layout'), (f'path={self.tmp / "missing"}', 'is no folder'),
+                              (f'path={self.tmp / "company"}', 'already holds'), ('tier', 'KEY=VALUE')):
+            self.assertIn(words, self.run_cli('set', 'first', change, '--yes', expected=1).stderr, change)
+        self.assertIn('no record', self.run_cli('set', 'absent', 'tier=1', '--yes', expected=1).stderr)
+        self.assertEqual(self.files(), before)
+
+    def test_the_brief_names_the_command_that_changes_a_setting(self):   # SRS-PJ-14
+        self.assertIn('Change a setting with: dev-project set first KEY=VALUE', self.run_cli('brief', str(self.tmp / 'first')).stdout)
+
+
 if __name__ == '__main__':
     unittest.main()

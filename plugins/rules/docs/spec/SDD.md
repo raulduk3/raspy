@@ -122,7 +122,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - The secret places come from the secret names of the file rules (SDD-5.21) on the tracked paths, and from one list of key patterns on the tracked text files. The output holds the path and the line number only.
 
 #### SDD-3.15 The change of a record
-<!-- id: SDD-3.15 | implements: SRS-PJ-13, SRS-PJ-14 | code: lib/raspy_rules/projectrecord.py, bin/dev-project | tests: none | gap: #42 -->
+<!-- id: SDD-3.15 | implements: SRS-PJ-13, SRS-PJ-14 | code: lib/raspy_rules/projectrecord.py#same_repository, lib/raspy_rules/projectrecord.py#address, lib/raspy_rules/projectrecord.py#connect, lib/raspy_rules/projectrecord.py#setting_place, lib/raspy_rules/projectrecord.py#changed_record, lib/raspy_rules/projectrecord.py#write_change, lib/raspy_rules/projectrecord.py#drop_line, lib/raspy_rules/projectrecord.py#set_command, lib/raspy_rules/projectrecord.py#brief_text, bin/dev-project | tests: tests/test_project_record.py -->
 
 - `same_repository` compares a folder with the checkout of each record: the hash of the first commit (`rev-list --max-parents=0`) and the address of each remote, with the scheme and the ending `.git` removed.
 - `proposal` calls it after `record_at`. With a hit, `connect` prints the record and the two folders and asks for one answer: `move` or `second`. With no terminal and no option `--same move|second`, it writes nothing.

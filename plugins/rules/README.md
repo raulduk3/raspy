@@ -8,7 +8,7 @@ The tool needs Python 3, Bash and Git. It uses no package outside the standard l
 
 | Part | What it does |
 | --- | --- |
-| `bin/dev-project` | The project record: show, examine, connect, sync and import the settings of a project, and the brief at the start of a session. `examine` only reads: it gives each setting of a folder with its value and its reason, and the facts of the repository. |
+| `bin/dev-project` | The project record: show, examine, connect, set, sync and import the settings of a project, and the brief at the start of a session. `set` changes settings of a record after the owner confirms them. `examine` only reads: it gives each setting of a folder with its value and its reason, and the facts of the repository. |
 | `bin/ai-guardrails` | Equip one home with the skills of the plugins and of a platform release, the session entry, the Codex rules, the guard entry of Codex, the Git hooks and the Pi guard. With `--release none` it equips a home from raspy alone, and `--values DIR` gives the values of the owner. Where no managed settings hold the hooks of Claude Code, it writes them into `~/.claude/settings.json`. |
 | `bin/ai-jev` | A classifier for closed questions (rank, verify, route, complete) with a monthly limit. |
 | `bin/dev-private` | The private check of a public repository: it fails on a home path of a person, a private network address, an account address or a word of the word list of the owner. It prints only the place of a hit. |
@@ -62,7 +62,7 @@ The command guard reads shell commands only, and the file guard reads the edit t
 
 ## Settings
 
-The settings of a project are in its record, `~/.config/dev-platform/projects/<name>.json`. Change a record with `dev-project`. The tiers come from `~/.config/dev-platform/repos.conf`; `dev-project sync` writes it from the records.
+The settings of a project are in its record, `~/.config/dev-platform/projects/<name>.json`. Change a record with `dev-project set <name> KEY=VALUE`. The tiers come from `~/.config/dev-platform/repos.conf`; `dev-project sync` writes it from the records.
 
 `RASPY_HOME` names the raspy tree that holds the plugins. With no value, each command uses the tree that holds this plugin. In a release install (`<root>/releases/<name>` and a link `<root>/current` that resolves to it), that tree is named `<root>/current` (`paths.stable_tree`), so `ai-guardrails` writes paths into a home that survive the next install: the Git hooks path, the Codex rules link, the guard entry of the Codex hooks file, the Pi guard, the title hook link and the naming document. A checkout or a plugin cache keeps its own path.
 
