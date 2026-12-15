@@ -55,7 +55,7 @@ A second module, `lib/ai_ecosystem/specwrite.py`, holds the commands that explai
 - The forge reads the same place through `task_home`.
 
 #### SDD-3.17 The adoption skill
-<!-- id: SDD-3.17 | implements: SRS-PJ-15, SRS-PJ-16, SRS-PJ-17, SRS-PJ-18, SRS-PJ-19, SRS-PJ-20 | code: skills/adopt-repo/SKILL.md | tests: none | gap: #44 -->
+<!-- id: SDD-3.17 | implements: SRS-PJ-15, SRS-PJ-16, SRS-PJ-17, SRS-PJ-18, SRS-PJ-19, SRS-PJ-20 | code: skills/adopt-repo/SKILL.md, skills/adopt-repo/AGENTS.template.md | tests: tests/test_adopt_skill.py | gap: #46 -->
 
 - `skills/adopt-repo/SKILL.md` is the skill. It is in this plugin because this plugin can use each other plugin: the skill starts `dev-project` (rules), `dev-spec` (spec), `ai-session` (sessions) and `dev-forge init` (this plugin).
 - Its front matter has the flag that stops a start by the model, as `new-repo` has: only the owner starts an adoption.

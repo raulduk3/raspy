@@ -1483,7 +1483,7 @@ A repository does not depend on the platform, and the platform needs no file ins
 - Verified by: a test that compiles a tree from a side folder and a checkout, a test that writes through a command in the checkout, a test of the control in the side folder, and a test that folds a task of the side folder.
 
 **PJ-15.** The adoption skill MUST take each setting of a project from the examination of the record command.
-<!-- id: SRS-PJ-15 | sdd: SDD-3.17 | gap: #44 -->
+<!-- id: SRS-PJ-15 | sdd: SDD-3.17 | gap: #46 -->
 
 - Actor: an agent in a session, on the word of the owner, for a repository that no record holds or that a wrong record holds.
 - Behavior: the skill runs the examination first (the item PJ-11 of the plugin rules), and it finds by hand no setting that the examination gives. For an open setting it adds each candidate that a document of the repository states, with the file and the line.
@@ -1491,7 +1491,7 @@ A repository does not depend on the platform, and the platform needs no file ins
 - Verified by: a read of the skill; the proof of the skill on one repository that the platform did not know.
 
 **PJ-16.** While a different session works in the project, the adoption skill MUST change no tracked file and no record of it.
-<!-- id: SRS-PJ-16 | sdd: SDD-3.17 | gap: #44 -->
+<!-- id: SRS-PJ-16 | sdd: SDD-3.17 | gap: #46 -->
 
 - Behavior: the examination names each worktree where a live agent process works. The skill then gives its page with the proposal and stops.
 - Behavior: the record waits also, because a new record changes the tier and the parts that the hooks and the guard apply to the live session.
@@ -1499,7 +1499,7 @@ A repository does not depend on the platform, and the platform needs no file ins
 - Verified by: a read of the skill; the examination test with a live process.
 
 **PJ-17.** The adoption skill MUST write the record, the specification and the instruction file as three steps, each after the owner accepts its proposal.
-<!-- id: SRS-PJ-17 | sdd: SDD-3.17 | gap: #44 -->
+<!-- id: SRS-PJ-17 | sdd: SDD-3.17 | gap: #46 -->
 
 - Behavior: the first step writes or corrects the record through the record command, with the reason of each value, and then runs the sync. It changes no tracked file of the repository (PJ-05).
 - Behavior: the second step and the third step change tracked files. They run on the goal branch that the tier of the record gives, and the owner lands that branch.
@@ -1508,7 +1508,7 @@ A repository does not depend on the platform, and the platform needs no file ins
 - Verified by: a read of the skill; the proof of the skill on one repository.
 
 **PJ-18.** The adoption skill MUST write each requirement of the first specification from a behavior that the code or a document of the project shows.
-<!-- id: SRS-PJ-18 | sdd: SDD-3.17 | gap: #44 -->
+<!-- id: SRS-PJ-18 | sdd: SDD-3.17 | gap: #46 -->
 
 - Behavior: the skill makes the documents, each system requirement, each section and each item with the write commands of the specification (the items SW-02, SW-16 and SW-17 of the plugin spec). Each SDD item names code paths and test paths that exist.
 - Behavior: the skill proposes the specification one section at a time, and for each item it shows the code and the tests that show the behavior. The owner accepts, changes or removes each item of a section before the skill writes the section.
@@ -1518,7 +1518,7 @@ A repository does not depend on the platform, and the platform needs no file ins
 - Verified by: the check of the tree in the proof of the skill; a read of the skill.
 
 **PJ-19.** The adoption skill MUST write one instruction file for agents with the commands, the boundaries and the facts that no other file states.
-<!-- id: SRS-PJ-19 | sdd: SDD-3.17 | gap: #44 -->
+<!-- id: SRS-PJ-19 | sdd: SDD-3.17 | gap: #46 -->
 
 - Behavior: the commands are the install, the run, the tests and the check. The boundaries are the folders that an agent does not change, the commands that cost money or call a service, and the data that Git ignores and the code needs. The facts are the answers of the owner in the adoption that no file of the repository states.
 - Behavior: the file is the one that each client reads, and the file of a client that reads a different name only imports it. Where the repository has an instruction file, the skill keeps its text and proposes each change as a difference.
@@ -1526,7 +1526,7 @@ A repository does not depend on the platform, and the platform needs no file ins
 - Verified by: a read of the skill; the instruction file in the proof of the skill.
 
 **PJ-20.** When an adoption stops, the adoption skill MUST give the owner one page with each setting, each reason and each open question.
-<!-- id: SRS-PJ-20 | sdd: SDD-3.17 | gap: #44 -->
+<!-- id: SRS-PJ-20 | sdd: SDD-3.17 | gap: #46 -->
 
 - Behavior: the page is one file with no styles outside the repository. One table has a row for each setting: the value, the source, the reason and the answer of the owner. After the first step the reasons on the page are the reasons of the record. One list has the open questions. The page gives the state of each of the three steps.
 - Behavior: a value that the skill did not find is a question on the page. The skill writes no guess into the record, the specification or the instruction file.
