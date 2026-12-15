@@ -879,3 +879,136 @@ class Twin(Write):
         self.spec('confirm', *self.answers(done))
         self.assertIn('**CA-05.** While a call is active', (self.repo / 'docs/spec/SRS.md').read_text())
         self.assertIn('<!-- id: SRS-CA-05 | sdd: none -->', (self.repo / 'docs/spec/SRS.md').read_text())
+
+
+TEMPLATES = CLI.parents[1] / 'templates'
+
+
+class Start(Write):
+    """dev-spec starts a specification where a project has none, and adds a system requirement and a section
+    (SRS-SW-16, SRS-SW-17)."""
+
+    def setUp(self):
+        super().setUp()
+        self.empty = self.tmp / 'empty'
+        sh(self.tmp, 'git', 'init', '-q', '-b', 'main', str(self.empty))
+        (self.empty / 'README.md').write_text('A project with no specification.\n')
+        sh(self.empty, 'git', 'add', '-A')
+        sh(self.empty, 'git', '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-q', '-m', 'first')
+        self.projects = self.tmp / 'projects'
+        self.projects.mkdir()
+        self.env['DEV_PLATFORM_PROJECTS'] = str(self.projects)
+
+    def record(self, layout='single', **more):
+        repo = {'name': 'empty', 'path': str(self.empty), 'layout': layout}
+        repo.update({key: more.pop(key) for key in list(more) if key == 'spec_root'})
+        data = {'schema': 'dev-platform.spec-tree@1', 'name': 'empty', 'top': None, 'repositories': [repo]}
+        data.update(more)
+        (self.projects / 'empty.json').write_text(json.dumps(data))
+
+    def at(self, folder, *args, expected=0, **kw):
+        done = subprocess.run([sys.executable, '-I', str(CLI), *args], env=self.env, capture_output=True, text=True, cwd=folder, **kw)
+        self.assertEqual(done.returncode, expected, done.stdout + done.stderr)
+        return done
+
+    def written(self, *args, text=None):
+        """Propose a change in the empty repository and confirm it with the answer `same` for each related item."""
+        done = self.at(self.empty, *args, expected=3, input=text)
+        number, answers = re.findall(r'dev-spec confirm (\d+)((?: \S+=same)*)', done.stdout)[-1]
+        self.at(self.empty, 'confirm', number, *answers.split())
+        return done
+
+    def commit_with_the_hook(self, folder, expected):
+        sh(folder, 'git', 'add', '-A')
+        done = subprocess.run(['git', '-c', f'core.hooksPath={CLI.parents[1] / "hooks/git"}', '-c', 'user.name=t', '-c', 'user.email=t@example.invalid',
+                               'commit', '-q', '-m', 'docs(spec): change'], env=self.env, capture_output=True, text=True, cwd=folder)
+        self.assertEqual(done.returncode, expected, done.stdout + done.stderr)
+        return done
+
+    def srs(self):
+        return (self.empty / 'docs/spec/SRS.md').read_text()
+
+    def test_start_makes_the_two_documents_where_a_project_has_none(self):   # SRS-SW-16
+        done = self.at(self.empty, 'start', '--layout', 'single')
+        self.assertIn('docs/spec/SRS.md, docs/spec/SDD.md', done.stdout)
+        for name in ('SRS.md', 'SDD.md'):   # the documents have the new names and the text of the templates
+            self.assertEqual((self.empty / 'docs/spec' / name).read_text(), (TEMPLATES / name).read_text())
+        self.assertIn('## 1. System requirements', self.srs())
+        self.assertIn('0 faults', self.at(self.empty, 'check', '--layout', 'single', '--no-fetch').stdout)
+        self.assertEqual(sh(self.empty, 'git', 'status', '--porcelain'), '?? docs/')
+        # A document that exists stops the command, and no file changes.
+        (self.empty / 'docs/spec/SDD.md').unlink()
+        self.assertIn('docs/spec/SRS.md exists', self.at(self.empty, 'start', '--layout', 'single', expected=1).stderr)
+        self.assertFalse((self.empty / 'docs/spec/SDD.md').exists())
+        before = self.sdd()
+        self.assertIn('exists', self.at(self.repo, 'start', '--layout', 'single', expected=1).stderr)   # a tree with the old names
+        self.assertEqual((self.sdd(), (self.repo / 'docs/spec/SRS.md').exists()), (before, False))
+
+    def test_the_commit_hook_accepts_the_started_documents_where_the_control_is_on(self):   # SRS-SW-16, SRS-SW-10
+        self.record(layout='none', control=True)
+        self.assertIn('layout', self.at(self.empty, 'start', expected=1).stderr)   # the record states that the project has no specification
+        self.record(control=True)
+        self.at(self.empty, 'start')
+        row = json.loads((self.tmp / 'state/spec/empty/journal.jsonl').read_text().splitlines()[-1])
+        self.assertEqual((row['command'], sorted(row['files'])), ('start', ['docs/spec/SDD.md', 'docs/spec/SRS.md']))
+        self.commit_with_the_hook(self.empty, expected=0)
+        (self.empty / 'docs/spec/SRS.md').write_text(self.srs() + '\nLoose text.\n')   # a direct edit after the start
+        self.assertIn('docs/spec/SRS.md: this content was not written by a dev-spec command',
+                      self.commit_with_the_hook(self.empty, expected=1).stderr)
+
+    def test_start_writes_the_side_folder_of_a_ghost_project_and_no_file_of_the_checkout(self):   # SRS-SW-16, SRS-PJ-10
+        side = self.tmp / 'side'
+        sh(self.tmp, 'git', 'init', '-q', '-b', 'main', str(side))
+        self.record(spec_root=str(side), control=True)
+        self.at(self.empty, 'start')
+        self.assertEqual((side / 'docs/spec/SRS.md').read_text(), (TEMPLATES / 'SRS.md').read_text())
+        self.assertTrue((side / 'docs/spec/SDD.md').is_file())
+        self.assertEqual(sh(self.empty, 'git', 'status', '--porcelain', '--ignored'), '')
+        self.commit_with_the_hook(side, expected=0)
+
+    def test_add_makes_a_system_requirement_a_section_and_the_first_item_of_the_section(self):   # SRS-SW-17
+        self.record()
+        self.at(self.empty, 'start')
+        self.written('add', '--level', 'system', '--area', 'PL', '--text', '-', text='The product MUST answer each call.\n')
+        self.assertIn('## 1. System requirements\n', self.srs())
+        self.assertIn('\n**PL-01.** The product MUST answer each call.\n<!-- id: SYS-PL-01 -->\n', self.srs())
+        done = self.written('add', '--level', 'requirement', '--section', 'CA', '--new', 'Calls', '--owner', 'SYS-PL-01')
+        self.assertIn('--- SYS-PL-01  (the system requirement above it)', done.stdout)   # SW-03: the owner is a related item
+        self.assertTrue(self.srs().endswith('\n## CA. Calls\n<!-- section: SRS-CA | sys: SYS-PL-01 -->\n'))
+        item = 'When a call arrives, the service MUST answer the call.\n\n- Verified by: the answer test.\n'
+        self.written('add', '--level', 'requirement', '--section', 'CA', '--area', 'CA', '--text', '-', text=item)
+        self.assertIn('**CA-01.** When a call arrives, the service MUST answer the call.\n<!-- id: SRS-CA-01 | sdd: none -->', self.srs())
+        self.written('add', '--level', 'design', '--new', 'Call handling')
+        self.assertTrue((self.empty / 'docs/spec/SDD.md').read_text().endswith('\n## 1. Call handling\n'))
+        self.written('add', '--level', 'design', '--section', '1', '--implements', 'CA-01', '--text', '-', text='Answer\n\n- The handler answers.\n')
+        self.assertIn('#### SDD-1.1 Answer\n<!-- id: SDD-1.1 | implements: SRS-CA-01 |', (self.empty / 'docs/spec/SDD.md').read_text())
+        self.written('add', '--level', 'design', '--new', 'Records')   # the next chapter number
+        self.assertTrue((self.empty / 'docs/spec/SDD.md').read_text().endswith('\n## 2. Records\n'))
+        # A system requirement and an item of one area share the numbers of that area (SW-09).
+        self.written('add', '--level', 'system', '--area', 'CA', '--text', '-', text='The product MUST keep each call record.\n')
+        self.assertIn('**CA-02.** The product MUST keep each call record.\n<!-- id: SYS-CA-02 -->', self.srs())
+        self.assertLess(self.srs().index('**CA-02.**'), self.srs().index('## CA. Calls'))   # in the first chapter
+        check = self.at(self.empty, 'check', 'empty', '--no-fetch').stdout
+        self.assertIn('empty: 1 SRS', check)
+        self.assertIn('0 faults', check)
+
+    def test_add_refuses_a_section_that_exists_a_wrong_owner_and_a_wrong_system_requirement(self):   # SRS-SW-17, SRS-SW-06
+        self.record()
+        self.at(self.empty, 'start')
+        self.written('add', '--level', 'system', '--area', 'PL', '--text', '-', text='The product MUST answer each call.\n')
+        self.written('add', '--level', 'requirement', '--section', 'CA', '--new', 'Calls', '--owner', 'SYS-PL-01')
+        self.written('add', '--level', 'design', '--new', 'Call handling')
+        before = (self.srs(), (self.empty / 'docs/spec/SDD.md').read_text())
+        add = lambda *args, text=None: self.at(self.empty, 'add', *args, expected=1, input=text).stderr   # noqa: E731
+        self.assertIn('CA is a section', add('--level', 'requirement', '--section', 'CA', '--new', 'Other calls', '--owner', 'SYS-PL-01'))
+        self.assertIn('has the name', add('--level', 'requirement', '--section', 'CB', '--new', 'calls', '--owner', 'SYS-PL-01'))
+        self.assertIn('has the name', add('--level', 'design', '--new', 'Call handling'))
+        self.assertIn('is no system requirement', add('--level', 'requirement', '--section', 'CB', '--new', 'Records', '--owner', 'SYS-XX-09'))
+        self.assertIn('--owner', add('--level', 'requirement', '--section', 'CB', '--new', 'Records'))
+        self.assertIn('--section', add('--level', 'requirement', '--new', 'Records', '--owner', 'SYS-PL-01'))
+        self.assertIn('next chapter number', add('--level', 'design', '--section', '5', '--new', 'Records'))
+        self.assertIn('SW-06', add('--level', 'system', '--area', 'PL', '--text', '-', text='The product answers each call.\n'))
+        self.assertIn('SW-06', add('--level', 'system', '--area', 'PL', '--text', '-', text='The product MUST answer and MUST store.\n'))
+        self.assertIn('--area', add('--level', 'system', '--text', '-', text='The product MUST store each call.\n'))
+        self.assertIn('--section', add('--level', 'requirement', '--area', 'CA', '--text', '-', text='The service MUST answer.\n\n- Verified by: a test.\n'))
+        self.assertEqual((self.srs(), (self.empty / 'docs/spec/SDD.md').read_text()), before)

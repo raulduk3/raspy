@@ -46,7 +46,3 @@ Example, not part of the specification:
 ## 1. System requirements
 
 No system requirements yet. The first changes that the owner accepts add them here.
-
-## 2. First area
-
-No requirements yet. The first changes that the owner accepts add them here.

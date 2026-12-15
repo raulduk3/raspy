@@ -42,9 +42,3 @@ Example, not part of the specification:
 | --- | --- | --- |
 | No credential | 401 | The name of the missing credential |
 ```
-
-## 1. First chapter
-
-### 1.1 First section
-
-No items yet. The first changes that the owner accepts add them here.

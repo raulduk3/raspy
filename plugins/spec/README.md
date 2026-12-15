@@ -33,6 +33,9 @@ With `--layout single` and no other argument, the two documents are `docs/spec/S
 Change:
 
 ```
+dev-spec start --layout single
+dev-spec add --level system --area XX --text FILE
+dev-spec add --level requirement --section XX --new TITLE --owner SYS-ID
 dev-spec add --level requirement --section S --text FILE
 dev-spec set ID --text FILE
 dev-spec link DESIGN-ID REQUIREMENT-ID

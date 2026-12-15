@@ -168,5 +168,13 @@ class NewRepo(unittest.TestCase):
         self.assertNotIn('add this line', result.stdout)
 
 
+class EmptySpecification(unittest.TestCase):
+    def test_the_templates_hold_the_text_that_dev_spec_start_writes(self):   # SRS-SW-16
+        """A new repository and a started specification have one text: the two files of the plugin spec."""
+        spec = Path(os.environ.get('RASPY_HOME') or ROOT.parents[1]) / 'plugins/spec/templates'
+        for name in ('SRS.md', 'SDD.md'):
+            self.assertEqual((ROOT / 'templates/docs/spec' / name).read_text(), (spec / name).read_text(), name)
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -4,7 +4,11 @@
     dev-spec find  "text"                      the items that match, in the order of the sections
     dev-spec why   ID | PATH                   the chain from the system requirement to the tests
     dev-spec set   ID --text FILE [--gap #N]   a new text for an item
+    dev-spec start [--layout single]           the two documents of a specification, where the project has none
     dev-spec add   --level requirement|design --section S [--area XX] --text FILE [--implements IDS]
+    dev-spec add   --level system --area XX --text FILE          a system requirement, in the first chapter
+    dev-spec add   --level requirement --section CODE --new TITLE --owner SYS-ID    a section of the requirements
+    dev-spec add   --level design --new TITLE                    a section of the design, with the next chapter number
     dev-spec remove ID                         an item, or an old text block that only a trace comment names
     dev-spec remove SYS-ID                     a system requirement that no section and no requirement item names
     dev-spec remove --level requirement|design --section S    a section that holds no item
@@ -50,7 +54,7 @@ OLD_LEVELS = {sn.PREFIX[sn.OLD][kind].lower(): name for name, kind in LEVELS.ite
 
 READ = ('find', 'why', 'open')
 WRITE = ('set', 'add', 'remove', 'link', 'unlink', 'bind', 'unbind', 'own', 'move', 'text', 'renumber')
-COMMANDS = READ + WRITE + ('confirm', 'accept', 'staged')
+COMMANDS = READ + WRITE + ('confirm', 'accept', 'staged', 'start')
 ANSWERS = ('same', 'change', 'conflict')
 STOP = set('''about above after again also been before being below between both cannot could does doing down during
 each from further have having here into itself more most must only other over same shall should some such than that
@@ -441,9 +445,15 @@ def numbers_used(tree, repo, pattern):
 
 
 def change_add(tree, repo, args):
+    if args.level == 'system':
+        return add_system(tree, repo, args)
     v = vocab_of(repo)
     req, design, link = sn.PREFIX[v][REQ], sn.PREFIX[v][DESIGN], sn.DESIGN_LINK[v]
     kind = LEVELS[args.level]
+    if args.new is not None:
+        return add_section(tree, repo, kind, args)
+    if not args.section or args.owner:
+        raise Refused('give --section S: the section of the new item; --new TITLE makes a section, and --owner is for a new section')
     first, rest = new_text(repo, kind, read_text(args.text))
     if kind == REQ:
         if not args.area or not re.fullmatch(r'[A-Z]{2}', args.area):
@@ -734,6 +744,156 @@ def read_text(source):
     return sys.stdin.read() if source == '-' else st.read(source)
 
 
+# ---------- the first documents, a system requirement and a section (SDD-3.16) ----------
+
+TEMPLATES = Path(__file__).resolve().parents[2] / 'templates'
+
+
+def start(conf, args):
+    """Make the two documents of a specification where the project has none (SRS-SW-16). The documents have the new
+    names. The journal gets the hash of each file, as after a confirm, so that the commit hook accepts the two files."""
+    repos = [r for r in conf['repositories'] if r['layout'] == 'single']
+    if len(repos) != 1 or len(conf['repositories']) != 1:
+        raise Refused('start needs one repository with the layout single; the settings of this project give the layout '
+                      + ', '.join(sorted({r['layout'] for r in conf['repositories']})))
+    repo = repos[0]
+    root = Path(repo.get('spec_root') or repo['checkout'])
+    given = repo.get('given_places') or {}
+    places = [given.get('sdd') or sn.PLACES['single'][sn.NEW][REQ], given.get('tdd') or sn.PLACES['single'][sn.NEW][DESIGN]]
+    for rel in sorted({other for place in places for other in counterparts(place)}):
+        if (root / rel).exists():
+            raise Refused(f'{rel} exists; start makes a specification only where the project has none')
+    made = []
+    try:
+        for rel, name in zip(places, ('SRS.md', 'SDD.md')):
+            path = root / rel
+            for folder in reversed(path.parents):
+                if not folder.exists():
+                    folder.mkdir()
+                    made.append(folder)
+            path.write_text(st.read(TEMPLATES / name), encoding='utf-8')
+            made.append(path)
+        repo['sdd'], repo['tdd'], repo['vocab'] = places[0], places[1], sn.NEW
+        faults = st.build(conf, fetch=False)['faults']
+        if faults:
+            raise Refused('SW-07: the new documents have a fault:\n  ' + '\n  '.join(faults))
+    except BaseException:
+        for path in reversed(made):
+            path.rmdir() if path.is_dir() else path.unlink()
+        raise
+    with open(state(conf) / 'journal.jsonl', 'a', encoding='utf-8') as journal:
+        journal.write(json.dumps({'command': 'start', 'target': 'the first documents', 'head': st.git(root, 'rev-parse', 'HEAD'),
+                                  'files': {rel: file_sha(root / rel) for rel in places}}, sort_keys=True) + '\n')
+    print(f'Written: start ({", ".join(places)}) in {root}. The tree has no fault.')
+    print('Next: the first system requirement (dev-spec add --level system --area XX --text FILE), then a section with its owner '
+          '(dev-spec add --level requirement --section XX --new TITLE --owner SYS-ID).')
+    return 0
+
+
+def sentence_faults(first):
+    """The breaks of a requirement sentence: the rules SP-07 and SP-08 that the compiler examines for an item."""
+    plain = st.outside_code(first)
+    count = len(re.findall(r'\bMUST\b', plain))
+    out = [] if count == 1 else ['SP-07: no MUST' if not count else f'SP-07: MUST {count} times']
+    if re.search(r'[.;]\s+[A-Z]', plain.rstrip('. ')):
+        out.append('SP-07: more than one sentence')
+    if st.NOT_EARS.match(plain) or (plain.startswith('If ') and ', then ' not in plain):
+        out.append('SP-07: no EARS pattern')
+    if len(first.split()) > 25:
+        out.append(f'SP-08: {len(first.split())} words')
+    return out
+
+
+def place_of(tree, repo, kind):
+    """The one file of the requirements or of the design in the single layout."""
+    if repo['layout'] != 'single':
+        raise Refused('this command adds a system requirement or a section only in the single layout')
+    entry = next(r for r in tree['conf']['repositories'] if r['name'] == repo['name'])
+    rel = entry['sdd' if kind == REQ else 'tdd']
+    if rel not in repo['files']:
+        raise Refused(f'the project has no {doc(repo, kind)} file; make the documents with: dev-spec start')
+    return rel
+
+
+def append_block(lines, block):
+    """The lines of a file with a block at its end, and one empty line before the block."""
+    lines = list(lines)
+    while lines and not lines[-1].strip():
+        lines.pop()
+    return lines + [''] + block
+
+
+def add_system(tree, repo, args):
+    """One system requirement at the end of the first chapter of the requirements (SRS-SW-17)."""
+    v = vocab_of(repo)
+    req = sn.PREFIX[v][REQ]
+    if not args.area or not re.fullmatch(r'[A-Z]{2}', args.area):
+        raise Refused('give --area XX: the two letters of the area of the new system requirement')
+    if args.section or args.new or args.owner or args.implements:
+        raise Refused('a system requirement goes to the first chapter: give --area and --text only')
+    first, rest = new_text(repo, REQ, read_text(args.text))
+    faults = sentence_faults(first)
+    if faults:
+        raise Refused('SW-06: the system requirement breaks the form of a requirement sentence:\n  ' + '\n  '.join(faults))
+    rel = place_of(tree, repo, REQ)
+    held = [r['chapter'][1] for r in tree['reqs'] if r.get('chapter') and r['chapter'][0] == repo['name']]
+    groups = sorted((g for g in repo['groups'] if g.get('file') == rel), key=lambda g: g['line'])
+    if tree['reqs'] and not held:
+        raise Refused('the system requirements of this project are in a top document; no command changes that document')
+    chapter = next((g for g in groups if g['key'] in held), groups[0] if groups else None)
+    if chapter is None:
+        raise Refused(f'the {req} has no chapter for the system requirements; make the documents with: dev-spec start')
+    if not held and any(s['group'] == chapter['key'] for s in repo['sdd'].values()):
+        raise Refused(f'the first section of the {req} holds items, so it is no chapter of system requirements')
+    used = numbers_used(tree, repo, re.compile(rf'(?:\*\*|{req}-){args.area}-(\d+)'))
+    new_id = f'{args.area}-{max(used, default=0) + 1:02d}'
+    lines = list(repo['files'][rel])
+    after = chapter['end']
+    while after > 0 and not lines[after - 1].strip():
+        after -= 1
+    block = ['', f'**{new_id}.** {first}', f'<!-- id: SYS-{new_id} -->'] + ([''] + rest if rest else []) + ['']
+    if after >= len(lines):
+        block = block[:-1]
+    elif not lines[after].strip():
+        block = block[:-1]   # one empty line stays between the new requirement and the text after it
+    lines[after:after] = block
+    return {rel: lines}, f'SYS-{new_id}', first + ' ' + ' '.join(rest)
+
+
+def add_section(tree, repo, kind, args):
+    """One section at the end of the requirements or of the design (SRS-SW-17). A section of the requirements gets its
+    code and its one owner; a section of the design gets the next chapter number."""
+    v = vocab_of(repo)
+    req, design = sn.PREFIX[v][REQ], sn.PREFIX[v][DESIGN]
+    title = args.new.strip()
+    if not title or args.text or args.area or args.implements:
+        raise Refused('a new section takes --new TITLE; give --text, --area and --implements only for an item')
+    rel = place_of(tree, repo, kind)
+    groups = repo['groups'] if kind == REQ else repo['tdd_groups']
+    name_of = lambda g: re.sub(r'^\S+\s+', '', g['title']).lower()   # noqa: E731
+    if any(name_of(g) == title.lower() for g in groups):
+        raise Refused(f'a section of the {doc(repo, kind)} has the name {title} already')
+    if kind == REQ:
+        key = args.section
+        if not key or not re.fullmatch(r'[A-Za-z0-9]+', key):
+            raise Refused(f'give --section CODE: the area code of the new section of the {req}, for example CA')
+        if any(g['key'] == 'section/' + key for g in groups):
+            raise Refused(f'{key} is a section of the {req} already')
+        if not args.owner:
+            raise Refused('give --owner SYS-ID: the one system requirement that owns the new section')
+        if args.owner not in {r['id'] for r in tree['reqs']}:
+            raise Refused(f'{args.owner} is no system requirement; add it first with: dev-spec add --level system')
+        block = [f'## {key}. {title}', f'<!-- section: {req}-{key} | sys: {args.owner} -->']
+    else:
+        if args.section or args.owner:
+            raise Refused(f'a new section of the {design} gets the next chapter number and has no owner; give --new TITLE only')
+        numbers = [int(k) for g in groups if (k := g['key'].removeprefix('section/')).isdigit()]
+        numbers += [int(m.group(1)) for t in repo['tdd'] if (m := re.match(rf'{design}-(\d+)\.', t))]
+        key = str(max(numbers, default=0) + 1)
+        block = [f'## {key}. {title}']
+    return {rel: append_block(repo['files'][rel], block)}, key, title
+
+
 # ---------- propose and confirm ----------
 
 def sha(lines):
@@ -828,6 +988,18 @@ def propose(conf, args):
     elif args.command == 'remove':
         files, text = change_remove(tree, repo, level, item), st_text(repo, item)
         focus, target = (level, item), item['id']
+    elif args.command == 'add' and args.level == 'system':
+        files, new_id, text = change_add(tree, repo, args)
+        focus, target = (REQ, {'id': new_id, 'tdd': [], 'group': None, 'sys': []}), new_id
+    elif args.command == 'add' and args.new is not None:   # a section: its owner and the last items of the document are related
+        files, new_id, text = change_add(tree, repo, args)
+        last = sorted((repo['sdd'] if kind == REQ else repo['tdd']).values(), key=lambda thing: (thing['file'], thing['line']))[-2:]
+        extra = {thing['id']: 'one of the last items of the document' for thing in last}
+        if kind == REQ:
+            focus = (REQ, {'id': None, 'tdd': [], 'group': 'section/' + new_id, 'sys': [args.owner]})
+        else:
+            focus = (DESIGN, {'id': f'{design}-{new_id}.0', 'implements': [], 'paths': [], 'file': None})
+        target = f'section:{sn.PREFIX[v][kind].lower()}:{new_id}'
     elif args.command == 'add':
         files, new_id, text = change_add(tree, repo, args)
         focus, target = (kind, {'id': new_id, 'tdd': [], 'implements': [req_key(x, v) for x in st.split_list(args.implements or '')],
@@ -899,7 +1071,14 @@ def propose(conf, args):
         added = plain(after['faults']) - old_faults
         if added:
             raise Refused('SW-07: the change adds a fault of the tree:\n  ' + '\n  '.join(sorted(added)))
-        if args.command in ('set', 'add') and focus[0] == REQ:
+        if args.command == 'add' and args.level == 'system':
+            if target not in {r['id'] for r in after['reqs']}:
+                raise Refused('SW-06: the text is no system requirement of the first chapter')
+        elif args.command == 'add' and args.new is not None:
+            groups = after['repos'][repo['name']]['groups' if kind == REQ else 'tdd_groups']
+            if not any(g['key'] == 'section/' + new_id for g in groups):
+                raise Refused(f'SW-06: {args.new} is no section heading')
+        elif args.command in ('set', 'add') and focus[0] == REQ:
             new = after['repos'][repo['name']]['sdd'].get(target)
             if new is None:
                 raise Refused(f'SW-06: the text is no {req} item in the item form')
@@ -1168,12 +1347,17 @@ def main(argv):
     p.add_argument('--text')
     p.add_argument('--gap')
     levels = tuple(LEVELS) + tuple(OLD_LEVELS)
-    p = sub.add_parser('add', parents=[common])
-    p.add_argument('--level', choices=levels, required=True, help='requirement or design (the old values sdd and tdd also)')
-    p.add_argument('--section', required=True)
+    p = sub.add_parser('add', parents=[common], description='An item of a section; a system requirement (--level system); '
+                                                            'or a section (--new TITLE).')
+    p.add_argument('--level', choices=levels + ('system',), required=True,
+                   help='requirement or design (the old values sdd and tdd also); system for a system requirement')
+    p.add_argument('--section', help='the section of the new item; with --new, the code of the new section of the requirements')
     p.add_argument('--area')
     p.add_argument('--text')
     p.add_argument('--implements')
+    p.add_argument('--new', metavar='TITLE', help='make a section with this title, at the end of the document')
+    p.add_argument('--owner', metavar='SYS-ID', help='with --new for the requirements: the system requirement that owns the section')
+    sub.add_parser('start', parents=[common, settings], description='Make the two documents of a specification where the project has none.')
     p = sub.add_parser('remove', parents=[common], description='An item, an old text block, a system requirement that nothing names, '
                                                                'or a section that holds no item.')
     p.add_argument('id', nargs='?')
@@ -1224,6 +1408,9 @@ def main(argv):
         here = st.git(Path(args.root or os.getcwd()), 'rev-parse', '--show-toplevel') or os.getcwd()
         if args.command == 'open':
             return open_items(conf, spec_home(conf, here))
+        if args.command == 'start':
+            with locked(conf):
+                return start(conf, args)
         if args.command == 'confirm' or args.command in WRITE:
             with locked(conf):
                 return confirm(conf, args) if args.command == 'confirm' else propose(conf, args)
