@@ -23,8 +23,9 @@ RULESETS="$PLATFORM/github/rulesets"
 RASPY="${RASPY_HOME:-$(cd "$PLATFORM/../.." && pwd)}"
 engineer="$(python3 -I "$RASPY/plugins/rules/lib/raspy_rules/roles.py" engineer 2>/dev/null || echo engineer)"
 ENGINEER_LABEL="$(printf '%s' "${engineer:0:1}" | tr '[:lower:]' '[:upper:]')${engineer:1}"
-# The name of the owner in the text of a new repository (DEV_PLATFORM_OWNER_NAME); the default is "The owner".
-OWNER_NAME="${DEV_PLATFORM_OWNER_NAME:-The owner}"
+# The name of the owner in the text of a new repository (RASPY_OWNER_NAME); the default is "The owner".
+# Each variable RASPY_NAME had the name DEV_PLATFORM_NAME before. The older name is read when the new one is not set.
+OWNER_NAME="${RASPY_OWNER_NAME:-${DEV_PLATFORM_OWNER_NAME:-The owner}}"
 owner_name_sed="$(printf '%s' "$OWNER_NAME" | sed 's/[&|\\]/\\&/g')"
 
 usage() { sed -n '2,13p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 2; }
@@ -74,8 +75,8 @@ mkdir -p "$directory/src" "$directory/tests/checks"
 sedi() { sed -i "" "$@" 2>/dev/null || sed -i "$@"; }
 sedi "s/@TIER@/$tier/" "$directory/AGENTS.md"
 sedi "s|@OWNER_NAME@|$owner_name_sed|" "$directory/AGENTS.md"
-# The zone of the Dependabot schedule (DEV_PLATFORM_TIME_ZONE); the default is UTC.
-sedi "s|@TIME_ZONE@|${DEV_PLATFORM_TIME_ZONE:-Etc/UTC}|" "$directory/.github/dependabot.yml"
+# The zone of the Dependabot schedule (RASPY_TIME_ZONE); the default is UTC.
+sedi "s|@TIME_ZONE@|${RASPY_TIME_ZONE:-${DEV_PLATFORM_TIME_ZONE:-Etc/UTC}}|" "$directory/.github/dependabot.yml"
 if [ "$tier" != 3 ]; then
   # Tiers 1, 2 and 4 have main and release tags only: no develop branch in the text or in the CI.
   sedi '/^- One change, one branch cut from `develop`/c\- One goal, one branch cut from `main` (none at tier 1: work on `main`). Branch name `type/short-description`. @OWNER_NAME@ lands it. See the tier line above.' "$directory/AGENTS.md"

@@ -81,7 +81,7 @@ The Claude Code Stop hook (`hooks/stop-check.sh`) runs the full check through `h
 An orchestrated tree is different. One orchestrator and its workers share the tree, and the orchestrator runs the full check once for each batch before it pushes. Mark the tree so that a stop runs no check:
 
 ```bash
-dir="$(git rev-parse --path-format=absolute --git-common-dir)/dev-platform"
+dir="$(git rev-parse --path-format=absolute --git-common-dir)/raspy"
 mkdir -p "$dir" && touch "$dir/orchestrated"
 ```
 

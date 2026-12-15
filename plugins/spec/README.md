@@ -62,7 +62,7 @@ The tool has its own specification in the form that it defines: [docs/spec/SRS.m
 
 ## Names that will change
 
-The state folder, the projects folder and the environment variables keep the older name `dev-platform` in this version (`~/.local/state/dev-platform`, `DEV_PLATFORM_STATE`). A later version moves them.
+The state folder and the projects folder keep the older name `dev-platform` in this version (`~/.local/state/dev-platform`). A later version moves them. The variables `RASPY_STATE` and `RASPY_PROJECTS` name different folders; for one release their older names `DEV_PLATFORM_STATE` and `DEV_PLATFORM_PROJECTS` are read when the new ones are not set.
 
 ## Tests
 

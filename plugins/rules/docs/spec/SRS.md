@@ -289,7 +289,7 @@ The reasons:
 
 - Actor: A person or an agent that runs Git on the machine: Claude Code, Codex, Pi, Zed or a terminal.
 - Behavior: The protected refs are the branches main, master and develop. A push to one of them and a delete of one of them are refused, and an unregistered repository gets the rules of tier 3.
-- Observable: Git stops the push with one line that starts with `dev-platform pre-push:` and names the ref and the tier. The remote ref does not change.
+- Observable: Git stops the push with one line that starts with `raspy pre-push:` and names the ref and the tier. The remote ref does not change.
 - Verified by: The pre-push tests push to a local bare remote with plain Git and no agent tool, at each tier and from a linked worktree. The installer tests prove the global hooks path.
 - Limits: At tier 1 a fast-forward push of main or master passes, and at tier 0 the hooks apply no push rule. The land verb has its own rule in this section.
 
@@ -312,7 +312,7 @@ The reasons:
 <!-- id: SRS-GD-03 | sdd: SDD-5.13 -->
 
 - Behavior: A tool attribution is a co-author line that names an AI vendor, an AI tool or a no-reply address, or a line with the words generated with. A co-author line of a person passes.
-- Observable: Git makes no commit and prints two lines that start with `dev-platform commit-msg:`.
+- Observable: Git makes no commit and prints two lines that start with `raspy commit-msg:`.
 - Verified by: The commit message tests with six attribution lines at tier 3, with a human co-author, at the other tiers and in an unregistered repository.
 - Limits: An unregistered repository gets the rule of tier 3. At tiers 1, 2 and 4 the message passes.
 
@@ -361,7 +361,7 @@ The reasons:
 
 - Actor: An agent in Claude Code, in Codex or in a Pi seat.
 - Behavior: The harness gives the guard the command and the folder of the session. The guard applies the tier and the current branch of the repository that the command names, through a folder option or a change of folder.
-- Observable: A refused command does not run, and the agent gets one line that starts with `dev-platform guard:` and gives the reason. A permitted command runs with no change.
+- Observable: A refused command does not run, and the agent gets one line that starts with `raspy guard:` and gives the reason. A permitted command runs with no change.
 - On failure: Where the guard cannot read its Git rules, it refuses the command. Where the guard cannot run in a Pi seat, the seat refuses the command.
 - Verified by: The guard rule tests run the guard on real repositories with a main checkout and two linked worktrees. The check of the Pi seat extensions proves six refusals, four permitted commands and the refusal when the guard is absent. The offline check of the Pi guard proves a refusal with the reason of the guard, a permitted command and the refusal when the guard cannot run.
 - Limits: The command guard reads shell commands only. The file guard of GD-41 reads the edit tools of Claude Code. Codex runs the guard only after the owner approves the hook entry in the hook review of Codex.
@@ -459,7 +459,7 @@ The reasons:
 - Actor: An agent in Claude Code, in Codex or in a Pi seat.
 - Behavior: The rule covers the compose commands and the container commands that start, stop, restart or remove a container. It also covers the service manager commands that start, stop, restart, reload, enable or disable a unit.
 - Verified by: The guard tests of two compose commands, and the check of the Pi seat extensions for a service restart.
-- Limits: The owner can lift this rule for one session with the variable `DEV_PLATFORM_ALLOW_MUTATIONS`; the push rules and the merge rules stay. No test proves the variable.
+- Limits: The owner can lift this rule for one session with the variable `RASPY_ALLOW_MUTATIONS`; the push rules and the merge rules stay. No test proves the variable.
 
 **GD-21.** If an agent command changes a remote host through a remote shell, then the command guard MUST refuse the command.
 <!-- id: SRS-GD-21 | sdd: SDD-5.8 -->
@@ -467,7 +467,7 @@ The reasons:
 - Actor: An agent in Claude Code, in Codex or in a Pi seat.
 - Behavior: A remote shell as root always counts. For a different user, a remote command counts when it holds a word of restart, deploy, shutdown or removal, or the name of a container tool or a service tool.
 - Verified by: The guard tests of a remote shell as root. No test proves the rule for a different user.
-- Limits: A read-only remote command passes. The owner can lift this rule for one session with the variable `DEV_PLATFORM_ALLOW_MUTATIONS`.
+- Limits: A read-only remote command passes. The owner can lift this rule for one session with the variable `RASPY_ALLOW_MUTATIONS`.
 
 **GD-39.** If an agent command deletes a home folder or a system folder, then the command guard MUST refuse the command.
 <!-- id: SRS-GD-39 | sdd: SDD-5.21 -->
@@ -492,7 +492,7 @@ The reasons:
 
 - Actor: A Claude Code session, before its Edit tool, its Write tool, its MultiEdit tool or its NotebookEdit tool.
 - Behavior: The secret names are those of GD-40. A file that does not exist passes, so that an agent can make an environment file from its template.
-- Observable: The tool call does not run, and the agent gets one line that starts with `dev-platform guard:` and names the file.
+- Observable: The tool call does not run, and the agent gets one line that starts with `raspy guard:` and names the file.
 - On failure: With an input that it cannot read, the file guard permits the call.
 - Verified by: The file rule tests run the guard with an existing file, a new file, a template and a public key, and they read the two hook settings files for the entry.
 - Limits: The edit tools of Codex and of Pi have no file guard. A shell command that writes, moves or deletes such a file passes.
@@ -577,7 +577,7 @@ The reasons:
 
 - Actor: A Claude Code session.
 - Behavior: Changes are uncommitted changes of tracked files, or commits that the upstream branch does not hold. The tree is the folder of the session that the harness names, so a session in a linked worktree gets the check of its own worktree.
-- Observable: The session gets one line that starts with `dev-platform:` and gives the result.
+- Observable: The session gets one line that starts with `raspy:` and gives the result.
 - Verified by: The stop check tests of a changed tree, a second stop on the same state, a linked worktree, commits ahead of the upstream, a clean tree at its upstream, and a repository whose only check is the check file of the scripts folder.
 - Limits: A clean tree at its upstream gets no check, and a project whose record turns the full check off gets none. The stop check and the check-once command find the check by one rule, so a repository with no check gets none.
 
@@ -1641,7 +1641,7 @@ The reasons:
 **RL-11.** Where an environment variable names a place of the platform, each command MUST use that place and not the default.
 <!-- id: SRS-RL-11 | sdd: SDD-14.4 -->
 
-- Behavior: The variables are `DEV_PLATFORM_SHARE`, `DEV_PLATFORM_HOME`, `DEV_PLATFORM_CHECKOUT`, `DEV_PLATFORM_RIGS` and `DEV_PLATFORM_SEAT_BIN`. They name the shared folder, the active release, the checkout, the rig folders and the seat programs.
+- Behavior: The variables are `DEV_PLATFORM_SHARE`, `DEV_PLATFORM_HOME`, `DEV_PLATFORM_CHECKOUT`, `RASPY_RIGS` and `RASPY_SEAT_BIN`. They name the shared folder, the active release, the checkout, the rig folders and the seat programs.
 - Verified by: a test that sets each of the first three variables and reads the places.
 
 **RL-12.** Where the folder of the seat programs exists, the platform MUST put it first in the command path of the OpenRig daemon.

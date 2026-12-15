@@ -15,7 +15,7 @@ has one.
 ```json
 {
   "$schema": "task.schema.json",
-  "schema": "dev-platform/task@1",
+  "schema": "raspy/task@1",
   "id": 12,
   "title": "Group the price lines by visit",
   "kind": "code",

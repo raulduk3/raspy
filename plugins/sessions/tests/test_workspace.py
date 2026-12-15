@@ -27,7 +27,7 @@ class Workspace(unittest.TestCase):
         self.dev.mkdir()
         self.repo = self.dev / 'project'
         self.env = dict(os.environ, HOME=str(self.home), GIT_CONFIG_GLOBAL='/dev/null',
-                        GIT_CONFIG_NOSYSTEM='1', DEV_PLATFORM_BRIEF=str(self.base / 'no-brief'),
+                        GIT_CONFIG_NOSYSTEM='1', RASPY_BRIEF=str(self.base / 'no-brief'),
                         LOOP_STATE_DIR=str(self.base / 'loop'),
                         PYTHONDONTWRITEBYTECODE='1')
         for key in ('GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'LOOP_MODEL', 'LOOP_CAP'):

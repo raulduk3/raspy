@@ -83,7 +83,7 @@ Without the plugin `sessions`, the install prints one line for each absent hook 
 
 ## Names that will change
 
-The state folder, the settings folder and the environment variables keep the older name `dev-platform` in this version (`~/.local/state/dev-platform`, `DEV_PLATFORM_*`). A later version moves them.
+The state folder, the settings folder and the variables of the table above keep the older name `dev-platform` in this version (`~/.local/state/dev-platform`, `DEV_PLATFORM_*`). A later version moves them. A variable `RASPY_NAME` of a hook or a command had the name `DEV_PLATFORM_NAME` before; for one release the older name is read when the new one is not set. The same applies to the folder `raspy` in a Git folder and to the marks of the block in an instruction file.
 
 ## The specification of the tool
 

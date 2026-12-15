@@ -12,6 +12,8 @@ import path from "node:path";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CANDIDATES = [path.resolve(HERE, "../bin/ai-title"), "/opt/raspy/current/plugins/sessions/bin/ai-title",
+  path.join(os.homedir(), ".local/share/raspy-naming/bin/ai-title"),
+  // The folder of an install before the name raspy.
   path.join(os.homedir(), ".local/share/dev-platform-naming/bin/ai-title")];
 
 export function aiTitle() {

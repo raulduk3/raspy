@@ -128,8 +128,14 @@ def git(root, *args):
     return r.stdout.strip() if r.returncode == 0 else ''
 
 
+def variable(name):
+    """The value of the tool variable RASPY_<name>. Without it, the value of the variable with the older name,
+    which a machine can still set for one release."""
+    return os.environ.get('RASPY_' + name) or os.environ.get('DEV_PLATFORM_' + name)
+
+
 def state_root():
-    return Path(os.environ.get('DEV_PLATFORM_STATE') or Path.home() / '.local/state/dev-platform') / 'spec'
+    return Path(variable('STATE') or Path.home() / '.local/state/dev-platform') / 'spec'
 
 
 def is_test(path):
@@ -453,7 +459,7 @@ def native_config(path, data):
 
 def projects_dir():
     """The project records of the platform, outside each repository (SDD-PJ-01)."""
-    return Path(os.environ.get('DEV_PLATFORM_PROJECTS') or Path.home() / '.config/dev-platform/projects')
+    return Path(variable('PROJECTS') or Path.home() / '.config/dev-platform/projects')
 
 
 def find_config(project):
@@ -1836,7 +1842,8 @@ def as_json(tree):
 
 # ---------- the command ----------
 
-PAGE_FOLDER = 'dev-platform'
+PAGE_FOLDER = 'raspy'
+OLDER_PAGE_FOLDER = 'dev-platform'   # the name of the folder before; a Git folder that has only this one keeps it
 
 
 def home_git_dir(conf):
@@ -1866,6 +1873,8 @@ def output_paths(conf):
     else:
         home = home_git_dir(conf)
         folder = home / PAGE_FOLDER if home else Path(conf['base'])
+        if home and (home / OLDER_PAGE_FOLDER).is_dir() and not folder.exists():
+            folder = home / OLDER_PAGE_FOLDER
     return folder / PAGE, folder / DATA
 
 

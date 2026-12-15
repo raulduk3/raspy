@@ -27,7 +27,7 @@ chain() {
 }
 
 refuse() {
-  printf 'dev-platform pre-push: %s\n' "$1" >&2
+  printf 'raspy pre-push: %s\n' "$1" >&2
   exit 1
 }
 

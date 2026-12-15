@@ -28,10 +28,10 @@ class Fixture(unittest.TestCase):
         self.tmp = Path(tempfile.mkdtemp(prefix='project-record-'))
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
         self.projects, self.conf = self.tmp / 'projects', self.tmp / 'repos.conf'
-        self.env = dict(os.environ, DEV_PLATFORM_PROJECTS=str(self.projects), DEV_PLATFORM_REPOS=str(self.conf),
-                        DEV_PLATFORM_ENV_DIR=str(self.tmp / 'env.d'),
-                        DEV_PLATFORM_STATE=str(self.tmp / 'state'), GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM='1')
-        self.env.pop('DEV_PLATFORM_CHECK', None)
+        self.env = dict(os.environ, RASPY_PROJECTS=str(self.projects), DEV_PLATFORM_REPOS=str(self.conf),
+                        RASPY_ENV_DIR=str(self.tmp / 'env.d'),
+                        RASPY_STATE=str(self.tmp / 'state'), GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM='1')
+        self.env.pop('RASPY_CHECK', None)
         for name in ('own', 'company', 'domains'):
             repo = self.tmp / name
             sh(self.tmp, 'git', 'init', '-q', '-b', 'main', str(repo))
@@ -96,7 +96,7 @@ class Record(Fixture):
         self.run_cli('sync', '--write')
         tier = self.tier('company')
         self.assertEqual((tier['tier'], tier['spec']), ('4', 'domains'))
-        self.assertIn("export DEV_PLATFORM_CHECK='make check'", (self.tmp / 'env.d/company.sh').read_text())
+        self.assertIn("export RASPY_CHECK='make check'", (self.tmp / 'env.d/company.sh').read_text())
         shown = self.run_cli('show', str(self.tmp / 'company')).stdout
         self.assertIn('tier=4', shown)
         self.assertIn('"check": "make check"', shown)
@@ -149,7 +149,7 @@ class Record(Fixture):
         data['repositories'][0]['work']['check'] = 'echo the check of the record'
         (self.projects / 'own.json').write_text(json.dumps(data))
         self.run_cli('sync', '--write')
-        env = dict(self.env, DEV_PLATFORM_CHECK='false')   # a variable of the session does not state the check
+        env = dict(self.env, RASPY_CHECK='false')   # a variable of the session does not state the check
         done = subprocess.run(['bash', str(HOOK)], cwd=self.tmp / 'own', env=env, capture_output=True, text=True)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn('the check of the record', done.stdout + done.stderr)
@@ -229,8 +229,8 @@ class Parts(Fixture):
     def test_the_list_of_parts_turns_the_control_of_the_specification_on(self):   # SDD-PJ-03
         sys.path.insert(0, str(RASPY_SPEC / 'lib'))
         from raspy_spec import spectree
-        os.environ['DEV_PLATFORM_PROJECTS'] = str(self.projects)
-        self.addCleanup(os.environ.pop, 'DEV_PLATFORM_PROJECTS', None)
+        os.environ['RASPY_PROJECTS'] = str(self.projects)
+        self.addCleanup(os.environ.pop, 'RASPY_PROJECTS', None)
         load = lambda: spectree.load_config(self.projects / 'own.json')
         self.assertEqual((load()['control'], load()['parts']), (False, None))
         self.parts('own', 'git', 'check', 'tree', 'control')

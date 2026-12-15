@@ -1,6 +1,6 @@
 {
   "$schema": "../../../schemas/task/v1.schema.json",
-  "schema": "dev-platform/task@1",
+  "schema": "raspy/task@1",
   "id": 5,
   "title": "Choose the launch cadence",
   "kind": "decision",

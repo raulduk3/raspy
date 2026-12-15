@@ -31,7 +31,12 @@ import subprocess
 import sys
 import time
 
-SCHEMA = 'dev-platform.forge@1'
+SCHEMA = 'raspy.forge@1'
+# The identifier before the name raspy. A profile that has it is read; a new profile gets the present one.
+OLDER_SCHEMA = 'dev-platform.forge@1'
+# The folder of the tools in a Git folder, and its name before.
+GIT_FOLDER = 'raspy'
+OLDER_GIT_FOLDER = 'dev-platform'
 PLATFORM = Path(__file__).resolve().parents[2]
 # The raspy tree that holds the plugins this one uses: RASPY_HOME, else the folder two levels above the plugin.
 RASPY = Path(os.environ.get('RASPY_HOME') or PLATFORM.parents[1])
@@ -101,7 +106,7 @@ def load_profile(rig):
         profile = merged(DEFAULT, raw)
     except json.JSONDecodeError as error:
         raise Refused(f'{path}: {error}') from None
-    if profile['schema'] != SCHEMA:
+    if profile['schema'] not in (SCHEMA, OLDER_SCHEMA):
         raise Refused(f'{path}: schema must be {SCHEMA}')
     for kind in ('light', 'heavy'):
         if not isinstance(profile['places'][kind], int) or not 1 <= profile['places'][kind] <= 16:
@@ -294,12 +299,13 @@ edges: []
 """
 
 # The folder of the OpenRig agent files (control, overseer) that rig.yaml names. They are not in this plugin.
-RIG_AGENTS = 'DEV_PLATFORM_RIG_AGENTS'
+RIG_AGENTS = 'RASPY_RIG_AGENTS'
+OLDER_RIG_AGENTS = 'DEV_PLATFORM_RIG_AGENTS'   # read when the new variable is not set
 DEFAULT_RIG_AGENTS = '/opt/dev-platform/current/integrations/openrig/agents'
 
 
 def rig_agents():
-    return (os.environ.get(RIG_AGENTS) or DEFAULT_RIG_AGENTS).rstrip('/')
+    return (os.environ.get(RIG_AGENTS) or os.environ.get(OLDER_RIG_AGENTS) or DEFAULT_RIG_AGENTS).rstrip('/')
 
 
 def cmd_init(args):
@@ -615,8 +621,14 @@ def cmd_brief(args):
     return 0
 
 
+def tool_folder(git_folder):
+    """The folder of the tools in a Git folder. A Git folder that has only the folder with the older name keeps it."""
+    present, older = Path(git_folder) / GIT_FOLDER, Path(git_folder) / OLDER_GIT_FOLDER
+    return older if older.is_dir() and not present.exists() else present
+
+
 def marker(checkout):
-    return Path(git(checkout, 'rev-parse', '--path-format=absolute', '--git-common-dir')) / 'dev-platform/orchestrated'
+    return tool_folder(git(checkout, 'rev-parse', '--path-format=absolute', '--git-common-dir')) / 'orchestrated'
 
 
 def cmd_loop(args):
@@ -693,7 +705,7 @@ def record_pass(worktree, full):
     digest = subprocess.run([*once, '--hash'], cwd=worktree, capture_output=True, text=True)
     if digest.returncode:
         return False
-    mark = Path(git(worktree, 'rev-parse', '--path-format=absolute', '--git-path', 'dev-platform'))
+    mark = tool_folder(Path(git(worktree, 'rev-parse', '--path-format=absolute', '--git-path', GIT_FOLDER)).parent)
     mark.mkdir(parents=True, exist_ok=True)
     (mark / 'check-pass.tmp').write_text(digest.stdout.strip() + '\n')
     (mark / 'check-pass.tmp').replace(mark / 'check-pass')

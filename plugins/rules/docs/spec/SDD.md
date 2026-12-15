@@ -61,13 +61,13 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - A repository of a record can hold `remote`, an object `git` (`tier`, `mode`, `base`, `forge`, `keep`, `slots`, `large`) and an object `work` (`tracker`, `tasks`, `decisions`, `incoming`, `check`, `check_path`, `env`).
 - `registry_line` makes one line of the registry from these, with each field stated, and reads it back with the parser of `tiers.py`, so that a wrong value stops the command.
 - The layout `domains` of the record gives `spec=domains`; each other layout gives `spec=single`.
-- `env_text` makes the check environment file of a repository: the folders of `check_path` first in the PATH, each variable of `env`, and the check command as `DEV_PLATFORM_CHECK`.
+- `env_text` makes the check environment file of a repository: the folders of `check_path` first in the PATH, each variable of `env`, and the check command as `RASPY_CHECK`.
 - `generated` refuses a folder that two records hold.
 - `sync` shows the difference between the files and the records; with `--write` it writes them and keeps one copy of a file that a person wrote, and with `--check` it exits with 1 on a difference.
 - It refuses when a line of the registry has no record.
 - `imported` is the one-time step: it makes a record for each line of the registry with the completed values of `tiers.py` (tier 3 for a line that states no tier), and it reads a check environment file that holds only `export` lines.
 - A record that exists keeps each field that it has.
-- `hooks/check-once.sh` runs `DEV_PLATFORM_CHECK` of the environment file before it looks for a check in the repository; a variable of the session does not count.
+- `hooks/check-once.sh` runs `RASPY_CHECK` of the environment file before it looks for a check in the repository; a variable of the session does not count.
 - The readers of the registry are not changed: `tiers.py`, the loop and the menu read the file that `sync` makes.
 
 #### SDD-3.8 The parts of the platform
@@ -197,7 +197,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 
 - `hooks/pre-tool-use-guard.sh` reads the hook input from standard input: the command of `tool_input.command` and the folder `cwd`.
 - It asks `tiers.py` for the tier and the off parts of that folder, gives the command to `guard_git.py` and the input to `spec_guard.py` (SDD-3.4), and then applies its own text rules.
-- `refuse` prints one line with the prefix `dev-platform guard:` to standard error and exits with 2; exit 0 permits the command.
+- `refuse` prints one line with the prefix `raspy guard:` to standard error and exits with 2; exit 0 permits the command.
 - A status of `guard_git.py` that is not 0 or 2 is refused as a helper that could not run.
 - `hooks/claude-settings.hooks.json` names the script for the Bash tool of Claude Code, and `main` of `guard_git.py` is the entry of the helper.
 - `tests/guard_corpus.tsv` is the corpus of the guard: each line holds a tier, the expected decision and one command. `tests/test_guard_corpus.py` runs each line through the script and compares the decision.
@@ -267,7 +267,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
   - at tier 3, a commit command or a `gh` pull request or issue command whose text matches the attribution pattern
   - the compose, container and service manager commands that change a run state
   - `ssh` as root or with a remote command that changes the host
-- The last two groups are skipped when `DEV_PLATFORM_ALLOW_MUTATIONS` is 1.
+- The last two groups are skipped when `RASPY_ALLOW_MUTATIONS` is 1, or when the variable has no value and its older name `DEV_PLATFORM_ALLOW_MUTATIONS` is 1.
 - The tier 3 rule is skipped when the record of the project turns the Git rules off.
 
 #### SDD-5.10 The guard of a Pi seat
@@ -326,7 +326,8 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 <!-- id: SDD-5.15 | implements: SRS-GD-29 | code: hooks/check-once.sh | tests: tests/test_check_once.py, tests/test_project_record.py -->
 
 - `hooks/check-once.sh` finds the top folder of the tree, and the name of the repository from the common Git folder.
-- It unsets `DEV_PLATFORM_CHECK`, sources the environment file of that name from the env folder of the platform, and takes the check in this order: the command in `DEV_PLATFORM_CHECK` (the project record writes it, SDD-3.7), an executable `bin/check`, a `check` script of `package.json` run with Bun, an executable `scripts/check`.
+- It unsets `RASPY_CHECK`, sources the environment file of that name from the env folder of the platform, and takes the check in this order: the command in `RASPY_CHECK` (the project record writes it, SDD-3.7), an executable `bin/check`, a `check` script of `package.json` run with Bun, an executable `scripts/check`.
+- The variables had the names `DEV_PLATFORM_CHECK` and `DEV_PLATFORM_ENV_DIR` before. The script unsets the two names of the check, and it reads the older name of each variable when the new one is not set.
 - With none it prints the places that it looked at and exits with 2.
 
 #### SDD-5.16 The state hash, lock and pass record
@@ -334,7 +335,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 
 - `tree_hash` in `hooks/check-once.sh` makes one SHA-256 of HEAD, the staged index, the mode and the content of each tracked file and each untracked file that Git does not ignore, the environment file, the check command and `PATH`.
 - It leaves out an untracked file whose name starts with `.worker-` and each linked worktree below the top folder, and it stops on a submodule with uncommitted changes.
-- The pass record is the file `check-pass` in the folder `dev-platform` of the Git folder of the worktree; when it holds the present hash the script exits with 0 and runs nothing, and `--status` only compares.
+- The pass record is the file `check-pass` in the folder `raspy` of the Git folder of the worktree; when it holds the present hash the script exits with 0 and runs nothing, and `--status` only compares. A Git folder that has only the folder `dev-platform`, the older name, keeps the record there.
 - Before a run the script exits with 3 when a `next build` process works in the tree or when the lock folder `check-lock` exists with a live holder; it clears a lock whose holder process is gone.
 - The check runs as a child with its output in `check.log`; a TERM, INT or HUP signal ends the tree of processes (`kill_tree`), releases the lock and exits with 143.
 - The script writes the hash only when the check exits with 0 and a second hash is the same as the first.
@@ -345,7 +346,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 
 - `hooks/stop-check.sh` is the Stop hook of Claude Code; `hooks/claude-settings.hooks.json` names it with a limit of 600 seconds.
 - It exits with 0 when the input has `stop_hook_active` true, and it changes to the `cwd` of the input.
-- It runs no check when the common Git folder holds `dev-platform/orchestrated` (`marker` of `forge.py` gives that path, and the loop removes the file at the end of a goal), when the record of the project turns the check off (SDD-3.8), or when no tracked file changed and no commit is ahead of the upstream.
+- It runs no check when the common Git folder holds `raspy/orchestrated` (`marker` of `forge.py` gives that path, and the loop removes the file at the end of a goal), when the record of the project turns the check off (SDD-3.8), or when no tracked file changed and no commit is ahead of the upstream.
 - It also runs no check when `check-once.sh --source` finds no check, so the stop check and `check-once.sh` find the check by one rule (SDD-5.16).
 - Else it runs `check-once.sh`: status 0 and status 3 print the last line and let the stop through, and each other status prints the last 30 lines to standard error and exits with 2, which blocks the stop.
 
@@ -361,7 +362,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 <!-- id: SDD-5.19 | implements: SRS-GD-38 | code: hooks/notify.sh, hooks/claude-settings.hooks.json | tests: tests/test_notify_hook.py -->
 
 - `hooks/notify.sh` is the hook of Claude Code for the events Notification and StopFailure (`hooks/claude-settings.hooks.json`, with a limit of 20 seconds).
-- It exits at once when `DEV_PLATFORM_NOTIFY` is off or when the machine has no `notify` command.
+- It exits at once when `RASPY_NOTIFY` is off (or, with no value there, its older name `DEV_PLATFORM_NOTIFY`) or when the machine has no `notify` command.
 - It reads the event, its kind, the session identifier, the folder and the message from the hook input, and drops the kinds `idle_prompt`, `auth_success`, `elicitation_complete` and `elicitation_response`.
 - A stamp file for the user, the session, the event and the kind in the runtime folder holds the time of the last message; a stamp younger than 10 minutes stops the hook.
 - Else it gives the message and one line with the user, the host, the folder and the session to `notify`, with high priority for StopFailure, and exits with 0.
@@ -383,7 +384,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 <!-- id: SDD-5.22 | implements: SRS-GD-41 | code: hooks/guard_files.py#main, hooks/guard_files.py#EDIT_TOOLS, hooks/guard_files.py#secret_name, hooks/hooks.json, hooks/claude-settings.hooks.json | tests: tests/test_guard_files.py -->
 
 - `main` of `hooks/guard_files.py` is a `PreToolUse` hook. It reads the hook input from standard input: the tool name, the path of `tool_input.file_path` or `tool_input.notebook_path`, and the folder `cwd`.
-- For a tool of `EDIT_TOOLS` it asks `secret_name` for the path. When the name is a secret name and the file exists, it prints one line with the prefix `dev-platform guard:` to standard error and exits with 2.
+- For a tool of `EDIT_TOOLS` it asks `secret_name` for the path. When the name is a secret name and the file exists, it prints one line with the prefix `raspy guard:` to standard error and exits with 2.
 - Each other case exits with 0: a different tool, a file that does not exist, a template, and an input that is no JSON object.
 - `hooks/hooks.json` names the script for the edit tools where the plugin owns the hooks, and `hooks/claude-settings.hooks.json` names it for the managed settings of a machine.
 
@@ -504,7 +505,8 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - `bin/ai-title-bundle` uses `naming_rule(NAMING_IN_WORDS)`, because its text goes to a different machine, and its installer looks for `NAMING_CORE` in the block of a platform home.
 - `bin/ai-title-bundle` writes the text of `INSTALLER` with the files of `FILES` as base64 data and with the rule text from `guardrails.NAMING_RULE` and `owner-words.md` of the session entry (the folder that `DEV_PLATFORM_SESSION_ENTRY` names).
 - With `--client` it adds the files of `CLIENT_FILES`, the commit rule, the remote rule and the writing standard.
-- The installer writes the files below `~/.local/share/dev-platform-naming`.
+- The installer writes the files below `~/.local/share/raspy-naming`.
+- An install with the older name `dev-platform-naming` gets the present names when the installer runs again.
 - `add_hooks` removes an older copy of a hook from each event and adds one group; `add_rule` puts the rule between two marks and adds none where the block of the platform is present; `write` copies a file to the backup folder and then replaces it.
 - `trust_codex` calls `codex_control.trust_hooks`, and `status` lists each absent part.
 - With the client option, `add_ste` and `set_git_hooks` add the writing standard and the Git hooks path, and leave a different text or a path of the owner.

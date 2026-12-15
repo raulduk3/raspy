@@ -1,6 +1,6 @@
 {
   "$schema": "../../../schemas/task/v1.schema.json",
-  "schema": "dev-platform/task@1",
+  "schema": "raspy/task@1",
   "id": 1,
   "title": "Name the visit on each line of the price",
   "kind": "code",

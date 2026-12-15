@@ -17,7 +17,7 @@ try:
 except ImportError:
     guardrails = None
 
-GOOD = '[dev-server/dev-platform] feat(platform): Unify session naming · owner · claude-desktop · anthropic/opus-5-5 · interactive · 2026-11-06'
+GOOD = '[dev-server/raspy] feat(platform): Unify session naming · owner · claude-desktop · anthropic/opus-5-5 · interactive · 2026-11-06'
 
 
 def run(data, **env):
@@ -53,6 +53,15 @@ class SessionTitleHook(unittest.TestCase):
         self.assertIn('Fix the login bug', fields['description'])
         self.assertNotIn('additionalContext', out)         # the CLI agent has no rename control
 
+    def test_a_session_with_its_file_in_the_folder_of_the_older_name_is_not_titled_again(self):
+        import tempfile
+        state = tempfile.mkdtemp()
+        data = prompt('Fix the login bug', session_id='abc-123', session_title='Fix login bug')
+        self.assertIn('additionalContext', run(data, CLAUDE_CODE_ENTRYPOINT='claude-desktop', XDG_STATE_HOME=state))
+        (Path(state) / 'raspy-naming').rename(Path(state) / 'dev-platform-naming')
+        self.assertIsNone(run(dict(data, prompt='and the logout'), CLAUDE_CODE_ENTRYPOINT='claude-desktop', XDG_STATE_HOME=state))
+        self.assertFalse((Path(state) / 'raspy-naming/titled/abc-123').exists())
+
     def test_a_session_is_titled_and_nudged_once(self):
         import tempfile
         state = tempfile.mkdtemp()
@@ -74,7 +83,7 @@ class SessionTitleHook(unittest.TestCase):
         self.assertEqual(naming.problems(first), [])
         again = dict(data, prompt='next', session_title=first)
         self.assertIsNone(run(again, CLAUDE_CODE_ENTRYPOINT='claude-desktop', XDG_STATE_HOME=state))
-        stale = ('[dev-server/dev-platform] refactor(development): Is our development platform in line with the latest '
+        stale = ('[dev-server/raspy] refactor(development): Is our development platform in line with the latest '
                  'from... \u00b7 owner \u00b7 claude-desktop \u00b7 anthropic/opus-5-5 \u00b7 interactive \u00b7 2026-11-08')
         self.assertTrue(naming.problems(stale))          # the old hook cut to 80 with U+2026; the app made it 82
         fixed = run(dict(data, prompt='next', session_title=stale),
@@ -87,7 +96,7 @@ class SessionTitleHook(unittest.TestCase):
         import json as _json
         import tempfile
         state = tempfile.mkdtemp()
-        stale = ('[dev-server/dev-platform] refactor(development): Is our development platform in line with the latest '
+        stale = ('[dev-server/raspy] refactor(development): Is our development platform in line with the latest '
                  'fr... \u00b7 owner \u00b7 claude-desktop \u00b7 anthropic/opus-5-5 \u00b7 interactive \u00b7 2026-11-08')
         rename = 'research(platform): Compare platform with Anthropic multiagent research'
         transcript = Path(tempfile.mkdtemp()) / 't.jsonl'
@@ -113,7 +122,7 @@ class SessionTitleHook(unittest.TestCase):
     def test_stop_blocks_until_the_model_sets_a_standard_title(self):
         import tempfile
         state = tempfile.mkdtemp()
-        guess = ('[dev-server/dev-platform] refactor(development): Is our development platform in line with the latest '
+        guess = ('[dev-server/raspy] refactor(development): Is our development platform in line with the latest '
                  'fr... \u00b7 owner \u00b7 claude-desktop \u00b7 anthropic/opus-5-5 \u00b7 interactive \u00b7 2026-11-08')
         stop = {'hook_event_name': 'Stop', 'session_id': 'stop-1', 'cwd': str(ROOT), 'stop_hook_active': False,
                 'transcript_path': self._transcript(guess)}
@@ -151,7 +160,7 @@ class SessionTitleHook(unittest.TestCase):
                                   CLAUDE_CODE_ENTRYPOINT='claude-desktop', XDG_STATE_HOME=state))
         stop = {'hook_event_name': 'Stop', 'session_id': 'post-1', 'cwd': str(ROOT), 'transcript_path': self._transcript()}
         self.assertIsNone(run_raw(stop, CLAUDE_CODE_ENTRYPOINT='claude-desktop', XDG_STATE_HOME=state))
-        stale = ('[dev-server/dev-platform] refactor(development): Is our development platform in line with the latest '
+        stale = ('[dev-server/raspy] refactor(development): Is our development platform in line with the latest '
                  'from... \u00b7 owner \u00b7 claude-desktop \u00b7 anthropic/opus-5-5 \u00b7 interactive \u00b7 2026-11-08')
         back = run(dict(prompt('next', session_id='post-1', session_title=stale), transcript_path=self._transcript()),
                    CLAUDE_CODE_ENTRYPOINT='claude-desktop', XDG_STATE_HOME=state)

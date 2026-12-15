@@ -61,7 +61,7 @@ class TitleBundle(unittest.TestCase):
         words = OWNER_WORDS.strip()
         self.assertIn(words, (home / '.claude/CLAUDE.md').read_text())
         self.assertEqual((home / '.claude/CLAUDE.md').read_text().count('## Ask first'), 1)
-        hook = home / '.local/share/dev-platform-naming/hooks/session-title.py'
+        hook = home / '.local/share/raspy-naming/hooks/session-title.py'
         out = subprocess.run(['python3', str(hook)], input=json.dumps({'session_id': 'x', 'hook_event_name': 'UserPromptSubmit',
                              'prompt': 'Fix the login redirect bug', 'cwd': str(tmp)}), env=env, capture_output=True, text=True)
         title = json.loads(out.stdout)['hookSpecificOutput']['sessionTitle']
@@ -76,9 +76,9 @@ class TitleBundle(unittest.TestCase):
         self.addCleanup(shutil.rmtree, tmp)
         home = tmp / 'home'
         (home / '.claude').mkdir(parents=True)
-        block = ('<!-- dev-platform guardrails: begin (managed by ai-guardrails; edit outside this block) -->\n'
+        block = ('<!-- raspy guardrails: begin (managed by ai-guardrails; edit outside this block) -->\n'
                  f'{NAMING_RULE}\n\n@/opt/dev-platform/current/skills/develop/owner-words.md\n'
-                 '<!-- dev-platform guardrails: end -->\n')
+                 '<!-- raspy guardrails: end -->\n')
         (home / '.claude/CLAUDE.md').write_text(block)
         script = tmp / 'naming-install.py'
         script.write_text(bundle(self).stdout)
@@ -147,7 +147,7 @@ class ClientBundle(unittest.TestCase):
         self.env['GIT_CONFIG_NOSYSTEM'] = '1'
         self.ste = STE_TEXT.strip('\n')
         self.body = self.ste.split('\n', 1)[1].rsplit('\n', 1)[0]
-        self.prefix = self.home / '.local/share/dev-platform-naming'
+        self.prefix = self.home / '.local/share/raspy-naming'
 
     def run_installer(self, command='install'):
         return subprocess.run(['python3', '-I', str(self.script), command], env=self.env,
@@ -157,8 +157,8 @@ class ClientBundle(unittest.TestCase):
         return subprocess.run(['git', 'config', '--global', *args], env=self.env, capture_output=True, text=True)
 
     def test_client_install_carries_the_portable_rules_once(self):
-        old_title = ('<!-- dev-platform session title: begin (managed by naming-install.py) -->\nold rule\n'
-                     '<!-- dev-platform session title: end -->')
+        old_title = ('<!-- raspy session title: begin (managed by naming-install.py) -->\nold rule\n'
+                     '<!-- raspy session title: end -->')
         (self.home / '.claude/CLAUDE.md').write_text(f'mine\n\n{self.ste}\n\n{old_title}\n')
         # Codex has the STE text with no markers, as on the Mac.
         (self.home / '.codex/AGENTS.md').write_text(f'{self.body}\n\n{old_title}\n')
@@ -185,12 +185,41 @@ class ClientBundle(unittest.TestCase):
         guards = settings['hooks']['PreToolUse']
         self.assertEqual(len(guards), 1)
         self.assertEqual(guards[0]['matcher'], 'Bash')
-        self.assertIn('dev-platform-naming/hooks/pre-tool-use-guard.sh', guards[0]['hooks'][0]['command'])
+        self.assertIn('raspy-naming/hooks/pre-tool-use-guard.sh', guards[0]['hooks'][0]['command'])
         self.assertEqual(len(settings['hooks']['UserPromptSubmit']), 1)
         self.assertEqual(self.git_global('--get', 'core.hooksPath').stdout.strip(), str(self.prefix / 'hooks/git'))
         self.assertEqual(self.run_installer('status').returncode, 0)
 
+    def test_an_install_with_the_older_name_gets_the_present_names(self):
+        older = self.home / '.local/share/dev-platform-naming'
+        (older / 'hooks/git').mkdir(parents=True)
+        command = f"python3 '{older}/hooks/session-title.py'"
+        (self.home / '.claude/settings.json').write_text(json.dumps(
+            {'hooks': {'Stop': [{'hooks': [{'type': 'command', 'command': command, 'timeout': 10}]}]}}))
+        block = ('<!-- dev-platform client rules: begin (managed by client-install.py) -->\nold rule\n'
+                 '<!-- dev-platform client rules: end -->')
+        (self.home / '.claude/CLAUDE.md').write_text(f'mine\n\n{block}\n\nalso mine\n')
+        self.git_global('core.hooksPath', str(older / 'hooks/git'))
+        for _ in range(2):
+            run = self.run_installer()
+            self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+            self.assertIn('the folder of an install before the name raspy', run.stderr)
+        settings = json.loads((self.home / '.claude/settings.json').read_text())
+        self.assertEqual(len(settings['hooks']['Stop']), 1)
+        self.assertNotIn('dev-platform-naming', json.dumps(settings))
+        self.assertIn('raspy-naming/hooks/session-title.py', settings['hooks']['Stop'][0]['hooks'][0]['command'])
+        text = (self.home / '.claude/CLAUDE.md').read_text()
+        self.assertNotIn('dev-platform client rules', text)
+        self.assertNotIn('old rule', text)
+        self.assertEqual(text.count('raspy client rules: begin'), 1)
+        self.assertTrue(text.startswith('mine\n\n<!-- raspy client rules: begin'), text[:120])
+        self.assertLess(text.index('raspy client rules: end'), text.index('also mine'))
+        self.assertEqual(self.git_global('--get', 'core.hooksPath').stdout.strip(), str(self.prefix / 'hooks/git'))
+        self.assertEqual(self.run_installer('status').returncode, 0)
+        self.assertTrue(older.is_dir())   # the installer removes no folder
+
     def test_installed_guard_and_git_hooks_run_without_the_platform(self):
+
         run = self.run_installer()
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         guard = self.prefix / 'hooks/pre-tool-use-guard.sh'
@@ -216,7 +245,7 @@ class ClientBundle(unittest.TestCase):
         refused = subprocess.run(commit + ['feat: x\n\nCo-Authored-By: Claude <noreply@anthropic.com>'], env=env,
                                  capture_output=True, text=True)
         self.assertNotEqual(refused.returncode, 0)
-        self.assertIn('dev-platform commit-msg', refused.stderr)
+        self.assertIn('raspy commit-msg', refused.stderr)
         self.assertEqual(subprocess.run(commit + ['feat: x'], env=env).returncode, 0)
 
     def test_owner_hooks_path_and_different_ste_text_are_left_alone(self):

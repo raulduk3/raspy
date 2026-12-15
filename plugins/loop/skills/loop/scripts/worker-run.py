@@ -83,7 +83,8 @@ def main():
     names = ['HOME', 'PATH', 'USER', 'LANG', 'CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS', 'OL_PORTAL']
     # Naming context for hooks in the worker. See docs/session-naming.md.
     names.extend(k for k in os.environ if k.startswith('DEV_SESSION_'))
-    names.extend(os.environ.get('DEV_PLATFORM_ENV_PASS', '').split())
+    # The variable had the name DEV_PLATFORM_ENV_PASS before; it is read when the new one is not set.
+    names.extend((os.environ.get('RASPY_ENV_PASS') or os.environ.get('DEV_PLATFORM_ENV_PASS', '')).split())
     if os.environ.get('LOOP_RUNTIME') == 'pi':
         # A Pi worker: its one key, by name, never on the command line.
         names.extend(['OPENROUTER_API_KEY', 'LOOP_WORKER_MAX_TURNS', 'LOOP_WORKER_TOKEN_LIMIT',

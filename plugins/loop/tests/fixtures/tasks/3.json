@@ -1,6 +1,6 @@
 {
   "$schema": "../../../schemas/task/v1.schema.json",
-  "schema": "dev-platform/task@1",
+  "schema": "raspy/task@1",
   "id": 3,
   "title": "Compare three photo models",
   "kind": "research",

@@ -32,6 +32,14 @@ class Paths(unittest.TestCase):
         with mock.patch.dict(os.environ, {'DEV_PLATFORM_SERVER_HOST': 'build-host'}, clear=True):
             self.assertEqual(paths.server_host(), 'build-host')
 
+    def test_a_tool_variable_with_the_older_name_is_read_when_the_new_one_is_not_set(self):
+        with mock.patch.dict(os.environ, {'DEV_PLATFORM_RIGS': '/older'}, clear=True):
+            self.assertEqual(paths.rigs(), Path('/older'))
+            self.assertEqual(paths.variable('RIGS'), '/older')
+            self.assertIsNone(paths.variable('SEAT_BIN'))
+        with mock.patch.dict(os.environ, {'DEV_PLATFORM_RIGS': '/older', 'RASPY_RIGS': '/new'}, clear=True):
+            self.assertEqual(paths.rigs(), Path('/new'))
+
     def test_shell_form_expands_like_a_hook_shell(self):
         with mock.patch.dict(os.environ, {}, clear=True):
             self.assertEqual(paths.expand(paths.SHELL_HOME + '/hooks'), Path('/opt/dev-platform/current/hooks'))
@@ -43,9 +51,9 @@ class Paths(unittest.TestCase):
 
     def test_the_daemon_path_puts_the_seat_programs_first_only_when_they_exist(self):
         with tempfile.TemporaryDirectory() as d:
-            with mock.patch.dict(os.environ, {'DEV_PLATFORM_SEAT_BIN': d, 'PATH': '/usr/bin'}, clear=True):
+            with mock.patch.dict(os.environ, {'RASPY_SEAT_BIN': d, 'PATH': '/usr/bin'}, clear=True):
                 self.assertEqual(paths.daemon_path('/node/bin'), f'{d}:/node/bin:/usr/bin')
-        with mock.patch.dict(os.environ, {'DEV_PLATFORM_SEAT_BIN': '/nonexistent', 'PATH': '/usr/bin'}, clear=True):
+        with mock.patch.dict(os.environ, {'RASPY_SEAT_BIN': '/nonexistent', 'PATH': '/usr/bin'}, clear=True):
             self.assertEqual(paths.daemon_path('/node/bin'), '/node/bin:/usr/bin')
 
 

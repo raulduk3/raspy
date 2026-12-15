@@ -135,7 +135,7 @@ class FileGuard(unittest.TestCase):
             with self.subTest(tool=tool):
                 done = self.run_tool(tool, str(self.tmp / '.env'))
                 self.assertEqual(done.returncode, 2)
-                self.assertTrue(done.stderr.startswith('dev-platform guard: '), done.stderr)
+                self.assertTrue(done.stderr.startswith('raspy guard: '), done.stderr)
                 self.assertIn('.env', done.stderr)
                 self.assertEqual(len(done.stderr.splitlines()), 1)
         self.assertEqual(self.run_tool('NotebookEdit', str(self.tmp / 'book.pem'), key='notebook_path').returncode, 2)

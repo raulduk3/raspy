@@ -68,6 +68,14 @@ class TaskSchema(unittest.TestCase):
         self.assertEqual(kinds, {'code', 'spec', 'research', 'ops', 'decision', 'writing', 'data'})
         self.assertEqual(tasks_check.problems(files, SCHEMA), [])
 
+    def test_a_task_with_the_identifier_before_the_name_raspy_is_valid(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / '1.json'
+            path.write_text(json.dumps(dict(json.loads((EXAMPLES / '1.json').read_text()), schema='dev-platform/task@1')))
+            self.assertEqual(tasks_check.problems([path], SCHEMA), [])
+            path.write_text(json.dumps(dict(json.loads((EXAMPLES / '1.json').read_text()), schema='other/task@1')))
+            self.assertNotEqual(tasks_check.problems([path], SCHEMA), [])
+
     def test_each_broken_shape_fails(self):
         with tempfile.TemporaryDirectory() as tmp:
             paths = {}

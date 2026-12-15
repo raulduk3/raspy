@@ -392,7 +392,7 @@ class Relations(Write):
         projects.mkdir(exist_ok=True)
         (projects / 'fixture.json').write_text(json.dumps({'schema': 'dev-platform.spec-tree@1', 'name': 'fixture', 'top': None,
                                                           'repositories': [repository]}))
-        self.env['DEV_PLATFORM_PROJECTS'] = str(projects)
+        self.env['RASPY_PROJECTS'] = str(projects)
 
     def test_a_command_works_in_a_worktree_of_the_registered_repository(self):   # SDD-PJ-09
         self.project_record({'name': 'r', 'path': str(self.repo), 'layout': 'single'})
@@ -454,7 +454,7 @@ class Controlled(Write):
         self.projects = self.tmp / 'projects'
         self.projects.mkdir()
         self.record(control=True)
-        self.env['DEV_PLATFORM_PROJECTS'] = str(self.projects)
+        self.env['RASPY_PROJECTS'] = str(self.projects)
 
     def record(self, control):
         data = {'schema': 'dev-platform.spec-tree@1', 'name': 'fixture', 'top': None, 'control': control,
@@ -541,7 +541,7 @@ class Control(Controlled):
                       '<!-- id: SDD-CA-03 | tdd: none -->\n\n- Verified by: the refuse test.\n', after)
         self.assertIn('- Verified by: the store test.\n\n## 3. Records', after)
         self.here('compile', 'fixture')
-        tree = json.loads((self.repo / '.git/dev-platform/tree.data.json').read_text())
+        tree = json.loads((self.repo / '.git/raspy/tree.data.json').read_text())
         self.assertEqual((tree['repositories']['r']['sdd']['CA-03']['group'], tree['faults']), ('section/3', []))
         done = self.here('move', 'TDD-1.1', '--section', '3', expected=1)
         self.assertIn('move takes an SDD item', done.stderr)
@@ -700,7 +700,7 @@ class Ghost(Write):
         (self.projects / 'fixture.json').write_text(json.dumps({
             'schema': 'dev-platform.spec-tree@1', 'name': 'fixture', 'top': None, 'control': True, 'page': str(self.tmp),
             'repositories': [{'name': 'r', 'path': str(self.repo), 'layout': 'single', 'spec_root': str(self.side)}]}))
-        self.env['DEV_PLATFORM_PROJECTS'] = str(self.projects)
+        self.env['RASPY_PROJECTS'] = str(self.projects)
 
     def at(self, folder, *args, expected=0, **kw):
         done = subprocess.run([sys.executable, '-I', str(CLI), *args], env=self.env, capture_output=True, text=True, cwd=folder, **kw)
@@ -843,7 +843,7 @@ class Twin(Write):
         rename_tree(self.repo)
         if not reads_new_names(self.config):
             self.skipTest('the compiler (spectree) does not read a tree with the new names yet')
-        self.env['DEV_PLATFORM_STATE'] = str(self.tmp / 'state-new')
+        self.env['RASPY_STATE'] = str(self.tmp / 'state-new')
         new_out, new_files = self.run_all(new_names)
         for old, new in zip(old_out, new_out):
             self.assertEqual(new, new_names(old))

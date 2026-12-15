@@ -43,11 +43,11 @@ def platform_root():
 
 
 def config_root():
-    return Path(os.environ.get('DEV_PLATFORM_CONFIG') or Path.home() / '.config/dev-platform')
+    return Path(paths.variable('CONFIG') or Path.home() / '.config/dev-platform')
 
 
 def state_root():
-    return Path(os.environ.get('DEV_PLATFORM_STATE') or Path.home() / '.local/state/dev-platform')
+    return Path(paths.variable('STATE') or Path.home() / '.local/state/dev-platform')
 
 
 def config_path():

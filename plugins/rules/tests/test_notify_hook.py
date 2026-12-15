@@ -98,7 +98,7 @@ class NotifyHook(unittest.TestCase):
     def test_the_switch_off_or_no_notify_command_sends_nothing(self):
         self.assertEqual(self.hook('StopFailure', 'rate_limit').returncode, 0)   # no notify on PATH
         self.fake_notify()
-        self.assertEqual(self.hook('StopFailure', 'rate_limit', DEV_PLATFORM_NOTIFY='off').returncode, 0)
+        self.assertEqual(self.hook('StopFailure', 'rate_limit', RASPY_NOTIFY='off').returncode, 0)
         self.assertEqual(self.sent(), [])
 
     def test_a_fault_of_the_notify_command_does_not_fail_the_session(self):

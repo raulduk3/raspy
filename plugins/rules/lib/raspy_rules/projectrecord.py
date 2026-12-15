@@ -51,7 +51,7 @@ import sys
 
 from raspy_spec import specnames as sn
 from raspy_spec import spectree
-from . import tiers
+from . import paths, tiers
 
 # A record of @1 names the places of the specification with the old names (sdd: the requirements, tdd: the design);
 # a record of @2 with the new names (srs: the requirements, sdd: the design). This module keeps the schema of each
@@ -81,11 +81,11 @@ class Refused(Exception):
 
 
 def projects_dir():
-    return Path(os.environ.get('DEV_PLATFORM_PROJECTS') or Path.home() / '.config/dev-platform/projects')
+    return Path(paths.variable('PROJECTS') or Path.home() / '.config/dev-platform/projects')
 
 
 def env_dir():
-    return Path(os.environ.get('DEV_PLATFORM_ENV_DIR') or Path.home() / '.config/dev-platform/env.d')
+    return Path(paths.variable('ENV_DIR') or Path.home() / '.config/dev-platform/env.d')
 
 
 def place_fields(schema):
@@ -165,7 +165,7 @@ def env_text(record_name, repo):
             raise Refused(f'record {record_name}: work.env.{key} is no variable name with a text value')
         rows.append(f'export {key}={shlex.quote(str(Path(value).expanduser()) if value.startswith("~") else value)}')
     if work.get('check'):
-        rows.append(f'export DEV_PLATFORM_CHECK={shlex.quote(work["check"])}')
+        rows.append(f'export RASPY_CHECK={shlex.quote(work["check"])}')
     if not rows:
         return None
     return '\n'.join([HEAD.replace('the project records', f'the project record {record_name}')] + rows) + '\n'
@@ -214,7 +214,7 @@ def read_env(file):
             if folders[-1] not in ('$PATH', '${PATH}') or any('$' in f for f in folders[:-1]):
                 return None
             path += folders[:-1]
-        elif '$' in value or key == 'DEV_PLATFORM_CHECK':
+        elif '$' in value or key in ('RASPY_CHECK', paths.OLDER_VARIABLE + 'CHECK'):
             return None
         else:
             env[key] = value
@@ -1268,7 +1268,7 @@ def brief_text(folder):
     git, work = repo.get('git') or {}, repo.get('work') or {}
     listed = data.get('parts')
     on = [p for p in PARTS if (p in listed if isinstance(listed, list) else (p != 'control' or data.get('control') is True))]
-    lines = [f'dev-platform: this folder belongs to the project {data.get("name", file.stem)} (record {short(str(file))}). '
+    lines = [f'raspy: this folder belongs to the project {data.get("name", file.stem)} (record {short(str(file))}). '
              f'The record holds its settings; the files of the repository do not. Change a setting with: dev-project set '
              f'{data.get("name", file.stem)} KEY=VALUE.']
     if isinstance(git.get('tier'), int) and git['tier'] in LANDING:

@@ -18,9 +18,9 @@ try {
   const stub = path.join(tmp, "guard.sh");
   const seen = path.join(tmp, "seen.json");
   fs.writeFileSync(stub, `input="$(cat)"\nprintf '%s' "$input" > '${seen}'\n`
-    + `case "$input" in *"git push"*) echo 'dev-platform guard: a push is refused' >&2; exit 2 ;; esac\nexit 0\n`);
+    + `case "$input" in *"git push"*) echo 'raspy guard: a push is refused' >&2; exit 2 ;; esac\nexit 0\n`);
 
-  assert.deepEqual(check("git push origin main", tmp, stub), { block: true, reason: "dev-platform guard: a push is refused" });
+  assert.deepEqual(check("git push origin main", tmp, stub), { block: true, reason: "raspy guard: a push is refused" });
   assert.deepEqual(JSON.parse(fs.readFileSync(seen, "utf8")),
     { tool_name: "Bash", tool_input: { command: "git push origin main" }, cwd: tmp }, "the input shape of Claude Code");
   assert.equal(check("ls -la", tmp, stub), null, "a permitted command runs");
@@ -44,7 +44,7 @@ try {
     // `git push --force` is refused in each repository and at each tier, so the real guard needs no setup.
     const result = await call(tool, { command: "git push --force origin topic" });
     assert.equal(result?.block, true, `${tool}: the guard refuses a force push`);
-    assert.match(result.reason, /^dev-platform guard: /);
+    assert.match(result.reason, /^raspy guard: /);
   }
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });

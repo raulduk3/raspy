@@ -1,4 +1,4 @@
-"""The dates of the loop scripts use the zone that DEV_PLATFORM_TIME_ZONE names; the default is UTC."""
+"""The dates of the loop scripts use the zone that RASPY_TIME_ZONE names; the default is UTC."""
 import os
 from pathlib import Path
 import re
@@ -16,9 +16,9 @@ def zone_lines(script):
 
 class TimeZone(unittest.TestCase):
     def today(self, script, zone=None):
-        env = {k: v for k, v in os.environ.items() if k not in ('DEV_PLATFORM_TIME_ZONE', 'TZ')}
+        env = {k: v for k, v in os.environ.items() if k not in ('RASPY_TIME_ZONE', 'DEV_PLATFORM_TIME_ZONE', 'TZ')}
         if zone:
-            env['DEV_PLATFORM_TIME_ZONE'] = zone
+            env['RASPY_TIME_ZONE'] = zone
         code = zone_lines(script) + '\nprintf "%s %s" "$ZONE" "$today"'
         return subprocess.run(['bash', '-c', code], env=env, capture_output=True, text=True, check=True).stdout
 
@@ -31,6 +31,18 @@ class TimeZone(unittest.TestCase):
                 self.assertNotIn('TZ=Etc/UTC', (SCRIPTS / script).read_text())
                 self.assertEqual(self.today(script), f'Etc/UTC {self.date("Etc/UTC")}')
                 self.assertEqual(self.today(script, 'Pacific/Kiritimati'), f'Pacific/Kiritimati {self.date("Pacific/Kiritimati")}')
+
+    def test_the_older_name_of_the_variable_is_read_when_the_new_one_is_not_set(self):
+        clean = {k: v for k, v in os.environ.items() if k not in ('RASPY_TIME_ZONE', 'DEV_PLATFORM_TIME_ZONE', 'TZ')}
+        for script in ('loop.sh', 'loop-sense.sh', 'loop-collect.sh'):
+            with self.subTest(script=script):
+                code = zone_lines(script) + '\nprintf "%s" "$ZONE"'
+                older = dict(clean, DEV_PLATFORM_TIME_ZONE='Pacific/Kiritimati')
+                self.assertEqual(subprocess.run(['bash', '-c', code], env=older, capture_output=True, text=True, check=True).stdout,
+                                 'Pacific/Kiritimati')
+                both = dict(older, RASPY_TIME_ZONE='Asia/Tokyo')
+                self.assertEqual(subprocess.run(['bash', '-c', code], env=both, capture_output=True, text=True, check=True).stdout,
+                                 'Asia/Tokyo')
 
     def test_the_lines_of_the_loop_use_the_zone(self):
         text = (SCRIPTS / 'loop.sh').read_text()

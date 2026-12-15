@@ -32,8 +32,8 @@ fi
 if [ "$tier" = 3 ] && [ -f "${1:-}" ]; then
   attribution='co-authored-by:.*(anthropic|openai|claude|codex|copilot|noreply@)|(^|[^a-z])generated with'
   if grep -v '^#' "$1" | grep -Eiq "$attribution"; then
-    printf 'dev-platform commit-msg: professional repository: no tool or model attribution reaches the ledger\n' >&2
-    printf 'dev-platform commit-msg: remove the Co-authored-by line or the generated-with line\n' >&2
+    printf 'raspy commit-msg: professional repository: no tool or model attribution reaches the ledger\n' >&2
+    printf 'raspy commit-msg: remove the Co-authored-by line or the generated-with line\n' >&2
     exit 1
   fi
 fi

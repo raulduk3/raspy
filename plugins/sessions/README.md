@@ -69,7 +69,7 @@ These parts are not in the plugin and stay with the machine:
 
 ## Names that will change
 
-The state folder, the settings folder and the environment variables keep the older name `dev-platform` in this version. A later version moves them.
+The state folder, the settings folder and the environment variables keep the older name `dev-platform` in this version. A later version moves them. The naming installer uses the folders `~/.local/share/raspy-naming` and `~/.local/state/raspy-naming`; an install with the older name `dev-platform-naming` gets the present names when the installer runs again.
 
 ## Two owners of the title hook
 

@@ -39,9 +39,9 @@ if [ "$decisions" != open ]; then
   touched="$(git diff --cached --no-renames --name-only $filter -- docs/decisions 2>/dev/null)"
   ledger="$(git diff --cached --no-renames --name-only --diff-filter=A 2>/dev/null | grep -E '(^|/)SPEC-AMENDMENTS\.md$' || true)"
   if [ -n "$touched$ledger" ]; then
-    printf 'dev-platform pre-commit: this repository has decisions=%s: it keeps no decision record, and old records are read-only history\n' "$decisions" >&2
+    printf 'raspy pre-commit: this repository has decisions=%s: it keeps no decision record, and old records are read-only history\n' "$decisions" >&2
     printf '%s\n' $touched $ledger | head -10 | sed 's/^/  /' >&2
-    printf 'dev-platform pre-commit: change the specification itself and give the reason in the commit message; unstage these paths (git restore --staged <path>)\n' >&2
+    printf 'raspy pre-commit: change the specification itself and give the reason in the commit message; unstage these paths (git restore --staged <path>)\n' >&2
     exit 1
   fi
 fi

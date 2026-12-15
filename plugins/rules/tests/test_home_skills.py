@@ -213,6 +213,20 @@ class SessionEntry(Tree):
         # Claude Code follows the include, so its block does not change with the text of the file.
         self.assertIn(f'@{values}', guardrails.block('claude', self.release))
 
+    def test_a_block_with_the_marks_before_the_name_raspy_is_replaced_in_its_place(self):
+        (self.release / 'skills/develop').mkdir(parents=True)
+        path = self.home / '.codex/AGENTS.md'
+        path.parent.mkdir(parents=True, exist_ok=True)
+        older = [mark.replace('raspy', 'dev-platform', 1) for mark in (guardrails.BEGIN, guardrails.END)]
+        path.write_text(f'mine\n\n{older[0]}\nold text\n{older[1]}\n\nalso mine\n')
+        guardrails.write_block(path, guardrails.block('codex', self.release))
+        text = path.read_text()
+        self.assertTrue(text.startswith('mine\n\n' + guardrails.BEGIN), text[:200])
+        self.assertTrue(text.endswith(guardrails.END + '\n\nalso mine\n'), text[-200:])
+        self.assertEqual(text.count('guardrails: begin'), 1)
+        self.assertNotIn(older[0], text)
+        self.assertNotIn('old text', text)
+
     def test_the_public_base_names_people_and_roles_by_the_general_terms(self):
         text = (ROOT / 'skills/develop/SKILL.md').read_text()
         for term in ('the owner', 'the engineering role', 'operations role', 'the personal role', 'the machine'):

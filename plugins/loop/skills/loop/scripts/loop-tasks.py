@@ -43,6 +43,19 @@ DONE = TASKS + 'done/'
 NAME = re.compile(r'^(\d+)(?:-[^/]+\.md|\.json)$')
 PLATFORM = Path(__file__).resolve().parents[3]
 SCHEMA = 'docs/tasks/task.schema.json'
+TASK_SCHEMA = 'raspy/task@1'
+# The identifier before the name raspy. The task schema permits the two. A repository whose own copy of the task
+# schema permits only the older one keeps it for a new task, so that the check of that repository passes.
+OLDER_TASK_SCHEMA = 'dev-platform/task@1'
+
+
+def task_schema(checkout):
+    try:
+        rule = json.loads((Path(checkout) / SCHEMA).read_text())['properties']['schema']
+        permitted = rule.get('enum') or [rule.get('const')]
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return TASK_SCHEMA
+    return OLDER_TASK_SCHEMA if OLDER_TASK_SCHEMA in permitted and TASK_SCHEMA not in permitted else TASK_SCHEMA
 WORKER_KINDS = ('code', 'spec')
 
 
@@ -91,7 +104,7 @@ def new_json(checkout, number, args):
         sys.exit('loop-tasks: a JSON task needs --goal, for example --goal G-1')
     scope = [p.strip() for p in args.scope.split(',') if p.strip()]
     depends = [int(n) for n in re.findall(r'#(\d+)', args.depends or '')]
-    data = {'$schema': 'task.schema.json', 'schema': 'dev-platform/task@1', 'id': number, 'title': args.title.strip(),
+    data = {'$schema': 'task.schema.json', 'schema': task_schema(checkout), 'id': number, 'title': args.title.strip(),
             'kind': args.kind, 'goal': args.goal, 'state': 'ready' if args.ready else 'draft',
             'depends_on': depends, 'refs': [],
             'brief': PLACEHOLDER + 'the task in prose: what is true now, the change and why',

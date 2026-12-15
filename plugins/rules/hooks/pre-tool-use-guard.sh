@@ -27,7 +27,7 @@
 # Tier 3 repositories (and a path with no tier) also refuse tool or model attribution and
 # claude/, codex/ and copilot/ branch pushes. The tier comes from lib/raspy_rules/tiers.py.
 # An operator who needs one of these runs it in a terminal, not through the agent. Set
-# DEV_PLATFORM_ALLOW_MUTATIONS=1 in the agent's environment to lift the ssh and docker rules for a
+# RASPY_ALLOW_MUTATIONS=1 in the agent's environment to lift the ssh and docker rules for a
 # session the owner is driving; the push and merge rules stay.
 set -euo pipefail
 
@@ -53,7 +53,7 @@ professional=0
 case ",${found_off:-}," in *,git,*) professional=0 ;; esac
 
 refuse() {
-  printf 'dev-platform guard: %s\n' "$1" >&2
+  printf 'raspy guard: %s\n' "$1" >&2
   exit 2
 }
 
@@ -87,6 +87,8 @@ spec_guard="${RASPY_HOME:-$guard_dir/../../..}/plugins/spec/hooks/spec_guard.py"
 if [ -f "$spec_guard" ]; then
   spec_status=0
   spec_reason="$(printf '%s' "$input" | python3 -I "$spec_guard" 2>/dev/null)" || spec_status=$?
+  # The reason has the prefix of the guard; a spec guard of a version before the name raspy has the older prefix.
+  spec_reason="${spec_reason#raspy guard: }"
   [ "$spec_status" -eq 2 ] && refuse "${spec_reason#dev-platform guard: }"
 fi
 
@@ -129,7 +131,7 @@ if [ "$professional" = "1" ]; then
   fi
 fi
 
-if [ "${DEV_PLATFORM_ALLOW_MUTATIONS:-0}" != "1" ]; then
+if [ "${RASPY_ALLOW_MUTATIONS:-${DEV_PLATFORM_ALLOW_MUTATIONS:-0}}" != "1" ]; then
   # Container and service mutations.
   if printf '%s' "$flat" | grep -Eq '(^|[;&|] *)(docker +compose|docker-compose)[^;&|]*\b(up|restart|down|stop|kill|rm)\b'; then
     refuse "docker compose up/restart/down/stop is refused; deploys and restarts are the owner's, in a terminal"

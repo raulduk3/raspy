@@ -17,7 +17,7 @@ class PstackModel(unittest.TestCase):
 
     def run_model(self, *args, expected=0):
         env = dict(os.environ, DEV_PLATFORM_PSTACK_MODELS=str(self.file),
-                   DEV_PLATFORM_PSTACK_SYSTEM=str(self.system))
+                   RASPY_PSTACK_SYSTEM=str(self.system))
         result = subprocess.run([str(ROOT / 'bin/pstack-model'), *args],
                                 capture_output=True, text=True, env=env)
         self.assertEqual(result.returncode, expected, result.stdout + result.stderr)
@@ -154,11 +154,17 @@ class PstackModel(unittest.TestCase):
         self.system.write_text('tier judgment: codex:gpt-6.1-sol\n')
         other_home = Path(self.tmp.name) / 'second'
         other_home.mkdir()
-        env = dict(os.environ, HOME=str(other_home), DEV_PLATFORM_PSTACK_SYSTEM=str(self.system))
+        env = dict(os.environ, HOME=str(other_home), RASPY_PSTACK_SYSTEM=str(self.system))
         env.pop('DEV_PLATFORM_PSTACK_MODELS', None)
         theirs = subprocess.run([str(ROOT / 'bin/pstack-model'), 'resolve', 'judgment-max'],
                                 capture_output=True, text=True, env=env).stdout
         self.assertEqual(theirs, self.run_model('resolve', 'judgment-max').stdout)
+        # The older name of the variable is read when the new one is not set.
+        del env['RASPY_PSTACK_SYSTEM']
+        env['DEV_PLATFORM_PSTACK_SYSTEM'] = str(self.system)
+        older = subprocess.run([str(ROOT / 'bin/pstack-model'), 'resolve', 'judgment-max'],
+                               capture_output=True, text=True, env=env).stdout
+        self.assertEqual(older, theirs)
 
 
 if __name__ == '__main__':

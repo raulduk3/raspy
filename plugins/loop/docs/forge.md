@@ -25,7 +25,7 @@ A rig folder (`~/dev/rigs/<rig>`) holds `forge.json`, `culture.md`, `rig.yaml`, 
 
 ```json
 {
-  "schema": "dev-platform.forge@1",
+  "schema": "raspy.forge@1",
   "kind": "forge",
   "project": "name-of-the-project-record",
   "commands": {

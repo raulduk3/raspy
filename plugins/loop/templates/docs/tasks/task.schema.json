@@ -1,14 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://dev-platform.local/schemas/task/v1.schema.json",
-  "title": "dev-platform task item, version 1",
+  "$id": "https://raspy.local/schemas/task/v1.schema.json",
+  "title": "raspy task item, version 1",
   "description": "One task in docs/tasks/<N>.json. Decision 0002, SRS area TK. Git records done (a commit on the base with the trailer `Task: #<N>`), so there is no done field.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schema", "id", "title", "kind", "goal", "state", "brief", "work", "acceptance", "created"],
   "properties": {
     "$schema": { "type": "string", "description": "Optional path to this schema, for editors." },
-    "schema": { "const": "dev-platform/task@1" },
+    "schema": { "enum": ["raspy/task@1", "dev-platform/task@1"], "description": "The second value is the identifier before the name raspy. A task that has it stays valid." },
     "id": { "$ref": "#/$defs/task_id" },
     "title": {
       "type": "string",

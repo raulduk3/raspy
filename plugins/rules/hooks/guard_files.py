@@ -124,7 +124,7 @@ def main():
     full = path if os.path.isabs(path) else os.path.join(cwd if isinstance(cwd, str) and cwd else os.getcwd(), path)
     pattern = secret_name(full)
     if pattern and os.path.lexists(full):
-        print(f'dev-platform guard: {path} is a file with a secret name ({pattern}). No agent changes it: the file '
+        print(f'raspy guard: {path} is a file with a secret name ({pattern}). No agent changes it: the file '
               'is not in the history, so a write destroys the only copy. The owner edits it in a terminal.',
               file=sys.stderr)
         return 2

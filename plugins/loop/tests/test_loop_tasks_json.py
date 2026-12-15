@@ -135,6 +135,22 @@ class LoopTasksJson(unittest.TestCase):
         self.assertIn('<td>#1</td><td>Fix the menu</td><td></td><td></td>', out)
         self.assertIn('G-1', out)
 
+    def test_new_keeps_the_older_identifier_where_the_schema_of_the_repository_permits_only_that(self):
+        env = dict(ENV, LOOP_TASKS='json')
+        made = subprocess.run(['python3', str(TASKS), str(self.repo), 'HEAD', 'new', 'Add the menu icon', '--scope', 'src/menu/',
+                               '--goal', 'G-1'], capture_output=True, text=True, env=env)
+        self.assertEqual(made.stdout.strip(), 'docs/tasks/4.json', made.stderr)
+        self.assertEqual(json.loads((self.repo / 'docs/tasks/4.json').read_text())['schema'], 'raspy/task@1')
+        # A repository that copied the task schema before the name raspy.
+        schema = self.repo / 'docs/tasks/task.schema.json'
+        data = json.loads(schema.read_text())
+        data['properties']['schema'] = {'const': 'dev-platform/task@1'}
+        schema.write_text(json.dumps(data, indent=2))
+        made = subprocess.run(['python3', str(TASKS), str(self.repo), 'HEAD', 'new', 'Add the menu text', '--scope', 'src/menu/',
+                               '--goal', 'G-1'], capture_output=True, text=True, env=env)
+        self.assertEqual(made.stdout.strip(), 'docs/tasks/5.json', made.stderr)
+        self.assertEqual(json.loads((self.repo / 'docs/tasks/5.json').read_text())['schema'], 'dev-platform/task@1')
+
     def test_new_writes_a_json_draft_when_the_repository_opts_in(self):
         env = dict(ENV, LOOP_TASKS='json')
         made = subprocess.run(['python3', str(TASKS), str(self.repo), 'HEAD', 'new', 'Add the menu icon', '--scope', 'src/menu/',

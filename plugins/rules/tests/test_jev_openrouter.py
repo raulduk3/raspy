@@ -44,7 +44,7 @@ class JevOpenRouter(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         url = f'http://127.0.0.1:{self.server.server_port}/v1/chat/completions'
-        env = mock.patch.dict(os.environ, {'DEV_PLATFORM_CONFIG': tmp.name + '/cfg', 'DEV_PLATFORM_STATE': tmp.name + '/state',
+        env = mock.patch.dict(os.environ, {'RASPY_CONFIG': tmp.name + '/cfg', 'RASPY_STATE': tmp.name + '/state',
                                            'JEV_OPENROUTER_URL': url})
         env.start()
         self.addCleanup(env.stop)

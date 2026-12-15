@@ -50,7 +50,7 @@ Every session title on every client uses one format. `bin/ai-title` formats and 
 | `type` | `interactive`, `headless`, `subagent`, `seat` (OpenRig), `loop`, `scheduled`, `web` (ChatGPT, claude.ai), `cloud`. Launchers set `DEV_SESSION_TYPE`. |
 | date | Date the session started. |
 
-Example: `[dev-server/dev-platform] feat(platform): Unify session naming · owner · claude-desktop · anthropic/opus-5-5 · interactive · 2026-11-06`.
+Example: `[dev-server/raspy] feat(platform): Unify session naming · owner · claude-desktop · anthropic/opus-5-5 · interactive · 2026-11-06`.
 
 - Launchers set `DEV_SESSION_WHO`, `DEV_SESSION_ACCOUNT`, `DEV_SESSION_PROVIDER`, `DEV_SESSION_MODEL`
   and `DEV_SESSION_TYPE` when they start an agent.
@@ -158,15 +158,15 @@ gets the same naming from one self-contained installer. It needs only `python3`.
 
 1. On dev-server, write the installer: `bin/ai-title-bundle > ~/.local/share/dev-platform/naming-install.py`.
 2. On the other machine, run: `ssh dev-server 'cat ~/.local/share/dev-platform/naming-install.py' | python3 - install`.
-3. Check it: `python3 ~/.local/share/dev-platform-naming/bin/ai-title check "<a title>"`, or run the
+3. Check it: `python3 ~/.local/share/raspy-naming/bin/ai-title check "<a title>"`, or run the
    installer again with `status` in place of `install`.
 
-The installer puts the formatter and hooks in `~/.local/share/dev-platform-naming`. It adds the
+The installer puts the formatter and hooks in `~/.local/share/raspy-naming`. It adds the
 Claude Code hook to `~/.claude/settings.json` and to each `~/.claude-accounts/*/settings.json`.
 The Claude Code CLI, the desktop app and the IDE extensions read these files. It adds the Codex
 hook to `~/.codex/hooks.json`, and the naming rule and the owner's words
 (`owner-words.md` of the session entry, see "Owner words" below) to each global prompt file. It keeps all other
-settings, backs up each changed file to `~/.local/state/dev-platform-naming/backup/`, and is safe
+settings, backs up each changed file to `~/.local/state/raspy-naming/backup/`, and is safe
 to run again after an update.
 
 ### Client machines: all the portable rules (the laptop)
@@ -195,9 +195,9 @@ the accounts. It does not change the Codex sandbox or approval settings, or any 
 The installer replaces the `naming-install.py` block with its own block, so each prompt file has
 one copy of the title rule. It wraps STE text that has no markers in the markers only when the text
 is the same as `ste100.md` of the session entry. Otherwise it leaves the text and writes a note. It sets
-`core.hooksPath` only when it is unset or points into a dev-platform install. A repository that the
+`core.hooksPath` only when it is unset, names a folder of this installer or points into a dev-platform install. A repository that the
 Mac's `~/.config/dev-platform/repos.conf` does not name is tier 3, so the guard and the git hooks
-apply the strictest rules there. Backups go to `~/.local/state/dev-platform-naming/backup/`.
+apply the strictest rules there. Backups go to `~/.local/state/raspy-naming/backup/`.
 
 ## Owner words
 

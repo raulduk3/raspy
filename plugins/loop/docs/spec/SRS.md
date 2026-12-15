@@ -658,7 +658,7 @@ The reasons:
 
 - Actor: A person or an agent that runs Git on the machine: Claude Code, Codex, Pi, Zed or a terminal.
 - Behavior: The protected refs are the branches main, master and develop. A push to one of them and a delete of one of them are refused, and an unregistered repository gets the rules of tier 3.
-- Observable: Git stops the push with one line that starts with `dev-platform pre-push:` and names the ref and the tier. The remote ref does not change.
+- Observable: Git stops the push with one line that starts with `raspy pre-push:` and names the ref and the tier. The remote ref does not change.
 - Verified by: The pre-push tests push to a local bare remote with plain Git and no agent tool, at each tier and from a linked worktree. The installer tests prove the global hooks path.
 - Limits: At tier 1 a fast-forward push of main or master passes, and at tier 0 the hooks apply no push rule. The land verb has its own rule in this section.
 
@@ -725,7 +725,7 @@ The reasons:
 
 - Actor: A Claude Code session.
 - Behavior: Changes are uncommitted changes of tracked files, or commits that the upstream branch does not hold. The tree is the folder of the session that the harness names, so a session in a linked worktree gets the check of its own worktree.
-- Observable: The session gets one line that starts with `dev-platform:` and gives the result.
+- Observable: The session gets one line that starts with `raspy:` and gives the result.
 - Verified by: The stop check tests of a changed tree, a second stop on the same state, a linked worktree, commits ahead of the upstream, a clean tree at its upstream, and a repository whose only check is the check file of the scripts folder.
 - Limits: A clean tree at its upstream gets no check, and a project whose record turns the full check off gets none. The stop check and the check-once command find the check by one rule, so a repository with no check gets none.
 

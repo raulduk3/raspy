@@ -138,7 +138,8 @@ method_text() {  # <labels>
 if [ "${1:-}" = method ]; then
   method_text "${2:-}"; exit 0
 fi
-BRIEF_CONF="${DEV_PLATFORM_BRIEF:-$HOME/.config/dev-platform/brief.conf}"
+# Each variable RASPY_NAME had the name DEV_PLATFORM_NAME before. The older name is read when the new one is not set.
+BRIEF_CONF="${RASPY_BRIEF:-${DEV_PLATFORM_BRIEF:-$HOME/.config/dev-platform/brief.conf}}"
 [ -f "$BRIEF_CONF" ] && . "$BRIEF_CONF"
 state="${LOOP_STATE_DIR:-$HOME/.local/state/dev-platform/loop}"
 verb="${1:?status|state|plan|start|go|pause|resume|tick|collect|fold|drop|close|land|finish|tidy|tasks|tier}"; repo="${2:?owner/repo}"; shift 2
@@ -150,8 +151,8 @@ for limit in "$CAP" "$MAX_TURNS" "$MAX_SECONDS" "$TOKEN_CEILING"; do
   case "$limit" in ''|*[!0-9]*|0) echo "loop: worker limits must be positive integers" >&2; exit 2 ;; esac
 done
 [[ "$repo" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || { echo "loop: invalid owner/repo" >&2; exit 2; }
-# The zone of the dates of the loop (DEV_PLATFORM_TIME_ZONE); the default is UTC.
-ZONE="${DEV_PLATFORM_TIME_ZONE:-Etc/UTC}"
+# The zone of the dates of the loop (RASPY_TIME_ZONE); the default is UTC.
+ZONE="${RASPY_TIME_ZONE:-${DEV_PLATFORM_TIME_ZONE:-Etc/UTC}}"
 today="$(TZ="$ZONE" date +%Y-%m-%d)"
 # The repository's tier record (SDD-SC-01): one reader for the loop, the guard and ghx.
 t_tier=3; t_forge=none; t_tracker=github; t_tasks=md; t_slots=2; t_large=0; t_base=""; t_keep=""; t_spec=single; t_decisions=none
@@ -702,16 +703,17 @@ launch_worker() {  # issue worktree model branch title [labels scope]: start a n
     '{account_id:$id, runtime:"claude", attempted_at:$at, scope:"new worker attempt"}' >> "$out/workers/$i.account.jsonl"
   session_title="$(session_title_for claude-cli anthropic "$model" "$selected_account" "$i" "$wt" "$branch" "$title" "$labels" "$scope")"
   common="$(git -C "$wt" rev-parse --path-format=absolute --git-common-dir)"
-  envf="${DEV_PLATFORM_ENV_DIR:-$HOME/.config/dev-platform/env.d}/$(basename "$(dirname "$common")").sh"
+  envf="${RASPY_ENV_DIR:-${DEV_PLATFORM_ENV_DIR:-$HOME/.config/dev-platform/env.d}}/$(basename "$(dirname "$common")").sh"
   rm -f "$out/workers/$i.exit"
   ( cd "$wt" || exit 2
     [ ! -f "$envf" ] || . "$envf"
-    for v in ${DEV_PLATFORM_ENV_PASS:-}; do
+    RASPY_ENV_PASS="${RASPY_ENV_PASS:-${DEV_PLATFORM_ENV_PASS:-}}"
+    for v in $RASPY_ENV_PASS; do
       [[ "$v" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || { echo "loop: invalid environment variable name" >&2; exit 2; }
-      case "$v" in HOME|PATH|USER|LANG|TERM|BASH_ENV|ENV|SHELLOPTS|*TOKEN*|*SECRET*|*PASSWORD*|*CREDENTIAL*|*_KEY) echo "loop: reserved or credential variable in DEV_PLATFORM_ENV_PASS" >&2; exit 2 ;; esac
+      case "$v" in HOME|PATH|USER|LANG|TERM|BASH_ENV|ENV|SHELLOPTS|*TOKEN*|*SECRET*|*PASSWORD*|*CREDENTIAL*|*_KEY) echo "loop: reserved or credential variable in RASPY_ENV_PASS" >&2; exit 2 ;; esac
       export "$v"
     done
-    export DEV_PLATFORM_ENV_PASS
+    export RASPY_ENV_PASS
     export DEV_SESSION_WHO="loop#$i" DEV_SESSION_TYPE=loop DEV_SESSION_PROVIDER=anthropic DEV_SESSION_MODEL="$model"
     export DEV_SESSION_ACCOUNT="$selected_account"
     export CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS="${LOOP_BG_WAIT_CEILING_MS:-900000}"
@@ -753,7 +755,9 @@ end_rig() {  # remove the rig worktree and branch, record the rig closed, steer 
   [ -d "$(rig_wt "$rig")" ] && git -C "$dir" worktree remove --force "$(rig_wt "$rig")"
   # The check folder and the marker of a goal forge end with the goal (dev-forge batch, dev-forge loop).
   [ ! -d "$dir/.claude/worktrees/forge-check" ] || git -C "$dir" worktree remove --force "$dir/.claude/worktrees/forge-check" || true
-  rm -f "$(git -C "$dir" rev-parse --path-format=absolute --git-common-dir)/dev-platform/orchestrated"
+  # The folder of the marker had the name dev-platform before; a marker there ends too.
+  rm -f "$(git -C "$dir" rev-parse --path-format=absolute --git-common-dir)/raspy/orchestrated" \
+        "$(git -C "$dir" rev-parse --path-format=absolute --git-common-dir)/dev-platform/orchestrated"
   git -C "$dir" branch -D "$rig" >/dev/null 2>&1 || true
   mv "$ctl/rig-branch" "$out/rig-branch.closed"; echo "$rig" > "$ctl/last-rig"; echo pause > "$ctl/steer"
 }

@@ -14,14 +14,17 @@ root="$(git rev-parse --show-toplevel 2>/dev/null)" || { echo 'check-once: not i
 cd "$root"
 common="$(git rev-parse --path-format=absolute --git-common-dir)"
 repo_name="$(basename "$(dirname "$common")")"
-env_file="${DEV_PLATFORM_ENV_DIR:-$HOME/.config/dev-platform/env.d}/$repo_name.sh"
+# Each variable RASPY_NAME had the name DEV_PLATFORM_NAME before. The older name is read when the new one is not set.
+env_file="${RASPY_ENV_DIR:-${DEV_PLATFORM_ENV_DIR:-$HOME/.config/dev-platform/env.d}}/$repo_name.sh"
 # Source before resolving the runner: PATH and BUN_PATH may select a pinned toolchain.
 # Only the environment file can state the check command: a variable of the session does not.
-unset DEV_PLATFORM_CHECK
+unset RASPY_CHECK DEV_PLATFORM_CHECK
 [ ! -f "$env_file" ] || . "$env_file"
-if [ -n "${DEV_PLATFORM_CHECK:-}" ]; then
+# An environment file that was written before the rename states the check with the older name.
+RASPY_CHECK="${RASPY_CHECK:-${DEV_PLATFORM_CHECK:-}}"
+if [ -n "${RASPY_CHECK:-}" ]; then
   # The project record states the check command (work.check; dev-project sync writes this file).
-  check_cmd=(bash -c "$DEV_PLATFORM_CHECK"); check_name="$DEV_PLATFORM_CHECK"
+  check_cmd=(bash -c "$RASPY_CHECK"); check_name="$RASPY_CHECK"
 elif [ -x "$root/bin/check" ]; then
   check_cmd=("$root/bin/check"); check_name=bin/check
 elif [ -f "$root/package.json" ] && python3 -c 'import json; import sys; sys.exit(not isinstance(json.load(open("package.json")).get("scripts", {}).get("check"), str))'; then
@@ -35,7 +38,10 @@ else
   exit 2
 fi
 if [ "${1:-}" = --source ]; then printf '%s\n' "$check_name"; exit 0; fi
-mark="$(git rev-parse --path-format=absolute --git-path dev-platform)"
+mark="$(git rev-parse --path-format=absolute --git-path raspy)"
+# The folder had the name dev-platform before. A Git folder that has only the older folder keeps it.
+older_mark="$(git rev-parse --path-format=absolute --git-path dev-platform)"
+[ -d "$mark" ] || [ ! -d "$older_mark" ] || mark="$older_mark"
 mkdir -p "$mark"
 tree_hash() {
   python3 - "$env_file" "${check_cmd[@]}" <<'PY'

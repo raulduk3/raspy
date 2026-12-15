@@ -18,7 +18,7 @@ import sys
 
 SOURCES = ('spectree.py', 'specwrite.py', 'specnames.py')
 # No word of this list is in a copy. The check runs on each export.
-FORBIDDEN = re.compile(r'dev-platform|dev-spec|dev-project|dev-loop|dev-forge|raspy_spec|DEV_PLATFORM|specexport', re.I)
+FORBIDDEN = re.compile(r'raspy|dev-platform|dev-spec|dev-project|dev-loop|dev-forge|DEV_PLATFORM|specexport', re.I)
 LAUNCHER = '''#!/usr/bin/env python3
 """{name}: compile and check the specification tree of this repository. See {name} --help."""
 import sys
@@ -35,8 +35,11 @@ sys.exit(main())
 def neutral(text, name):
     module = name.replace('-', '_')
     text = re.sub(r'\n[ \t]*# export-begin.*?# export-end[^\n]*', '', text, flags=re.S)
-    for old, new in (('dev-platform.spec-tree@1', f'{name}@1'), ('dev-platform.spec-tree@2', f'{name}@2'), ('DEV_PLATFORM_', module.upper() + '_'),
-                     ('dev-platform', name), ('dev-spec', name), ('raspy_spec', module)):
+    # The copy holds no name of the platform: not the name raspy and not the name before it. Where the source reads
+    # a new name and then an older name, the copy reads the neutral name two times.
+    for old, new in (('dev-platform.spec-tree@1', f'{name}@1'), ('dev-platform.spec-tree@2', f'{name}@2'),
+                     ('RASPY_', module.upper() + '_'), ('DEV_PLATFORM_', module.upper() + '_'), ('raspy_spec', module),
+                     ('dev-platform', name), ('dev-spec', name), ('raspy', name)):
         text = text.replace(old, new)
     return text
 

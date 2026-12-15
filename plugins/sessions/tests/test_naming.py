@@ -12,11 +12,11 @@ from raspy_sessions import naming  # noqa: E402
 class NamingTest(unittest.TestCase):
     def test_format_round_trips(self):
         title = naming.format_title('feat(platform): Unify session naming', client='claude-desktop', who='owner',
-                                    host='dev-server', project='dev-platform', date='2026-11-06',
+                                    host='dev-server', project='raspy', date='2026-11-06',
                                     provider='anthropic', model='claude-opus-5-5', kind='interactive')
-        self.assertEqual(title, '[dev-server/dev-platform] feat(platform): Unify session naming · owner · claude-desktop · anthropic/opus-5-5 · interactive · 2026-11-06')
+        self.assertEqual(title, '[dev-server/raspy] feat(platform): Unify session naming · owner · claude-desktop · anthropic/opus-5-5 · interactive · 2026-11-06')
         fields = naming.parse(title)
-        self.assertEqual((fields['project'], fields['purpose'], fields['area']), ('dev-platform', 'feat', 'platform'))
+        self.assertEqual((fields['project'], fields['purpose'], fields['area']), ('raspy', 'feat', 'platform'))
         self.assertEqual(naming.problems(title), [])
 
     def test_a_title_keeps_what_and_is_idempotent(self):
@@ -49,11 +49,11 @@ class NamingTest(unittest.TestCase):
         self.assertEqual(naming.infer_purpose('Smart links for CRM file uploads')[0], 'feat')
 
     def test_short_title_is_the_tmux_window_name(self):
-        self.assertEqual(naming.short_title('fix(accounts): Thing #3', 'dev-platform'), 'dev-platform:fix(accounts)')
+        self.assertEqual(naming.short_title('fix(accounts): Thing #3', 'raspy'), 'raspy:fix(accounts)')
         self.assertEqual(naming.short_title('plain words', 'x'), 'x:chat(plain)')
 
     def test_project_from_vanished_worktree(self):
-        self.assertEqual(naming.project_of('/nope/dev-platform/.claude/worktrees/x', home='/home/owner'), 'dev-platform')
+        self.assertEqual(naming.project_of('/nope/raspy/.claude/worktrees/x', home='/home/owner'), 'raspy')
         self.assertEqual(naming.project_of('/home/owner', home='/home/owner'), 'home')
 
 

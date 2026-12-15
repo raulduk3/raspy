@@ -24,7 +24,7 @@ The tools need Python 3. They use no package outside the standard library. Some 
 | Place | Purpose |
 | --- | --- |
 | The defaults (`pstack-model defaults`) | Each tier and each role has a line. |
-| `/etc/dev-platform/pstack-models.md` | The file of the machine, for each user. `DEV_PLATFORM_PSTACK_SYSTEM` names a different file. |
+| `/etc/dev-platform/pstack-models.md` | The file of the machine, for each user. `RASPY_PSTACK_SYSTEM` names a different file. |
 | `~/.config/dev-platform/pstack-models.md` | The file of one user. `DEV_PLATFORM_PSTACK_MODELS` names a different file. |
 
 The defaults hold a start line for each of the three general roles: `assistant start`, `ops start` and `engineer start`. A machine that gives a role its own name adds a `<name> start` line to its file.

@@ -39,7 +39,7 @@ class NewRepo(unittest.TestCase):
     def test_the_dependabot_zone_is_a_setting_with_utc_as_default(self):
         self.new_repo()
         self.assertIn('timezone: "Etc/UTC"', (self.tmp / 'game/.github/dependabot.yml').read_text())
-        self.env['DEV_PLATFORM_TIME_ZONE'] = 'Europe/Berlin'
+        self.env['RASPY_TIME_ZONE'] = 'Europe/Berlin'
         other = self.tmp / 'other'
         subprocess.run([str(self.tmp / 'bin/new-repo'), str(other), '--owner', 'someone'], capture_output=True, text=True, env=self.env)
         self.assertIn('timezone: "Europe/Berlin"', (other / '.github/dependabot.yml').read_text())
@@ -51,7 +51,7 @@ class NewRepo(unittest.TestCase):
         home = Path(self.env['HOME'])
         (home / '.config/dev-platform').mkdir(parents=True)
         (home / '.config/dev-platform/roles.json').write_text('{"engineer": "builder"}')
-        self.env['DEV_PLATFORM_OWNER_NAME'] = 'Pat & Co'
+        self.env['RASPY_OWNER_NAME'] = 'Pat & Co'
         other = self.tmp / 'other'
         result = subprocess.run([str(self.tmp / 'bin/new-repo'), str(other), '--owner', 'someone', '--personal'],
                                 capture_output=True, text=True, env=self.env)
@@ -111,7 +111,7 @@ class NewRepo(unittest.TestCase):
         check = [sys.executable, str(game / 'scripts/checks/tasks.py'), '--cwd', str(game)]
         env = dict(self.env, PATH=self.env['PATH'] + ':' + str(Path.home() / '.local/bin'), HOME=str(Path.home()))
         self.assertEqual(subprocess.run(check, capture_output=True, text=True, env=env).returncode, 0)
-        (game / 'docs/tasks/1.json').write_text(json.dumps({'schema': 'dev-platform/task@1', 'id': 1, 'title': 'x'}))
+        (game / 'docs/tasks/1.json').write_text(json.dumps({'schema': 'raspy/task@1', 'id': 1, 'title': 'x'}))
         self.assertEqual(subprocess.run(check, capture_output=True, text=True, env=env).returncode, 1)
 
     def test_an_unregistered_repository_keeps_markdown_tasks(self):

@@ -51,8 +51,12 @@ from . import paths, roles
 SKILL_DIRS = ('.claude/skills', '.agents/skills')
 # An older install also linked each skill here. Codex reads ~/.agents/skills too, so the links of ours here are removed.
 OLD_SKILL_DIRS = ('.codex/skills',)
-BEGIN = '<!-- dev-platform guardrails: begin (managed by ai-guardrails; edit outside this block) -->'
-END = '<!-- dev-platform guardrails: end -->'
+BEGIN = '<!-- raspy guardrails: begin (managed by ai-guardrails; edit outside this block) -->'
+END = '<!-- raspy guardrails: end -->'
+# The two marks before the name raspy. A file that holds them gets the present marks in the same place.
+OLDER_MARKS = ((BEGIN.replace('raspy', 'dev-platform', 1), BEGIN), (END.replace('raspy', 'dev-platform', 1), END))
+# The installer of bin/ai-title-bundle names its hooks below one of these folders (the second is the older name).
+NAMING_MARKS = ('raspy-naming/hooks/', 'dev-platform-naming/hooks/')
 # Links that once pointed into a platform install: the shared one, and the old Mac layouts.
 OURS = ('/opt/dev-platform/', '/Dev/dev-platform/', '/.local/share/dev-platform/', '/opt/raspy/')
 # The plugin rules of raspy: the Codex rules, the Git hooks and the Pi guard are its own files. A home gets the stable
@@ -257,7 +261,7 @@ def codex_title_hook(home, release):
     hooks_json = home / '.codex/hooks.json'
     if not source.is_file():
         return [f'no Codex title hook: {source} is missing (install the plugin sessions)']
-    if hooks_json.exists() and 'dev-platform-naming/hooks/' in hooks_json.read_text():
+    if hooks_json.exists() and any(mark in hooks_json.read_text() for mark in NAMING_MARKS):
         return []
     link = home / '.codex/hooks' / TITLE_HOOK
     link.parent.mkdir(parents=True, exist_ok=True)
@@ -629,8 +633,11 @@ def block(kind, release, values=None):
 def write_block(path, text):
     """Put the marked block in the file, replacing an earlier one; everything else stays."""
     old = path.read_text() if path.exists() else ''
-    if BEGIN in old and END in old:
-        head, rest = old.split(BEGIN, 1)
+    marked = old
+    for older, present in OLDER_MARKS:
+        marked = marked.replace(older, present)
+    if BEGIN in marked and END in marked:
+        head, rest = marked.split(BEGIN, 1)
         tail = rest.split(END, 1)[1]
         new = head + text + tail
     else:

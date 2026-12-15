@@ -11,7 +11,9 @@ import uuid
 CONVERSATION = re.compile(r'^conversation-[0-9a-f]{20}$')
 REFERENCE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._/-]{0,199}$')
 SLUG = re.compile(r'^[a-z0-9][a-z0-9._-]{0,119}$')
-SCHEMA = 'dev-platform.conversation.v1'
+SCHEMA = 'raspy.conversation.v1'
+# The identifier before the name raspy. A manifest that has it is read and keeps it.
+OLDER_SCHEMA = 'dev-platform.conversation.v1'
 
 
 def slugify(text, fallback='conversation'):
@@ -73,7 +75,7 @@ def read(store, identifier):
         raise ValueError('invalid conversation manifest')
     if data.get('version') != 1 or data.get('id') != identifier:
         raise ValueError('unsupported conversation manifest')
-    if data.get('schema') not in (None, SCHEMA):
+    if data.get('schema') not in (None, SCHEMA, OLDER_SCHEMA):
         raise ValueError('unsupported conversation manifest')
     return data
 
@@ -93,7 +95,7 @@ def _write_ref(store, folder, conversation):
         raise ValueError('conversation view cannot be a symlink')
     folder.mkdir(parents=True, exist_ok=True, mode=0o700)
     ref = {
-        'schema': 'dev-platform.conversation-ref.v1',
+        'schema': 'raspy.conversation-ref.v1',
         'id': conversation['id'],
         'slug': conversation['slug'],
         'title': conversation['title'],
@@ -211,7 +213,7 @@ def _write_session_ref(store, conversation, native):
     folder.mkdir(exist_ok=True, mode=0o700)
     fields = ['id', 'runtime', 'store', 'source', 'owner', 'native_id', 'cwd', 'title', 'title_override',
               'branch', 'updated_at', 'status', 'missing', 'revision', 'conversation_id']
-    data = {'schema': 'dev-platform.native-session-ref.v1'}
+    data = {'schema': 'raspy.native-session-ref.v1'}
     data.update({key: native[key] for key in fields if key in native})
     store._write_atomic(folder / f"{native['id']}.json", json.dumps(data, indent=2, sort_keys=True) + '\n')
 

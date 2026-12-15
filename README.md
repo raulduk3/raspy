@@ -60,7 +60,9 @@ The plugins `rules` and `sessions` have hooks for Claude Code (`hooks/hooks.json
 
 ## Settings and names
 
-The settings folders, the state folders and the environment variables keep the older name `dev-platform` in this version: `~/.config/dev-platform`, `~/.local/state/dev-platform` and `DEV_PLATFORM_*`. The README of each plugin lists the settings that it reads.
+The variables of the tools have the prefix `RASPY_`. The settings folders and the state folders keep the older name `dev-platform` in this version (`~/.config/dev-platform`, `~/.local/state/dev-platform`), and so do the variables that a machine sets for its own install (`DEV_PLATFORM_*`). The README of each plugin lists the settings that it reads.
+
+Some names of the tools had the name `dev-platform` before: a variable `DEV_PLATFORM_NAME` that is now `RASPY_NAME`, the folder `dev-platform` in a Git folder, the folder `dev-platform-naming` of the naming installer, an identifier in stored data, and the marks of a block in an instruction file. For one release, a tool reads the older name where the machine does not have the new one, and it writes the new one.
 
 ## Layout
 

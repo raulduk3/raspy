@@ -19,6 +19,14 @@ from pathlib import Path
 
 DEFAULT_SHARE = '/opt/dev-platform'
 SHELL_HOME = '${DEV_PLATFORM_HOME:-' + DEFAULT_SHARE + '/current}'
+# The prefix of the variables of the tools before the name raspy.
+OLDER_VARIABLE = 'DEV_PLATFORM_'
+
+
+def variable(name):
+    """The value of the tool variable RASPY_<name>. Without it, the value of the variable with the older name
+    (DEV_PLATFORM_<name>), which a machine can still set for one release. None when the two are not set."""
+    return os.environ.get('RASPY_' + name) or os.environ.get(OLDER_VARIABLE + name)
 
 
 def share():
@@ -33,7 +41,7 @@ def install():
 def rigs():
     """Each rig's control folder is rigs()/<rig>, beside the code: rig.yaml or RIG.md, role
     guidance, start prompts, and untracked notes. One place for every project, grouped or not."""
-    return Path(os.environ.get('DEV_PLATFORM_RIGS') or Path.home() / 'dev/rigs').expanduser()
+    return Path(variable('RIGS') or Path.home() / 'dev/rigs').expanduser()
 
 
 def checkout():
@@ -74,8 +82,8 @@ def daemon_path(*first):
     """PATH for the OpenRig daemon, which every seat inherits: the machine's seat programs
     (`claude` and `codex` that start a seat through the launcher, on a resolved account and its
     stored login) come before anything else, then `first`, then the caller's PATH. Only here:
-    nobody else's PATH carries them. DEV_PLATFORM_SEAT_BIN moves them for tests."""
-    seat = Path(os.environ.get('DEV_PLATFORM_SEAT_BIN') or SEAT_BIN)
+    nobody else's PATH carries them. RASPY_SEAT_BIN moves them for tests."""
+    seat = Path(variable('SEAT_BIN') or SEAT_BIN)
     parts = [str(seat)] if seat.is_dir() else []
     return os.pathsep.join([*parts, *map(str, first), os.environ.get('PATH', '')])
 

@@ -57,7 +57,7 @@ organization or to any repository you do not own.
 One token per repository. Do not create a token that spans all repositories.
 
 1. Settings, Developer settings, Personal access tokens, Fine-grained tokens, Generate new token.
-2. Token name: `dev-platform` (use the repository name for each later token).
+2. Token name: `raspy` (use the repository name for each later token).
 3. Resource owner: `engineer-bot`. The repository must already have the bot as a collaborator
    (section 7) before it appears in the list.
 4. Repository access: **Only select repositories**, choose the one repository.
@@ -86,7 +86,7 @@ Create one item in the Private vault:
 - Field `noreply`: the address from section 4
 - Field `mailbox`: `engineer-bot@example.com`, with its own password in a linked item named
   `Mailbox engineer-bot@example.com`
-- Field `token dev-platform`: the fine-grained token, with a note holding its expiry date.
+- Field `token raspy`: the fine-grained token, with a note holding its expiry date.
   Add one field per repository token.
 
 Tools that act as the bot read the token from 1Password at run time. Your own `gh` login is

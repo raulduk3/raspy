@@ -22,8 +22,8 @@ class JevAdapter(unittest.TestCase):
             'OL_SECRET_LAUNCH_ONLY': '1',          # the CLI never reaches the owner's real key
             'PATH': os.environ.get('PATH', ''),
             'HOME': str(self.temp / 'home'),
-            'DEV_PLATFORM_CONFIG': str(self.temp / 'config'),
-            'DEV_PLATFORM_STATE': str(self.temp / 'state'),
+            'RASPY_CONFIG': str(self.temp / 'config'),
+            'RASPY_STATE': str(self.temp / 'state'),
             'PYTHONDONTWRITEBYTECODE': '1',
             'OL_SECRET_LAUNCH_ONLY': '1',     # the machine's own Jev key never reaches a test
         }

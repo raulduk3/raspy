@@ -83,7 +83,7 @@ class Fixture(unittest.TestCase):
         self.tmp = Path(tempfile.mkdtemp(prefix='spec-tree-'))
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
         self.repo = self.tmp / 'repo'
-        self.env = dict(os.environ, DEV_PLATFORM_STATE=str(self.tmp / 'state'),
+        self.env = dict(os.environ, RASPY_STATE=str(self.tmp / 'state'),
                         DEV_PLATFORM_REPOS=str(self.tmp / 'repos.conf'), GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM='1')
         self.write('docs/spec/SDD.md', SDD)
         self.write('docs/spec/TDD.md', TDD)
@@ -613,10 +613,10 @@ class Config(Fixture):
         (projects / 'fixture.json').write_text(json.dumps({
             'schema': spectree.SCHEMA, 'name': 'fixture', 'top': None,
             'repositories': [{'name': 'r', 'path': str(self.repo), 'layout': 'single'}]}))
-        env = dict(self.env, DEV_PLATFORM_PROJECTS=str(projects))
+        env = dict(self.env, RASPY_PROJECTS=str(projects))
         done = subprocess.run([sys.executable, '-I', str(CLI), 'compile', 'fixture'], env=env, capture_output=True, text=True)
         self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertTrue((self.repo / '.git/dev-platform/tree.html').is_file())   # scoped to the repository, in its Git folder
+        self.assertTrue((self.repo / '.git/raspy/tree.html').is_file())   # scoped to the repository, in its Git folder
         self.assertFalse((projects / 'tree.html').exists())
         self.assertEqual(sh(self.repo, 'git', 'status', '--porcelain', '--ignored'), '')   # the compiler writes no file into the working tree
         sh(self.repo, 'git', 'worktree', 'add', '-q', '--detach', str(self.tmp / 'second'))
@@ -685,7 +685,7 @@ class Native(Fixture):
         record = {'schema': spectree.SCHEMA, 'name': 'fixture', 'config': 'spec-tree.json', 'page': str(self.tmp),
                   'repositories': [{'name': 'r', 'path': str(self.repo), 'flag_words': ['button']}]}
         (projects / 'fixture.json').write_text(json.dumps(record))
-        env = dict(self.env, DEV_PLATFORM_PROJECTS=str(projects))
+        env = dict(self.env, RASPY_PROJECTS=str(projects))
         run = lambda *args: subprocess.run([sys.executable, '-I', str(CLI), *args], env=env, capture_output=True, text=True)
         done = run('compile', 'fixture')
         self.assertEqual(done.returncode, 0, done.stderr)
@@ -710,7 +710,7 @@ class Native(Fixture):
         for rel, digest in manifest['files'].items():
             text = (out / rel).read_text()
             self.assertEqual(hashlib.sha256(text.encode()).hexdigest(), digest)
-            for word in ('dev-platform', 'dev-spec', 'raspy_spec', 'DEV_PLATFORM', 'export-begin'):
+            for word in ('raspy', 'dev-platform', 'dev-spec', 'DEV_PLATFORM', 'RASPY_', 'export-begin'):
                 self.assertNotIn(word, text, rel)
         self.write('spec-tree.json', json.dumps({'schema': 'spec-tree@1', 'name': 'fixture', 'top': None,
                                                  'repositories': [{'name': 'r', 'path': '.', 'layout': 'single'}]}))
@@ -835,7 +835,7 @@ class Names(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp(prefix='spec-names-'))
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
-        patch = mock.patch.dict(os.environ, {'DEV_PLATFORM_STATE': str(self.tmp / 'state'), 'GIT_CONFIG_GLOBAL': os.devnull,
+        patch = mock.patch.dict(os.environ, {'RASPY_STATE': str(self.tmp / 'state'), 'GIT_CONFIG_GLOBAL': os.devnull,
                                              'GIT_CONFIG_NOSYSTEM': '1'})
         patch.start()
         self.addCleanup(patch.stop)
@@ -958,6 +958,35 @@ class Names(unittest.TestCase):
                                                                'repositories': [{'name': 'r', 'path': str(repo)}]})
         found = conf['repositories'][0]
         self.assertEqual((found['sdd'], found['tdd'], found['vocab']), ('spec/SRS', 'spec/SDD', specnames.NEW))
+
+
+class OlderName(Fixture):
+    """The name before raspy: a tool variable and the page folder with that name are read where the machine does not
+    have the one with the name raspy."""
+
+    def setUp(self):
+        super().setUp()
+        clean = {k: v for k, v in os.environ.items() if not k.startswith(('RASPY_', 'DEV_PLATFORM_'))}
+        patch = mock.patch.dict(os.environ, clean, clear=True)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def test_a_variable_with_the_older_name_is_read_when_the_new_one_is_not_set(self):
+        os.environ['DEV_PLATFORM_STATE'] = '/older'
+        os.environ['DEV_PLATFORM_PROJECTS'] = '/older/projects'
+        self.assertEqual((spectree.state_root(), spectree.projects_dir()), (Path('/older/spec'), Path('/older/projects')))
+        os.environ['RASPY_STATE'] = '/new'
+        os.environ['RASPY_PROJECTS'] = '/new/projects'
+        self.assertEqual((spectree.state_root(), spectree.projects_dir()), (Path('/new/spec'), Path('/new/projects')))
+
+    def test_a_git_folder_with_only_the_older_page_folder_keeps_it(self):
+        conf = spectree.load_config(self.config, {'schema': 'spec-tree@1', 'name': 'fixture', 'top': None,
+                                                  'repositories': [dict(self.entry, path=str(self.repo))]})
+        self.assertEqual(spectree.output_paths(conf)[0], self.repo / '.git/raspy/tree.html')
+        (self.repo / '.git/dev-platform').mkdir()
+        self.assertEqual(spectree.output_paths(conf)[0], self.repo / '.git/dev-platform/tree.html')
+        (self.repo / '.git/raspy').mkdir()
+        self.assertEqual(spectree.output_paths(conf)[0], self.repo / '.git/raspy/tree.html')
 
 
 if __name__ == '__main__':

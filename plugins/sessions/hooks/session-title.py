@@ -195,7 +195,9 @@ def marker(data):
     if not sid:
         return None
     base = Path(os.environ.get('XDG_STATE_HOME') or Path.home() / '.local/state')
-    return base / 'dev-platform-naming/titled' / sid
+    # The folder had the name dev-platform-naming before. A session that has its file there keeps it.
+    older = base / 'dev-platform-naming/titled' / sid
+    return older if older.exists() else base / 'raspy-naming/titled' / sid
 
 
 def role_of(data):
