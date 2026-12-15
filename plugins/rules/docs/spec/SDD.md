@@ -122,7 +122,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - The secret places come from the secret names of the file rules (SDD-5.21) on the tracked paths, and from one list of key patterns on the tracked text files. The output holds the path and the line number only.
 
 #### SDD-3.15 The change of a record
-<!-- id: SDD-3.15 | implements: SRS-PJ-13, SRS-PJ-14 | code: lib/raspy_rules/projectrecord.py#same_repository, lib/raspy_rules/projectrecord.py#address, lib/raspy_rules/projectrecord.py#connect, lib/raspy_rules/projectrecord.py#setting_place, lib/raspy_rules/projectrecord.py#changed_record, lib/raspy_rules/projectrecord.py#write_change, lib/raspy_rules/projectrecord.py#drop_line, lib/raspy_rules/projectrecord.py#set_command, lib/raspy_rules/projectrecord.py#brief_text, bin/dev-project | tests: tests/test_project_record.py | gap: #47 -->
+<!-- id: SDD-3.15 | implements: SRS-PJ-13, SRS-PJ-14 | code: lib/raspy_rules/projectrecord.py#same_repository, lib/raspy_rules/projectrecord.py#new_names, lib/raspy_rules/projectrecord.py#address, lib/raspy_rules/projectrecord.py#connect, lib/raspy_rules/projectrecord.py#setting_place, lib/raspy_rules/projectrecord.py#changed_record, lib/raspy_rules/projectrecord.py#write_change, lib/raspy_rules/projectrecord.py#drop_line, lib/raspy_rules/projectrecord.py#set_command, lib/raspy_rules/projectrecord.py#brief_text, bin/dev-project | tests: tests/test_project_record.py -->
 
 - `same_repository` compares a folder with the checkout of each record: the hash of the first commit (`rev-list --max-parents=0`) and the address of each remote, with the scheme and the ending `.git` removed.
 - `proposal` calls it after `record_at`. With a hit, `connect` prints the record and the two folders and asks for one answer: `move` or `second`. With no terminal and no option `--same move|second`, it writes nothing.
@@ -137,7 +137,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - `changed_record` gives a record of one repository with the schema `@1` the schema `@2` where `new_names` is true: the place field `sdd` becomes `srs`, and `tdd` becomes `sdd`, with their reasons. The change is one of the lines that the command shows.
 
 #### SDD-3.18 The reasons of a record
-<!-- id: SDD-3.18 | implements: SRS-PJ-21 | code: lib/raspy_rules/projectrecord.py#record_of, lib/raspy_rules/projectrecord.py#given_reasons, lib/raspy_rules/projectrecord.py#changed_record, lib/raspy_rules/projectrecord.py#write_change, lib/raspy_rules/projectrecord.py#record_rows, lib/raspy_rules/projectrecord.py#proposal, bin/dev-project | tests: tests/test_project_record.py | gap: #47 -->
+<!-- id: SDD-3.18 | implements: SRS-PJ-21 | code: lib/raspy_rules/projectrecord.py#record_of, lib/raspy_rules/projectrecord.py#given_reasons, lib/raspy_rules/projectrecord.py#changed_record, lib/raspy_rules/projectrecord.py#write_change, lib/raspy_rules/projectrecord.py#record_rows, lib/raspy_rules/projectrecord.py#proposal, bin/dev-project | tests: tests/test_project_record.py -->
 
 - A record and each repository of a record can hold the object `reasons`. A key is the name of a setting of that level, with a dot for a setting of `git` or `work` (`git.tier`, `work.check`, `layout`, `parts`); a value is one sentence.
 - `record_of` writes the reason of each row of the examination (SDD-3.14), and a reason that the owner typed in the place of it.

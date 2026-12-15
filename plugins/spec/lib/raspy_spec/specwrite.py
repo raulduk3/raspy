@@ -747,6 +747,8 @@ def read_text(source):
 # ---------- the first documents, a system requirement and a section (SDD-3.16) ----------
 
 TEMPLATES = Path(__file__).resolve().parents[2] / 'templates'
+# The line of the empty first chapter in templates/SRS.md. The first system requirement takes it out (SRS-SW-17).
+EMPTY_CHAPTER = 'No system requirements yet. The first changes that the owner accepts add them here.'
 
 
 def start(conf, args):
@@ -849,6 +851,12 @@ def add_system(tree, repo, args):
     new_id = f'{args.area}-{max(used, default=0) + 1:02d}'
     lines = list(repo['files'][rel])
     after = chapter['end']
+    if not held:   # the first system requirement: the line that says that the chapter is empty is false now
+        for at in range(chapter['line'], min(after, len(lines))):
+            if lines[at].strip() == EMPTY_CHAPTER:
+                del lines[at]
+                after -= 1
+                break
     while after > 0 and not lines[after - 1].strip():
         after -= 1
     block = ['', f'**{new_id}.** {first}', f'<!-- id: SYS-{new_id} -->'] + ([''] + rest if rest else []) + ['']

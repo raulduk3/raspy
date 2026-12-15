@@ -103,9 +103,10 @@ the owner. Start only when no setting is open and the owner accepts the table.
   `--check ""`.
 - **A record holds a clone of the same repository.** Ask the owner: move that record to this
   folder, or write a second record. Then add `--same move` or `--same second`.
-  A move changes only the folder and the remote name of that record, and it uses no other option
-  of the command. After a move, change the name and each other value with `dev-project set`. Give
-  each setting that stays a reason in the same way: the same value with its `--reason`.
+  A move changes only the folder and the remote name of that record, and the command refuses an
+  option for a different setting with it.
+  After a move, change the name and each other value with `dev-project set`. Give each setting
+  that stays a reason in the same way: the same value with its `--reason`.
 - **A record holds the folder with a wrong value.** Run
   `dev-project set NAME KEY=VALUE --reason KEY=TEXT --yes` with each value that changes.
 - **The repository is not ours.** Run `dev-project connect PATH --ghost --yes`, with `--side DIR`

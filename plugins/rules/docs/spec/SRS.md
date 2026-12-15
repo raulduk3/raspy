@@ -1531,7 +1531,7 @@ A repository does not depend on the platform, and the platform needs no file ins
 - Verified by: a test with a repository that has tests and no check file; a test of the write with no questions.
 
 **PJ-13.** If a different record holds a clone of the same repository, then the record command MUST name that record before it writes a record.
-<!-- id: SRS-PJ-13 | sdd: SDD-3.15 | gap: #47 -->
+<!-- id: SRS-PJ-13 | sdd: SDD-3.15 -->
 
 - Behavior: two folders are clones of one repository when they share the first commit or the address of a remote. A fork shares the first commit also, so the command asks and does not decide.
 - Behavior: the owner selects one answer: the record moves to this folder (PJ-14), or the two folders are two projects and this folder gets a record with its own name. With the first answer the owner can give the record a new name.
@@ -1541,7 +1541,7 @@ A repository does not depend on the platform, and the platform needs no file ins
 - Verified by: a test with two clones of one repository, one of them in a record; a test with a fork.
 
 **PJ-14.** When the owner confirms a new value of a setting, the record command MUST write that value and keep each other field of the record.
-<!-- id: SRS-PJ-14 | sdd: SDD-3.15 | gap: #47 -->
+<!-- id: SRS-PJ-14 | sdd: SDD-3.15 -->
 
 - Behavior: the settings are the fields of PJ-01 and PJ-03, with the name of the project and the folder and the remote name of a repository. The command shows the old value, the new value and the registry line that results, and it names the sync as the next step.
 - Behavior: where the folder of a repository changes, the command takes the registry line of the old folder out of the registry, because the sync refuses a line that no record gives.
@@ -1550,7 +1550,7 @@ A repository does not depend on the platform, and the platform needs no file ins
 - Verified by: a test that changes the tier and the folder of a record and compares each other field; a test with a wrong value; a test that changes a record with the old schema in a folder with no specification file.
 
 **PJ-21.** A project record MUST hold one reason for each setting that the owner confirmed through the record command.
-<!-- id: SRS-PJ-21 | sdd: SDD-3.18 | gap: #47 -->
+<!-- id: SRS-PJ-21 | sdd: SDD-3.18 -->
 
 - Behavior: the connect and the change of a record take one reason for each value. Where the owner gives none in a connect, the reason of the examination stays. The record keeps the reason next to its settings, so that the record is the one source of a setting and of its reason.
 - Behavior: the registry line holds no reason, and the compiler of the tree does not read the reasons.

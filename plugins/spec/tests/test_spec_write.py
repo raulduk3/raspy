@@ -9,7 +9,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_spec_tree import CLI, Fixture, sh  # noqa: E402
-from raspy_spec import specnames, spectree  # noqa: E402
+from raspy_spec import specnames, spectree, specwrite  # noqa: E402
 
 SDD = """\
 # SDD
@@ -972,6 +972,10 @@ class Start(Write):
         self.written('add', '--level', 'system', '--area', 'PL', '--text', '-', text='The product MUST answer each call.\n')
         self.assertIn('## 1. System requirements\n', self.srs())
         self.assertIn('\n**PL-01.** The product MUST answer each call.\n<!-- id: SYS-PL-01 -->\n', self.srs())
+        # The first system requirement takes the line of the empty chapter out; the template holds that line.
+        self.assertIn(specwrite.EMPTY_CHAPTER + '\n', (specwrite.TEMPLATES / 'SRS.md').read_text())
+        self.assertNotIn('No system requirements yet', self.srs())
+        self.assertIn('## 1. System requirements\n\n**PL-01.** The product MUST answer each call.\n', self.srs())
         done = self.written('add', '--level', 'requirement', '--section', 'CA', '--new', 'Calls', '--owner', 'SYS-PL-01')
         self.assertIn('--- SYS-PL-01  (the system requirement above it)', done.stdout)   # SW-03: the owner is a related item
         self.assertTrue(self.srs().endswith('\n## CA. Calls\n<!-- section: SRS-CA | sys: SYS-PL-01 -->\n'))

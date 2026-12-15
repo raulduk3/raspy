@@ -247,7 +247,7 @@ def imported():
             single = Path(folder, sn.PLACES['single'][vocab][sn.REQ]).is_file()
             layout = 'domains' if full['spec'] == 'domains' else ('single' if single else 'none')
             repo = {'name': name, 'path': short(folder), 'layout': layout}
-            records[file] = {'schema': SCHEMA_V2 if vocab == sn.NEW else SCHEMA, 'name': name, 'top': None, 'repositories': [repo]}
+            records[file] = {'schema': SCHEMA_V2 if new_names(folder) else SCHEMA, 'name': name, 'top': None, 'repositories': [repo]}
             by_folder[folder] = (file, repo)
             if not Path(folder).is_dir():
                 notes.append(f'{entry["repo"]}: the folder {folder} does not exist')
@@ -435,6 +435,12 @@ def side_of(file, repo):
     return str((Path(file).parent / Path(repo['spec_root']).expanduser()).resolve()) if repo.get('spec_root') else ''
 
 
+def new_names(folder):
+    """True where a record of this folder has the schema of the new names (SRS-PJ-14): its tracked files have the new
+    names, or it has no specification file, so that a new specification gets the new names (SRS-SW-16 of the plugin spec)."""
+    return Path(folder).is_dir() and (vocabulary_of(folder) == sn.NEW or spec_of(folder)[0] == 'none')
+
+
 def record_at(folder):
     """(record file, data, repository) of the record that holds a folder: the checkout, a folder in it, a worktree of
     it, or the side folder. None when no record holds it."""
@@ -551,6 +557,12 @@ def connect(args):
     if clones and answer == 'move':
         if len(clones) > 1:
             raise Refused('more than one record holds a clone of this repository; change one record with dev-project set')
+        other = [flag for flag, value in (('--tier', args.tier), ('--base', args.base), ('--check', args.check),
+                                          ('--layout', args.layout), ('--ghost', args.ghost), ('--side', args.side))
+                 if value not in (None, False)]
+        if other:   # SRS-PJ-13: a move changes the folder and the remote name only
+            raise Refused(f'--same move changes only the folder and the remote name of the record; it does not use {", ".join(other)}. '
+                          f'Move the record first, then change each other value with: dev-project set {clones[0]["data"].get("name")} KEY=VALUE')
         pairs = [('path', str(folder)), ('remote', remote_of(git_out(folder, 'remote', 'get-url', 'origin'), folder)[0])]
         pairs += [('name', args.name)] if args.name else []
         keyed, general = given_reasons(args.reason, clones[0]['data'].get('schema'))
@@ -625,6 +637,11 @@ TEXT_LIMIT = 1_000_000   # a larger file is not read for the form of a key
 GENERAL = 'the default of the platform'
 BY_OWNER = 'the owner gave this value'   # the reason of a value that the owner gave with no reason of their own
 NO_REASON = 'no reason in the record'    # a value that a record states with no reason (a record of before SDD-3.18, or a hand edit)
+# The fields of the form of a record. The owner confirms none of them as a setting, so each one has a fixed reason (SDD-3.18).
+FORM = {(P, 'schema'): 'the form of the record: the schema gives the names of the place fields',
+        (P, 'top'): 'the form of the record: the top document of the project, or none',
+        (P, 'repositories'): 'the form of the record: the repositories that the record holds',
+        (R, 'name'): 'the form of the record: the name of the repository in the project'}
 REASONS = {
     (P, 'top'): 'the project has no top document',
     (P, 'note'): 'a record needs no note',
@@ -901,9 +918,11 @@ def proposed_rows(folder, common, name, ghost=False, side=None, facts=None):
         place = folder
         layout, req, design = spec_of(folder)
     vocab = vocabulary_of(place)
-    schema = SCHEMA_V2 if vocab == sn.NEW else SCHEMA
+    schema = SCHEMA_V2 if new_names(place) else SCHEMA
     fields = place_fields(schema)
-    add(P, 'schema', schema, REPOSITORY, 'the tree has an SRS file: the new names' if vocab == sn.NEW else 'the tree has no SRS file: the old names')
+    add(P, 'schema', schema, REPOSITORY, 'the tree has an SRS file: the new names' if vocab == sn.NEW
+        else 'the folder has no specification file: a new specification gets the new names' if schema == SCHEMA_V2
+        else 'the tree has no SRS file: the old names')
     add(R, 'layout', layout, REPOSITORY, 'the folder has no specification file' if layout == 'none' else f'the files of the specification show the layout {layout}')
     for key, value in ((fields[sn.REQ], req), (fields[sn.DESIGN], design)):
         add(R, key, value or None, *((REPOSITORY, 'the one file with this name that Git tracks') if value else (DEFAULT, 'the default place of the layout')))
@@ -914,14 +933,14 @@ def record_rows(file, data, repo):
     """The rows for a folder that a record holds: each value that the record states, and the default for each other key."""
     schema = data.get('schema') if isinstance(data.get('schema'), str) else SCHEMA
     top, own = (level.get('reasons') if isinstance(level.get('reasons'), dict) else {} for level in (data, repo))
-    reason = lambda held, key: held.get(key) or NO_REASON   # noqa: E731
-    rows = [setting(P, key, data[key] if key != 'repositories' else [r.get('name') for r in data[key] if isinstance(r, dict)], RECORD, reason(top, key))
+    reason = lambda level, held, key: held.get(key) or FORM.get((level, key), NO_REASON)   # noqa: E731
+    rows = [setting(P, key, data[key] if key != 'repositories' else [r.get('name') for r in data[key] if isinstance(r, dict)], RECORD, reason(P, top, key))
             for key in spectree.TOP_FIELDS if key in data and key != 'reasons']
-    rows += [setting(R, key, repo[key], RECORD, reason(own, key)) for key in spectree.repo_fields(schema)
+    rows += [setting(R, key, repo[key], RECORD, reason(R, own, key)) for key in spectree.repo_fields(schema)
              if key in repo and key not in ('git', 'work', 'reasons')]
     for part, kinds in (('git', GIT), ('work', WORK)):
         section = repo.get(part) if isinstance(repo.get(part), dict) else {}
-        rows += [setting(R, f'{part}.{key}', section[key], RECORD, reason(own, f'{part}.{key}')) for key in kinds if key in section]
+        rows += [setting(R, f'{part}.{key}', section[key], RECORD, reason(R, own, f'{part}.{key}')) for key in kinds if key in section]
     held = {(row['level'], row['key']) for row in rows}
     folder = checkout(file, repo)
     line = tiers.resolve(folder)   # the values in force: the registry line of the record, or the rule for an unknown folder
@@ -1144,6 +1163,14 @@ def changed_record(file, data, repo, pairs, keyed=None, general=None):
                 missing.append(label)
         if old != value:
             lines.append((label, old, value))
+    if not str(schema).endswith('@2') and len(new['repositories']) == 1 and new_names(side_of(file, target) or checkout(file, target)):
+        # SRS-PJ-14: the tree has the new names, or the folder has no specification file. The place fields get their new names.
+        old_fields, new_fields = place_fields(schema), place_fields(SCHEMA_V2)
+        renamed = {old_fields[kind]: new_fields[kind] for kind in (sn.REQ, sn.DESIGN)}
+        for holder in (target, target.get('reasons') or {}):
+            holder.update({renamed[key]: holder.pop(key) for key in list(renamed) if key in holder})
+        new['schema'] = SCHEMA_V2
+        lines.append(('schema', schema, SCHEMA_V2))
     for level in (new, target):
         if level.get('reasons') == {}:
             del level['reasons']
@@ -1303,7 +1330,7 @@ def main(argv=None):
     p.add_argument('--check', help='the check command; give "" for none')
     p.add_argument('--layout', choices=LAYOUTS)
     p.add_argument('--same', choices=('move', 'second'), help='where a record holds a clone of the same repository: move that '
-                   'record to this folder, or write a second record')
+                   'record to this folder, or write a second record; a move takes no option for a different setting')
     p.add_argument('--reason', action='append', metavar='[KEY=]TEXT', help='the reason of a value that the owner gives: KEY=TEXT '
                    'for one key (tier, base, check, layout), or one text for each of them')
     p.add_argument('--yes', action='store_true', help='write the proposal with no questions')

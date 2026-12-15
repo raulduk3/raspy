@@ -433,8 +433,9 @@ class Connect(Fixture):
         self.run_cli('connect', str(self.foreign), '--yes')
         self.assertEqual(self.record('foreign')['schema'], 'dev-platform.spec-tree@1')
         self.run_cli('import', '--write')
+        # A folder with no specification file gets @2: a new specification has the new names (SRS-PJ-14).
         self.assertEqual((self.record('foreign')['schema'], self.record('fresh')['schema'], self.record('own')['schema']),
-                         ('dev-platform.spec-tree@1', 'dev-platform.spec-tree@2', 'dev-platform.spec-tree@1'))
+                         ('dev-platform.spec-tree@1', 'dev-platform.spec-tree@2', 'dev-platform.spec-tree@2'))
 
 
 class Examine(Fixture):
@@ -669,6 +670,45 @@ class Change(Fixture):
         self.run_cli('sync', '--write')   # the sync accepts the moved record
         self.assertEqual((self.tier('Copy')['repo'], self.tier('first')['registered']), ('me/first-tool', 0))
 
+    def test_the_answer_move_refuses_an_option_for_a_different_setting(self):   # SRS-PJ-13
+        before = self.files(), (self.projects / 'first.json').read_text(), self.conf.read_text()
+        for option in (('--tier', '1'), ('--check', 'make test'), ('--base', 'main'), ('--layout', 'single'), ('--ghost',)):
+            with self.subTest(option=option[0]):
+                done = self.run_cli('connect', str(self.copy), '--same', 'move', *option, '--yes', expected=1)
+                self.assertIn(f'--same move changes only the folder and the remote name of the record; it does not use {option[0]}', done.stderr)
+                self.assertIn('dev-project set first KEY=VALUE', done.stderr)
+        self.assertEqual((self.files(), (self.projects / 'first.json').read_text(), self.conf.read_text()), before)
+
+    def test_a_record_with_the_old_schema_gets_the_new_names_where_the_folder_has_no_specification(self):   # SRS-PJ-14
+        # A record of before this rule: the old schema, with its two place fields and their reasons.
+        data = self.record('first')
+        self.assertEqual(data['schema'], 'dev-platform.spec-tree@2')   # import: the folder has no specification file
+        data['schema'] = 'dev-platform.spec-tree@1'
+        data['repositories'][0].update(sdd='notes/REQ.md', tdd='notes/DESIGN.md', reasons={'sdd': 'the requirements', 'tdd': 'the design'})
+        (self.projects / 'first.json').write_text(json.dumps(data))
+        done = self.run_cli('set', 'first', 'slots=3', '--reason', 'a test of the schema', '--yes')
+        self.assertIn('  schema: dev-platform.spec-tree@1 -> dev-platform.spec-tree@2\n', done.stdout)
+        new = self.record('first')
+        repo = new['repositories'][0]
+        self.assertEqual((new['schema'], repo['srs'], repo['sdd'], 'tdd' in repo),
+                         ('dev-platform.spec-tree@2', 'notes/REQ.md', 'notes/DESIGN.md', False))
+        self.assertEqual(repo['reasons'], {'srs': 'the requirements', 'sdd': 'the design', 'git.slots': 'a test of the schema'})
+        self.assertNotIn('schema:', self.run_cli('set', 'first', 'slots=2', '--reason', 'a second change', '--yes').stdout)
+
+    def test_a_record_of_a_tree_with_the_old_names_keeps_the_old_schema(self):   # SRS-PJ-14
+        first = self.tmp / 'first'
+        (first / 'docs/spec').mkdir(parents=True)
+        (first / 'docs/spec/SDD.md').write_text('# The requirements, with the old name\n')
+        (first / 'docs/spec/TDD.md').write_text('# The design, with the old name\n')
+        self.git(first, 'add', '-A')
+        self.git(first, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-q', '-m', 'an old tree')
+        data = self.record('first')
+        data['schema'] = 'dev-platform.spec-tree@1'
+        (self.projects / 'first.json').write_text(json.dumps(data))
+        done = self.run_cli('set', 'first', 'slots=3', 'layout=single', '--reason', 'a test of the schema', '--yes')
+        self.assertNotIn('schema:', done.stdout)
+        self.assertEqual(self.record('first')['schema'], 'dev-platform.spec-tree@1')
+
     def test_the_question_says_that_the_folder_of_the_record_does_not_exist(self):   # SRS-PJ-13
         shutil.rmtree(self.tmp / 'first')
         self.git(self.copy, 'remote', 'set-url', 'origin', 'https://github.com/me/first.git')   # the remote name of the record
@@ -803,6 +843,19 @@ class Reasons(Fixture):
         self.assertNotIn(('project', 'reasons'), rows)
         rows = {(row['level'], row['key']): row for row in json.loads(self.run_cli('examine', str(self.tmp / 'own'), '--json').stdout)['settings']}
         self.assertEqual((rows['repository', 'git.tier']['source'], rows['repository', 'git.tier']['reason']), ('record', 'no reason in the record'))
+
+    def test_the_fields_of_the_form_of_a_record_have_a_fixed_reason(self):   # SRS-PJ-21
+        self.run_cli('connect', str(self.tool), '--yes')
+        rows = json.loads(self.run_cli('examine', str(self.tool), '--json').stdout)['settings']
+        held = {(row['level'], row['key']): row['reason'] for row in rows if row['source'] == 'record'}
+        form = [('project', 'schema'), ('project', 'top'), ('project', 'repositories'), ('repository', 'name')]
+        for place in form:
+            self.assertTrue(held[place].startswith('the form of the record: '), (place, held[place]))
+        self.assertEqual([place for place, reason in held.items() if reason == 'no reason in the record'], [])
+        # A record that a different command made has no reasons: only the form has one.
+        rows = json.loads(self.run_cli('examine', str(self.tmp / 'own'), '--json').stdout)['settings']
+        held = {(row['level'], row['key']): row['reason'] for row in rows if row['source'] == 'record'}
+        self.assertEqual(sorted(place for place, reason in held.items() if reason != 'no reason in the record'), sorted(form))
 
     def test_the_registry_the_check_file_and_the_compiler_do_not_read_the_reasons(self):   # SRS-PJ-21
         self.run_cli('connect', str(self.tool), '--check', 'bin/check', '--yes')
