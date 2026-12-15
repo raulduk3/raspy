@@ -1543,6 +1543,7 @@ A repository does not depend on the platform, and the platform needs no file ins
 <!-- id: SRS-PJ-14 | sdd: SDD-3.15 | gap: #42 -->
 
 - Behavior: the settings are the fields of PJ-01 and PJ-03, with the name of the project and the folder and the remote name of a repository. The command shows the old value, the new value and the registry line that results, and it names the sync as the next step.
+- Behavior: where the folder of a repository changes, the command takes the registry line of the old folder out of the registry, because the sync refuses a line that no record gives.
 - On failure: a value that the registry parser refuses stops the command, and the record stays unchanged.
 - Verified by: a test that changes the tier and the folder of a record and compares each other field; a test with a wrong value.
 

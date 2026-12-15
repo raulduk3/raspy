@@ -129,6 +129,8 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - `dev-project set NAME KEY=VALUE ... [--repository R] [--yes]` is the verb that changes a record. A key is a key of `GIT`, of `WORK`, or one of `name`, `path`, `remote`, `layout`, `parts`, `control` and the place fields of the schema. The key `name` also gives the record file its new name, and the command refuses a name that a record has.
 - It prints the old value, the new value and the result of `registry_line` for the changed record, and it writes the record file one time after the confirmation.
 - A key that is unknown, and a value that `registry_line` refuses, stop the command before the write.
+- An empty value takes a setting out of the record.
+- After a change of `path`, `drop_line` takes the line of the old folder out of the registry file. `sync` keeps its refusal of a line with no record, because `new-repo` and a person can add a line.
 - The text of `brief_text` names this verb for a change of a setting.
 
 #### SDD-3.18 The reasons of a record
