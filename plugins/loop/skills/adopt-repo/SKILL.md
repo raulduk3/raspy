@@ -52,6 +52,13 @@ For each open setting, add each candidate that a document of the repository stat
 and the line. The examination gives the candidates for the check command. Read the documents for
 the other open settings.
 
+Run each candidate for the check command one time, when it calls no service. Give its result with
+the candidate, so that the owner sees a command that passes.
+
+Compare the branch of each worktree with the base. Where the checkout is not on the base, or a
+branch that is not merged holds work, the base does not hold all the code. Put this on the page:
+step 5 needs the answer of the owner.
+
 ### 2. Stop on a live session
 
 The examination names each worktree where a live agent process works. It leaves out the session
@@ -81,6 +88,9 @@ repository. It holds:
 Give the path of the page in the reply, with the main result in one or two sentences. Then ask
 the open questions in the conversation, one question for each open setting.
 
+A default of the examination is a proposal, not a fact. Ask also about each default that changes
+what an agent can do in the repository, for example the tier and the place of the tasks.
+
 ### 4. Record
 
 This step writes or corrects the record. The proposal is the table of the page with the answers of
@@ -93,6 +103,9 @@ the owner. Start only when no setting is open and the owner accepts the table.
   `--check ""`.
 - **A record holds a clone of the same repository.** Ask the owner: move that record to this
   folder, or write a second record. Then add `--same move` or `--same second`.
+  A move changes only the folder and the remote name of that record, and it uses no other option
+  of the command. After a move, change the name and each other value with `dev-project set`. Give
+  each setting that stays a reason in the same way: the same value with its `--reason`.
 - **A record holds the folder with a wrong value.** Run
   `dev-project set NAME KEY=VALUE --reason KEY=TEXT --yes` with each value that changes.
 - **The repository is not ours.** Run `dev-project connect PATH --ghost --yes`, with `--side DIR`
@@ -116,6 +129,11 @@ tiers 2 and 3, start it with `dev-loop start OWNER/NAME docs/first-specification
 worktree. For a repository that is not ours, the documents go to the side folder, and you commit
 there.
 
+**Which code.** The specification describes the code of the base branch. Where the base does not
+hold all the code (step 1), ask the owner which code the specification describes: land the work
+first, or start the goal branch at that work, or describe the base as it is. Write no document
+before the answer.
+
 **What is a requirement.** A requirement of the first specification is a behavior that the code
 shows. The tests and the documents help you to find it.
 
@@ -124,6 +142,8 @@ shows. The tests and the documents help you to find it.
   before the answer.
 - A plan or a wish in a document is a source for `intake`, not for this specification. List it on
   the page.
+- A rule that a test disproves is no requirement, also when a document states it. A test that is
+  marked as an expected failure is such a rule. List it on the page as an open question.
 - A behavior with no test keeps the status that the compiler gives it. Write no gap and no task
   for it.
 
@@ -134,8 +154,10 @@ proposal first; `dev-spec confirm N ID=same` writes it.
    reason. Then run `dev-spec start`. It makes the two documents with the conventions of the
    specification standard. Read the conventions at the top of each document before you write an
    item.
-2. Propose the outline: each system requirement and each section with its area code. The owner
-   accepts it. Add each system requirement with `dev-spec add --level system --area XX --text FILE`.
+2. Propose the outline: each system requirement and each section with its area code. Read the
+   tests of a system requirement before you propose it: its sentence states only what the code
+   shows. The owner accepts the outline. Add each system requirement with
+   `dev-spec add --level system --area XX --text FILE`.
 3. Propose one section at a time. For each item show the sentence of the requirement, the design
    item, and the code paths and the test paths that show the behavior. Each path exists.
 4. The owner accepts, changes or removes each item of the section. Only then write the section:
@@ -148,8 +170,14 @@ proposal first; `dev-spec confirm N ID=same` writes it.
    form `docs(spec): <summary>`.
 6. Continue with the next section. The owner can stop after each section.
 
-After the last section, run `dev-spec compile NAME`. The page of the tree lists each code file
-that no design item names. Give that list to the owner; do not hide it.
+After the last section, propose the product, the version and the scope for the document control
+of the two documents: `dev-spec start` leaves example values there. Write the accepted values with
+`dev-spec text --level requirement --text FILE` and `dev-spec text --level design --text FILE`.
+With no section, the command changes the text before the first section; give that text again with
+only the three values changed.
+
+Then run `dev-spec compile NAME`. The page of the tree lists each code file that no design item
+names. Give that list to the owner; do not hide it.
 
 ### 6. Instruction file
 
@@ -180,7 +208,7 @@ Write the page again each time the adoption stops, at the end or before it:
 - the answer of the owner for each setting, and the reasons of the record after step 4 (run
   `dev-project examine PATH` again);
 - the state of each of the three write steps;
-- each open question that stays;
+- each open question that stays, with each rule that a test disproves;
 - what the owner does next: land the goal branch, give each plan and wish to `intake`, and change
   each key that the examination found in a tracked file.
 

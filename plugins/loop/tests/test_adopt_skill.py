@@ -102,6 +102,21 @@ class Skill(unittest.TestCase):
         self.assertLess(spec.index('dev-spec start'), spec.index('dev-spec add --level system'))
         self.assertLess(spec.index('Propose one section at a time'), spec.index('--new TITLE'))
 
+    def test_the_text_holds_the_rules_that_the_proof_on_one_repository_showed(self):
+        # A move of a record uses no other option of the command: the other values need `dev-project set`.
+        record = step('Record')
+        self.assertLess(record.index('--same move'), record.index('After a move, change the name and each other value with `dev-project set`'))
+        # A default with a large effect is a question, and a check candidate is run before it is proposed.
+        self.assertIn('A default of the examination is a proposal, not a fact.', step('Page'))
+        self.assertIn('Run each candidate for the check command one time, when it calls no service.', step('Examine'))
+        # Work that the base does not hold: the owner says which code the specification describes.
+        spec = step('Specification')
+        self.assertIn('ask the owner which code the specification describes', spec)
+        self.assertLess(spec.index('**Which code.**'), spec.index('dev-spec start'))
+        self.assertIn('A rule that a test disproves is no requirement', spec)
+        # `dev-spec start` leaves example values in the document control.
+        self.assertLess(spec.index('--new TITLE'), spec.index('dev-spec text --level requirement --text FILE'))
+
     def test_each_command_of_the_text_is_a_command_of_a_plugin(self):
         pairs = commands(TEXT) | commands(TEMPLATE)
         self.assertLessEqual({'dev-project', 'dev-spec', 'ai-session', 'dev-forge', 'dev-loop'}, {name for name, _ in pairs})
