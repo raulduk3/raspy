@@ -98,7 +98,25 @@ class Paths(unittest.TestCase):
     def test_node_platform_names_a_real_distribution(self):
         self.assertRegex(paths.node_platform(), r'^(linux|darwin)-(arm64|x64)$')
 
+    def test_a_generic_folder_of_the_machine_has_the_older_name_where_only_that_one_is_there(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            new, old = f'{tmp}/raspy', f'{tmp}/dev-server'
+            # Neither is there: the new name.
+            self.assertEqual(paths.generic(f'{new}/usage'), Path(f'{new}/usage'))
+            # Only the older generic folder is there, as a link that the user cannot follow: the older name.
+            os.symlink(f'{tmp}/no-such-real-folder', old)
+            self.assertEqual(paths.generic(f'{new}/usage'), Path(f'{old}/usage'))
+            # The folder below the new name is there (a link is sufficient): the new name.
+            os.mkdir(new)
+            self.assertEqual(paths.generic(f'{new}/usage'), Path(f'{old}/usage'))
+            os.symlink(f'{tmp}/no-such-real-folder', f'{new}/usage')
+            self.assertEqual(paths.generic(f'{new}/usage'), Path(f'{new}/usage'))
+            # A place that is not below a generic folder does not change.
+            self.assertEqual(paths.generic(f'{tmp}/other/usage'), Path(f'{tmp}/other/usage'))
+
     def test_the_daemon_path_puts_the_seat_programs_first_only_when_they_exist(self):
+
         with tempfile.TemporaryDirectory() as d:
             with mock.patch.dict(os.environ, {'RASPY_SEAT_BIN': d, 'PATH': '/usr/bin'}, clear=True):
                 self.assertEqual(paths.daemon_path('/node/bin'), f'{d}:/node/bin:/usr/bin')

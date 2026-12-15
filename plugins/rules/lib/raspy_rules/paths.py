@@ -30,6 +30,19 @@ def named(new, old):
     return old if old.exists() and not new.exists() else new
 
 
+def generic(place):
+    """A folder of the machine below a generic folder: /var/lib/raspy, /etc/raspy or /usr/local/lib/raspy. A machine
+    layer links the generic folder, or the folder below it, to its real folder. The generic folders had the name
+    dev-server before the name raspy: where the machine has no entry with the new name and has the older generic
+    folder, the result is the folder below the older one. The test reads the entry itself and not its target, so it
+    gives the same result for root and for a user who cannot open the real folder."""
+    place = str(place)
+    if os.path.lexists(place):
+        return Path(place)
+    head, _, rest = place.partition('/raspy/')
+    return Path(f'{head}/dev-server/{rest}' if rest and os.path.lexists(f'{head}/dev-server') else place)
+
+
 def settings(home=None):
     """The settings folder of the tools of one user: ~/.config/raspy, or ~/.config/dev-platform where only that is there."""
     base = Path(home or Path.home()) / '.config'
@@ -109,8 +122,6 @@ def openrig_runtime():
 
 
 SEAT_BIN = '/usr/local/lib/raspy/seat-bin'
-# The generic folder of the machine had the name dev-server before; it is used where the new one is absent.
-OLDER_SEAT_BIN = '/usr/local/lib/dev-server/seat-bin'
 
 
 def daemon_path(*first):
@@ -118,7 +129,7 @@ def daemon_path(*first):
     (`claude` and `codex` that start a seat through the launcher, on a resolved account and its
     stored login) come before anything else, then `first`, then the caller's PATH. Only here:
     nobody else's PATH carries them. RASPY_SEAT_BIN moves them for tests."""
-    seat = Path(variable('SEAT_BIN') or named(SEAT_BIN, OLDER_SEAT_BIN))
+    seat = Path(variable('SEAT_BIN') or generic(SEAT_BIN))
     parts = [str(seat)] if seat.is_dir() else []
     return os.pathsep.join([*parts, *map(str, first), os.environ.get('PATH', '')])
 

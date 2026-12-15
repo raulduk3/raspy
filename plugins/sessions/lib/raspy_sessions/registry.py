@@ -78,10 +78,16 @@ def paths():
 
 
 def _place(new):
-    """A generic folder of the machine. The generic name was dev-server before the name raspy: where the machine has
-    only the folder with the older name, the result is that folder."""
-    old = new.replace('/raspy/', '/dev-server/', 1)
-    return old if os.path.exists(old) and not os.path.exists(new) else new
+    """A folder of the machine below a generic folder: /var/lib/raspy or /etc/raspy. A machine layer links the generic
+    folder, or the folder below it, to its real folder. The generic folders had the name dev-server before the name
+    raspy: where the machine has no entry with the new name and has the older generic folder, the result is the folder
+    below the older one. The test reads the entry itself and not its target, so it gives the same result for root and
+    for a user who cannot open the real folder. raspy_rules.paths.generic is the same rule; this module imports no
+    plugin, because root runs it."""
+    if os.path.lexists(new):
+        return new
+    head, _, rest = new.partition('/raspy/')
+    return f'{head}/dev-server/{rest}' if rest and os.path.lexists(f'{head}/dev-server') else new
 
 
 # The usage folder is the agents' to write (owner:agents 2775), and root reads and writes

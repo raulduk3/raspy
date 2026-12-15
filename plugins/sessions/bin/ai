@@ -1056,9 +1056,9 @@ def tasks_menu(project):
 
 JOURNAL = Path(os.environ.get("OL_JOURNAL", HOME / "journal"))
 INBOX = Path(os.environ.get("OL_INBOX", HOME / "inbox"))
-# The generic folder of the machine had the name /var/lib/dev-server before; it is used where the new one is absent.
-CHAT = os.environ.get("OL_CHAT") or str(paths.named("/var/lib/raspy/chat", "/var/lib/dev-server/chat"))
-HOLD = Path(os.environ.get("OL_HOLD") or paths.named("/var/lib/raspy/hold", "/var/lib/dev-server/hold"))
+# A machine that has only the older generic folder /var/lib/dev-server keeps it (raspy_rules.paths.generic).
+CHAT = os.environ.get("OL_CHAT") or str(paths.generic("/var/lib/raspy/chat"))
+HOLD = Path(os.environ.get("OL_HOLD") or paths.generic("/var/lib/raspy/hold"))
 
 
 def machine(command):
