@@ -29,7 +29,10 @@ class RevisionConflict(Exception):
 
 
 def default_root():
-    return Path(os.environ.get('AI_SESSION_STATE') or Path.home() / '.local/state/dev-platform/sessions')
+    # The state folder had the name dev-platform before. A home that has only the older folder keeps it.
+    base = Path.home() / '.local/state'
+    folder = base / 'dev-platform' if (base / 'dev-platform').exists() and not (base / 'raspy').exists() else base / 'raspy'
+    return Path(os.environ.get('AI_SESSION_STATE') or folder / 'sessions')
 
 
 def session_id(runtime, store, native_id):

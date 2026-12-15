@@ -3,14 +3,17 @@
 # Counts typed turns in a Claude Code or Codex transcript; injected context, tool results
 # and task or shell notices are excluded. SESSION_TURN_STOP and SESSION_TURN_WARN override.
 # It limits the agents and loop workers only (decision 2026-10-05): a session of the owner
-# named in /etc/dev-platform/owner (written by root) is never warned or blocked, unless it is
-# a loop worker (DEV_PLATFORM_LOOP_WORKER=1, set by the loop's worker-run). The owner's name is
+# named in /etc/raspy/owner (written by root) is never warned or blocked, unless it is
+# a loop worker (RASPY_LOOP_WORKER=1, set by the loop's worker-run). The owner's name is
 # read from that root file, never from the environment, so an agent cannot claim it.
 set -u
 WARN=${SESSION_TURN_WARN:-20}; STOP=${SESSION_TURN_STOP:-30}
 input=$(cat)
-owner=$(head -n1 /etc/dev-platform/owner 2>/dev/null || true)
-if [ -n "$owner" ] && [ "$(/usr/bin/id -un)" = "$owner" ] && [ "${DEV_PLATFORM_LOOP_WORKER:-0}" != 1 ]; then
+# The folder had the name /etc/dev-platform before, and the variable DEV_PLATFORM_LOOP_WORKER. The older file is
+# read when /etc/raspy/owner is absent; a worker with one of the two variables is a loop worker.
+owner_file=/etc/raspy/owner; [ -e "$owner_file" ] || owner_file=/etc/dev-platform/owner
+owner=$(head -n1 "$owner_file" 2>/dev/null || true)
+if [ -n "$owner" ] && [ "$(/usr/bin/id -un)" = "$owner" ] && [ "${RASPY_LOOP_WORKER:-${DEV_PLATFORM_LOOP_WORKER:-0}}" != 1 ]; then
   exit 0
 fi
 t=$(jq -r '.transcript_path // empty' <<<"$input" 2>/dev/null)

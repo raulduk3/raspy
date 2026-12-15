@@ -282,11 +282,11 @@ class SessionTitleHook(unittest.TestCase):
                       HOME=str(home))
             return naming.parse(out['sessionTitle'])['who']
         self.assertEqual(who(agent_type='engineer'), 'engineer')
-        (home / '.config/dev-platform').mkdir(parents=True)
-        (home / '.config/dev-platform/roles.json').write_text('{"engineer": "builder"}')
+        (home / '.config/raspy').mkdir(parents=True)
+        (home / '.config/raspy/roles.json').write_text('{"engineer": "builder"}')
         self.assertEqual(who(agent_type='builder'), 'builder')     # the machine's name of the role
         self.assertEqual(who(agent_type='engineer'), 'owner')
-        (home / '.config/dev-platform/roles.json').unlink()
+        (home / '.config/raspy/roles.json').unlink()
         self.assertEqual(who(agent_type='ops'), 'ops')
         self.assertEqual(who(), 'owner')
         self.assertEqual(who(agent_type='code-reviewer'), 'owner')               # not a role of the owner

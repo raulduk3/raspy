@@ -29,11 +29,12 @@ def entry_folder(test):
 def bundle(test, *args, entry=True, **extra):
     """Run ai-title-bundle with the sample session entry, or with no session entry."""
     env = dict(os.environ)
-    env.pop('DEV_PLATFORM_SESSION_ENTRY', None)
-    env.pop('DEV_PLATFORM_SERVER_HOST', None)
+    for name in ('SESSION_ENTRY', 'SERVER_HOST'):   # the variable and its older name
+        env.pop('RASPY_' + name, None)
+        env.pop('DEV_PLATFORM_' + name, None)
     env.update(extra)
     if entry:
-        env['DEV_PLATFORM_SESSION_ENTRY'] = str(entry_folder(test))
+        env['RASPY_SESSION_ENTRY'] = str(entry_folder(test))
     return subprocess.run([str(ROOT / 'bin/ai-title-bundle'), *args], env=env, capture_output=True, text=True)
 
 
@@ -94,7 +95,7 @@ class TitleBundle(unittest.TestCase):
     def test_bundle_without_the_session_entry_has_no_owner_words_and_says_so(self):
         made = bundle(self, entry=False)
         self.assertEqual(made.returncode, 0, made.stderr)
-        self.assertIn('DEV_PLATFORM_SESSION_ENTRY is not set; the bundle has no owner-words.md', made.stderr)
+        self.assertIn('RASPY_SESSION_ENTRY is not set; the bundle has no owner-words.md', made.stderr)
         self.assertNotIn('Ask first', made.stdout)
         tmp = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, tmp)
@@ -190,6 +191,13 @@ class ClientBundle(unittest.TestCase):
         self.assertEqual(self.git_global('--get', 'core.hooksPath').stdout.strip(), str(self.prefix / 'hooks/git'))
         self.assertEqual(self.run_installer('status').returncode, 0)
 
+    def test_the_older_names_of_the_two_variables_are_read(self):
+        made = bundle(self, '--client', entry=False, DEV_PLATFORM_SERVER_HOST='older-host',
+                      DEV_PLATFORM_SESSION_ENTRY=str(entry_folder(self)))
+        self.assertEqual(made.returncode, 0, made.stderr)
+        self.assertIn('runs on older-host over SSH', made.stdout)
+        self.assertNotIn('the bundle has no owner-words.md', made.stderr)
+
     def test_an_install_with_the_older_name_gets_the_present_names(self):
         older = self.home / '.local/share/dev-platform-naming'
         (older / 'hooks/git').mkdir(parents=True)
@@ -223,7 +231,7 @@ class ClientBundle(unittest.TestCase):
         run = self.run_installer()
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         guard = self.prefix / 'hooks/pre-tool-use-guard.sh'
-        env = dict(self.env, DEV_PLATFORM_REPOS=str(self.tmp / 'none.conf'))
+        env = dict(self.env, RASPY_REPOS=str(self.tmp / 'none.conf'))
 
         def decide(command):
             return subprocess.run([str(guard)], input=json.dumps({'tool_input': {'command': command}, 'cwd': str(self.tmp)}),
@@ -265,7 +273,7 @@ class ClientBundle(unittest.TestCase):
 
     def test_the_remote_rule_names_the_server_host_of_the_setting(self):
         self.assertIn('`ssh dev-server`', bundle(self, '--client').stdout)
-        made = bundle(self, '--client', DEV_PLATFORM_SERVER_HOST='build-host')
+        made = bundle(self, '--client', RASPY_SERVER_HOST='build-host')
         self.assertIn('runs on build-host over SSH', made.stdout)
         self.assertIn('`ssh build-host`', made.stdout)
         self.assertNotIn('dev-server over SSH', made.stdout)

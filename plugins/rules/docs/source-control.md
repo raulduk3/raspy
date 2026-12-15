@@ -1,6 +1,6 @@
 # Source control
 
-Each repository has one tier in `~/.config/dev-platform/repos.conf`. The tier sets the refs, the checkouts, the landing and the forge use for every agent and every interface.
+Each repository has one tier in `~/.config/raspy/repos.conf`. The tier sets the refs, the checkouts, the landing and the forge use for every agent and every interface.
 
 Find the tier: `dev-loop tier <path>`. An unregistered repository follows tier 3.
 
@@ -51,7 +51,7 @@ The `intake`, `distill`, `spec-lint` and `loop` skills read both fields. The rep
 
 Distill writes candidates to one HTML file for each repository. Git never tracks it, so it makes no commit and no branch. The `incoming=` field of the `repos.conf` line sets the place, and `dev-loop tier <path>` prints it as `incoming_file`:
 
-- `incoming=state` (the default): `~/.local/state/dev-platform/incoming/<repo>.html`.
+- `incoming=state` (the default): `~/.local/state/raspy/incoming/<repo>.html`.
 - `incoming=project`: `docs/incoming.html` in the main checkout. Distill adds it to the `info/exclude` file of git when the repository does not ignore it.
 
 Intake reads a candidate by its ID from that file and removes it when it promotes or rejects it.

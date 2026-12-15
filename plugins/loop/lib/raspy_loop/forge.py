@@ -83,7 +83,10 @@ def rig_dir(args):
 
 
 def state_dir():
-    return Path(os.environ.get('DEV_FORGE_STATE') or Path.home() / '.local/state/dev-platform/forge')
+    # The state folder had the name dev-platform before. A home that has only the older folder keeps it.
+    base = Path.home() / '.local/state'
+    older = base / OLDER_GIT_FOLDER
+    return Path(os.environ.get('DEV_FORGE_STATE') or (older if older.exists() and not (base / 'raspy').exists() else base / 'raspy') / 'forge')
 
 
 def merged(base, over, where='forge.json', path=''):

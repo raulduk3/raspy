@@ -16,7 +16,7 @@ class PstackModel(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
 
     def run_model(self, *args, expected=0):
-        env = dict(os.environ, DEV_PLATFORM_PSTACK_MODELS=str(self.file),
+        env = dict(os.environ, RASPY_PSTACK_MODELS=str(self.file),
                    RASPY_PSTACK_SYSTEM=str(self.system))
         result = subprocess.run([str(ROOT / 'bin/pstack-model'), *args],
                                 capture_output=True, text=True, env=env)
@@ -155,7 +155,7 @@ class PstackModel(unittest.TestCase):
         other_home = Path(self.tmp.name) / 'second'
         other_home.mkdir()
         env = dict(os.environ, HOME=str(other_home), RASPY_PSTACK_SYSTEM=str(self.system))
-        env.pop('DEV_PLATFORM_PSTACK_MODELS', None)
+        env.pop('RASPY_PSTACK_MODELS', None)
         theirs = subprocess.run([str(ROOT / 'bin/pstack-model'), 'resolve', 'judgment-max'],
                                 capture_output=True, text=True, env=env).stdout
         self.assertEqual(theirs, self.run_model('resolve', 'judgment-max').stdout)

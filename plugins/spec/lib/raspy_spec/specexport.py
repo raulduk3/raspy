@@ -37,7 +37,8 @@ def neutral(text, name):
     text = re.sub(r'\n[ \t]*# export-begin.*?# export-end[^\n]*', '', text, flags=re.S)
     # The copy holds no name of the platform: not the name raspy and not the name before it. Where the source reads
     # a new name and then an older name, the copy reads the neutral name two times.
-    for old, new in (('dev-platform.spec-tree@1', f'{name}@1'), ('dev-platform.spec-tree@2', f'{name}@2'),
+    for old, new in (('raspy.spec-tree@1', f'{name}@1'), ('raspy.spec-tree@2', f'{name}@2'),
+                     ('dev-platform.spec-tree@1', f'{name}@1'), ('dev-platform.spec-tree@2', f'{name}@2'),
                      ('RASPY_', module.upper() + '_'), ('DEV_PLATFORM_', module.upper() + '_'), ('raspy_spec', module),
                      ('dev-platform', name), ('dev-spec', name), ('raspy', name)):
         text = text.replace(old, new)

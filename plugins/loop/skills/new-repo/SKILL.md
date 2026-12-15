@@ -33,7 +33,7 @@ It commits on `main`, tags `v0.1.0`, and writes the source control tier in `AGEN
      pushes the branches and applies the rulesets. That leaves the machine: confirm first, and
      never for a professional repository without the owner's word.
    - `--register` appends `<owner>/<name> <path> local|owner <base> tier=N tracker=files|github`
-     to `~/.config/dev-platform/repos.conf`. The base is `main`, or `develop` at tier 3.
+     to `~/.config/raspy/repos.conf`. The base is `main`, or `develop` at tier 3.
      The tracker is `files` for a local repository and `github` for a GitHub-backed one.
 3. **Verify** from the new checkout: `git branch --show-current` is the base,
    `dev-loop tier .` prints the tier, `dev-loop status <owner>/<name>` resolves the repository,

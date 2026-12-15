@@ -29,7 +29,7 @@ class GuardFixture(unittest.TestCase):
         self.env.update(HOME=str(self.home), GIT_CONFIG_NOSYSTEM='1', GIT_CONFIG_GLOBAL=os.devnull,
                         GIT_AUTHOR_NAME='Test', GIT_AUTHOR_EMAIL='test@example.invalid',
                         GIT_COMMITTER_NAME='Test', GIT_COMMITTER_EMAIL='test@example.invalid',
-                        DEV_PLATFORM_REPOS=str(self.config / 'repos.conf'))
+                        RASPY_REPOS=str(self.config / 'repos.conf'))
         self.repo = self.tmp / 'repo'
         self.mine = self.tmp / 'mine'
         self.other = self.tmp / 'other'
@@ -281,10 +281,10 @@ class GuardSpec(GuardFixture):
         self.git(self.mine, 'commit', '-qm', 'docs(spec): first')
 
     def control(self):
-        projects = self.home / '.config/dev-platform/projects'
+        projects = self.home / '.config/raspy/projects'
         projects.mkdir(parents=True)
         (projects / 'fixture.json').write_text(json.dumps({
-            'schema': 'dev-platform.spec-tree@1', 'name': 'fixture', 'top': None, 'control': True,
+            'schema': 'raspy.spec-tree@1', 'name': 'fixture', 'top': None, 'control': True,
             'repositories': [{'name': 'r', 'path': str(self.repo), 'layout': 'single'}]}))
 
     def writes(self, name):

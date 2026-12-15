@@ -60,9 +60,9 @@ The plugins `rules` and `sessions` have hooks for Claude Code (`hooks/hooks.json
 
 ## Settings and names
 
-The variables of the tools have the prefix `RASPY_`. The settings folders and the state folders keep the older name `dev-platform` in this version (`~/.config/dev-platform`, `~/.local/state/dev-platform`), and so do the variables that a machine sets for its own install (`DEV_PLATFORM_*`). The README of each plugin lists the settings that it reads.
+The settings of the tools are in `~/.config/raspy` for one user and in `/etc/raspy` for each user of the machine. Their state is in `~/.local/state/raspy`. Their variables have the prefix `RASPY_`. A machine layer gives its own places to the tools with the variables `RASPY_MACHINE_HOME`, `RASPY_MACHINE_SHARE` and `RASPY_MACHINE_CHECKOUT`. The README of each plugin lists the settings that it reads.
 
-Some names of the tools had the name `dev-platform` before: a variable `DEV_PLATFORM_NAME` that is now `RASPY_NAME`, the folder `dev-platform` in a Git folder, the folder `dev-platform-naming` of the naming installer, an identifier in stored data, and the marks of a block in an instruction file. For one release, a tool reads the older name where the machine does not have the new one, and it writes the new one.
+These names had the name `dev-platform` before: the folders `~/.config/dev-platform`, `~/.local/state/dev-platform` and `/etc/dev-platform`, a variable `DEV_PLATFORM_NAME`, the folder `dev-platform` in a Git folder, the folder `dev-platform-naming` of the naming installer, an identifier in stored data, the name of a secret, and the marks of a block in an instruction file. For one release a tool reads the older name where the machine does not have the new one, and it writes the new name. An identifier in stored data is the exception: the older identifier is read with no time limit. The default of the install folder of a machine layer stays `/opt/dev-platform` in this version.
 
 ## Layout
 

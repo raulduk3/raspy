@@ -21,7 +21,7 @@ class SelectionTest(Fake):
     def setUp(self):
         super().setUp()
         self.selection = self.tmp / 'selection.json'
-        self.sel_env = mock.patch.dict(os.environ, {'DEV_PLATFORM_ACCOUNT_SELECTION': str(self.selection)})
+        self.sel_env = mock.patch.dict(os.environ, {'RASPY_ACCOUNT_SELECTION': str(self.selection)})
         self.sel_env.start()
         self.addCleanup(self.sel_env.stop)
 
@@ -108,7 +108,7 @@ class ConfigurationCheckTest(Fake):
     def test_the_launch_user_is_a_setting_with_the_user_of_the_command_as_default(self):
         project = self.tmp / 'project'
         project.mkdir()
-        code, err, started = self.start(project, DEV_PLATFORM_LAUNCH_USER='builder')
+        code, err, started = self.start(project, RASPY_LAUNCH_USER='builder')
         self.assertEqual((code, err), (0, ''))
         self.assertEqual(started.call_args[0][1][:2], ['agent', 'builder'])
         self.assertEqual(accounts.launch_user({}), getpass.getuser())

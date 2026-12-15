@@ -64,10 +64,11 @@ class JevOpenRouter(unittest.TestCase):
 
     def test_an_unreachable_proxy_names_the_server_host_of_the_setting(self):
         closed = 'http://127.0.0.1:9/v1/chat/completions'
-        for env, host in (({}, 'dev-server'), ({'DEV_PLATFORM_SERVER_HOST': 'build-host'}, 'build-host')):
+        for env, host in (({}, 'dev-server'), ({'RASPY_SERVER_HOST': 'build-host'}, 'build-host')):
             with self.subTest(host=host), mock.patch.dict(os.environ, env):
                 if not env:
-                    os.environ.pop('DEV_PLATFORM_SERVER_HOST', None)
+                    os.environ.pop('RASPY_SERVER_HOST', None)
+                    os.environ.pop('DEV_PLATFORM_SERVER_HOST', None)   # the older name of the variable
                 with self.assertRaises(jev.JevError) as caught:
                     jev.openrouter_provider(jev.load_schema('rank-context'),
                                             {'state': {}, 'questions': []}, closed)

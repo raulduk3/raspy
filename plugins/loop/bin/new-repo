@@ -169,7 +169,9 @@ mode=local; [ -z "$github" ] || mode=owner
 tracker=files; [ -z "$github" ] || tracker=github
 tasks=md; [ "$personal" = 0 ] || tasks=json   # decision 0002: owned repositories keep typed JSON tasks
 line="$(printf '%s %s %s %s tier=%s tracker=%s tasks=%s' "${github:-$owner/$name}" "$root" "$mode" "$base" "$tier" "$tracker" "$tasks")"
-repos_conf="${DEV_PLATFORM_REPOS:-$HOME/.config/dev-platform/repos.conf}"
+# The settings folder had the name ~/.config/dev-platform before. A home that has only the older folder keeps it.
+settings_dir="$HOME/.config/raspy"; [ -d "$settings_dir" ] || [ ! -d "$HOME/.config/dev-platform" ] || settings_dir="$HOME/.config/dev-platform"
+repos_conf="${RASPY_REPOS:-${DEV_PLATFORM_REPOS:-$settings_dir/repos.conf}}"
 if [ "$register" = 1 ]; then
   mkdir -p "$(dirname "$repos_conf")"
   if awk -v r="${github:-$owner/$name}" '$1==r {found=1} END {exit !found}' "$repos_conf" 2>/dev/null; then

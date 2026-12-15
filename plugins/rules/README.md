@@ -62,14 +62,14 @@ The command guard reads shell commands only, and the file guard reads the edit t
 
 ## Settings
 
-The settings of a project are in its record, `~/.config/dev-platform/projects/<name>.json`. Change a record with `dev-project set <name> KEY=VALUE`. The tiers come from `~/.config/dev-platform/repos.conf`; `dev-project sync` writes it from the records.
+The settings of a project are in its record, `~/.config/raspy/projects/<name>.json`. Change a record with `dev-project set <name> KEY=VALUE`. The tiers come from `~/.config/raspy/repos.conf`; `dev-project sync` writes it from the records.
 
 `RASPY_HOME` names the raspy tree that holds the plugins. With no value, each command uses the tree that holds this plugin. In a release install (`<root>/releases/<name>` and a link `<root>/current` that resolves to it), that tree is named `<root>/current` (`paths.stable_tree`), so `ai-guardrails` writes paths into a home that survive the next install: the Git hooks path, the Codex rules link, the guard entry of the Codex hooks file, the Pi guard, the title hook link and the naming document. A checkout or a plugin cache keeps its own path.
 
 | Setting | Default | What it gives |
 | --- | --- | --- |
-| `~/.config/dev-platform/roles.json` | the generic names `assistant`, `engineer`, `ops` | The name of each role on this machine, for example `{"assistant": "NAME", "engineer": "NAME", "ops": "NAME"}`. A name is a lowercase slug; a bad entry keeps the generic name. `lib/raspy_rules/roles.py` is the one reader: the choice of `ai-guardrails --role`, the plugin `sessions` and `new-repo` of the plugin `loop` use it. A shell command runs `python3 roles.py ROLE`. |
-| `DEV_PLATFORM_SERVER_HOST` | `dev-server` | The host name of the server, as a client machine reaches it. The error of `ai-jev` when the proxy cannot be reached and the remote rule of `ai-title-bundle` (plugin `sessions`) name it. `paths.server_host()` reads it. |
+| `~/.config/raspy/roles.json` | the generic names `assistant`, `engineer`, `ops` | The name of each role on this machine, for example `{"assistant": "NAME", "engineer": "NAME", "ops": "NAME"}`. A name is a lowercase slug; a bad entry keeps the generic name. `lib/raspy_rules/roles.py` is the one reader: the choice of `ai-guardrails --role`, the plugin `sessions` and `new-repo` of the plugin `loop` use it. A shell command runs `python3 roles.py ROLE`. |
+| `RASPY_SERVER_HOST` | `dev-server` | The host name of the server, as a client machine reaches it. The error of `ai-jev` when the proxy cannot be reached and the remote rule of `ai-title-bundle` (plugin `sessions`) name it. `paths.server_host()` reads it. |
 
 ### Files of the plugin sessions
 
@@ -83,7 +83,7 @@ Without the plugin `sessions`, the install prints one line for each absent hook 
 
 ## Names that will change
 
-The state folder, the settings folder and the variables of the table above keep the older name `dev-platform` in this version (`~/.local/state/dev-platform`, `DEV_PLATFORM_*`). A later version moves them. A variable `RASPY_NAME` of a hook or a command had the name `DEV_PLATFORM_NAME` before; for one release the older name is read when the new one is not set. The same applies to the folder `raspy` in a Git folder and to the marks of the block in an instruction file.
+The state folder, the settings folder, the folder `/etc/raspy` and each variable `RASPY_NAME` had the name `dev-platform` (`DEV_PLATFORM_NAME`) before, and so did the folder `raspy` in a Git folder, the secret `raspy-jev` and the marks of the block in an instruction file. For one release a tool reads the older name where the machine does not have the new one, and it writes the new name. An identifier in stored data is the exception: the older identifier is read with no time limit. The default of the install folder of a machine layer stays `/opt/dev-platform` in this version.
 
 ## The specification of the tool
 

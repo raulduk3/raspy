@@ -37,9 +37,9 @@ from raspy_sessions import accounts, usage, workspace  # noqa: E402
 from raspy_sessions.store import Store  # noqa: E402
 
 HOME = Path.home()
-REPOS = Path(os.environ.get("DEV_PLATFORM_REPOS", HOME / ".config/dev-platform/repos.conf"))
+REPOS = Path(paths.variable("REPOS") or paths.settings() / "repos.conf")
 DEV_ROOT = os.environ.get("AI_MENU_DEV_ROOT", str(HOME / "dev"))
-REGISTRY = HOME / ".config/dev-platform/accounts.json"
+REGISTRY = paths.settings() / "accounts.json"
 RIGS = paths.rigs()
 DRY = os.environ.get("AI_MENU_DRY_RUN") == "1"
 PROVIDER = {"claude": "anthropic", "codex": "openai"}

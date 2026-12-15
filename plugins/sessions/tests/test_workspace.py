@@ -162,7 +162,7 @@ class Workspace(unittest.TestCase):
         direct = self.run_command([LOOP, 'status', 'owner/project'], check=False)
         # The same existing loop also needs the same repository configuration, not a parallel catalog.
         self.assertNotEqual(direct.returncode, 0)
-        self.env['DEV_PLATFORM_REPOS'] = str(self.config)
+        self.env['RASPY_REPOS'] = str(self.config)
         direct = self.run_command([LOOP, 'status', 'owner/project'])
         self.assertIn('steer: pause', direct.stdout)
         (ledger / 'dispatch-lock').mkdir()

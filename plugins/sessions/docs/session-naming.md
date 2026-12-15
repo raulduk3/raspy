@@ -196,7 +196,7 @@ The installer replaces the `naming-install.py` block with its own block, so each
 one copy of the title rule. It wraps STE text that has no markers in the markers only when the text
 is the same as `ste100.md` of the session entry. Otherwise it leaves the text and writes a note. It sets
 `core.hooksPath` only when it is unset, names a folder of this installer or points into a dev-platform install. A repository that the
-Mac's `~/.config/dev-platform/repos.conf` does not name is tier 3, so the guard and the git hooks
+Mac's `~/.config/raspy/repos.conf` does not name is tier 3, so the guard and the git hooks
 apply the strictest rules there. Backups go to `~/.local/state/raspy-naming/backup/`.
 
 ## Owner words
@@ -207,8 +207,8 @@ ask-first rule. It is the one source file. The owner decides each meaning.
 The word list and the writing standard of an owner are personal, so no plugin holds the `owner-words.md` or the
 `ste100.md` of a machine. The plugin `rules` holds only the form of a word list, as an example, beside its public
 session entry.
-`ai-title-bundle` reads them from the folder that `DEV_PLATFORM_SESSION_ENTRY` names, for example
-`DEV_PLATFORM_SESSION_ENTRY=/opt/dev-platform/current/skills/develop`. Without the variable or a
+`ai-title-bundle` reads them from the folder that `RASPY_SESSION_ENTRY` names, for example
+`RASPY_SESSION_ENTRY=/opt/dev-platform/current/skills/develop`. Without the variable or a
 file, the bundle has no owner words (with `--client`, no writing standard) and writes a note to stderr.
 
 | Machine | Claude Code | Codex | Pi |

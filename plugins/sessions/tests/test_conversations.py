@@ -121,8 +121,8 @@ class MachineRoleNames(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             home, state = root / 'home', root / 'state'
-            (home / '.config/dev-platform').mkdir(parents=True)
-            (home / '.config/dev-platform/roles.json').write_text('{"assistant": "helper", "engineer": "builder"}')
+            (home / '.config/raspy').mkdir(parents=True)
+            (home / '.config/raspy/roles.json').write_text('{"assistant": "helper", "engineer": "builder"}')
             env = dict(os.environ, HOME=str(home), PYTHONDONTWRITEBYTECODE='1')
 
             def run(*args, stdin=''):

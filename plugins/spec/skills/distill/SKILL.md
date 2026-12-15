@@ -1,6 +1,6 @@
 ---
 name: distill
-description: Turn a raw record (meeting transcript, message, email, notes) into ranked, color-coded candidate requirement statements appended to one incoming HTML file that git does not track, for people to read, discuss and edit by hand. The file is `~/.local/state/dev-platform/incoming/<repo-name>.html`, or `docs/incoming.html` in the checkout, ignored by git, when the `repos.conf` line has `incoming=project`. Each candidate is ranked for congruency with the specification and for complexity. Nothing is filed, edited or opened; a person promotes a candidate by giving its ID to an `intake` session, or in a `decisions=frozen` repository by taking it into the specification by hand or with the `dev-spec` write commands.
+description: Turn a raw record (meeting transcript, message, email, notes) into ranked, color-coded candidate requirement statements appended to one incoming HTML file that git does not track, for people to read, discuss and edit by hand. The file is `~/.local/state/raspy/incoming/<repo-name>.html`, or `docs/incoming.html` in the checkout, ignored by git, when the `repos.conf` line has `incoming=project`. Each candidate is ranked for congruency with the specification and for complexity. Nothing is filed, edited or opened; a person promotes a candidate by giving its ID to an `intake` session, or in a `decisions=frozen` repository by taking it into the specification by hand or with the `dev-spec` write commands.
 disable-model-invocation: true
 ---
 
@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Turn a raw record (meeting transcript, message, email, notes, stored in the owner's notes and never in a repository) into candidate requirement statements, each ranked against the repository's specification for congruency and for complexity, and append them as one dated batch to the incoming file of the repository. `dev-loop tier <path>` prints its place as `incoming_file` (SRS-SC-10):
 
-- `incoming=state` (the default): `~/.local/state/dev-platform/incoming/<repo-name>.html`, where `<repo-name>` is the repository name without the owner.
+- `incoming=state` (the default): `~/.local/state/raspy/incoming/<repo-name>.html`, where `<repo-name>` is the repository name without the owner.
 - `incoming=project`: `docs/incoming.html` in the main checkout. Git ignores it, so it makes no commit and no branch.
 
 People read, discuss and edit that file by hand. When a person decides a candidate is worth acting on, they give its ID to an `intake` session (`intake C-2026-11-17-3`), and `intake` reads the block from the file. In a `decisions=frozen` repository intake changes no specification (SRS-SC-20): the owner takes the candidate in by hand, or an agent uses the `dev-spec` write commands where the project has a specification tree. Distill runs the same in every repository. Nothing else reads the file: the loop, workers and hooks never reference it. The skill files no issue, edits no specification and opens nothing.

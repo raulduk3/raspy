@@ -42,8 +42,8 @@ class PstackPort(unittest.TestCase):
 
     def test_the_setup_overlay_writes_the_one_file_every_user_reads(self):
         text = (ROOT / 'skills/setup-pstack/SKILL.md').read_text()
-        self.assertIn('/etc/dev-platform/pstack-models.md', text)
-        self.assertIn('~/.config/dev-platform/pstack-models.md', text)  # the personal override
+        self.assertIn('/etc/raspy/pstack-models.md', text)
+        self.assertIn('~/.config/raspy/pstack-models.md', text)  # the personal override
         self.assertNotIn('Write `~/.cursor', text)
         self.assertIn('`overlays/setup-pstack/`', text)
         # The loop resolves through pstack-model, so it sees the system file and any override.
@@ -54,7 +54,7 @@ class PstackPort(unittest.TestCase):
             self.skipTest('the plugin loop is not beside this plugin')
         loop = script.read_text()
         self.assertIn('"$PSTACK_MODEL" resolve', loop)
-        self.assertNotIn('DEV_PLATFORM_PSTACK_MODELS=', loop)
+        self.assertNotIn('RASPY_PSTACK_MODELS=', loop)
 
     def test_no_ported_skill_names_a_model(self):
         product = re.compile(r'claude-opus|gpt-5|grok|\b(fable|opus|sonnet|haiku)\b|codex:')
@@ -66,7 +66,7 @@ class PstackPort(unittest.TestCase):
                     self.assertIsNone(product.search(path.read_text()))
 
     def test_every_tier_slug_a_skill_names_resolves(self):
-        env = dict(os.environ, DEV_PLATFORM_PSTACK_MODELS=os.devnull)
+        env = dict(os.environ, RASPY_PSTACK_MODELS=os.devnull)
         slugs = set()
         for name in PORTED:
             for path in (ROOT / 'skills' / name).rglob('*.md'):

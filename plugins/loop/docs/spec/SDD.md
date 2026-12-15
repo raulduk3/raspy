@@ -536,5 +536,5 @@ A second module, `lib/ai_ecosystem/specwrite.py`, holds the commands that explai
 - At its start `main` writes an identity receipt beside the result file: the process number, the start time, the folder and a hash of the command line (`process_identity`).
 - `running_workers` reads each process file of the ledger of one repository and prints a worker only when the result file is absent, the process is alive, its command line is the supervisor call for that result file, and its folder is in a checkout with the same common Git folder (`common_dir`).
 - A receipt that differs from the live process ends the listing with a failure, which the loop script shows for `status`, `go`, `tick` and `resume`; a live supervisor with no receipt still counts.
-- `main` builds the environment of the worker from a fixed list of names and sets `DEV_PLATFORM_LOOP_WORKER` to 1.
+- `main` builds the environment of the worker from a fixed list of names and sets `RASPY_LOOP_WORKER` to 1.
 - The wall time limit and the exit record of this file belong to the items of area SC.

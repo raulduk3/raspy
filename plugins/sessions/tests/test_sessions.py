@@ -44,7 +44,7 @@ class SessionIndex(unittest.TestCase):
         # The fixed account list of the tests, never the live template or the machine's registry:
         # the account names below (openai-alpha, anthropic-alpha) are in the fixed list only.
         self.env = {'PATH': '/usr/bin:/bin', 'HOME': str(self.home), 'PYTHONDONTWRITEBYTECODE': '1',
-                    'DEV_PLATFORM_ACCOUNTS_TEMPLATE': str(PLATFORM / 'tests/support/accounts.json'),
+                    'RASPY_ACCOUNTS_TEMPLATE': str(PLATFORM / 'tests/support/accounts.json'),
                     'OL_ACCOUNTS_STATE': str(self.base / 'no-accounts-state')}
         self.codex_db(self.home / '.codex', [(UUID, str(self.work), 'fix login', 'main')])
         project = self.home / '.claude/projects/-work'
@@ -72,7 +72,7 @@ class SessionIndex(unittest.TestCase):
         project = claude / 'projects/example'
         project.mkdir(parents=True)
         self.claude_line(project, UUID, str(self.work))
-        registry = self.home / '.config/dev-platform/accounts.json'
+        registry = self.home / '.config/raspy/accounts.json'
         registry.parent.mkdir(parents=True, exist_ok=True)
         registry.write_text(json.dumps({'version': 1, 'bindings': {
             'openai-alpha': {'home': str(codex)},
@@ -338,7 +338,7 @@ class SessionIndex(unittest.TestCase):
         # (a role starts only through the launcher, as its own user), and a record whose
         # transcript is gone.
         self.pi_session('01a0ed90-0000-7000-8000-000000000001')
-        own = (self.home / '.local/state/dev-platform/sessions/conversations/conversation-0123456789abcdef0123'
+        own = (self.home / '.local/state/raspy/sessions/conversations/conversation-0123456789abcdef0123'
                / 'native/pi/2026-10-05T11-00-00-000Z_own.jsonl')
         own.parent.mkdir(parents=True)
         own.write_text(json.dumps({'type': 'session', 'version': 3, 'id': 'own', 'cwd': str(self.work)}) + '\n')

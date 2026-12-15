@@ -357,7 +357,7 @@ def show_text(store, m):
 
 def main(argv=None):
     p = argparse.ArgumentParser(prog='ai-session', description='One index of Claude Code, Codex and Pi sessions, in every home on the machine.')
-    p.add_argument('--state-root', help='alternate state root (default ~/.local/state/dev-platform/sessions)')
+    p.add_argument('--state-root', help='alternate state root (default ~/.local/state/raspy/sessions)')
     sub = p.add_subparsers(dest='cmd', required=True)
     s = sub.add_parser('scan'); s.add_argument('--limit', type=int, default=100000); s.add_argument('--home')
     s = sub.add_parser('list'); s.add_argument('--json', action='store_true'); s.add_argument('--runtime')

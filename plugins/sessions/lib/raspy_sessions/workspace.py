@@ -267,7 +267,7 @@ def sync_openrig(projects, destination):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog='ai-work', description=__doc__)
-    parser.add_argument('--config', type=Path, default=Path(os.environ.get('DEV_PLATFORM_REPOS', Path.home() / '.config/dev-platform/repos.conf')))
+    parser.add_argument('--config', type=Path, default=tiers.conf_path())
     parser.add_argument('--dev-root', help='also discover Git roots directly below this directory or one group below it')
     parser.add_argument('--state-root', type=Path, default=default_root(), help='existing ai-session index')
     sub = parser.add_subparsers(dest='command', required=True)
@@ -290,7 +290,8 @@ def main(argv=None):
         elif a.command == 'loop':
             command = loop_argv(find_project(projects, a.project), a.verb, a.selectors)
             if not a.dry_run:
-                return subprocess.run(command, env=dict(os.environ, DEV_PLATFORM_REPOS=str(config))).returncode
+                # The command also gets the older name of the variable: it can be a command of a version before the name raspy.
+                return subprocess.run(command, env=dict(os.environ, RASPY_REPOS=str(config), DEV_PLATFORM_REPOS=str(config))).returncode
             result = dict(argv=command, config=str(config), execute=False)
         else:
             result = dict(sync_openrig(projects, a.workspace), warnings=warnings)

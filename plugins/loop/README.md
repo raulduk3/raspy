@@ -57,7 +57,7 @@ Some steps call a command of a different tool on the command path. Each one is o
 
 ## Settings
 
-The registry of the repositories is `~/.config/dev-platform/repos.conf` (`DEV_PLATFORM_REPOS`). The state of the loop is in `~/.local/state/dev-platform/loop` (`LOOP_STATE_DIR`). The state of the forge is in `~/.local/state/dev-platform/forge` (`DEV_FORGE_STATE`).
+The registry of the repositories is `~/.config/raspy/repos.conf` (`RASPY_REPOS`). The state of the loop is in `~/.local/state/raspy/loop` (`LOOP_STATE_DIR`). The state of the forge is in `~/.local/state/raspy/forge` (`DEV_FORGE_STATE`).
 
 `RASPY_TIME_ZONE` gives the zone of the dates of the loop: the day of the plan and the cycle report, and the times of the lines `STATUS`, `GO` and `TICK`. `new-repo` also writes it into the schedule of the Dependabot file of a new repository. The default is `Etc/UTC`.
 
@@ -65,7 +65,7 @@ The registry of the repositories is `~/.config/dev-platform/repos.conf` (`DEV_PL
 | --- | --- | --- |
 | `RASPY_OWNER_NAME` | `The owner` | The name of the owner that `new-repo` writes into `AGENTS.md` (and, at tiers 1, 2 and 4, into `CONTRIBUTING.md`) of a new repository, for example "NAME runs this command". |
 | `RASPY_RIG_AGENTS` | `/opt/dev-platform/current/integrations/openrig/agents` | The folder of the OpenRig agent files `control` and `overseer` that `dev-forge init --write` names in `rig.yaml`. The files are not in this plugin. |
-| `~/.config/dev-platform/roles.json` | `engineer` | The name of the engineering role on this machine, read through `raspy_rules.roles` of the plugin `rules`. `new-repo` names it, with a capital letter, in its last message. |
+| `~/.config/raspy/roles.json` | `engineer` | The name of the engineering role on this machine, read through `raspy_rules.roles` of the plugin `rules`. `new-repo` names it, with a capital letter, in its last message. |
 
 ## The specification of the plugin
 
@@ -77,7 +77,7 @@ plugins/spec/bin/dev-spec check --no-fetch --layout single --root plugins/loop
 
 ## Names that will change
 
-The state folders and the settings folders keep the older name `dev-platform` in this version. A later version moves them. A variable `RASPY_NAME` had the name `DEV_PLATFORM_NAME` before; for one release the older name is read when the new one is not set. The same applies to the folder `raspy` in a Git folder, to the identifiers `raspy/task@1` and `raspy.forge@1`, and to the 1Password item `raspy bot GitHub token`.
+The state folder, the settings folder and each variable `RASPY_NAME` had the name `dev-platform` (`DEV_PLATFORM_NAME`) before, and so did the folder `raspy` in a Git folder, the identifiers `raspy/task@1` and `raspy.forge@1`, and the 1Password item `raspy bot GitHub token`. For one release a tool reads the older name where the machine does not have the new one, and it writes the new name. An identifier in stored data is the exception: the older identifier is read with no time limit.
 
 ## Tests
 

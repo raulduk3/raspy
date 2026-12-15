@@ -16,7 +16,7 @@ The names and the texts of the roles of one machine are personal. They stay in t
 
 | File | Place | What it does |
 | --- | --- | --- |
-| `roles.json` | `~/.config/dev-platform/roles.json` | Gives each general role its name on this machine. With no file, each role keeps its general name. |
+| `roles.json` | `~/.config/raspy/roles.json` | Gives each general role its name on this machine. With no file, each role keeps its general name. |
 | Role file | `agents/NAME/role.md` in the release | The text of one role: who the agent is, its scope, its limits and its voice. `NAME` is the name of the role on the machine. |
 | Role skill | `agents/NAME/skills/SKILL/` in the release | A skill that belongs to one role. |
 | Role table | `agents/skills.json` in the release | Gives each role its list of skills. |

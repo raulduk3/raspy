@@ -25,7 +25,7 @@ DEFAULT_ENDPOINT = 'https://gateway.ngrok.ai/v1/systemone'
 DEFAULT_MODEL = 'typesafeai/jev-latest'
 DEFAULT_PRICE_MICROS_PER_MILLION = 42_000
 DEFAULT_MONTHLY_LIMIT_MICROS = 10_000_000
-SECRET_NAME = 'dev-platform-jev'
+SECRET_NAME = 'raspy-jev'
 # Jev through OpenRouter (owner, 2026-10-14): TypeSafe's Jev Router on the one OpenRouter key, no
 # Jev account. On dev-server the key stays with the local proxy (jev-proxy); elsewhere a caller
 # may name OpenRouter itself and pass OPENROUTER_API_KEY.
@@ -43,11 +43,11 @@ def platform_root():
 
 
 def config_root():
-    return Path(paths.variable('CONFIG') or Path.home() / '.config/dev-platform')
+    return Path(paths.variable('CONFIG') or paths.settings())
 
 
 def state_root():
-    return Path(paths.variable('STATE') or Path.home() / '.local/state/dev-platform')
+    return Path(paths.variable('STATE') or paths.state())
 
 
 def config_path():
@@ -70,7 +70,7 @@ def default_config():
         'credential': {'source': 'secret', 'name': SECRET_NAME},
         'monthly_limit_micros': DEFAULT_MONTHLY_LIMIT_MICROS,
         'prompt_price_micros_per_million_tokens': DEFAULT_PRICE_MICROS_PER_MILLION,
-        'notes': 'No secret belongs in this file. The key is the root-held dev-platform-jev secret, or JEV_API_KEY.',
+        'notes': 'No secret belongs in this file. The key is the root-held raspy-jev secret, or JEV_API_KEY.',
     }
 
 
@@ -105,7 +105,7 @@ def install_research_config():
     The research platform reaches Jev through ngrok AI Gateway, uses JEV_API_KEY
     in the environment and keeps provider configuration credential-free.
     Dev-platform stores the same non-secret provider settings and expects the key
-    as the dev-platform-jev secret the launcher hands in, or JEV_API_KEY.
+    as the raspy-jev secret the launcher hands in, or JEV_API_KEY.
     """
     cfg = default_config()
     write_config(cfg)

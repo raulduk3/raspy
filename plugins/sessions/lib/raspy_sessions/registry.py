@@ -49,7 +49,9 @@ RENAMED = {'anthropic-alpha': 'anthropic', 'openai-alpha': 'openai'}
 MODEL_PROVIDERS = ('anthropic', 'openai', 'openrouter', 'local')   # named, usable in any place
 # The real account list is not in this plugin: the template is config/accounts.json of the platform release that
 # the machine installs (raspy_rules.paths.install()). Tests name a fixed list.
-TEMPLATE = Path(os.environ.get('DEV_PLATFORM_ACCOUNTS_TEMPLATE') or _install() / 'config/accounts.json')
+# The variable had the name DEV_PLATFORM_ACCOUNTS_TEMPLATE before; it is read when the new one is not set.
+TEMPLATE = Path(os.environ.get('RASPY_ACCOUNTS_TEMPLATE') or os.environ.get('DEV_PLATFORM_ACCOUNTS_TEMPLATE')
+                or _install() / 'config/accounts.json')
 CLIENTS = ('claude', 'codex', 'pi', 'gh', 'key', 'local')
 KINDS = ('subscription', 'api-key', 'oauth', 'local')
 BILLINGS = ('subscription', 'metered', 'free', 'none')
@@ -238,7 +240,7 @@ def first_client(entry):
 
 
 def service(data, name):
-    """The registry entry whose key is handed to tools as NAME (dev-platform-jev ...), or None."""
+    """The registry entry whose key is handed to tools as NAME (raspy-jev ...), or None."""
     return next((e for e in data['accounts'] if e.get('service') == name), None)
 
 

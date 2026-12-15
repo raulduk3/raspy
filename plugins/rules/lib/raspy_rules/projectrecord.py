@@ -21,7 +21,7 @@ the examination, or the reason of the owner for a value that the owner gave.
                                         of the repository; it writes no file
     dev-project brief  [PATH] [--hook]  the text for an agent at the start of a session in a connected folder
 
-A record is ~/.config/dev-platform/projects/<name>.json. Beside the fields of the specification tree, a repository
+A record is ~/.config/raspy/projects/<name>.json. Beside the fields of the specification tree, a repository
 of a record has:
 
     "remote": "owner/name",          and the record itself:  "parts": ["git", "check", "tree", "control", "loop", "team"]
@@ -56,7 +56,7 @@ from . import paths, tiers
 # A record of @1 names the places of the specification with the old names (sdd: the requirements, tdd: the design);
 # a record of @2 with the new names (srs: the requirements, sdd: the design). This module keeps the schema of each
 # record that it changes, and writes @2 only for a new record of a folder whose tree has the new names.
-SCHEMA = 'dev-platform.spec-tree@1'
+SCHEMA = 'raspy.spec-tree@1'
 SCHEMA_V2 = SCHEMA[:-1] + '2'
 HEAD = '# Made by dev-project sync from the project records. Do not edit: change the record, then run dev-project sync.'
 GIT = {'tier': int, 'mode': str, 'base': str, 'forge': str, 'keep': list, 'slots': int, 'large': bool}
@@ -81,11 +81,11 @@ class Refused(Exception):
 
 
 def projects_dir():
-    return Path(paths.variable('PROJECTS') or Path.home() / '.config/dev-platform/projects')
+    return Path(paths.variable('PROJECTS') or paths.settings() / 'projects')
 
 
 def env_dir():
-    return Path(paths.variable('ENV_DIR') or Path.home() / '.config/dev-platform/env.d')
+    return Path(paths.variable('ENV_DIR') or paths.settings() / 'env.d')
 
 
 def place_fields(schema):

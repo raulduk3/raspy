@@ -503,7 +503,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 
 - `NAMING_RULE` is `naming_rule` of `NAMING_CORE` and the path of `docs/session-naming.md` of the plugin sessions (`naming_document`, by the home rule of the commands, with the stable tree); without that file it names the document in words (`NAMING_IN_WORDS`).
 - `bin/ai-title-bundle` uses `naming_rule(NAMING_IN_WORDS)`, because its text goes to a different machine, and its installer looks for `NAMING_CORE` in the block of a platform home.
-- `bin/ai-title-bundle` writes the text of `INSTALLER` with the files of `FILES` as base64 data and with the rule text from `guardrails.NAMING_RULE` and `owner-words.md` of the session entry (the folder that `DEV_PLATFORM_SESSION_ENTRY` names).
+- `bin/ai-title-bundle` writes the text of `INSTALLER` with the files of `FILES` as base64 data and with the rule text from `guardrails.NAMING_RULE` and `owner-words.md` of the session entry (the folder that `RASPY_SESSION_ENTRY` names).
 - With `--client` it adds the files of `CLIENT_FILES`, the commit rule, the remote rule and the writing standard.
 - The installer writes the files below `~/.local/share/raspy-naming`.
 - An install with the older name `dev-platform-naming` gets the present names when the installer runs again.
@@ -515,7 +515,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 <!-- id: SDD-10.23 | implements: SRS-SE-66, SRS-SE-67, SRS-SE-68 | code: hooks/session-length.sh, pi/session-length.mjs#sessionLengthExtension, hooks/claude-settings.hooks.json | tests: pi/check-session-length.mjs -->
 
 - `hooks/session-length.sh` is a UserPromptSubmit hook of Claude Code and Codex; `hooks/claude-settings.hooks.json` lists it.
-- It exits at once for the user that the first line of `/etc/dev-platform/owner` names, unless `DEV_PLATFORM_LOOP_WORKER` is 1, and it calls `id` by its full path.
+- It exits at once for the user that the first line of `/etc/raspy/owner` names, unless `RASPY_LOOP_WORKER` is 1, and it calls `id` by its full path.
 - It finds the kind of the transcript, counts with `jq` the user messages that are typed turns, and adds one for the present prompt.
 - Above `SESSION_TURN_STOP` (30) it prints a block decision for Codex or exits with 2 for Claude Code; from `SESSION_TURN_WARN` (20) it prints a system message.
 - `sessionLengthExtension` in `pi/session-length.mjs` does the same count on the `input` event of a role session and returns `handled` past the limit; it does not count input from an extension.
@@ -570,7 +570,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 <!-- id: SDD-13.4 | implements: SRS-SK-06, SRS-SK-07, SRS-SK-10 | code: bin/ai-guardrails, lib/raspy_rules/guardrails.py#install, lib/raspy_rules/guardrails.py#status, lib/raspy_rules/guardrails.py#main, lib/raspy_rules/roles.py#role_names, lib/raspy_rules/roles.py#role_of, lib/raspy_rules/roles.py#main, lib/raspy_rules/guardrails.py#values_folder, lib/raspy_rules/guardrails.py#words_file | tests: tests/test_roles.py, tests/test_second_machine.py -->
 
 - `bin/ai-guardrails` starts `guardrails.main`, which takes the command `install` or `status` and the options `--home`, `--release`, `--values` and `--role`.
-- The one choice of `--role` is the name of the role assistant on this machine: `roles.role_names` reads `~/.config/dev-platform/roles.json`, keeps each entry of a known role whose name is a lowercase slug, and keeps the generic name for each other role.
+- The one choice of `--role` is the name of the role assistant on this machine: `roles.role_names` reads `~/.config/raspy/roles.json`, keeps each entry of a known role whose name is a lowercase slug, and keeps the generic name for each other role.
 - `roles.role_of` gives the role of a name; the menu, the title hook, the session index and the conversations of the plugin sessions use the same module; a shell command such as `new-repo` of the plugin loop runs `roles.py ROLE`, which prints the name of the role.
 - The release is the activated one (`paths.install`) unless the option names one, and a release with no `skills` folder ends the command with 1. With `--release none` the release is `None`: `wanted_skills` and `wanted_agents` take nothing from a release, `session_entry` is the base of the plugin rules, and a role ends the command with 1.
 - `values_folder` gives the folder of `machine.md` and `owner-words.md`: the one that `--values` names, else `skills/develop` of the release; `machine_values`, `words_file` and `owner_words` read it, and `block` takes it as an argument.
@@ -658,7 +658,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - `node_platform` gives the name of the Node distribution of the machine for the pinned runtime.
 - `stable_tree` gives the name of the tree that holds the plugins for a path that goes into a home or a settings file: for a release folder `<root>/releases/<name>` that the link `<root>/current` resolves to, it gives `<root>/current`; for each other tree, the tree itself.
 - `guardrails.PLUGIN` is the plugin rules below that stable tree, and `guardrails.RELEASES` is the folder of the releases, so that a link into an older release counts as a link of ours and is replaced.
-- `server_host` gives the host name of the server as a client machine reaches it: `DEV_PLATFORM_SERVER_HOST`, else `dev-server`.
+- `server_host` gives the host name of the server as a client machine reaches it: `RASPY_SERVER_HOST`, else `dev-server`.
 - `SHELL_HOME` is the shell text of the active release and `expand` expands such a text as a shell does; only the test calls them today, and the hook settings hold the same text as a literal.
 - `tests/test_paths.py` also holds one test of the credential reader, which belongs to the accounts area.
 
@@ -666,7 +666,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 <!-- id: SDD-14.5 | implements: SRS-PJ-08 | code: lib/raspy_rules/paths.py#install, lib/raspy_rules/paths.py#SHELL_HOME, hooks/claude-settings.hooks.json, hooks/codex-hooks.json | tests: tests/test_paths.py -->
 
 - Each command file of `bin` that loads the library resolves the links of its own path (`resolve` in Python, `readlink -f` in shell) and takes the library from that platform folder, so a link on the command path to `current/bin/<command>` runs the code of one release.
-- The hook settings of Claude Code and of Codex name each hook as `${DEV_PLATFORM_HOME:-/opt/dev-platform/current}/hooks/<file>`, the text that `SHELL_HOME` holds; the session start hook of Claude Code names `bin/dev-project` of the same folder.
+- The hook settings of Claude Code and of Codex name each hook as `${RASPY_MACHINE_HOME:-/opt/dev-platform/current}/hooks/<file>`, the text that `SHELL_HOME` holds; the session start hook of Claude Code names `bin/dev-project` of the same folder.
 - The menu starts each tool with `tool`, from its own platform folder, and `upgrade_if_released` moves an open menu to the active release (T13).
 - `stale_release` of the diagnostic command finds a skill link that points into a different release or into the checkout.
 - This repository makes no link on the command path; the setup of the machine makes them.
@@ -674,8 +674,8 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 #### SDD-14.27 Managed hook settings and equipped homes
 <!-- id: SDD-14.27 | implements: SRS-MA-44, SRS-MA-45, SRS-MA-46, SRS-MA-47, SRS-MA-49, SRS-SK-01, SRS-SK-02, SRS-SE-68 | code: hooks/claude-settings.hooks.json, lib/raspy_rules/guardrails.py#install | tests: none | gap: #40 -->
 
-- The step "guardrails" writes the name of the owner to `/etc/dev-platform/owner` with mode 644.
-- When the release has `hooks/claude-settings.hooks.json` and `bin/ai-guardrails`, it replaces each `${DEV_PLATFORM_HOME:-...}` default with the fixed path of `current` with `jq`, and installs the result as `50-dev-platform.json` in the managed settings folder of Claude Code only when the first pre-tool hook then names that fixed path.
+- The step "guardrails" writes the name of the owner to `/etc/raspy/owner` with mode 644.
+- When the release has `hooks/claude-settings.hooks.json` and `bin/ai-guardrails`, it replaces each `${RASPY_MACHINE_HOME:-...}` default with the fixed path of `current` with `jq`, and installs the result as `50-dev-platform.json` in the managed settings folder of Claude Code only when the first pre-tool hook then names that fixed path.
 - It runs `ai-guardrails install` as the owner for his home and as each agent user with `--role`.
 - The step "models" installs `etc/pstack-models.md` as the model file of the machine, owned by root with mode 644.
 - No code of the platform renders the managed settings; `lib/raspy_rules/guardrails.py` leaves the hooks to this step.

@@ -91,7 +91,8 @@ def main():
                       'LOOP_WORKER_COST_LIMIT', 'LOOP_WORKER_FIRST_CHANGE', 'LOOP_WORKER_BASE'])
     env = {k: os.environ[k] for k in names if k in os.environ}
     env['TERM'] = 'dumb'
-    env['DEV_PLATFORM_LOOP_WORKER'] = '1'   # the session-length limit applies to workers
+    env['RASPY_LOOP_WORKER'] = '1'   # the session-length limit applies to workers
+    env['DEV_PLATFORM_LOOP_WORKER'] = '1'   # the older name of the variable, for a reader of a version before the name raspy
     process = None
     started = time.monotonic()
     code = 1

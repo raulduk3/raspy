@@ -47,7 +47,7 @@ A rig folder (`~/dev/rigs/<rig>`) holds `forge.json`, `culture.md`, `rig.yaml`, 
 - `kind` says how a worker starts: `forge` (a headless run), `openrig` (a seat), `harness` (an agent in a session) or `api` (Pi on the OpenRouter key). It gives `workers.runtime` where the profile states none.
 - `commands.affected` can be an existing tool: `vitest --changed`, `jest --findRelatedTests`, pytest-testmon, `nx affected`.
 - `wide` lists the registry files that many tasks touch. They do not hold a task.
-- `places` are for the whole machine (`~/.local/state/dev-platform/forge/places`), so two rigs stand in one line.
+- `places` are for the whole machine (`~/.local/state/raspy/forge/places`), so two rigs stand in one line.
 - The profile has no build command, no batch wait time and no review kinds. A profile that holds `commands.build`, `batch.max_wait_s` or `review_kinds` is refused with the name of the field: delete that field.
 
 ## One goal

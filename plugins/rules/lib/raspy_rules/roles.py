@@ -2,7 +2,7 @@
 
 The roles are generic: `assistant` (a personal role with a home of its own), `engineer` and `ops`
 (roles of the owner's home). A machine gives its own name to each role in the settings file
-`~/.config/dev-platform/roles.json`, for example {"engineer": "NAME", "assistant": "NAME", "ops": "NAME"}.
+`~/.config/raspy/roles.json`, for example {"engineer": "NAME", "assistant": "NAME", "ops": "NAME"}.
 A name is a lowercase slug. With no file, a bad file or a bad entry, the generic name stays.
 
 The plugins read the names through this module only: `ai-guardrails --role`, the menu `ai`, the title
@@ -18,7 +18,10 @@ NAME = re.compile(r'[a-z][a-z0-9-]*')
 
 
 def roles_file(home=None):
-    return Path(home or Path.home()) / '.config/dev-platform/roles.json'
+    # The folder had the name dev-platform before. A home that has only the older folder keeps it.
+    base = Path(home or Path.home()) / '.config'
+    folder = base / 'dev-platform' if (base / 'dev-platform').exists() and not (base / 'raspy').exists() else base / 'raspy'
+    return folder / 'roles.json'
 
 
 def role_names(home=None):

@@ -70,7 +70,7 @@ class GuardCorpus(unittest.TestCase):
         for tier in TIERS:
             conf = self.tmp / f'repos-{tier}.conf'
             conf.write_text(f'test/repo\t{repo}\towner\tmain\ttier={tier}\n')
-            self.env[tier] = {**base, 'DEV_PLATFORM_REPOS': str(conf)}
+            self.env[tier] = {**base, 'RASPY_REPOS': str(conf)}
 
     def status(self, tier, place, command):
         payload = json.dumps({'cwd': str(self.places[place]), 'tool_input': {'command': command}})

@@ -23,7 +23,7 @@ entry) to each global prompt file. It keeps every
 other setting and writes a backup of each file it changes. See docs/session-naming.md.
 
 The owner's words and the STE text are personal files of the session entry, not files of a plugin.
-DEV_PLATFORM_SESSION_ENTRY names the folder that holds owner-words.md and ste100.md. Without it, or
+RASPY_SESSION_ENTRY names the folder that holds owner-words.md and ste100.md. Without it, or
 without a file, the bundle has no owner's words (and, with --client, no STE text) and says so.
 """
 import base64
@@ -46,11 +46,11 @@ except ImportError:
 # Paths in the plugin rules.
 CLIENT_FILES = ('hooks/pre-tool-use-guard.sh', 'hooks/guard_git.py', 'hooks/guard_files.py', 'lib/raspy_rules/tiers.py',
                 'hooks/git/commit-msg', 'hooks/git/pre-push')
-# Files of the personal session entry, in the folder that DEV_PLATFORM_SESSION_ENTRY names.
-ENTRY_VARIABLE = 'DEV_PLATFORM_SESSION_ENTRY'
+# Files of the personal session entry, in the folder that RASPY_SESSION_ENTRY names.
+ENTRY_VARIABLE = 'RASPY_SESSION_ENTRY'
 OWNER_WORDS_FILE = 'owner-words.md'
 STE_FILE = 'ste100.md'
-# The host of the server (DEV_PLATFORM_SERVER_HOST through raspy_rules.paths; the default is dev-server).
+# The host of the server (RASPY_SERVER_HOST through raspy_rules.paths; the default is dev-server).
 SERVER = paths.server_host()
 REMOTE_RULE = (f'Engineering work on a platform repository runs on {SERVER} over SSH. On this machine, '
                f'do not clone, build or commit a platform repository; open it on {SERVER} (`ssh {SERVER}`, '
@@ -326,7 +326,7 @@ if __name__ == '__main__':
 
 def entry_text(name):
     """The text of one file of the session entry, or '' with a note on stderr."""
-    folder = os.environ.get(ENTRY_VARIABLE)
+    folder = paths.variable(ENTRY_VARIABLE[len('RASPY_'):])   # also the older name of the variable
     path = Path(folder).expanduser() / name if folder else None
     if path and path.is_file():
         return path.read_text().strip('\n')

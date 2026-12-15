@@ -10,6 +10,15 @@ import time
 
 HEADER_LINES = 40
 HEADER_BYTES = 256 * 1024
+# The type of the binding entry in a Pi session file. 'dev-platform-binding' is the type before the name raspy; a
+# session file keeps it with no time limit.
+BINDING_TYPES = ('raspy-binding', 'dev-platform-binding')
+
+
+def _named(base):
+    """The folder of the tools below `base` (raspy). A home that has only the folder with the older name keeps it."""
+    older = base / 'dev-platform'
+    return older if older.exists() and not (base / 'raspy').exists() else base / 'raspy'
 
 
 class Source:
@@ -123,7 +132,7 @@ def _pi_header(path):
             found.setdefault('cwd', r.get('cwd'))
         elif r.get('type') == 'model_change':
             found.setdefault('model', f"{r.get('provider')}/{r.get('modelId')}")
-        elif r.get('type') == 'custom' and r.get('customType') == 'dev-platform-binding' and isinstance(r.get('data'), dict):
+        elif r.get('type') == 'custom' and r.get('customType') in BINDING_TYPES and isinstance(r.get('data'), dict):
             found.setdefault('account', r['data'].get('accountRef'))
         elif r.get('type') == 'session_info' and isinstance(r.get('name'), str):
             found['title'] = r['name']
@@ -135,7 +144,7 @@ def pi_roots(home):
     homes, and conversations imported from the old machine (read-only history)."""
     home = Path(home)
     return [(home / '.pi/agent/sessions', 'pi:default', False),
-            (home / '.local/state/dev-platform/sessions/conversations', 'pi:conversations', False),
+            (_named(home / '.local/state') / 'sessions/conversations', 'pi:conversations', False),
             (home / 'memory/old/conversations', 'pi:old', True)]
 
 
@@ -169,7 +178,7 @@ def discover(home=None, previous=None):
                               lambda: read_claude(home / '.claude')))
     # Read only the non-secret account registry, never authentication files. A
     # configured profile is a history locator, not proof of the current login.
-    registry = home / '.config/dev-platform/accounts.json'
+    registry = _named(home / '.config') / 'accounts.json'
     if registry.exists():
         try:
             from .accounts import load, IDS, runtime

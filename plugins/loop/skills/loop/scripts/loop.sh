@@ -19,7 +19,7 @@
 # rig branch's pull request.
 #
 # Ledger: LOOP_STATE_DIR/<owner__repo>/   (LOOP_STATE_DIR from brief.conf; default
-#                                          ~/.local/state/dev-platform/loop)
+#                                          ~/.local/state/raspy/loop)
 #   steer                     first word go|pause, the rest are steer args (only N, skip N).
 #                             A MISSING FILE MEANS PAUSE.
 #   rig-branch, rig-base      the open rig branch and its base; absent when none is open
@@ -104,7 +104,12 @@ if [ -z "${RASPY_HOME:-}" ] && [ "$(basename "$(dirname "$home")")" = releases ]
 fi
 HOOKS="$home/plugins/rules/hooks"
 TIERS="$home/plugins/rules/lib/raspy_rules/tiers.py"
-CONF="${DEV_PLATFORM_REPOS:-$HOME/.config/dev-platform/repos.conf}"
+# The settings folder and the state folder of the tools had the name dev-platform before. A home that has only the
+# older folder keeps it. Each variable RASPY_NAME had the name DEV_PLATFORM_NAME before; the older name is read when
+# the new one is not set.
+settings_dir="$HOME/.config/raspy"; [ -d "$settings_dir" ] || [ ! -d "$HOME/.config/dev-platform" ] || settings_dir="$HOME/.config/dev-platform"
+state_dir="$HOME/.local/state/raspy"; [ -d "$state_dir" ] || [ ! -d "$HOME/.local/state/dev-platform" ] || state_dir="$HOME/.local/state/dev-platform"
+CONF="${RASPY_REPOS:-${DEV_PLATFORM_REPOS:-$settings_dir/repos.conf}}"
 if [ "${1:-}" = tier ]; then
   exec python3 -I "$TIERS" --conf "$CONF" "${2:?loop: tier <path|owner/repo>}"
 fi
@@ -139,9 +144,9 @@ if [ "${1:-}" = method ]; then
   method_text "${2:-}"; exit 0
 fi
 # Each variable RASPY_NAME had the name DEV_PLATFORM_NAME before. The older name is read when the new one is not set.
-BRIEF_CONF="${RASPY_BRIEF:-${DEV_PLATFORM_BRIEF:-$HOME/.config/dev-platform/brief.conf}}"
+BRIEF_CONF="${RASPY_BRIEF:-${DEV_PLATFORM_BRIEF:-$settings_dir/brief.conf}}"
 [ -f "$BRIEF_CONF" ] && . "$BRIEF_CONF"
-state="${LOOP_STATE_DIR:-$HOME/.local/state/dev-platform/loop}"
+state="${LOOP_STATE_DIR:-$state_dir/loop}"
 verb="${1:?status|state|plan|start|go|pause|resume|tick|collect|fold|drop|close|land|finish|tidy|tasks|tier}"; repo="${2:?owner/repo}"; shift 2
 CAP="${LOOP_CAP:-3}"
 MAX_TURNS="${LOOP_WORKER_MAX_TURNS:-60}"
@@ -294,7 +299,7 @@ ATTRIBUTION='co-authored-by:.*(anthropic|openai|claude|codex|copilot|noreply@)|(
 rig="$(rig_branch)"; rigd="${rig//\//__}"; [ -n "$rig" ] || rigd="_next"
 out="$ctl/$rigd"; mkdir -p "$out/workers"
 
-# Models come from pstack-model: the system file (/etc/dev-platform), the user's override, defaults.
+# Models come from pstack-model: the system file (/etc/raspy), the user's override, defaults.
 # The command is not part of this plugin: it is optional on the command path. Without it, LOOP_MODEL names the model.
 PSTACK_MODEL="pstack-model"
 tier_role() {  # issue labels -> the model file's role for its worker
@@ -703,7 +708,7 @@ launch_worker() {  # issue worktree model branch title [labels scope]: start a n
     '{account_id:$id, runtime:"claude", attempted_at:$at, scope:"new worker attempt"}' >> "$out/workers/$i.account.jsonl"
   session_title="$(session_title_for claude-cli anthropic "$model" "$selected_account" "$i" "$wt" "$branch" "$title" "$labels" "$scope")"
   common="$(git -C "$wt" rev-parse --path-format=absolute --git-common-dir)"
-  envf="${RASPY_ENV_DIR:-${DEV_PLATFORM_ENV_DIR:-$HOME/.config/dev-platform/env.d}}/$(basename "$(dirname "$common")").sh"
+  envf="${RASPY_ENV_DIR:-${DEV_PLATFORM_ENV_DIR:-$settings_dir/env.d}}/$(basename "$(dirname "$common")").sh"
   rm -f "$out/workers/$i.exit"
   ( cd "$wt" || exit 2
     [ ! -f "$envf" ] || . "$envf"

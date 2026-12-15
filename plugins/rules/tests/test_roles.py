@@ -45,7 +45,7 @@ class Roles(unittest.TestCase):
 
     def test_the_role_choice_of_ai_guardrails_is_the_name_of_the_machine(self):
         self.write({'assistant': 'helper'})
-        env = dict(os.environ, HOME=str(self.home), DEV_PLATFORM_HOME=str(self.home / 'none'))
+        env = dict(os.environ, HOME=str(self.home), RASPY_MACHINE_HOME=str(self.home / 'none'))
         run = subprocess.run([str(ROOT / 'bin/ai-guardrails'), 'status', '--role', 'helper'], env=env,
                              capture_output=True, text=True)
         self.assertNotIn('invalid choice', run.stderr)

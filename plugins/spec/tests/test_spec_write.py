@@ -390,7 +390,7 @@ class Relations(Write):
         """A project record of the platform that names this repository (SDD-PJ-01)."""
         projects = self.tmp / 'projects'
         projects.mkdir(exist_ok=True)
-        (projects / 'fixture.json').write_text(json.dumps({'schema': 'dev-platform.spec-tree@1', 'name': 'fixture', 'top': None,
+        (projects / 'fixture.json').write_text(json.dumps({'schema': 'raspy.spec-tree@1', 'name': 'fixture', 'top': None,
                                                           'repositories': [repository]}))
         self.env['RASPY_PROJECTS'] = str(projects)
 
@@ -457,7 +457,7 @@ class Controlled(Write):
         self.env['RASPY_PROJECTS'] = str(self.projects)
 
     def record(self, control):
-        data = {'schema': 'dev-platform.spec-tree@1', 'name': 'fixture', 'top': None, 'control': control,
+        data = {'schema': 'raspy.spec-tree@1', 'name': 'fixture', 'top': None, 'control': control,
                 'repositories': [{'name': 'r', 'path': str(self.repo), 'layout': 'single'}]}
         (self.projects / 'fixture.json').write_text(json.dumps(data))
         self.config = self.projects / 'fixture.json'
@@ -652,7 +652,7 @@ class SectionFiles(Controlled):
         self.commit('sections')
 
     def record(self, control):
-        data = {'schema': 'dev-platform.spec-tree@1', 'name': 'fixture', 'top': None, 'control': control, 'page': str(self.tmp),
+        data = {'schema': 'raspy.spec-tree@1', 'name': 'fixture', 'top': None, 'control': control, 'page': str(self.tmp),
                 'repositories': [{'name': 'r', 'path': str(self.repo), 'layout': 'sections', 'sdd': 'docs/spec/SDD', 'tdd': 'docs/spec/TDD'}]}
         (self.projects / 'fixture.json').write_text(json.dumps(data))
         self.config = self.projects / 'fixture.json'
@@ -698,7 +698,7 @@ class Ghost(Write):
         self.projects = self.tmp / 'projects'
         self.projects.mkdir()
         (self.projects / 'fixture.json').write_text(json.dumps({
-            'schema': 'dev-platform.spec-tree@1', 'name': 'fixture', 'top': None, 'control': True, 'page': str(self.tmp),
+            'schema': 'raspy.spec-tree@1', 'name': 'fixture', 'top': None, 'control': True, 'page': str(self.tmp),
             'repositories': [{'name': 'r', 'path': str(self.repo), 'layout': 'single', 'spec_root': str(self.side)}]}))
         self.env['RASPY_PROJECTS'] = str(self.projects)
 

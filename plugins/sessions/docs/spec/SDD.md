@@ -89,7 +89,7 @@ How the plugin sessions is built to meet each requirement of [SRS.md](SRS.md), i
 - `load` then refuses a name that occurs two times and a provider with two defaults.
 - `merge` copies the template and puts back the expected identity of each account of the machine copy, with `RENAMED` for an older name.
 - `ai-account list` prints the entries; the installer that calls `merge` is not in this repository.
-- The tests use the fixed list `tests/support/accounts.json` through the variable `DEV_PLATFORM_ACCOUNTS_TEMPLATE`.
+- The tests use the fixed list `tests/support/accounts.json` through the variable `RASPY_ACCOUNTS_TEMPLATE`.
 
 #### SDD-9.2 The folders that bind an account
 <!-- id: SDD-9.2 | implements: SRS-AC-04, SRS-AC-05, SRS-AC-06 | code: lib/raspy_sessions/registry.py#for_place, lib/raspy_sessions/registry.py#within, lib/raspy_sessions/registry.py#candidates, lib/raspy_sessions/registry.py#resolve, lib/raspy_sessions/registry.py#MODEL_PROVIDERS, lib/raspy_sessions/registry.py#_check_entry | tests: tests/test_registry.py -->
@@ -123,7 +123,7 @@ How the plugin sessions is built to meet each requirement of [SRS.md](SRS.md), i
 <!-- id: SDD-9.5 | implements: SRS-AC-19, SRS-AC-20, SRS-AC-07 | code: lib/raspy_sessions/accounts.py#select, lib/raspy_sessions/accounts.py#selection, lib/raspy_sessions/accounts.py#selection_path, lib/raspy_sessions/accounts.py#_resolve, lib/raspy_sessions/accounts.py#main | tests: tests/test_account_selection.py -->
 
 - `select` examines that the account has a verified sign-in record for one of its clients and writes the name for its provider into the selection file with a rename.
-- The file is `account-selection.json` in the configuration folder of the user; `DEV_PLATFORM_ACCOUNT_SELECTION` moves it.
+- The file is `account-selection.json` in the configuration folder of the user; `RASPY_ACCOUNT_SELECTION` moves it.
 - `--clear` removes one provider or all.
 - `_resolve` gives `registry.resolve` the account of the launch, else the selected account, and sets the reason to the selection of the owner.
 - `selection` raises an error for a file that is not a map of text values, and `main` turns it into exit 2.
@@ -134,7 +134,7 @@ How the plugin sessions is built to meet each requirement of [SRS.md](SRS.md), i
 - `ai-account run` accepts only the clients `claude` and `codex`.
 - `conflicts` lists the variables of the environment that are in `CONFLICTS` or start with a provider prefix, and `configuration_check` reads the client settings files of the work folder and of each folder above it for a word of `FORBIDDEN_OVERRIDES`; each finding raises `Refused`.
 - `default_model` asks `pstack-model`, by its name on the command path, for the model of the line `judgment and prose`.
-- `launch_user` gives the user for the launcher: `DEV_PLATFORM_LAUNCH_USER`, else the user that runs the command.
+- `launch_user` gives the user for the launcher: `RASPY_LAUNCH_USER`, else the user that runs the command.
 - `main` then replaces the process with the launcher command `agent USER CWD --` and gives it `OL_MODEL`, the named `OL_ACCOUNT` and the `DEV_SESSION_` variables; it does not resolve and holds no credential.
 - `resolve_account_plan` of `bin/dev-workspace` runs the same `configuration_check` before it asks `registry.resolve` for a seat.
 - The launcher command is not in this repository.
@@ -353,9 +353,9 @@ How the plugin sessions is built to meet each requirement of [SRS.md](SRS.md), i
 
 - `bin/ai-title-bundle` writes the text of `INSTALLER` with the files of `FILES` as base64 data and with the rule text from `guardrails.naming_rule` and `owner-words.md` of the session entry.
 - The rule names the naming document in words (`guardrails.NAMING_IN_WORDS`), with no path of the machine that makes the bundle, and `status` of the installer looks for `guardrails.NAMING_CORE` in the block of a platform home.
-- `entry_text` reads a file of the session entry from the folder that `DEV_PLATFORM_SESSION_ENTRY` names; without the variable or the file, it gives no text and writes a note to stderr.
+- `entry_text` reads a file of the session entry from the folder that `RASPY_SESSION_ENTRY` names; without the variable or the file, it gives no text and writes a note to stderr.
 - With `--client` it adds the files of `CLIENT_FILES`, the commit rule, the remote rule and the writing standard from `ste100.md` of the session entry.
-- The remote rule names the host of `raspy_rules.paths.server_host`: `DEV_PLATFORM_SERVER_HOST`, else `dev-server`. Without that file, the installer adds no writing standard and `status` does not ask for it.
+- The remote rule names the host of `raspy_rules.paths.server_host`: `RASPY_SERVER_HOST`, else `dev-server`. Without that file, the installer adds no writing standard and `status` does not ask for it.
 - The installer writes the files below `~/.local/share/raspy-naming`.
 - An install with the older name `dev-platform-naming` gets the present names when the installer runs again: the hook lines, the marks of the block in each prompt file and `core.hooksPath`. The installer removes no folder; it prints a note about the older folder.
 - `add_hooks` removes an older copy of a hook from each event and adds one group; `add_rule` puts the rule between two marks and adds none where the block of the platform is present; `write` copies a file to the backup folder and then replaces it.
@@ -399,7 +399,7 @@ How the plugin sessions is built to meet each requirement of [SRS.md](SRS.md), i
 <!-- id: SDD-14.5 | implements: SRS-PJ-08 | code: bin/ai#tool, bin/ai#upgrade_if_released | tests: tests/test_menu.py -->
 
 - Each command file of `bin` that loads the library resolves the links of its own path (`resolve` in Python, `readlink -f` in shell) and takes the library from that platform folder, so a link on the command path to `current/bin/<command>` runs the code of one release.
-- The hook settings of Claude Code and of Codex name each hook as `${DEV_PLATFORM_HOME:-/opt/dev-platform/current}/hooks/<file>`, the text that `SHELL_HOME` holds; the session start hook of Claude Code names `bin/dev-project` of the same folder.
+- The hook settings of Claude Code and of Codex name each hook as `${RASPY_MACHINE_HOME:-/opt/dev-platform/current}/hooks/<file>`, the text that `SHELL_HOME` holds; the session start hook of Claude Code names `bin/dev-project` of the same folder.
 - The menu starts each tool with `tool`, from its own platform folder, and `upgrade_if_released` moves an open menu to the active release (T13).
 - `stale_release` of the diagnostic command finds a skill link that points into a different release or into the checkout.
 - This repository makes no link on the command path; the setup of the machine makes them.

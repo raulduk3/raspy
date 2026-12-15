@@ -182,7 +182,8 @@ def create(store, agent, title, project=None, workspace=None, resource=None, for
         if formation:
             scope = {'kind': 'formation'}
         else:
-            catalog, _ = projects.catalog(Path(repos) if repos else Path.home() / '.config/dev-platform/repos.conf')
+            from raspy_rules import paths
+            catalog, _ = projects.catalog(Path(repos) if repos else paths.settings() / 'repos.conf')
             selected = projects.find_project(catalog, project)
             if not selected['available'] or projects.identity(cwd) != selected['common_dir']:
                 raise ValueError('workspace does not belong to the selected catalog project')

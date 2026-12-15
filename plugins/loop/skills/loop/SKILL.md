@@ -54,12 +54,12 @@ tasks and tidy. The menu is the owner's terminal, so it runs the owner verbs aft
 
 ## Setup, once per machine
 
-`~/.config/dev-platform/repos.conf`: one line per repository, `owner/repo checkout-path
+`~/.config/raspy/repos.conf`: one line per repository, `owner/repo checkout-path
 local|owner|bot [base-branch]`, separated by spaces or tabs. `new-repo --register` writes it.
 `local` never touches GitHub. `owner` makes the two GitHub writes (`pr create` at close, `issue
 close` at finish) with the owner's own `gh` login; `bot` uses the machine user's token.
-`~/.config/dev-platform/brief.conf` sets `LOOP_STATE_DIR` (default
-`~/.local/state/dev-platform/loop`). A project is named the same everywhere: `dev-loop` takes
+`~/.config/raspy/brief.conf` sets `LOOP_STATE_DIR` (default
+`~/.local/state/raspy/loop`). A project is named the same everywhere: `dev-loop` takes
 `owner/repo`; `ai-work loop` takes `owner/repo`, the project id, or the checkout path.
 
 ## Local and GitHub, one motion
@@ -174,5 +174,5 @@ default branch; a professional repository uses `develop`. An open rig branch kee
 base. One rig branch is open per repository at a time. `LOOP_WORKER_MAX_TURNS`,
 `LOOP_WORKER_MAX_SECONDS` and `LOOP_WORKER_TOKEN_CEILING` bound workers; the token ceiling is a
 prompt budget, not a spending cap. A quota failure stops the lane rather than switching accounts.
-`LOOP_MODEL` may name a model, a tier slug (`implementation-high`) or a role. Worker models come from `bin/pstack-model`, which reads `/etc/dev-platform/pstack-models.md` (a user's `~/.config/dev-platform/pstack-models.md` overrides single lines)
+`LOOP_MODEL` may name a model, a tier slug (`implementation-high`) or a role. Worker models come from `bin/pstack-model`, which reads `/etc/raspy/pstack-models.md` (a user's `~/.config/raspy/pstack-models.md` overrides single lines)
 when `/setup-pstack` wrote it and its own tier defaults otherwise (see `MODELS.md`).

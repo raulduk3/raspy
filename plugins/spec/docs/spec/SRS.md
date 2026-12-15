@@ -184,7 +184,7 @@ A specification tree joins the levels of a project's specification, from the top
 **ST-20.** A project record MUST name the place of the requirements and the place of the design with the fields of its schema.
 <!-- id: SRS-ST-20 | sdd: SDD-1.12 -->
 
-- Behavior: schema `dev-platform.spec-tree@2` has the fields `srs` (the requirements) and `sdd` (the design). Schema `dev-platform.spec-tree@1` keeps the meaning that it had.
+- Behavior: schema `raspy.spec-tree@2` has the fields `srs` (the requirements) and `sdd` (the design). Schema `raspy.spec-tree@1` keeps the meaning that it had.
 - Behavior: a record of each schema gives the same settings. A command that connects a tree with the new names writes schema `@2`. Only `dev-spec migrate --record` changes the schema of a record that exists.
 - Verified by: a test of the two schemas, and a connect test for a tree with each set of names.
 

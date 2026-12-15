@@ -103,13 +103,13 @@ class RigProfileTests(KitFixture):
         (self.checkout / 'bin').mkdir()
         (self.checkout / 'bin/check').write_text('#!/bin/sh\n')
         (self.checkout / 'bin/check').chmod(0o755)
-        self.records = home / '.config/dev-platform/projects'
+        self.records = home / '.config/raspy/projects'
         self.records.mkdir(parents=True)
         self.record(check='make all-checks')
 
     def record(self, **work):
         (self.records / 'product.json').write_text(json.dumps({
-            'schema': 'dev-platform.spec-tree@1', 'name': 'product', 'top': None, 'repositories': [
+            'schema': 'raspy.spec-tree@1', 'name': 'product', 'top': None, 'repositories': [
                 {'name': 'server', 'path': str(self.checkout), 'layout': 'none', 'remote': 'acme/product',
                  'git': {'tier': 3, 'mode': 'local', 'slots': 7}, 'work': work}]}))
 

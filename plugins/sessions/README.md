@@ -41,35 +41,35 @@ Each command gives its arguments with `--help`. `AI_MENU_DRY_RUN=1 ai` prints ea
 
 The plugin uses the base modules of the plugin `rules` (`raspy_rules`). A command finds them in `plugins/rules/lib` of the same tree, or of the tree that `RASPY_HOME` names. `ai-title-bundle` also packs the guard and the Git hooks from the plugin `rules`. It stops with a message when they are not there.
 
-`ai-title-bundle` adds the words of the owner and, with `--client`, the STE writing standard. These are personal files of the session entry, `owner-words.md` and `ste100.md`, and are not in a plugin. `DEV_PLATFORM_SESSION_ENTRY` names the folder that holds them. Without the variable or a file, the bundle has no owner words (or no writing standard) and writes a note to stderr.
+`ai-title-bundle` adds the words of the owner and, with `--client`, the STE writing standard. These are personal files of the session entry, `owner-words.md` and `ste100.md`, and are not in a plugin. `RASPY_SESSION_ENTRY` names the folder that holds them. Without the variable or a file, the bundle has no owner words (or no writing standard) and writes a note to stderr.
 
 The menu finds the commands of the other plugins and of the machine by their names on the command path: `dev-loop` and `new-repo` (plugin `loop`), `rig`, `rig-shape` and `dev-workspace` (the teams), `ai-env`, `ai-jev`, `ol-login`, `agent` and the commands of the journal. A machine that does not have a command does not show its entries.
 
 These parts are not in the plugin and stay with the machine:
 
 - The sign-in commands and the store of the logins. `ai-account` and `ai-usage` read only what the sign-in commands record.
-- The real account list. The registry reads its template from `config/accounts.json` of the installed platform release (`DEV_PLATFORM_HOME`), or from the file that `DEV_PLATFORM_ACCOUNTS_TEMPLATE` names. The tests use `tests/support/accounts.json`.
-- The role files. The menu, the title hook, the session index (`ai-session ingest --owner`, the resume of an agent session) and the conversations (`ai-session conversation create --agent`) use the generic role names `engineer`, `assistant` and `ops`. A machine gives its own names in `~/.config/dev-platform/roles.json`, for example `{"engineer": "NAME", "assistant": "NAME", "ops": "NAME"}`. Then these commands accept the names of the machine in place of the generic names. They read the file through `raspy_rules.roles` of the plugin `rules`.
+- The real account list. The registry reads its template from `config/accounts.json` of the installed platform release (`RASPY_MACHINE_HOME`), or from the file that `RASPY_ACCOUNTS_TEMPLATE` names. The tests use `tests/support/accounts.json`.
+- The role files. The menu, the title hook, the session index (`ai-session ingest --owner`, the resume of an agent session) and the conversations (`ai-session conversation create --agent`) use the generic role names `engineer`, `assistant` and `ops`. A machine gives its own names in `~/.config/raspy/roles.json`, for example `{"engineer": "NAME", "assistant": "NAME", "ops": "NAME"}`. Then these commands accept the names of the machine in place of the generic names. They read the file through `raspy_rules.roles` of the plugin `rules`.
 - The old account identifiers. `registry.RENAMED` changes two old identifiers of the generic list to the new ones when `merge` reads the machine copy of the registry. A machine whose registry or saved selection holds other old identifiers keeps its own map of them and changes them in its own files. The plugin does not read such a map.
 
 ## Settings and state
 
 | Name | What it is |
 | --- | --- |
-| `~/.config/dev-platform/repos.conf` | The registered projects (`DEV_PLATFORM_REPOS`). |
-| `~/.config/dev-platform/accounts.json` | The account bindings of the menu. |
-| `~/.config/dev-platform/account-selection.json` | The account that the owner selected for each provider. |
-| `~/.config/dev-platform/roles.json` | The role names of the machine. Optional. |
+| `~/.config/raspy/repos.conf` | The registered projects (`RASPY_REPOS`). |
+| `~/.config/raspy/accounts.json` | The account bindings of the menu. |
+| `~/.config/raspy/account-selection.json` | The account that the owner selected for each provider. |
+| `~/.config/raspy/roles.json` | The role names of the machine. Optional. |
 | `OL_HOLD` | The folder of the hold switches that the menu `ai` reads (`local-model`, `stream`). The default is `/var/lib/dev-server/hold`. `OL_CHAT` gives the chat folder in the same way. |
-| `DEV_PLATFORM_LAUNCH_USER` | The user that `ai-account run` gives to the launcher (`agent USER CWD -- ARGS`). The default is the user that runs the command. |
-| `DEV_PLATFORM_SERVER_HOST` | The host name of the server in the remote rule of `ai-title-bundle --client` (`ssh HOST`). The default is `dev-server`. |
-| `DEV_PLATFORM_SESSION_ENTRY` | The folder of the personal session entry, with `owner-words.md` and `ste100.md`, for `ai-title-bundle`. Optional. |
-| `~/.local/state/dev-platform/` | The session index. |
+| `RASPY_LAUNCH_USER` | The user that `ai-account run` gives to the launcher (`agent USER CWD -- ARGS`). The default is the user that runs the command. |
+| `RASPY_SERVER_HOST` | The host name of the server in the remote rule of `ai-title-bundle --client` (`ssh HOST`). The default is `dev-server`. |
+| `RASPY_SESSION_ENTRY` | The folder of the personal session entry, with `owner-words.md` and `ste100.md`, for `ai-title-bundle`. Optional. |
+| `~/.local/state/raspy/` | The session index. |
 | `/var/lib/dev-server/accounts`, `/var/lib/dev-server/usage` | The sign-in records and the usage record of the machine. A user can move them with `OL_ACCOUNTS_STATE` and `OL_USAGE_DIR`; root cannot. |
 
 ## Names that will change
 
-The state folder, the settings folder and the environment variables keep the older name `dev-platform` in this version. A later version moves them. The naming installer uses the folders `~/.local/share/raspy-naming` and `~/.local/state/raspy-naming`; an install with the older name `dev-platform-naming` gets the present names when the installer runs again.
+The state folder, the settings folder and each variable `RASPY_NAME` had the name `dev-platform` (`DEV_PLATFORM_NAME`) before, and so did the folders `raspy-naming` of the naming installer and the type `raspy-binding` of the binding entry in a Pi session file. For one release a tool reads the older name where the machine does not have the new one, and it writes the new name. An identifier in stored data is the exception: the older identifier is read with no time limit. An install of the naming installer with the older name gets the present names when the installer runs again.
 
 ## Two owners of the title hook
 

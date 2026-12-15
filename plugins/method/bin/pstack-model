@@ -14,10 +14,10 @@ max > xhigh > high > medium > low.
 A concrete slug (`fable-max`, `codex:gpt-5.6-sol-high`) passes through, and `inherit-parent` or
 `auto` means the parent chat's model.
 
-One file for every user and harness: /etc/dev-platform/pstack-models.md, installed by the machine
-layer from its own repository (edit it there). A user's ~/.config/dev-platform/pstack-models.md
+One file for every user and harness: /etc/raspy/pstack-models.md, installed by the machine
+layer from its own repository (edit it there). A user's ~/.config/raspy/pstack-models.md
 is a personal override, line by line; DEFAULTS below fill whatever neither names. Environment:
-DEV_PLATFORM_PSTACK_MODELS replaces the user file's path, RASPY_PSTACK_SYSTEM the system
+RASPY_PSTACK_MODELS replaces the user file's path, RASPY_PSTACK_SYSTEM the system
 file's (tests). A line that is not `key: value` is reported on stderr and ignored.
 
 Families: `openrouter:<maker>/<model>` is a model OpenRouter serves, run by Pi with the
@@ -79,7 +79,8 @@ assistant start: codex:gpt-6.1-sol
 ops start: codex:gpt-6-luna
 engineer start: codex:gpt-6-sol
 """
-SYSTEM = '/etc/dev-platform/pstack-models.md'
+SYSTEM = '/etc/raspy/pstack-models.md'
+OLDER_SYSTEM = '/etc/dev-platform/pstack-models.md'
 RUNTIMES = ('any', 'claude', 'codex', 'pi', 'openrouter')
 
 
@@ -105,9 +106,14 @@ def parse(text, origin=None):
 
 def files():
     """The files in force, lowest first: the system file, then the user's override."""
-    user = os.environ.get('DEV_PLATFORM_PSTACK_MODELS', str(Path.home() / '.config/dev-platform/pstack-models.md'))
-    # The variable had the name DEV_PLATFORM_PSTACK_SYSTEM before; it is read when the new one is not set.
-    return [Path(os.environ.get('RASPY_PSTACK_SYSTEM') or os.environ.get('DEV_PLATFORM_PSTACK_SYSTEM') or SYSTEM), Path(user)]
+    # The two variables had the prefix DEV_PLATFORM_ before, and the two folders the name dev-platform. An older
+    # variable is read when the new one is not set; an older file is read where the new folder is absent.
+    def named(new, old):
+        return old if Path(old).parent.exists() and not Path(new).parent.exists() else new
+    system = named(SYSTEM, OLDER_SYSTEM)
+    user = named(str(Path.home() / '.config/raspy/pstack-models.md'), str(Path.home() / '.config/dev-platform/pstack-models.md'))
+    return [Path(os.environ.get('RASPY_PSTACK_SYSTEM') or os.environ.get('DEV_PLATFORM_PSTACK_SYSTEM') or system),
+            Path(os.environ.get('RASPY_PSTACK_MODELS') or os.environ.get('DEV_PLATFORM_PSTACK_MODELS') or user)]
 
 
 def load(sources=False):

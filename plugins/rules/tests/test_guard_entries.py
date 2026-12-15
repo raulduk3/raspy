@@ -18,6 +18,7 @@ from raspy_rules import guardrails  # noqa: E402
 GUARD = str(ROOT / 'hooks/pre-tool-use-guard.sh')
 MATCHER = json.loads((ROOT / 'hooks/codex-hooks.json').read_text())['hooks']['PreToolUse'][0]['matcher']
 OLD = '${DEV_PLATFORM_HOME:-/opt/dev-platform/current}/hooks/pre-tool-use-guard.sh'
+
 OTHER = {'hooks': [{'type': 'command', 'command': "bash '/home/user/state.sh' session", 'timeout': 10}]}
 
 

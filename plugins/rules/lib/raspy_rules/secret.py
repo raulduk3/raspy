@@ -6,7 +6,7 @@ way Claude tokens do: the launcher passes it as a systemd credential, so it appe
 at $CREDENTIALS_DIRECTORY/<name> for that process alone. Nothing here writes, copies or prints
 one; a missing secret is None, and the caller says which name is missing.
 
-Names in use: harvest-api (JSON: account_id, token), dev-platform-jev, dev-platform-perplexity.
+Names in use: harvest-api (JSON: account_id, token), raspy-jev, dev-platform-perplexity.
 """
 import os
 import re
@@ -36,9 +36,21 @@ def _owner_read(name):
     return out.stdout.strip() if out.returncode == 0 else None
 
 
+# A secret of the tools had the prefix dev-platform before. A launcher or a stored config can still use that name, so
+# a read of one name also tries the other one.
+OLDER = {'raspy-jev': 'dev-platform-jev', 'dev-platform-jev': 'raspy-jev'}
+
+
 def read(name):
     if not NAME.fullmatch(name):
         raise ValueError(f'not a secret name: {name!r}')
+    value = _read(name)
+    if value is None and name in OLDER:
+        value = _read(OLDER[name])
+    return value
+
+
+def _read(name):
     folder = os.environ.get('CREDENTIALS_DIRECTORY')
     if folder:
         try:

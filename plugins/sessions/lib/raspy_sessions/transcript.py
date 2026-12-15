@@ -211,7 +211,8 @@ def _pi(path, out):
             out.meta['native_id'] = r.get('id')
         elif kind == 'model_change':
             out.meta['model'] = f"{r.get('provider')}/{r.get('modelId')}"
-        elif kind == 'custom' and r.get('customType') == 'dev-platform-binding' and isinstance(r.get('data'), dict):
+        # 'dev-platform-binding' is the type of the entry before the name raspy; a session file keeps it with no time limit.
+        elif kind == 'custom' and r.get('customType') in ('raspy-binding', 'dev-platform-binding') and isinstance(r.get('data'), dict):
             data = r['data']
             for key, field in (('accountRef', 'account'), ('conversationId', 'conversation_id'), ('agent', 'agent')):
                 if isinstance(data.get(key), str):

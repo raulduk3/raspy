@@ -36,10 +36,10 @@ def jsonl(path, records):
     path.write_text(''.join(json.dumps(r) + '\n' for r in records))
 
 
-def pi_session(path, cwd, account='openai-bravo:pi', agent='engineer'):
+def pi_session(path, cwd, account='openai-bravo:pi', agent='engineer', binding='raspy-binding'):
     jsonl(path, [
         {'type': 'session', 'version': 3, 'id': PI_ID, 'timestamp': '2026-09-29T14:28:01.547Z', 'cwd': cwd},
-        {'type': 'custom', 'customType': 'dev-platform-binding', 'data': {'accountRef': account, 'agent': agent}},
+        {'type': 'custom', 'customType': binding, 'data': {'accountRef': account, 'agent': agent}},
         {'type': 'model_change', 'provider': 'openai-codex', 'modelId': 'gpt-5.5'},
         {'type': 'message', 'timestamp': '2026-09-29T14:29:00Z',
          'message': {'role': 'user', 'content': [{'type': 'text', 'text': f'plan the spec work, key {SECRET}'}]}},
@@ -133,7 +133,7 @@ class SessionText(unittest.TestCase):
         self.assertEqual(plan['argv'], ['agent', 'assistant', '--', '--resume', CLAUDE_ID])
 
     def test_agent_pi_session_resumes_as_the_role_on_its_account(self):
-        conv = self.agent / '.local/state/dev-platform/sessions/conversations/conversation-0123456789abcdef0123'
+        conv = self.agent / '.local/state/raspy/sessions/conversations/conversation-0123456789abcdef0123'
         conv.mkdir(parents=True)
         (conv / 'conversation.json').write_text(json.dumps({'id': conv.name, 'agent': 'assistant', 'title': 'budget',
                                                             'scope': {'kind': 'personal'}}))
@@ -151,12 +151,13 @@ class SessionText(unittest.TestCase):
     def test_agent_pi_session_on_a_metered_account_resumes_with_the_owners_yes(self):
         # OpenRouter through Pi is metered: the launcher refuses it without OL_METERED_OK=1. The
         # resume command is the owner's own, for the account the session ran on, so it carries it.
-        conv = self.agent / '.local/state/dev-platform/sessions/conversations/conversation-0123456789abcdef0124'
+        conv = self.agent / '.local/state/raspy/sessions/conversations/conversation-0123456789abcdef0124'
         conv.mkdir(parents=True)
         (conv / 'conversation.json').write_text(json.dumps({'id': conv.name, 'agent': 'assistant', 'title': 'invoice',
                                                             'scope': {'kind': 'personal'}}))
         native = conv / 'native/pi/2026-11-02T16-17-23-601Z_z.jsonl'
-        pi_session(native, str(conv / 'workspace'), account='openrouter:pi', agent='assistant')
+        # The binding entry of this session has the type before the name raspy; a session file keeps it.
+        pi_session(native, str(conv / 'workspace'), account='openrouter:pi', agent='assistant', binding='dev-platform-binding')
         self.ingest_agent()
         live = [m for m in self.listed() if m['runtime'] == 'pi' and (m.get('native') or {}).get('conversation')]
         plan = json.loads(subprocess.run([str(CLI), '--state-root', str(self.state), 'resume', live[0]['id']],
@@ -189,7 +190,7 @@ class SessionText(unittest.TestCase):
     def test_old_conversations_split_by_agent_and_read_as_archived(self):
         old = self.agent.parent / 'old'
         for cid, agent in (('conversation-' + 'a' * 20, 'engineer'), ('conversation-' + 'b' * 20, 'assistant')):
-            pi_session(old / cid / 'native/pi/s.jsonl', '/Users/owner/Dev/x', agent=agent)
+            pi_session(old / cid / 'native/pi/s.jsonl', '/Users/owner/Dev/x', agent=agent, binding='dev-platform-binding')
             (old / cid / 'conversation.json').write_text(json.dumps({'agent': agent, 'id': cid}))
             (old / cid / '.pi-writer.lock').write_text('')
         dest = self.agent.parent / 'split'

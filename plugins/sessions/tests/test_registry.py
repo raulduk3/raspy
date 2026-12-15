@@ -36,8 +36,8 @@ class Fake(unittest.TestCase):
         env = {'OL_ACCOUNTS_STATE': str(self.tmp / 'state'), 'OL_ACCOUNTS_STORE': str(self.tmp / 'store'),
                'OL_USAGE_DIR': str(self.tmp / 'usage'), 'OL_CHAT': str(self.tmp / 'chat'),
                'OL_LOGIN_RUN': str(self.tmp / 'run'), 'OL_CRED_RUN': str(self.tmp / 'cred'),
-               'DEV_PLATFORM_ACCOUNT_SELECTION': str(self.tmp / 'account-selection.json'),
-               'DEV_PLATFORM_ACCOUNTS_TEMPLATE': str(FIXED_TEMPLATE)}
+               'RASPY_ACCOUNT_SELECTION': str(self.tmp / 'account-selection.json'),
+               'RASPY_ACCOUNTS_TEMPLATE': str(FIXED_TEMPLATE)}
         self.env = mock.patch.dict(os.environ, env)
         self.env.start()
         self.addCleanup(self.env.stop)

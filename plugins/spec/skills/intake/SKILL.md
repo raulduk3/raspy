@@ -21,7 +21,7 @@ requirement. Git records each change, and the commit message gives the reason.
 ## Which backend
 
 Resolve the repository through `ai-work projects` or the repository's line in
-`~/.config/dev-platform/repos.conf` (`owner/repo checkout local|owner|bot [base] [key=value ...]`).
+`~/.config/raspy/repos.conf` (`owner/repo checkout local|owner|bot [base] [key=value ...]`).
 Read the tier with `dev-loop tier <path>`. Read the tracker from the line: `tracker=files` or `tracker=github`.
 
 - **tracker=files** (the default for `local` mode): tasks are files under `docs/tasks/`, and
@@ -53,7 +53,7 @@ or folder uses the old names. See [docs/spec-names.md](../../docs/spec-names.md)
 - `decisions=open`: use the Procedure with the additions of **Repository with decision records**.
 
 Read the place of the candidates from the same record: `incoming_file` (SRS-SC-10). It is
-`~/.local/state/dev-platform/incoming/<repo-name>.html`, or `docs/incoming.html` in the main
+`~/.local/state/raspy/incoming/<repo-name>.html`, or `docs/incoming.html` in the main
 checkout when the line has `incoming=project`. Git ignores that file. Read and change it at that
 path, also when you work in a worktree: a worktree does not have the ignored file.
 
@@ -62,7 +62,7 @@ path, also when you work in a worktree: a worktree does not have the ignored fil
 Intake changes no specification here (SRS-SC-20). This is the one difference from the default
 mode. The specification is the only record of a
 requirement, and only the owner changes it: by hand, or through an agent that uses the `dev-spec`
-write commands where the project has a specification tree (a project record in `~/.config/dev-platform/projects/`). The
+write commands where the project has a specification tree (a project record in `~/.config/raspy/projects/`). The
 git pre-commit hook and the loop's fold refuse a change under `docs/decisions/` for every agent.
 
 - Never edit a specification file, and never write, change, rename or delete a file under

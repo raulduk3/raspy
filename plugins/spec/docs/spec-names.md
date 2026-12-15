@@ -33,7 +33,7 @@ The levels (ISO/IEC/IEEE 29148), from the top:
 | Link from a design item to its requirement | `implements: SDD-SC-01` | `implements: SRS-SC-01` |
 | Section comment | `section: SDD-SC \| sys: SYS-PL-01` | `section: SRS-SC \| sys: SYS-PL-01` |
 | Link from a top document item (`CO`) down | `sdd:` | `srs:` |
-| Project record schema | `dev-platform.spec-tree@1`, fields `sdd` and `tdd` | `dev-platform.spec-tree@2`, fields `srs` and `sdd` |
+| Project record schema | `raspy.spec-tree@1`, fields `sdd` and `tdd` | `raspy.spec-tree@2`, fields `srs` and `sdd` |
 | Amendment ledger | `SPEC-AMENDMENTS.md` | `SPEC-AMENDMENTS.md` (no change) |
 
 ## The vocabulary of a tree

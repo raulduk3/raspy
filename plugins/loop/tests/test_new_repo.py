@@ -24,7 +24,7 @@ class NewRepo(unittest.TestCase):
         self.env = {'PATH': '/usr/bin:/bin', 'HOME': str(home), 'GIT_CONFIG_GLOBAL': str(home / '.gitconfig'),
                     'GIT_AUTHOR_NAME': 't', 'GIT_AUTHOR_EMAIL': 't@example.com',
                     'GIT_COMMITTER_NAME': 't', 'GIT_COMMITTER_EMAIL': 't@example.com',
-                    'DEV_PLATFORM_REPOS': str(self.config / 'repos.conf')}
+                    'RASPY_REPOS': str(self.config / 'repos.conf')}
 
     def new_repo(self, *args):
         return subprocess.run([str(self.tmp / 'bin/new-repo'), str(self.tmp / 'game'), '--owner', 'someone', *args],
@@ -49,8 +49,8 @@ class NewRepo(unittest.TestCase):
         self.assertIn('Land the goal. The owner runs this command.', (self.tmp / 'game/AGENTS.md').read_text())
         self.assertIn('to plan and build it with Engineer and the loop', result.stdout)
         home = Path(self.env['HOME'])
-        (home / '.config/dev-platform').mkdir(parents=True)
-        (home / '.config/dev-platform/roles.json').write_text('{"engineer": "builder"}')
+        (home / '.config/raspy').mkdir(parents=True)
+        (home / '.config/raspy/roles.json').write_text('{"engineer": "builder"}')
         self.env['RASPY_OWNER_NAME'] = 'Pat & Co'
         other = self.tmp / 'other'
         result = subprocess.run([str(self.tmp / 'bin/new-repo'), str(other), '--owner', 'someone', '--personal'],

@@ -15,7 +15,9 @@ cd "$root"
 common="$(git rev-parse --path-format=absolute --git-common-dir)"
 repo_name="$(basename "$(dirname "$common")")"
 # Each variable RASPY_NAME had the name DEV_PLATFORM_NAME before. The older name is read when the new one is not set.
-env_file="${RASPY_ENV_DIR:-${DEV_PLATFORM_ENV_DIR:-$HOME/.config/dev-platform/env.d}}/$repo_name.sh"
+# The settings folder had the name ~/.config/dev-platform before. A home that has only the older folder keeps it.
+settings_dir="$HOME/.config/raspy"; [ -d "$settings_dir" ] || [ ! -d "$HOME/.config/dev-platform" ] || settings_dir="$HOME/.config/dev-platform"
+env_file="${RASPY_ENV_DIR:-${DEV_PLATFORM_ENV_DIR:-$settings_dir/env.d}}/$repo_name.sh"
 # Source before resolving the runner: PATH and BUN_PATH may select a pinned toolchain.
 # Only the environment file can state the check command: a variable of the session does not.
 unset RASPY_CHECK DEV_PLATFORM_CHECK

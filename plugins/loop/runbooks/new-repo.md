@@ -14,7 +14,7 @@ new-repo <directory> --register [--personal] [--owner <login>] [--github <owner>
 - Creates the repository on `main` and tags `v0.1.0` on the first commit so the version derives. At tier 3 it also creates `develop`; tiers 1, 2 and 4 use `main` and release tags only.
 - With `--github`, creates the GitHub repository with `gh`, pushes its branches and applies the rulesets (`github/rulesets/main.json`, and `develop.json` at tier 3).
 
-- `--register` adds the repository to `~/.config/dev-platform/repos.conf` (`local`, or `owner` with `--github`); `--tier N` writes its source control tier on that line (default 2 with `--personal`, else 3).
+- `--register` adds the repository to `~/.config/raspy/repos.conf` (`local`, or `owner` with `--github`); `--tier N` writes its source control tier on that line (default 2 with `--personal`, else 3).
 
 Next, the `intake` skill turns the goal into the first decisions, requirements and task files, and the `loop` skill builds them.
 

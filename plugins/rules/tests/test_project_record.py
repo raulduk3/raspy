@@ -28,7 +28,7 @@ class Fixture(unittest.TestCase):
         self.tmp = Path(tempfile.mkdtemp(prefix='project-record-'))
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
         self.projects, self.conf = self.tmp / 'projects', self.tmp / 'repos.conf'
-        self.env = dict(os.environ, RASPY_PROJECTS=str(self.projects), DEV_PLATFORM_REPOS=str(self.conf),
+        self.env = dict(os.environ, RASPY_PROJECTS=str(self.projects), RASPY_REPOS=str(self.conf),
                         RASPY_ENV_DIR=str(self.tmp / 'env.d'),
                         RASPY_STATE=str(self.tmp / 'state'), GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM='1')
         self.env.pop('RASPY_CHECK', None)
@@ -414,7 +414,7 @@ class Connect(Fixture):
         sh(fresh, 'git', '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-q', '-m', 'first')
         self.run_cli('connect', str(fresh), '--check', '', '--yes')
         data = self.record('fresh')
-        self.assertEqual((data['schema'], data['repositories'][0]['layout']), ('dev-platform.spec-tree@2', 'single'))
+        self.assertEqual((data['schema'], data['repositories'][0]['layout']), ('raspy.spec-tree@2', 'single'))
         self.assertFalse({'srs', 'sdd', 'tdd'} & set(data['repositories'][0]))   # the default places of the layout
         done = subprocess.run([sys.executable, '-I', str(SPEC), 'check', 'fresh'], env=self.env, capture_output=True, text=True)
         self.assertIn('fresh: 1 SRS (1 no SDD); 0 SDD (no item)', done.stdout, done.stderr)
@@ -431,11 +431,11 @@ class Connect(Fixture):
         self.assertIn('fresh: 1 SRS', done.stdout, done.stderr)
         # An old tree keeps the fields of @1, and import does not change the schema of a record.
         self.run_cli('connect', str(self.foreign), '--yes')
-        self.assertEqual(self.record('foreign')['schema'], 'dev-platform.spec-tree@1')
+        self.assertEqual(self.record('foreign')['schema'], 'raspy.spec-tree@1')
         self.run_cli('import', '--write')
         # A folder with no specification file gets @2: a new specification has the new names (SRS-PJ-14).
         self.assertEqual((self.record('foreign')['schema'], self.record('fresh')['schema'], self.record('own')['schema']),
-                         ('dev-platform.spec-tree@1', 'dev-platform.spec-tree@2', 'dev-platform.spec-tree@2'))
+                         ('raspy.spec-tree@1', 'raspy.spec-tree@2', 'raspy.spec-tree@2'))
 
 
 class Examine(Fixture):
@@ -682,16 +682,16 @@ class Change(Fixture):
     def test_a_record_with_the_old_schema_gets_the_new_names_where_the_folder_has_no_specification(self):   # SRS-PJ-14
         # A record of before this rule: the old schema, with its two place fields and their reasons.
         data = self.record('first')
-        self.assertEqual(data['schema'], 'dev-platform.spec-tree@2')   # import: the folder has no specification file
-        data['schema'] = 'dev-platform.spec-tree@1'
+        self.assertEqual(data['schema'], 'raspy.spec-tree@2')   # import: the folder has no specification file
+        data['schema'] = 'raspy.spec-tree@1'
         data['repositories'][0].update(sdd='notes/REQ.md', tdd='notes/DESIGN.md', reasons={'sdd': 'the requirements', 'tdd': 'the design'})
         (self.projects / 'first.json').write_text(json.dumps(data))
         done = self.run_cli('set', 'first', 'slots=3', '--reason', 'a test of the schema', '--yes')
-        self.assertIn('  schema: dev-platform.spec-tree@1 -> dev-platform.spec-tree@2\n', done.stdout)
+        self.assertIn('  schema: raspy.spec-tree@1 -> raspy.spec-tree@2\n', done.stdout)
         new = self.record('first')
         repo = new['repositories'][0]
         self.assertEqual((new['schema'], repo['srs'], repo['sdd'], 'tdd' in repo),
-                         ('dev-platform.spec-tree@2', 'notes/REQ.md', 'notes/DESIGN.md', False))
+                         ('raspy.spec-tree@2', 'notes/REQ.md', 'notes/DESIGN.md', False))
         self.assertEqual(repo['reasons'], {'srs': 'the requirements', 'sdd': 'the design', 'git.slots': 'a test of the schema'})
         self.assertNotIn('schema:', self.run_cli('set', 'first', 'slots=2', '--reason', 'a second change', '--yes').stdout)
 
@@ -703,11 +703,11 @@ class Change(Fixture):
         self.git(first, 'add', '-A')
         self.git(first, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-q', '-m', 'an old tree')
         data = self.record('first')
-        data['schema'] = 'dev-platform.spec-tree@1'
+        data['schema'] = 'raspy.spec-tree@1'
         (self.projects / 'first.json').write_text(json.dumps(data))
         done = self.run_cli('set', 'first', 'slots=3', 'layout=single', '--reason', 'a test of the schema', '--yes')
         self.assertNotIn('schema:', done.stdout)
-        self.assertEqual(self.record('first')['schema'], 'dev-platform.spec-tree@1')
+        self.assertEqual(self.record('first')['schema'], 'raspy.spec-tree@1')
 
     def test_the_question_says_that_the_folder_of_the_record_does_not_exist(self):   # SRS-PJ-13
         shutil.rmtree(self.tmp / 'first')

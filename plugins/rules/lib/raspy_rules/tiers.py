@@ -31,7 +31,7 @@ A repos.conf line is `owner/repo checkout local|owner|bot [base] [key=value ...]
                     platform sets no rule for the decision files of a repository that it does not know.
   incoming=state|project
                     the place of the distill candidates (SDD-SC-10). state (default):
-                    ~/.local/state/dev-platform/incoming/<repo>.html; project: docs/incoming.html in
+                    ~/.local/state/raspy/incoming/<repo>.html; project: docs/incoming.html in
                     the main checkout, which git must ignore. The record gives the path as incoming_file.
 
   off=a,b           the parts of the platform that are off for this repository: git (the Git rules of the
@@ -68,8 +68,16 @@ KEYS = {'tier': re.compile(r'[0-4]'), 'forge': re.compile(r'github|bare|none'),
         'side': re.compile(r'/[A-Za-z0-9._/-]+')}
 
 
+def _named(base, rest):
+    """The path base/raspy/rest. The folder had the name dev-platform before: a home that has only the older folder
+    keeps it. This file also runs alone (`python3 -I tiers.py`), so it does not use raspy_rules.paths."""
+    base = Path.home() / base
+    older = base / 'dev-platform'
+    return (older if older.exists() and not (base / 'raspy').exists() else base / 'raspy') / rest
+
+
 def conf_path():
-    return Path(os.environ.get('DEV_PLATFORM_REPOS', Path.home() / '.config/dev-platform/repos.conf'))
+    return Path(os.environ.get('RASPY_REPOS') or os.environ.get('DEV_PLATFORM_REPOS') or _named('.config', 'repos.conf'))
 
 
 def identity(path):
@@ -152,7 +160,7 @@ def with_incoming(record):
         out['incoming_file'] = str(Path(out['path']) / 'docs' / 'incoming.html')
     else:
         name = (out.get('repo') or '').rpartition('/')[2] or Path(out.get('path') or '').name
-        out['incoming_file'] = str(Path.home() / '.local/state/dev-platform/incoming' / f'{name}.html') if name else ''
+        out['incoming_file'] = str(_named('.local/state', 'incoming') / f'{name}.html') if name else ''
     return out
 
 

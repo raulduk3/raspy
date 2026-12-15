@@ -13,7 +13,7 @@ keeps the old verbs working over that one registry:
   ai-account selected | status ID          (old loop verbs; selected = the resolver's choice)
 
 `run` starts the session through the launcher (`agent USER CWD -- ARGS`), which hands the session
-its credential: no login lives in anyone's home. USER is DEV_PLATFORM_LAUNCH_USER, else the user
+its credential: no login lives in anyone's home. USER is RASPY_LAUNCH_USER, else the user
 that runs the command.
 """
 import argparse
@@ -27,12 +27,13 @@ from . import registry
 import subprocess
 
 # The user that the launcher starts a session as. Without the variable, the user that runs ai-account.
-LAUNCH_USER = 'DEV_PLATFORM_LAUNCH_USER'
+LAUNCH_USER = 'RASPY_LAUNCH_USER'
 
 
 def launch_user(env=None):
     env = os.environ if env is None else env
-    return env.get(LAUNCH_USER) or getpass.getuser()
+    # The variable had the name DEV_PLATFORM_LAUNCH_USER before; it is read when the new one is not set.
+    return env.get(LAUNCH_USER) or env.get('DEV_PLATFORM_LAUNCH_USER') or getpass.getuser()
 
 
 # The model file belongs to the method, which is not in this plugin: its command is called by name.
@@ -67,8 +68,8 @@ def selection_path():
     """The owner's named accounts, one per provider: a plain file in his own config, as
     `ai-account select` kept it before. Naming is never a fallback: a named account that
     cannot serve the launch makes it fail."""
-    return Path(os.environ.get('DEV_PLATFORM_ACCOUNT_SELECTION')
-                or Path.home() / '.config/dev-platform/account-selection.json')
+    from raspy_rules import paths
+    return Path(paths.variable('ACCOUNT_SELECTION') or paths.settings() / 'account-selection.json')
 
 
 def selection():

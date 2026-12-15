@@ -15,7 +15,7 @@ class GhxCommand(unittest.TestCase):
             link.symlink_to(ROOT / 'bin/ghx')
             conf = Path(tmp) / 'repos.conf'
             conf.write_text('acme/local /srv/local local main\n')
-            env = dict(os.environ, HOME=tmp, DEV_PLATFORM_REPOS=str(conf), RASPY_BRIEF=str(Path(tmp) / 'none'))
+            env = dict(os.environ, HOME=tmp, RASPY_REPOS=str(conf), RASPY_BRIEF=str(Path(tmp) / 'none'))
             owner_act = subprocess.run([str(link), 'acme/local', 'pr', 'merge', '1'], env=env, capture_output=True, text=True)
             self.assertEqual(owner_act.returncode, 3)
             self.assertIn("ghx: requested operation is an owner's act; refused", owner_act.stderr)
@@ -24,7 +24,25 @@ class GhxCommand(unittest.TestCase):
             self.assertIn('ghx: repository/host override refused', override.stderr)
             self.assertTrue(os.access(ROOT / 'bin/ghx', os.X_OK))
 
+    def test_the_registry_of_the_older_settings_folder_or_of_the_older_variable_is_read(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            older = Path(tmp) / '.config/dev-platform'
+            older.mkdir(parents=True)
+            (older / 'repos.conf').write_text('acme/local /srv/local local main\n')
+            names = ('RASPY_REPOS', 'DEV_PLATFORM_REPOS', 'RASPY_BRIEF', 'DEV_PLATFORM_BRIEF')
+            env = dict({k: v for k, v in os.environ.items() if k not in names}, HOME=tmp)
+
+            def answer():
+                return subprocess.run([str(ROOT / 'bin/ghx'), 'acme/local', 'issue', 'list'], env=env, capture_output=True, text=True).stderr
+
+            self.assertIn('acme/local is a local repository', answer())
+            (Path(tmp) / '.config/raspy').mkdir()
+            self.assertIn('acme/local is not mapped', answer())
+            env['DEV_PLATFORM_REPOS'] = str(older / 'repos.conf')
+            self.assertIn('acme/local is a local repository', answer())
+
     def test_the_bot_token_item_with_the_older_name_is_read_when_the_new_one_is_absent(self):
+
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
             conf = tmp / 'repos.conf'
@@ -37,7 +55,7 @@ class GhxCommand(unittest.TestCase):
             for stub in stubs.iterdir():
                 stub.chmod(0o755)
             env = {k: v for k, v in os.environ.items() if not k.endswith('_BOT_TOKEN_REF')}
-            env.update(HOME=str(tmp), PATH=f'{stubs}{os.pathsep}{env["PATH"]}', DEV_PLATFORM_REPOS=str(conf), RASPY_BRIEF=str(tmp / 'none'))
+            env.update(HOME=str(tmp), PATH=f'{stubs}{os.pathsep}{env["PATH"]}', RASPY_REPOS=str(conf), RASPY_BRIEF=str(tmp / 'none'))
             new, older = 'op://Private/raspy bot GitHub token/credential', 'op://Private/dev-platform bot GitHub token/credential'
 
             def token(items, **more):

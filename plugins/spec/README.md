@@ -62,7 +62,7 @@ The tool has its own specification in the form that it defines: [docs/spec/SRS.m
 
 ## Names that will change
 
-The state folder and the projects folder keep the older name `dev-platform` in this version (`~/.local/state/dev-platform`). A later version moves them. The variables `RASPY_STATE` and `RASPY_PROJECTS` name different folders; for one release their older names `DEV_PLATFORM_STATE` and `DEV_PLATFORM_PROJECTS` are read when the new ones are not set.
+The state folder (`~/.local/state/raspy`), the projects folder (`~/.config/raspy/projects`), the variables `RASPY_STATE` and `RASPY_PROJECTS`, and the schema `raspy.spec-tree@1` and `@2` of a project record had the name `dev-platform` before. For one release a tool reads the older name where the machine does not have the new one, and it writes the new name. An identifier in stored data is the exception: the older identifier is read with no time limit.
 
 ## Tests
 

@@ -194,10 +194,10 @@ class Menu(unittest.TestCase):
 
     def test_the_role_names_of_the_machine_come_from_its_settings_file(self):
         home = self.root / 'home'
-        (home / '.config/dev-platform').mkdir(parents=True)
+        (home / '.config/raspy').mkdir(parents=True)
         with mock.patch.object(self.menu, 'HOME', home):
             self.assertEqual(self.menu.role_names(), {'engineer': 'engineer', 'assistant': 'assistant', 'ops': 'ops'})
-            (home / '.config/dev-platform/roles.json').write_text('{"engineer": "builder", "ops": "Bad Name", "x": "y"}')
+            (home / '.config/raspy/roles.json').write_text('{"engineer": "builder", "ops": "Bad Name", "x": "y"}')
             names = self.menu.role_names()
         self.assertEqual(names, {'engineer': 'builder', 'assistant': 'assistant', 'ops': 'ops'})
         self.menu.ROLES = names

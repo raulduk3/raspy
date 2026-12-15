@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 # Setup pstack
 
-Write the platform's model file, the one file that sets pstack's model per role for the owner and each role of the machine, under Claude Code, Codex and Pi. The file is `/etc/dev-platform/pstack-models.md`, which every user reads. Where a machine layer installs the file, its source is a file in the repository of that layer, and that source is the file to edit. Every pstack skill reads it through `bin/pstack-model`, and the loop reads it for its workers. It replaces Cursor's `~/.cursor/rules/pstack-models.mdc`. A user's own `~/.config/dev-platform/pstack-models.md` is a personal override, line by line; write it only when the owner asks for a change that is his alone.
+Write the platform's model file, the one file that sets pstack's model per role for the owner and each role of the machine, under Claude Code, Codex and Pi. The file is `/etc/raspy/pstack-models.md`, which every user reads. Where a machine layer installs the file, its source is a file in the repository of that layer, and that source is the file to edit. Every pstack skill reads it through `bin/pstack-model`, and the loop reads it for its workers. It replaces Cursor's `~/.cursor/rules/pstack-models.mdc`. A user's own `~/.config/raspy/pstack-models.md` is a personal override, line by line; write it only when the owner asks for a change that is his alone.
 
 The skills never name a model. Each role names a **tier slug**, `<tier>[.<n>]-<effort>`: `judgment-max`, `judgment.2-max`, `implementation-xhigh`, `mechanical`. The file's `tier` lines say which model families fill each tier, in order; `.n` picks the nth family, which is how a panel gets a second family. So a skill keeps its own logic about how strong and how deliberate each role should be, and this file alone decides what that means on this machine. A role may still name a concrete slug (`fable-max`, `codex:gpt-5.6-sol-high`, `openrouter:deepseek/deepseek-v4-pro-0813-high`) to pin it.
 
@@ -56,7 +56,7 @@ Every family on a `tier` line and every concrete slug must be detected. `inherit
 
 ### 5. Write the file
 
-Write the machine's file (its source, where a machine layer installs it; or, for a personal override, `~/.config/dev-platform/pstack-models.md`): the `# budget` line with the chosen label and its target effort, the `tier` lines, and one line per role, using the same labels the skill raspy uses. Overwrite the whole file so re-runs stay idempotent. The defaults, which `bin/pstack-model defaults` prints:
+Write the machine's file (its source, where a machine layer installs it; or, for a personal override, `~/.config/raspy/pstack-models.md`): the `# budget` line with the chosen label and its target effort, the `tier` lines, and one line per role, using the same labels the skill raspy uses. Overwrite the whole file so re-runs stay idempotent. The defaults, which `bin/pstack-model defaults` prints:
 
 ```
 # pstack model configuration. Tier lines map each tier to its model families, in order;

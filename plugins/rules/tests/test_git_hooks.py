@@ -30,7 +30,7 @@ class GitHookFixture(unittest.TestCase):
                         GIT_TERMINAL_PROMPT='0',
                         GIT_AUTHOR_NAME='Test', GIT_AUTHOR_EMAIL='test@example.invalid',
                         GIT_COMMITTER_NAME='Test', GIT_COMMITTER_EMAIL='test@example.invalid',
-                        DEV_PLATFORM_REPOS=str(self.config / 'repos.conf'))
+                        RASPY_REPOS=str(self.config / 'repos.conf'))
         self.remote = self.tmp / 'remote.git'
         self.repo = self.tmp / 'repo'
         self.git(self.tmp, 'init', '-q', '--bare', '-b', 'main', str(self.remote))
@@ -341,7 +341,7 @@ class PreCommitHookTests(GitHookFixture):
         out = record()
         self.assertEqual(out['incoming'], 'state')
         self.assertEqual(out['incoming_file'],
-                         str(Path(self.env['HOME']) / '.local/state/dev-platform/incoming' / f'{out["repo"].rpartition("/")[2]}.html'))
+                         str(Path(self.env['HOME']) / '.local/state/raspy/incoming' / f'{out["repo"].rpartition("/")[2]}.html'))
         self.freeze('incoming=project')
         out = record()
         self.assertEqual(out['incoming'], 'project')
@@ -370,10 +370,10 @@ class SpecControlHookTests(GitHookFixture):
 
     def control(self):
         """A project record with the control on. It is of the old schema and names no path, as each record of today."""
-        projects = self.home / '.config/dev-platform/projects'
+        projects = self.home / '.config/raspy/projects'
         projects.mkdir(parents=True)
         (projects / 'fixture.json').write_text(json.dumps({
-            'schema': 'dev-platform.spec-tree@1', 'name': 'fixture', 'top': None, 'control': True,
+            'schema': 'raspy.spec-tree@1', 'name': 'fixture', 'top': None, 'control': True,
             'repositories': [{'name': 'r', 'path': str(self.repo), 'layout': 'single'}]}))
 
     def edit(self, name):

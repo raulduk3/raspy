@@ -33,11 +33,12 @@ import xml.etree.ElementTree as ET
 
 from . import specnames as sn
 
-SCHEMA = 'dev-platform.spec-tree@1'
+SCHEMA = 'raspy.spec-tree@1'
 # The schema @2 names the places of the documents with the new names (fields srs and sdd); @1 with the old (sdd and tdd).
 SCHEMA_V2 = SCHEMA[:-1] + '2'
 # A config that a repository owns names no platform: it can use the neutral name of the schema (SDD-ST-18).
-SCHEMAS = (SCHEMA, 'spec-tree@1', SCHEMA_V2, 'spec-tree@2')
+# A record that was made before the name raspy has the older identifier (sn.OLDER_V1, sn.OLDER_V2).
+SCHEMAS = (SCHEMA, 'spec-tree@1', SCHEMA_V2, 'spec-tree@2', sn.OLDER_V1, sn.OLDER_V2)
 LAYOUTS = ('single', 'domains', 'sections', 'none')
 WORKTREE = '.claude/worktrees/spec-tree'
 
@@ -134,8 +135,15 @@ def variable(name):
     return os.environ.get('RASPY_' + name) or os.environ.get('DEV_PLATFORM_' + name)
 
 
+def named(new, old):
+    """The path `new`. Where the machine has `old` (the same place with the older name) and not `new`, the result is
+    `old`: a machine keeps its older folder until its owner moves it."""
+    new, old = Path(new), Path(old)
+    return old if old.exists() and not new.exists() else new
+
+
 def state_root():
-    return Path(variable('STATE') or Path.home() / '.local/state/dev-platform') / 'spec'
+    return Path(variable('STATE') or named(Path.home() / '.local/state/raspy', Path.home() / '.local/state/dev-platform')) / 'spec'
 
 
 def is_test(path):
@@ -459,7 +467,7 @@ def native_config(path, data):
 
 def projects_dir():
     """The project records of the platform, outside each repository (SDD-PJ-01)."""
-    return Path(variable('PROJECTS') or Path.home() / '.config/dev-platform/projects')
+    return Path(variable('PROJECTS') or named(Path.home() / '.config/raspy', Path.home() / '.config/dev-platform') / 'projects')
 
 
 def find_config(project):
@@ -1872,9 +1880,7 @@ def output_paths(conf):
         folder = Path(conf['page']).expanduser()
     else:
         home = home_git_dir(conf)
-        folder = home / PAGE_FOLDER if home else Path(conf['base'])
-        if home and (home / OLDER_PAGE_FOLDER).is_dir() and not folder.exists():
-            folder = home / OLDER_PAGE_FOLDER
+        folder = named(home / PAGE_FOLDER, home / OLDER_PAGE_FOLDER) if home else Path(conf['base'])
     return folder / PAGE, folder / DATA
 
 

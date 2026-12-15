@@ -84,7 +84,7 @@ class Fixture(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
         self.repo = self.tmp / 'repo'
         self.env = dict(os.environ, RASPY_STATE=str(self.tmp / 'state'),
-                        DEV_PLATFORM_REPOS=str(self.tmp / 'repos.conf'), GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM='1')
+                        RASPY_REPOS=str(self.tmp / 'repos.conf'), GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM='1')
         self.write('docs/spec/SDD.md', SDD)
         self.write('docs/spec/TDD.md', TDD)
         self.write('src/answer.ts', 'export function answer() {}\nexport function refuse() {}\n')
@@ -594,7 +594,7 @@ class Config(Fixture):
                                            'repositories': [{'name': 'r', 'path': 'nowhere', 'layout': 'tables', 'colour': 'red'}]}))
         done = self.run_cli('compile', expected=2)
         problems = [line.split(': ', 2)[2] for line in done.stderr.splitlines()]
-        self.assertEqual(problems, ['unknown field: extra', "schema is 'other', not dev-platform.spec-tree@1 or dev-platform.spec-tree@2",
+        self.assertEqual(problems, ['unknown field: extra', "schema is 'other', not raspy.spec-tree@1 or raspy.spec-tree@2",
                                     'repository 1: unknown field: colour', "repository 1: layout is 'tables'; use one of single, domains, sections, none",
                                     f'repository 1: no folder at {self.tmp}/nowhere'])
         self.assertFalse((self.tmp / 'tree.html').exists())
@@ -978,6 +978,27 @@ class OlderName(Fixture):
         os.environ['RASPY_STATE'] = '/new'
         os.environ['RASPY_PROJECTS'] = '/new/projects'
         self.assertEqual((spectree.state_root(), spectree.projects_dir()), (Path('/new/spec'), Path('/new/projects')))
+
+    def test_a_folder_with_the_older_name_is_read_until_the_machine_has_the_new_one(self):
+        home = self.tmp / 'home'
+        home.mkdir()
+        os.environ['HOME'] = str(home)
+        self.assertEqual(spectree.state_root(), home / '.local/state/raspy/spec')
+        self.assertEqual(spectree.projects_dir(), home / '.config/raspy/projects')
+        (home / '.local/state/dev-platform').mkdir(parents=True)
+        (home / '.config/dev-platform').mkdir(parents=True)
+        self.assertEqual(spectree.state_root(), home / '.local/state/dev-platform/spec')
+        self.assertEqual(spectree.projects_dir(), home / '.config/dev-platform/projects')
+        (home / '.local/state/raspy').mkdir()
+        (home / '.config/raspy').mkdir()
+        self.assertEqual(spectree.state_root(), home / '.local/state/raspy/spec')
+        self.assertEqual(spectree.projects_dir(), home / '.config/raspy/projects')
+
+    def test_a_record_with_the_older_identifier_of_the_schema_is_read(self):
+        for schema in ('dev-platform.spec-tree@1', 'raspy.spec-tree@1', 'spec-tree@1'):
+            conf = spectree.load_config(self.config, {'schema': schema, 'name': 'fixture', 'top': None, 'repositories': [self.entry]})
+            self.assertEqual(conf['name'], 'fixture')
+        self.assertEqual(specnames.RECORD_FIELDS[specnames.OLDER_V2], specnames.RECORD_FIELDS[specnames.SCHEMA_V2])
 
     def test_a_git_folder_with_only_the_older_page_folder_keeps_it(self):
         conf = spectree.load_config(self.config, {'schema': 'spec-tree@1', 'name': 'fixture', 'top': None,

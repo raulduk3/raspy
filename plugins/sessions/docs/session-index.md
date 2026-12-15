@@ -60,7 +60,7 @@ exactly as a scan does, and the owner's own `scan` never calls an agent source v
 `--launch` facts land on the sessions whose transcripts changed since `--launch-since`
 (the launch time); they follow [Session naming](session-naming.md).
 
-State lives under `~/.local/state/dev-platform/sessions` (or `--state-root`, or
+State lives under `~/.local/state/raspy/sessions` (or `--state-root`, or
 `AI_SESSION_STATE`), owner-only:
 
 - `manifests/<id>.json`: versioned manifest, replaced atomically under a per-session `flock`
@@ -93,7 +93,7 @@ self-naming and supported native capabilities; the index is not a native rename 
 |---|---|---|
 | Codex | `state_*.sqlite` `threads`, read-only, schema checked; `session_index.jsonl` fallback | id, rollout_path, cwd, title/name, git_branch, archived, updated_at |
 | Claude Code | `projects/*/sessions-index.json`; else the first 40 lines / 256 KiB of each transcript | sessionId, cwd/projectPath, gitBranch, timestamp/modified, customTitle, transcript/index paths, transcript_missing |
-| Pi | `~/.pi/agent/sessions/`, the platform's conversation homes (`~/.local/state/dev-platform/sessions/conversations/*/native/pi/`), and archived history (`~/memory/old/conversations/*/native/pi/`) | session id, cwd, model, account binding, conversation, archived, file time |
+| Pi | `~/.pi/agent/sessions/`, the platform's conversation homes (`~/.local/state/raspy/sessions/conversations/*/native/pi/`), and archived history (`~/memory/old/conversations/*/native/pi/`) | session id, cwd, model, account binding, conversation, archived, file time |
 
 Manifests never hold message bodies, prompts or request content. The readable transcript
 in `text/` does, for Claude Code, Codex and Pi, masked as above: the owner asked to read
@@ -170,7 +170,7 @@ ai-session conversation bind CONVERSATION_ID_OR_NAME INDEXED_NATIVE_ID --expect-
 ai-session conversation show CONVERSATION_ID_OR_NAME
 ```
 
-Existing project names resolve to stable IDs through `~/.config/dev-platform/repos.conf`; `--repos FILE` selects another catalog configuration. The workspace must resolve to the same Git repository, including linked worktrees. Formation is an explicit temporary scope for a real directory before a catalog project exists. Assistant cannot be project-bound; Ops needs an explicit system resource or project scope. No creation command launches a runtime.
+Existing project names resolve to stable IDs through `~/.config/raspy/repos.conf`; `--repos FILE` selects another catalog configuration. The workspace must resolve to the same Git repository, including linked worktrees. Formation is an explicit temporary scope for a real directory before a catalog project exists. Assistant cannot be project-bound; Ops needs an explicit system resource or project scope. No creation command launches a runtime.
 
 Each conversation has a canonical home at `conversations/ID/`. New homes contain `conversation.json` and a legacy-compatible `session.json`, `README.md`, `handoff.md`, `native/pi/`, `sessions/`, `events/`, `artifacts/` and `worktrees/`. Native transcripts stay in their owning runtime stores; `sessions/` contains small metadata references only. `--name` sets a stable lowercase filesystem slug, otherwise one is generated from agent, date and title.
 

@@ -27,7 +27,7 @@ One module, `lib/raspy_spec/spectree.py`, holds the compiler. `bin/dev-spec` onl
 
 <!-- id: SDD-1.1 | implements: ST-15 | code: lib/raspy_spec/spectree.py#load_config, lib/raspy_spec/spectree.py#find_config | tests: tests/test_spec_tree.py -->
 
-- `load_config` reads one JSON file with the schema `dev-platform.spec-tree@1`.
+- `load_config` reads one JSON file with the schema `raspy.spec-tree@1`.
 - It collects each problem (an unknown field, a missing field, a wrong type, a folder that does not exist) and raises one `ConfigError` with one line for each; `main` prints them and exits with 2.
 - The fields of a repository: `name`, `path` (relative to the folder of the config; `~` is the home folder), `layout`, and the optional `title`, `source`, `sdd`, `tdd`, `test`, `prepare`, `code_endings`, `not_counted`, `flag_words`, `interface_names`, `result_prefixes`.
 - `top` is `null`, a path, or an object with `path`, `prefix` and `repository`.
