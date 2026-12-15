@@ -1513,7 +1513,7 @@ A repository does not depend on the platform, and the platform needs no file ins
 - Verified by: a test that compiles a tree from a side folder and a checkout, a test that writes through a command in the checkout, a test of the control in the side folder, and a test that folds a task of the side folder.
 
 **PJ-11.** When the owner asks for the examination of a folder, the record command MUST print each setting with one value and one reason.
-<!-- id: SRS-PJ-11 | sdd: SDD-3.14 | gap: #41 -->
+<!-- id: SRS-PJ-11 | sdd: SDD-3.14 -->
 
 - Behavior: the settings are each field of a project record and each field of a registry line. The reason names the source of the value: a fact of the repository, a value of a record, or a default of the platform. For a value of a record, the command prints the reason that the record holds (PJ-21).
 - Behavior: the command also prints the facts that the owner needs for a decision: the languages of the tracked files, each candidate for the check command with the file that states it, each remote, each branch with its distance to its remote branch, each worktree with its branch, and each worktree where a live agent process works.
@@ -1523,7 +1523,7 @@ A repository does not depend on the platform, and the platform needs no file ins
 - Verified by: a test that examines a fixture repository and compares each setting, each reason and each fact; a test with a key in a tracked file that finds the place and not the text.
 
 **PJ-12.** If no fact and no default gives a setting, then the record command MUST print that setting as an open question for the owner.
-<!-- id: SRS-PJ-12 | sdd: SDD-3.14 | gap: #41 -->
+<!-- id: SRS-PJ-12 | sdd: SDD-3.14 -->
 
 - Behavior: an open setting has no value in the proposal. Where the repository shows candidates, the command prints each candidate with its source. The owner gives the value, or the answer that the project has none.
 - Behavior: the check command is open when the repository has no check file of the platform. The test commands that its documents and its build files state are the candidates.

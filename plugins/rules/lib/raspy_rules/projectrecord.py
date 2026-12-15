@@ -6,6 +6,9 @@
     dev-project sync   [--write|--check]  make the registry and the check environment files from the records
     dev-project connect PATH [--name N] [--ghost [--side DIR]] [--tier T] [--base B] [--check CMD] [--layout L] [--yes]
                                         propose a record for a folder; write it after the owner confirms each value
+    dev-project examine PATH [--name N] [--json]
+                                        each setting of a folder with one value, its source and one reason, and the facts
+                                        of the repository; it writes no file
     dev-project brief  [PATH] [--hook]  the text for an agent at the start of a session in a connected folder
 
 A record is ~/.config/dev-platform/projects/<name>.json. Beside the fields of the specification tree, a repository
@@ -22,10 +25,12 @@ The layout of the specification gives the registry field spec=, and each line ge
 is read for no line.
 
 `connect` writes one record and changes no tracked file of the repository: it only reads the repository with Git
-(SDD-PJ-05). `brief` reads the record and the rules below; it reads no instruction file of the repository (SDD-PJ-07).
+(SDD-PJ-05). `examine` gives the rows that `connect` proposes (SDD-3.14); a setting that no fact and no default gives is
+open, and `connect --yes` refuses while a setting is open. `brief` reads the record and the rules below; it reads no instruction file of the repository (SDD-PJ-07).
 """
 import argparse
 import difflib
+import importlib
 import json
 import os
 from pathlib import Path
@@ -35,6 +40,7 @@ import subprocess
 import sys
 
 from raspy_spec import specnames as sn
+from raspy_spec import spectree
 from . import tiers
 
 # A record of @1 names the places of the specification with the old names (sdd: the requirements, tdd: the design);
@@ -439,15 +445,9 @@ def record_at(folder):
 
 
 def proposal(args):
-    """(checkout, {key: value}) that connect proposes for a folder. It runs only Git commands that read."""
-    here = Path(args.path).expanduser().resolve()
-    common = tiers.identity(here)
-    if not common and not here.is_dir():
-        raise Refused(f'{here} is no folder')
-    if not common:   # no Git: the folder itself, at tier 0 (SRS-SC-35)
-        folder = here
-    else:
-        folder = Path(common).parent if Path(common).name == '.git' else Path(git_out(here, 'rev-parse', '--show-toplevel') or here)
+    """(checkout, {key: value}, the open keys) that connect proposes for a folder. The values are the rows of the
+    examination (SDD-3.14), so the two commands give the same values. It runs only Git commands that read."""
+    folder, common = main_checkout(args.path)
     held = record_at(folder)
     if held:
         raise Refused(f'the record {held[0]} already holds {folder}; change that record, or see it with: dev-project show {folder}')
@@ -456,34 +456,20 @@ def proposal(args):
         raise Refused(f'{name} is no project name; give --name with letters, digits, ".", "_" and "-"')
     if (projects_dir() / f'{name}.json').exists():
         raise Refused(f'the record {name}.json exists for a different folder; give --name')
-    if not common:   # tier 0 has no remote, no forge and no base
-        remote, forge, mode, tier, base = f'local/{name}', 'none', 'local', 0, ''
-    else:
-        remote, forge, mode = remote_of(git_out(folder, 'remote', 'get-url', 'origin'), folder)
-        # The rule of tiers.py for a folder that no line names (tier 3); a fork has upstream.
-        tier = 4 if git_out(folder, 'remote', 'get-url', 'upstream') else int(tiers.resolve(str(folder))['tier'])
-        head = git_out(folder, 'symbolic-ref', '--short', 'refs/remotes/origin/HEAD')
-        base = head.partition('/')[2] if head else (git_out(folder, 'symbolic-ref', '--short', 'HEAD') or 'main')
-    values = {'name': name, 'remote': remote, 'tier': tier, 'mode': mode, 'base': base, 'forge': forge,
-              'tracker': 'github' if forge == 'github' else 'files', 'decisions': 'none', 'check': check_of(folder),
-              # A repository with JSON task files (the template of new-repo copies the schema) keeps that format.
-              'tasks': 'json' if list((folder / 'docs/tasks').glob('*.json')) else 'md'}
-    if args.ghost:   # a ghost project: the specification and the tasks are in the side folder (SDD-PJ-10)
-        side = Path(args.side or Path.home() / 'dev/rigs' / name).expanduser().resolve()
-        layout, req, design = spec_of(side)
-        vocab = vocabulary_of(side)
-        values.update(tracker='side', decisions='frozen', side=str(side), layout='single' if layout == 'none' else layout)
-    else:
-        layout, req, design = spec_of(folder)
-        vocab = vocabulary_of(folder)
-        values['layout'] = layout
-    # The place fields with the names of the tree: srs and sdd (a record of @2), or sdd and tdd (@1).
-    fields = place_fields(SCHEMA_V2 if vocab == sn.NEW else SCHEMA)
-    values.update({fields[sn.REQ]: req, fields[sn.DESIGN]: design})
+    rows = {(row['level'], row['key']): row for row in proposed_rows(folder, common, name, args.ghost, args.side)}
+    fields = place_fields(rows[P, 'schema']['value'])
+    keys = [('name', (P, 'name')), ('remote', (R, 'remote')), ('tier', (R, 'git.tier')), ('mode', (R, 'git.mode')),
+            ('base', (R, 'git.base')), ('forge', (R, 'git.forge')), ('tracker', (R, 'work.tracker')),
+            ('decisions', (R, 'work.decisions')), ('check', (R, 'work.check')), ('tasks', (R, 'work.tasks'))]
+    keys += [('side', (R, 'spec_root'))] if args.ghost else []
+    keys += [('layout', (R, 'layout')), (fields[sn.REQ], (R, fields[sn.REQ])), (fields[sn.DESIGN], (R, fields[sn.DESIGN]))]
+    values = {key: '' if rows[at]['value'] is None else rows[at]['value'] for key, at in keys}
+    still_open = [key for key, at in keys if rows[at]['source'] == OPEN]
     for key in ('tier', 'base', 'check', 'layout'):
-        if getattr(args, key) is not None:
+        if getattr(args, key) is not None:   # the owner gives the value: the setting is not open
             values[key] = getattr(args, key)
-    return folder, values
+            still_open = [k for k in still_open if k != key]
+    return folder, values, still_open
 
 
 def record_of(folder, values):
@@ -519,18 +505,26 @@ def record_of(folder, values):
 
 
 def connect(args):
-    folder, values = proposal(args)
+    folder, values, still_open = proposal(args)
     print(f'Proposed record for {folder}. The repository gets no file.')
     for key, value in values.items():
-        print(f'  {key}: {value if value != "" else "(none)"}')
+        print(f'  {key}: {"(open)" if key in still_open else value if value != "" else "(none)"}')
+    if still_open:
+        print(f'Open settings: {", ".join(still_open)}. See each one with its candidates: dev-project examine {folder}')
     if not args.yes:
         if not sys.stdin.isatty():
             print('Nothing written. Run connect in a terminal to confirm each value, or give --yes.')
             return 0
         print('Confirm each value: push Enter to keep it, type a new value, or type - for none.')
         for key in values:
-            answer = input(f'  {key} [{values[key]}]: ').strip()
+            answer = input(f'  {key} [{"open" if key in still_open else values[key]}]: ').strip()
             values[key] = '' if answer == '-' else (answer or values[key])
+            if answer:
+                still_open = [k for k in still_open if k != key]
+    if still_open:   # SRS-PJ-12: no value is written for a setting that nothing gives
+        raise Refused(f'open settings: {", ".join(still_open)}; give a value for each one, or say that the project has none '
+                      '(for the check: --check CMD, or --check "" for none)')
+    if not args.yes:
         if input('Write the record? [y/N] ').strip().lower() not in ('y', 'yes'):
             print('Nothing written.')
             return 0
@@ -549,6 +543,390 @@ def connect(args):
     file.write_text(json.dumps(data, indent=2) + '\n')
     print(f'written: {file}')
     print('Next: write the registry line and the check environment file with: dev-project sync --write')
+    return 0
+
+
+# ---------- examine a folder (SDD-3.14) ----------
+
+# A row is one setting: its level (the project or the repository), its key, one value, one source and one reason.
+# The keys of the repository level are the fields of a repository, with `git.` and `work.` before a key of these objects.
+P, R = 'project', 'repository'
+REPOSITORY, RECORD, DEFAULT, OPEN = 'repository', 'record', 'default', 'open'
+LANGUAGES = {'.py': 'Python', '.ts': 'TypeScript', '.tsx': 'TypeScript', '.js': 'JavaScript', '.jsx': 'JavaScript',
+             '.mjs': 'JavaScript', '.sh': 'Shell', '.rs': 'Rust', '.go': 'Go', '.rb': 'Ruby', '.java': 'Java', '.kt': 'Kotlin',
+             '.swift': 'Swift', '.c': 'C', '.h': 'C', '.cpp': 'C++', '.cs': 'C#', '.php': 'PHP', '.sql': 'SQL'}
+BUILD_FILES = ('package.json', 'pyproject.toml', 'setup.py', 'requirements.txt', 'Cargo.toml', 'go.mod', 'Makefile',
+               'Gemfile', 'pom.xml', 'build.gradle')
+DOCUMENTS = ('README.md', 'README.rst', 'README.txt', 'README', 'CONTRIBUTING.md', 'AGENTS.md', 'CLAUDE.md')
+# A line of a document that is one test command.
+TEST_COMMAND = re.compile(r'\s*(?:\$ )?`?((?:python3? -m (?:unittest|pytest)|pytest|tox|cargo test|go test|make (?:test|check)|'
+                          r'(?:npm|pnpm|yarn|bun)(?: run)? (?:test|check))\b[^`]*?)`?\s*')
+# The forms of a key in a line of text: a private key block, a token with a known start, and a long value with letters
+# and digits that a name with key, secret, token or password gets.
+KEY_FORMS = (re.compile(r'-----BEGIN [A-Z ]*PRIVATE KEY-----'),
+             re.compile(r'(?<![A-Za-z0-9])(?:sk-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|'
+                        r'AKIA[0-9A-Z]{16}|xox[abprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{30,})'))
+KEY_VALUE = re.compile(r'(?i)[\w.-]*(?:key|secret|token|passw(?:or)?d)[\w.-]*["\']?\s*[:=]\s*["\']([A-Za-z0-9_+/=-]{20,})["\']')
+TEXT_LIMIT = 1_000_000   # a larger file is not read for the form of a key
+GENERAL = 'the default of the platform'
+REASONS = {
+    (P, 'top'): 'the project has no top document',
+    (P, 'note'): 'a record needs no note',
+    (P, 'control'): 'the control of the specification is off until the owner turns it on',
+    (P, 'page'): 'the page of the tree is in the Git folder of the repository',
+    (P, 'parts'): 'a record with no list has each part on',
+    (P, 'config'): 'the project has no config file of its own in the repository',
+    (R, 'title'): 'the name of the repository is its title',
+    (R, 'source'): 'the compiler reads the files of the checkout',
+    (R, 'test'): 'the compiler runs no test of the repository',
+    (R, 'prepare'): 'the tests need no command before them',
+    (R, 'spec_root'): 'the specification is in the repository, not in a side folder',
+    (R, 'git.keep'): 'the tidy keeps only the base',
+    (R, 'git.slots'): 'two worker slots are the default of the loop',
+    (R, 'git.large'): 'a worker gets the full checkout',
+    (R, 'work.tasks'): 'a task is a Markdown file',
+    (R, 'work.decisions'): 'a registered repository keeps no decision record',
+    (R, 'work.incoming'): 'the candidates are in the state folder of the platform',
+    (R, 'work.check_path'): 'the check needs no folder before the command path',
+    (R, 'work.env'): 'the check needs no variable',
+}
+
+
+def setting(level, key, value, source, reason, candidates=None):
+    row = {'level': level, 'key': key, 'value': value, 'source': source, 'reason': reason}
+    if candidates is not None:
+        row['candidates'] = candidates
+    return row
+
+
+def main_checkout(path):
+    """(the folder that a command works on, its Git common folder or None): the main checkout of a Git folder, or the
+    folder itself where it is in no Git repository (tier 0, SRS-SC-35)."""
+    here = Path(path).expanduser().resolve()
+    common = tiers.identity(here)
+    if not common and not here.is_dir():
+        raise Refused(f'{here} is no folder')
+    if not common:
+        return here, None
+    return (Path(common).parent if Path(common).name == '.git' else Path(git_out(here, 'rev-parse', '--show-toplevel') or here)), common
+
+
+def tracked_files(folder, common):
+    """The paths that Git tracks in a checkout; for a folder with no Git, its files."""
+    if common:
+        return sorted(git_out(folder, 'ls-files').splitlines())
+    return sorted(str(p.relative_to(folder)) for p in folder.rglob('*') if p.is_file() and '.git' not in p.relative_to(folder).parts)
+
+
+def text_lines(folder, path):
+    """The lines of a tracked text file, or [] for a link, a large file, a binary file and a file that is not there."""
+    file = folder / path
+    try:
+        if file.is_symlink() or not file.is_file() or file.stat().st_size > TEXT_LIMIT:
+            return []
+        raw = file.read_bytes()
+    except OSError:
+        return []
+    return [] if b'\0' in raw[:8192] else raw.decode('utf-8', 'replace').splitlines()
+
+
+def check_candidates(folder, files):
+    """[{command, file, line}]: each test command that a build file or a document of the repository states."""
+    found, top = [], set(files)
+
+    def add(command, file, line=None):
+        if all(row['command'] != command for row in found):
+            found.append({'command': command, 'file': file, 'line': line})
+
+    check = check_of(folder)   # the check file of the platform form is the first candidate
+    if check:
+        add(check, 'package.json' if check == 'bun run check' else check)
+    for name in DOCUMENTS:
+        for number, line in enumerate(text_lines(folder, name) if name in top else [], 1):
+            match = TEST_COMMAND.fullmatch(line)
+            if match:
+                add(match.group(1).strip(), name, number)
+    lines = text_lines(folder, 'package.json') if 'package.json' in top else []
+    try:
+        scripts = json.loads('\n'.join(lines)).get('scripts') or {}
+    except (ValueError, AttributeError):
+        scripts = {}
+    if isinstance(scripts.get('test'), str):
+        manager = next((m for m, lock in (('bun', 'bun.lock'), ('bun', 'bun.lockb'), ('pnpm', 'pnpm-lock.yaml'), ('yarn', 'yarn.lock'))
+                        if lock in top), 'npm')
+        add(f'{manager} run test', 'package.json', next((n for n, line in enumerate(lines, 1) if '"test"' in line), None))
+    for number, line in enumerate(text_lines(folder, 'Makefile') if 'Makefile' in top else [], 1):
+        target = re.match(r'(test|check):', line)
+        if target:
+            add(f'make {target.group(1)}', 'Makefile', number)
+    for number, line in enumerate(text_lines(folder, 'pyproject.toml') if 'pyproject.toml' in top else [], 1):
+        if line.startswith('[tool.pytest'):
+            add('python3 -m pytest -q', 'pyproject.toml', number)
+    for name, command in (('pytest.ini', 'python3 -m pytest -q'), ('tox.ini', 'tox'), ('Cargo.toml', 'cargo test'), ('go.mod', 'go test ./...')):
+        if name in top:
+            add(command, name)
+    return found
+
+
+def guard_module(name):
+    """A module of the guard in hooks/ of this plugin. The examination uses its reader of live agents and its secret names."""
+    hooks = str(Path(__file__).resolve().parents[2] / 'hooks')
+    if hooks not in sys.path:
+        sys.path.insert(0, hooks)
+    return importlib.import_module(name)
+
+
+def worktrees_of(folder):
+    """[{path, branch, live}]: each worktree of the repository, with the agent processes of other sessions that work in
+    it (the reader of the shared worktree rule, SDD-5.7). live is None where the processes cannot be read."""
+    out = []
+    for line in git_out(folder, 'worktree', 'list', '--porcelain').splitlines():
+        if line.startswith('worktree '):
+            out.append({'path': line[len('worktree '):], 'branch': None, 'live': []})
+        elif line.startswith('branch ') and out:
+            out[-1]['branch'] = line[len('branch '):].removeprefix('refs/heads/')
+    tops = {os.path.realpath(row['path']): row for row in out}
+    try:
+        guard = guard_module('guard_git')
+        mine, agents = guard.ancestors(), guard.live_agents()
+    except Exception:   # no guard in this install, or no process table: the fact is not known
+        for row in out:
+            row['live'] = None
+        return out
+    for pid, name, cwd in sorted(agents):   # as the guard: the agent that runs this command is in `mine`; a worker that it started is not
+        real = os.path.realpath(cwd)
+        if pid in mine or not any(real == top or real.startswith(top.rstrip('/') + '/') for top in tops):
+            continue
+        top = os.path.realpath(git_out(real, 'rev-parse', '--show-toplevel') or real)   # a nested worktree is a different one
+        if top in tops:
+            tops[top]['live'].append({'pid': pid, 'name': name})
+    return out
+
+
+def secrets_of(folder, files):
+    """[{path, line, kind}]: each tracked file with a secret name (SRS-GD-40) and each tracked line with the form of a
+    key. The place only: no text of a line leaves this function."""
+    try:
+        secret_name = guard_module('guard_files').secret_name
+    except Exception:
+        secret_name = lambda path: None
+    out = []
+    for path in files:
+        if secret_name(path):
+            out.append({'path': path, 'line': None, 'kind': 'a secret name'})
+            continue
+        for number, line in enumerate(text_lines(folder, path), 1):
+            value = KEY_VALUE.search(line)
+            if any(form.search(line) for form in KEY_FORMS) or (
+                    value and re.search(r'[0-9]', value.group(1)) and re.search(r'[A-Za-z]', value.group(1))):
+                out.append({'path': path, 'line': number, 'kind': 'the form of a key'})
+    return out
+
+
+def facts_of(folder, common):
+    """The facts of a repository that the owner needs for a decision (SRS-PJ-11)."""
+    files = tracked_files(folder, common)
+    count = {}
+    for path in files:
+        language = LANGUAGES.get(Path(path).suffix)
+        if language:
+            count[language] = count.get(language, 0) + 1
+    remotes, branches = [], []
+    for line in git_out(folder, 'remote', '-v').splitlines() if common else []:
+        name, _, rest = line.partition('\t')
+        url, _, kind = rest.rpartition(' ')
+        if kind == '(fetch)':   # a login in the address is not printed
+            remotes.append({'name': name, 'url': re.sub(r'(?<=://)[^/@]+@', '', url)})
+    form = '%(refname:short)%09%(upstream:short)%09%(upstream:track,nobracket)'
+    for line in git_out(folder, 'for-each-ref', f'--format={form}', 'refs/heads').splitlines() if common else []:
+        name, upstream, track = (line.split('\t') + ['', ''])[:3]
+        distance = {word: int(number) for word, number in re.findall(r'(ahead|behind) (\d+)', track)}
+        branches.append({'name': name, 'upstream': upstream or None, 'ahead': distance.get('ahead', 0), 'behind': distance.get('behind', 0)})
+    return {'languages': [{'language': name, 'files': number} for name, number in sorted(count.items(), key=lambda pair: (-pair[1], pair[0]))],
+            'build_files': [name for name in BUILD_FILES if name in files],
+            'check_candidates': check_candidates(folder, files),
+            'remotes': remotes, 'branches': branches,
+            'worktrees': worktrees_of(folder) if common else [{'path': str(folder), 'branch': None, 'live': []}],
+            'secrets': secrets_of(folder, files)}
+
+
+def default_rows(rows, schema, name):
+    """Add a row with the default of the platform for each key of the tables that ROWS does not hold yet."""
+    held = {(row['level'], row['key']) for row in rows}
+
+    def add(level, key, value):
+        if (level, key) not in held:
+            held.add((level, key))
+            rows.append(setting(level, key, value, DEFAULT, REASONS.get((level, key), GENERAL)))
+
+    for key in spectree.TOP_FIELDS:
+        add(P, key, {'control': False, 'repositories': [name]}.get(key))
+    listed = next((row['value'] for row in rows if (row['level'], row['key']) == (P, 'parts')), None)
+    control = next((row['value'] for row in rows if (row['level'], row['key']) == (P, 'control')), False)
+    for part in PARTS:
+        on = part in listed if isinstance(listed, list) else (part != 'control' or control is True)
+        add(P, f'parts.{part}', 'on' if on else 'off')
+    for key, (_, default) in spectree.repo_fields(schema).items():
+        if key not in ('git', 'work'):
+            add(R, key, default)
+    for key, value in (('keep', []), ('slots', 2), ('large', False)):
+        add(R, f'git.{key}', value)
+    for key in GIT:
+        add(R, f'git.{key}', None)
+    for key, value in (('tasks', 'md'), ('decisions', 'none'), ('incoming', 'state'), ('check_path', []), ('env', {})):
+        add(R, f'work.{key}', value)
+    for key in WORK:
+        add(R, f'work.{key}', None)
+    return rows
+
+
+def proposed_rows(folder, common, name, ghost=False, side=None, facts=None):
+    """The rows for a folder that no record holds: what connect proposes. A setting that no fact of the repository and
+    no default gives has the source open and no value (SRS-PJ-12)."""
+    rows = []
+    add = lambda *args, **more: rows.append(setting(*args, **more))
+    if not PROJECT.fullmatch(name):
+        add(P, 'name', None, OPEN, 'the name of the folder is no project name')
+    elif (projects_dir() / f'{name}.json').exists():
+        add(P, 'name', None, OPEN, 'a record with the name of the folder exists for a different folder')
+    else:
+        add(P, 'name', name, REPOSITORY, 'the name of the folder in small letters')
+    add(R, 'name', name, REPOSITORY, 'one repository: it has the name of the project')
+    add(R, 'path', short(str(folder)), REPOSITORY, 'the main checkout of the repository' if common else 'the folder itself: it is in no Git repository')
+    if not common:   # tier 0 has no remote, no forge and no base (SRS-SC-35)
+        add(R, 'remote', f'local/{name}', DEFAULT, 'a folder with no Git gets a local name')
+        add(R, 'git.tier', 0, REPOSITORY, 'the folder is in no Git repository')
+        add(R, 'git.mode', 'local', DEFAULT, 'a folder with no Git has no forge')
+        add(R, 'git.base', None, DEFAULT, 'tier 0 has no base')
+        add(R, 'git.forge', 'none', REPOSITORY, 'the folder is in no Git repository')
+        forge = 'none'
+    else:
+        url = git_out(folder, 'remote', 'get-url', 'origin')
+        remote, forge, mode = remote_of(url, folder)
+        where = 'origin is a GitHub address' if forge == 'github' else 'origin is no GitHub address' if url else 'the repository has no origin'
+        add(R, 'remote', remote, *((REPOSITORY, 'the last two parts of the address of origin') if url else (DEFAULT, 'a repository with no origin gets a local name')))
+        if git_out(folder, 'remote', 'get-url', 'upstream'):
+            add(R, 'git.tier', 4, REPOSITORY, 'a remote has the name upstream: the repository is a fork')
+        else:   # the rule of tiers.py for a folder that no line names
+            add(R, 'git.tier', int(tiers.resolve(str(folder))['tier']), DEFAULT, 'the tier of a Git repository that the registry does not hold')
+        add(R, 'git.mode', mode, REPOSITORY, where)
+        head = git_out(folder, 'symbolic-ref', '--short', 'refs/remotes/origin/HEAD')
+        branch = git_out(folder, 'symbolic-ref', '--short', 'HEAD')
+        if head:
+            add(R, 'git.base', head.partition('/')[2], REPOSITORY, 'the default branch of origin')
+        elif branch:
+            add(R, 'git.base', branch, REPOSITORY, 'origin states no default branch; this branch is checked out')
+        else:
+            add(R, 'git.base', None, OPEN, 'origin states no default branch, and no branch is checked out')
+        add(R, 'git.forge', forge, REPOSITORY, where)
+    add(R, 'work.tracker', 'github' if forge == 'github' else 'files', DEFAULT,
+        'GitHub issues are the tracker of a GitHub forge' if forge == 'github' else 'task files are the tracker where the forge is not GitHub')
+    if list((folder / 'docs/tasks').glob('*.json')):   # the template of new-repo copies the schema: the repository keeps that format
+        add(R, 'work.tasks', 'json', REPOSITORY, 'the task folder holds JSON task files')
+    check = check_of(folder)
+    if check:
+        add(R, 'work.check', check, REPOSITORY, 'the check that the stop check finds first in the repository')
+    else:
+        candidates = (facts or {}).get('check_candidates')
+        add(R, 'work.check', None, OPEN, 'the repository has no check file of the platform',
+            candidates=check_candidates(folder, tracked_files(folder, common)) if candidates is None else candidates)
+    if ghost:   # a ghost project: the specification and the tasks are in the side folder (SDD-PJ-10)
+        place = Path(side or Path.home() / 'dev/rigs' / name).expanduser().resolve()
+        layout, req, design = spec_of(place)
+        layout = 'single' if layout == 'none' else layout
+        rows[:] = [row for row in rows if (row['level'], row['key']) != (R, 'work.tracker')]
+        add(R, 'work.tracker', 'side', DEFAULT, 'the tasks of a ghost project are in its side folder')
+        add(R, 'work.decisions', 'frozen', DEFAULT, 'only the owner changes the specification of a ghost project')
+        add(R, 'spec_root', str(place), DEFAULT, 'the side folder holds the specification, and the repository gets no file')
+    else:
+        place = folder
+        layout, req, design = spec_of(folder)
+    vocab = vocabulary_of(place)
+    schema = SCHEMA_V2 if vocab == sn.NEW else SCHEMA
+    fields = place_fields(schema)
+    add(P, 'schema', schema, REPOSITORY, 'the tree has an SRS file: the new names' if vocab == sn.NEW else 'the tree has no SRS file: the old names')
+    add(R, 'layout', layout, REPOSITORY, 'the folder has no specification file' if layout == 'none' else f'the files of the specification show the layout {layout}')
+    for key, value in ((fields[sn.REQ], req), (fields[sn.DESIGN], design)):
+        add(R, key, value or None, *((REPOSITORY, 'the one file with this name that Git tracks') if value else (DEFAULT, 'the default place of the layout')))
+    return default_rows(rows, schema, name)
+
+
+def record_rows(file, data, repo):
+    """The rows for a folder that a record holds: each value that the record states, and the default for each other key."""
+    schema = data.get('schema') if isinstance(data.get('schema'), str) else SCHEMA
+    stated = f'the record {file.name} states it'
+    rows = [setting(P, key, data[key] if key != 'repositories' else [r.get('name') for r in data[key] if isinstance(r, dict)], RECORD, stated)
+            for key in spectree.TOP_FIELDS if key in data]
+    rows += [setting(R, key, repo[key], RECORD, stated) for key in spectree.repo_fields(schema) if key in repo and key not in ('git', 'work')]
+    for part, kinds in (('git', GIT), ('work', WORK)):
+        section = repo.get(part) if isinstance(repo.get(part), dict) else {}
+        rows += [setting(R, f'{part}.{key}', section[key], RECORD, stated) for key in kinds if key in section]
+    held = {(row['level'], row['key']) for row in rows}
+    folder = checkout(file, repo)
+    line = tiers.resolve(folder)   # the values in force: the registry line of the record, or the rule for an unknown folder
+    in_force = {'tier': int(line['tier']), 'mode': line.get('mode') or None, 'base': line.get('base') or None,
+                'forge': line.get('forge'), 'tracker': line.get('tracker')}
+    for key, value in in_force.items():
+        at = (R, f'{"git" if key in GIT else "work"}.{key}')
+        if at not in held:
+            rows.append(setting(*at, value, DEFAULT, 'the registry line of the record gives it' if line.get('registered')
+                                else 'the record has no Git settings: the rule for a repository that the registry does not hold'))
+    if (R, 'work.check') not in held:
+        found = check_of(folder)
+        rows.append(setting(R, 'work.check', found or None, *((REPOSITORY, 'the check that the stop check finds first in the repository') if found
+                                                              else (DEFAULT, 'the record states no check, and the repository has no check file'))))
+    return default_rows(rows, schema, data.get('name', file.stem))
+
+
+def examination(path, name=None):
+    """{folder, record, settings, open, facts} for a folder. It runs only Git commands that read, and it writes no file."""
+    folder, common = main_checkout(path)
+    facts = facts_of(folder, common)
+    held = record_at(folder)
+    if held:
+        rows = record_rows(*held)
+    else:
+        rows = proposed_rows(folder, common, name or folder.name.lower(), facts=facts)
+    rows.sort(key=lambda row: (row['level'] != P, row['key']))
+    return {'folder': str(folder), 'record': str(held[0]) if held else None, 'settings': rows,
+            'open': [row['key'] for row in rows if row['source'] == OPEN], 'facts': facts}
+
+
+def shown(value):
+    return '(none)' if value in (None, '', [], {}) else json.dumps(value) if isinstance(value, (list, dict, bool)) else str(value)
+
+
+def examine(args):
+    data = examination(args.path, args.name)
+    if args.json:
+        print(json.dumps(data, indent=2))
+        return 0
+    facts = data['facts']
+    print(f'Examination of {data["folder"]}. No file is written.')
+    print(f'Record: {data["record"] or "none; the settings below are the proposal of connect"}')
+    for level in (P, R):
+        print(f'Settings of the {level}:')
+        for row in (row for row in data['settings'] if row['level'] == level):
+            print(f'  {row["key"]}: {"(open)" if row["source"] == OPEN else shown(row["value"])}  [{row["source"]}] {row["reason"]}')
+            for found in row.get('candidates') or []:
+                print(f'      candidate: {found["command"]}  ({found["file"]}{":" + str(found["line"]) if found["line"] else ""})')
+    print('Facts:')
+    print('  languages: ' + (', '.join(f'{row["language"]} ({row["files"]} files)' for row in facts['languages']) or 'none found'))
+    print('  build files: ' + (', '.join(facts['build_files']) or 'none'))
+    for row in facts['remotes']:
+        print(f'  remote: {row["name"]}  {row["url"]}')
+    for row in facts['branches']:
+        distance = f'ahead {row["ahead"]}, behind {row["behind"]}' if row['upstream'] else 'no remote branch'
+        print(f'  branch: {row["name"]}  ({row["upstream"] + ": " if row["upstream"] else ""}{distance})')
+    for row in facts['worktrees']:
+        live = ('not known' if row['live'] is None else
+                ', '.join(f'{agent["name"]} (process {agent["pid"]})' for agent in row['live']) or 'none')
+        print(f'  worktree: {row["path"]}  [{row["branch"] or "no branch"}]  live: {live}')
+    for row in facts['secrets']:
+        print(f'  possible secret: {row["path"]}{":" + str(row["line"]) if row["line"] else ""}  ({row["kind"]})')
+    if not facts['secrets']:
+        print('  possible secrets: none found in the tracked files')
+    print('Open settings: ' + (', '.join(data['open']) or 'none'))
     return 0
 
 
@@ -623,6 +1001,10 @@ def main(argv=None):
     p.add_argument('--check', help='the check command; give "" for none')
     p.add_argument('--layout', choices=LAYOUTS)
     p.add_argument('--yes', action='store_true', help='write the proposal with no questions')
+    p = sub.add_parser('examine', help='each setting of a folder with its value, its source and its reason; it writes no file')
+    p.add_argument('path')
+    p.add_argument('--name', help='the name of the project for a folder that no record holds; the default is the name of the folder')
+    p.add_argument('--json', action='store_true', help='print the data as JSON')
     p = sub.add_parser('brief', help='the text for an agent at the start of a session in a connected folder')
     p.add_argument('path', nargs='?', default='.')
     p.add_argument('--hook', action='store_true', help='read the folder from the hook input and print the hook output')
@@ -633,7 +1015,7 @@ def main(argv=None):
     p.add_argument('--check', action='store_true', help='exit with 1 when a file differs from the records')
     args = ap.parse_args(argv)
     try:
-        return {'show': show, 'import': do_import, 'sync': sync, 'connect': connect, 'brief': brief}[args.command](args)
+        return {'show': show, 'import': do_import, 'sync': sync, 'connect': connect, 'examine': examine, 'brief': brief}[args.command](args)
     except Refused as error:
         print(f'dev-project: refused: {error}', file=sys.stderr)
         return 1

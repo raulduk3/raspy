@@ -110,7 +110,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - Codex and Pi do not get the text yet.
 
 #### SDD-3.14 The examination of a folder
-<!-- id: SDD-3.14 | implements: SRS-PJ-11, SRS-PJ-12 | code: lib/raspy_rules/projectrecord.py, bin/dev-project | tests: none | gap: #41 -->
+<!-- id: SDD-3.14 | implements: SRS-PJ-11, SRS-PJ-12 | code: lib/raspy_rules/projectrecord.py#examination, lib/raspy_rules/projectrecord.py#proposed_rows, lib/raspy_rules/projectrecord.py#record_rows, lib/raspy_rules/projectrecord.py#facts_of, lib/raspy_rules/projectrecord.py#check_candidates, lib/raspy_rules/projectrecord.py#worktrees_of, lib/raspy_rules/projectrecord.py#secrets_of, lib/raspy_rules/projectrecord.py#examine, lib/raspy_rules/projectrecord.py#proposal, bin/dev-project | tests: tests/test_project_record.py -->
 
 - `dev-project examine PATH [--json]` is the verb. It resolves the main checkout as `proposal` does, and it accepts a folder that a record holds.
 - One function gives one row for each key of `GIT`, of `WORK`, of `PARTS` and of the fields of a repository and of a record that `raspy_spec.spectree` validates (`REPO_FIELDS`, `TOP_FIELDS`): the key, the value, the source and the reason.

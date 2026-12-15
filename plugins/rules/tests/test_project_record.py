@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -357,7 +358,7 @@ class Connect(Fixture):
         self.run_cli('sync', '--write')
         self.assertEqual((self.tier('Foreign')['tracker'], self.tier('Foreign')['side']), ('side', str(side)))
         sh(self.tmp, 'git', 'init', '-q', str(self.tmp / 'second'))
-        done = self.run_cli('connect', str(self.tmp / 'second'), '--ghost', '--side', str(self.tmp / 'second/rig'), '--yes', expected=1)
+        done = self.run_cli('connect', str(self.tmp / 'second'), '--ghost', '--side', str(self.tmp / 'second/rig'), '--check', '', '--yes', expected=1)
         self.assertIn('is in the checkout', done.stderr)   # the side folder is outside the repository
         self.assertFalse((self.projects / 'second.json').exists() or (self.tmp / 'second/rig').exists())
 
@@ -411,7 +412,7 @@ class Connect(Fixture):
         (fresh / 'docs/spec/SDD.md').write_text('# SDD\n')
         sh(fresh, 'git', 'add', '-A')
         sh(fresh, 'git', '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-q', '-m', 'first')
-        self.run_cli('connect', str(fresh), '--yes')
+        self.run_cli('connect', str(fresh), '--check', '', '--yes')
         data = self.record('fresh')
         self.assertEqual((data['schema'], data['repositories'][0]['layout']), ('dev-platform.spec-tree@2', 'single'))
         self.assertFalse({'srs', 'sdd', 'tdd'} & set(data['repositories'][0]))   # the default places of the layout
@@ -421,7 +422,7 @@ class Connect(Fixture):
         sh(fresh, 'git', 'mv', 'docs/spec', 'spec')
         sh(fresh, 'git', '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-q', '-m', 'move')
         (self.projects / 'fresh.json').unlink()
-        self.assertIn('  srs: spec/SRS.md\n  sdd: spec/SDD.md\n', self.run_cli('connect', str(fresh), '--yes').stdout)
+        self.assertIn('  srs: spec/SRS.md\n  sdd: spec/SDD.md\n', self.run_cli('connect', str(fresh), '--check', '', '--yes').stdout)
         repo = self.record('fresh')['repositories'][0]
         self.assertEqual((repo['srs'], repo['sdd'], 'tdd' in repo), ('spec/SRS.md', 'spec/SDD.md', False))
         self.assertIn('Specification: layout single in', self.run_cli('brief', str(fresh)).stdout)
@@ -434,6 +435,171 @@ class Connect(Fixture):
         self.run_cli('import', '--write')
         self.assertEqual((self.record('foreign')['schema'], self.record('fresh')['schema'], self.record('own')['schema']),
                          ('dev-platform.spec-tree@1', 'dev-platform.spec-tree@2', 'dev-platform.spec-tree@1'))
+
+
+class Examine(Fixture):
+    """examine prints each setting with one value and one reason, the facts and the open settings (SRS-PJ-11, SRS-PJ-12)."""
+
+    def setUp(self):
+        super().setUp()
+        self.run_cli('import', '--write')
+        repo = self.old = self.tmp / 'Old'
+        commit = ('-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-q', '-m')
+        self.git(self.tmp, 'init', '-q', '-b', 'main', str(repo))
+        (repo / 'src').mkdir()
+        (repo / 'tests').mkdir()
+        (repo / 'src/model.py').write_text('VALUE = 1\n')
+        (repo / 'src/scan.py').write_text('import model\n')
+        (repo / 'tests/test_model.py').write_text('import unittest\n')
+        (repo / 'requirements.txt').write_text('requests==2.32.5\n')
+        (repo / 'README.md').write_text('# Old\n\nRun the tests.\n\n```\npython -m unittest discover -s tests\n```\n')
+        (repo / '.gitignore').write_text('.venv/\n')
+        self.git(repo, 'add', '-A')
+        self.git(repo, *commit, 'first')
+        self.git(self.tmp, 'init', '-q', '--bare', '-b', 'main', str(self.tmp / 'old.git'))
+        self.git(repo, 'remote', 'add', 'origin', str(self.tmp / 'old.git'))
+        self.git(repo, 'push', '-q', '-u', 'origin', 'main')
+        self.git(repo, 'remote', 'set-head', 'origin', 'main')
+        (repo / 'src/scan.py').write_text('import model\nprint(model.VALUE)\n')
+        self.git(repo, *commit, 'second', '-a')   # main is one commit ahead of origin/main
+        self.git(repo, 'branch', 'wip/x')
+
+    def git(self, cwd, *args):
+        """A Git command with the environment of the test: no global hook of the machine acts on the fixture."""
+        return subprocess.run(('git',) + args, cwd=cwd, env=self.env, check=True, capture_output=True, text=True).stdout.strip()
+
+    def examine(self, *args):
+        return json.loads(self.run_cli('examine', *args, '--json').stdout)
+
+    def rows(self, data):
+        return {(row['level'], row['key']): row for row in data['settings']}
+
+    def snapshot(self, repo):
+        files = {str(p.relative_to(repo)): p.read_bytes() for p in sorted(repo.rglob('*')) if p.is_file() and '.git' not in p.relative_to(repo).parts}
+        return self.git(repo, 'status', '--porcelain', '--ignored'), self.git(repo, 'ls-files', '-s'), files
+
+    def agent(self, name, cwd):
+        """A live process with the name of an agent and its working folder in CWD (as the guard tests make one)."""
+        exe = self.tmp / 'bin' / name
+        exe.parent.mkdir(exist_ok=True)
+        if not exe.exists():
+            shutil.copy(shutil.which('bash'), exe)
+        process = subprocess.Popen([str(exe), '-c', 'read -r _'], cwd=cwd, stdin=subprocess.PIPE)
+        self.addCleanup(process.wait)
+        self.addCleanup(process.stdin.close)
+        self.addCleanup(process.kill)
+        link = Path(f'/proc/{process.pid}/exe')
+        for _ in range(200):
+            if not link.parent.is_dir() or os.path.realpath(link) == os.path.realpath(exe):
+                break
+            time.sleep(0.01)
+        return process
+
+    def test_each_key_of_the_record_tables_has_one_row_with_a_value_a_source_and_a_reason(self):   # SRS-PJ-11
+        sys.path[:0] = [str(ROOT / 'lib'), str(RASPY_SPEC / 'lib')]
+        self.addCleanup(lambda: sys.path.__delitem__(slice(0, 2)))
+        from raspy_rules import projectrecord
+        from raspy_spec import spectree
+        before = self.snapshot(self.old)
+        data = self.examine(str(self.old / 'src'))   # a folder in the checkout: the checkout is examined
+        self.assertEqual(self.snapshot(self.old), before)   # the command writes no file
+        self.assertEqual((data['folder'], data['record']), (str(self.old), None))
+        rows = self.rows(data)
+        self.assertEqual(len(rows), len(data['settings']))   # one row for each key
+        wanted = [('repository', f'git.{key}') for key in projectrecord.GIT] + [('repository', f'work.{key}') for key in projectrecord.WORK]
+        wanted += [('project', f'parts.{part}') for part in projectrecord.PARTS]
+        wanted += [('repository', key) for key in spectree.repo_fields(rows['project', 'schema']['value']) if key not in ('git', 'work')]
+        wanted += [('project', key) for key in spectree.TOP_FIELDS]
+        self.assertEqual([key for key in wanted if key not in rows], [])
+        for key, row in rows.items():
+            self.assertIn(row['source'], ('repository', 'record', 'default', 'open'), key)
+            self.assertTrue(row['reason'] and '\n' not in row['reason'], key)
+        value = lambda key: (rows['repository', key]['value'], rows['repository', key]['source'])
+        self.assertEqual(value('git.tier'), (3, 'default'))
+        self.assertEqual(value('git.base'), ('main', 'repository'))
+        self.assertEqual(value('git.forge'), ('bare', 'repository'))
+        self.assertEqual(value('git.slots'), (2, 'default'))
+        self.assertEqual(value('work.tracker'), ('files', 'default'))
+        self.assertEqual(value('layout'), ('none', 'repository'))
+        self.assertEqual(value('path'), (str(self.old), 'repository'))
+        self.assertEqual((rows['project', 'name']['value'], rows['project', 'parts.control']['value']), ('old', 'off'))
+
+    def test_a_repository_with_tests_and_no_check_file_has_an_open_check_with_its_candidates(self):   # SRS-PJ-12
+        data = self.examine(str(self.old))
+        check = self.rows(data)['repository', 'work.check']
+        self.assertEqual((check['value'], check['source']), (None, 'open'))
+        self.assertEqual(check['candidates'], [{'command': 'python -m unittest discover -s tests', 'file': 'README.md', 'line': 6}])
+        self.assertEqual(data['open'], ['work.check'])
+        text = self.run_cli('examine', str(self.old)).stdout
+        self.assertIn('work.check: (open)', text)
+        self.assertIn('python -m unittest discover -s tests  (README.md:6)', text)
+        # connect takes the same rows: a write with no questions stops, and the owner gives the value or says none.
+        self.assertIn('  check: (open)\n', self.run_cli('connect', str(self.old)).stdout)
+        done = self.run_cli('connect', str(self.old), '--yes', expected=1)
+        self.assertIn('open settings: check', done.stderr)
+        self.assertFalse((self.projects / 'old.json').exists())
+        self.run_cli('connect', str(self.old), '--yes', '--check', 'python -m unittest discover -s tests')
+        self.assertEqual(self.record('old')['repositories'][0]['work']['check'], 'python -m unittest discover -s tests')
+        (self.projects / 'old.json').unlink()
+        self.run_cli('connect', str(self.old), '--yes', '--check', '')
+        self.assertNotIn('check', self.record('old')['repositories'][0]['work'])
+        (self.old / 'bin').mkdir()
+        (self.old / 'bin/check').write_text('#!/bin/sh\n')
+        (self.old / 'bin/check').chmod(0o755)
+        (self.projects / 'old.json').unlink()
+        check = self.rows(self.examine(str(self.old)))['repository', 'work.check']
+        self.assertEqual((check['value'], check['source']), ('bin/check', 'repository'))
+
+    def test_the_facts_name_the_languages_the_remotes_the_branches_and_the_worktrees_with_a_live_agent(self):   # SRS-PJ-11
+        second = self.tmp / 'Old-second'
+        self.git(self.old, 'worktree', 'add', '-q', str(second), 'wip/x')
+        process = self.agent('claude', second / 'src')
+        facts = self.examine(str(self.old))['facts']
+        self.assertEqual(facts['languages'], [{'language': 'Python', 'files': 3}])
+        self.assertEqual(facts['build_files'], ['requirements.txt'])
+        self.assertEqual(facts['remotes'], [{'name': 'origin', 'url': str(self.tmp / 'old.git')}])
+        branches = {row['name']: row for row in facts['branches']}
+        self.assertEqual(branches['main'], {'name': 'main', 'upstream': 'origin/main', 'ahead': 1, 'behind': 0})
+        self.assertEqual(branches['wip/x'], {'name': 'wip/x', 'upstream': None, 'ahead': 0, 'behind': 0})
+        self.assertEqual(facts['worktrees'], [{'path': str(self.old), 'branch': 'main', 'live': []},
+                                              {'path': str(second), 'branch': 'wip/x', 'live': [{'pid': process.pid, 'name': 'claude'}]}])
+        text = self.run_cli('examine', str(self.old)).stdout
+        self.assertIn(f'{second}  [wip/x]  live: claude (process {process.pid})', text)
+        # The agent that runs the command is no different session.
+        process.kill()
+        process.wait()
+        script = f'{sys.executable} -I {CLI} examine {self.old} --json; :'
+        done = subprocess.run([str(self.tmp / 'bin/claude'), '-c', script], cwd=second, env=self.env, capture_output=True, text=True, timeout=60)
+        self.assertEqual([row['live'] for row in json.loads(done.stdout)['facts']['worktrees']], [[], []], done.stderr)
+
+    def test_a_possible_secret_gives_its_place_and_never_its_text(self):   # SRS-PJ-11
+        key = 'a1b2c3d4' * 4   # made here, so that this file holds no text with the form of a key
+        token = 'sk-' + 'x9' * 15
+        (self.old / 'src/odds.py').write_text(f'import os\n\nPAID_KEY = "{key}"\nNAME = "plain_name_of_a_thing"\n')
+        (self.old / 'notes.txt').write_text(f'first line\nthe service gave {token} to us\n')
+        (self.old / '.env').write_text(f'ODDS={key}\n')
+        (self.old / '.env.example').write_text('ODDS=\n')
+        self.git(self.old, 'add', '-A', '-f')
+        done = self.run_cli('examine', str(self.old), '--json')
+        self.assertEqual(json.loads(done.stdout)['facts']['secrets'], [
+            {'path': '.env', 'line': None, 'kind': 'a secret name'},
+            {'path': 'notes.txt', 'line': 2, 'kind': 'the form of a key'},
+            {'path': 'src/odds.py', 'line': 3, 'kind': 'the form of a key'}])
+        text = self.run_cli('examine', str(self.old))
+        self.assertIn('src/odds.py:3  (the form of a key)', text.stdout)
+        for out in (done.stdout, done.stderr, text.stdout, text.stderr):
+            self.assertNotIn(key, out)
+            self.assertNotIn(token, out)
+
+    def test_a_folder_that_a_record_holds_gets_the_values_of_the_record(self):   # SRS-PJ-11
+        data = self.examine(str(self.tmp / 'own'))
+        self.assertEqual(data['record'], str(self.projects / 'own.json'))
+        rows = self.rows(data)
+        self.assertEqual((rows['repository', 'git.tier']['value'], rows['repository', 'git.tier']['source']), (2, 'record'))
+        self.assertEqual((rows['repository', 'remote']['value'], rows['repository', 'remote']['source']), ('me/own', 'record'))
+        self.assertEqual((rows['repository', 'test']['value'], rows['repository', 'test']['source']), (None, 'default'))
+        self.assertEqual(data['open'], [])
+        self.assertIn('is no folder', self.run_cli('examine', str(self.tmp / 'missing'), expected=1).stderr)
 
 
 if __name__ == '__main__':
