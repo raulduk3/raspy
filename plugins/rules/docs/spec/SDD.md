@@ -647,6 +647,15 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - `claude_hooks` writes `~/.claude/settings.json` through a temporary file when the merged settings differ, and only when `managed_hooks` is false. `claude_hooks_status` reports a difference.
 - `install` calls `claude_hooks` last, and `status` adds the line of `claude_hooks_status`.
 
+#### SDD-13.20 The move of the folders with the older name
+<!-- id: SDD-13.20 | implements: SRS-SK-52 | code: bin/raspy-names | tests: tests/test_names_command.py -->
+
+- `bin/raspy-names` takes the options `--apply`, `--home` and `--system`. `places` gives each pair of an older folder and a new folder; the settings folder is last, because it holds the registry.
+- `registry` reads the checkouts from the file of `RASPY_REPOS` (or of its older name), else from `repos.conf` of the settings folder with the new name or the older name.
+- `state` gives `absent`, `done`, `move`, `both` or `link` for one pair. A link with the older name that points to the new folder is `done`.
+- `move` renames the folder and makes the link. A `PermissionError` gives the state `no permission`.
+- `main` prints one line for each pair. It returns 1 when a pair has the state `both`, `link` or `no permission`.
+
 ## 14. Release and machine
 
 #### SDD-14.4 The places of the platform on a machine

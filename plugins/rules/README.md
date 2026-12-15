@@ -12,6 +12,7 @@ The tool needs Python 3, Bash and Git. It uses no package outside the standard l
 | `bin/ai-guardrails` | Equip one home with the skills of the plugins and of a platform release, the session entry, the Codex rules, the guard entry of Codex, the Git hooks and the Pi guard. With `--release none` it equips a home from raspy alone, and `--values DIR` gives the values of the owner. Where no managed settings hold the hooks of Claude Code, it writes them into `~/.claude/settings.json`. |
 | `bin/ai-jev` | A classifier for closed questions (rank, verify, route, complete) with a monthly limit. |
 | `bin/dev-private` | The private check of a public repository: it fails on a home path of a person, a private network address, an account address or a word of the word list of the owner. It prints only the place of a hit. |
+| `bin/raspy-names` | Move the folders of the tools from the older name `dev-platform` to the name `raspy`. With no option it prints each folder and its step and changes nothing. With `--apply` it moves each folder that the machine has only with the older name and leaves a link with the older name. It is safe to run again. |
 | `lib/raspy_rules/tiers.py` | The source control tier of a repository, from its line in `repos.conf`. The hooks call it. |
 | `hooks/pre-tool-use-guard.sh` | A hook before each shell command. It refuses a command that the tier forbids, for example a push of a protected branch. |
 | `hooks/guard_git.py` | The Git rules of the guard. |

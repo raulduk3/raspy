@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""Move the folders of the tools from the older name dev-platform to the name raspy.
+
+With no option the command changes nothing: it prints each folder and the step for it. With --apply it moves each
+folder that the machine has only with the older name, and it leaves a link with the older name that points to the new
+folder. Thus a tool of an older version, and a program that has a file of the folder open, continue to work. A folder
+that the machine has with the two names is not changed: the command names it and exits with 1. The command is safe
+to run again: a folder that it moved is `done`.
+
+The folders: <system>/dev-platform (/etc), the folder dev-platform in the Git folder of each repository of the
+registry, ~/.local/state/dev-platform and ~/.config/dev-platform. A user who cannot write the system folder gets the
+line `no permission` for it. The folders of the naming installer are not in the list: run ai-title-bundle again."""
+import argparse
+import os
+from pathlib import Path
+import sys
+
+OLDER, NAME = 'dev-platform', 'raspy'
+TEXT = {
+    'absent': 'absent; no step',
+    'done': 'done',
+    'move': 'to move to {new}',
+    'moved': 'moved to {new}; a link stays at the older name',
+    'both': 'not changed: {new} is also there; join the two folders by hand',
+    'link': 'not changed: it is a link to a different place',
+    'no permission': 'not changed: no permission; run the command as root for this folder',
+}
+OPEN = ('both', 'link', 'no permission')
+
+
+def registry(home):
+    """The checkouts of the registry: the second field of each line of repos.conf."""
+    named = os.environ.get('RASPY_REPOS') or os.environ.get('DEV_PLATFORM_REPOS')
+    files = [Path(named)] if named else [home / '.config' / name / 'repos.conf' for name in (NAME, OLDER)]
+    for file in files:
+        if file.is_file():
+            fields = [line.split() for line in file.read_text().splitlines() if not line.lstrip().startswith('#')]
+            return [Path(f[1]) for f in fields if len(f) >= 2 and f[1].startswith('/')]
+    return []
+
+
+def places(home, system):
+    """Each pair (older folder, new folder), in the sequence of the moves. The settings folder is last: it holds the
+    registry."""
+    pairs = [(system / OLDER, system / NAME)]
+    pairs += [(c / '.git' / OLDER, c / '.git' / NAME) for c in registry(home) if (c / '.git').is_dir()]
+    pairs += [(home / part / OLDER, home / part / NAME) for part in ('.local/state', '.config')]
+    return pairs
+
+
+def state(old, new):
+    """absent, done, move, both or link for one pair."""
+    if old.is_symlink():
+        return 'done' if new.exists() and old.resolve() == new.resolve() else 'link'
+    if not old.exists():
+        return 'done' if new.exists() else 'absent'
+    return 'both' if new.exists() or new.is_symlink() else 'move'
+
+
+def move(old, new):
+    try:
+        old.rename(new)
+        old.symlink_to(new)
+    except PermissionError:
+        return 'no permission'
+    return 'moved'
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('--apply', action='store_true', help='move the folders; with no --apply the command changes nothing')
+    parser.add_argument('--home', type=Path, default=Path.home(), help='the home folder (default: the home of the user)')
+    parser.add_argument('--system', type=Path, default=Path('/etc'), help='the folder of the system settings (default: /etc)')
+    args = parser.parse_args(argv)
+    found = []
+    for old, new in places(args.home, args.system):
+        what = state(old, new)
+        if what == 'move' and args.apply:
+            what = move(old, new)
+        found.append(what)
+        print(f'{old}: {TEXT[what].format(new=new)}')
+    waits = found.count('move')
+    if waits:
+        print(f'{waits} folder(s) to move. Nothing changed. Run the command again with --apply.')
+    return 1 if any(what in OPEN for what in found) else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
