@@ -8,7 +8,7 @@ The tool needs Python 3, Bash and Git. It uses no package outside the standard l
 
 | Part | What it does |
 | --- | --- |
-| `bin/dev-project` | The project record: show, examine, connect, set, sync and import the settings of a project, and the brief at the start of a session. `set` changes settings of a record after the owner confirms them. `examine` only reads: it gives each setting of a folder with its value and its reason, and the facts of the repository. |
+| `bin/dev-project` | The project record: show, examine, connect, set, sync and import the settings of a project, and the brief at the start of a session. `set` changes settings of a record after the owner confirms them, and each new value needs a reason (`--reason`). The record keeps the reason of each setting. `examine` only reads: it gives each setting of a folder with its value and its reason, and the facts of the repository. |
 | `bin/ai-guardrails` | Equip one home with the skills of the plugins and of a platform release, the session entry, the Codex rules, the guard entry of Codex, the Git hooks and the Pi guard. With `--release none` it equips a home from raspy alone, and `--values DIR` gives the values of the owner. Where no managed settings hold the hooks of Claude Code, it writes them into `~/.claude/settings.json`. |
 | `bin/ai-jev` | A classifier for closed questions (rank, verify, route, complete) with a monthly limit. |
 | `bin/dev-private` | The private check of a public repository: it fails on a home path of a person, a private network address, an account address or a word of the word list of the owner. It prints only the place of a hit. |

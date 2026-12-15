@@ -1548,7 +1548,7 @@ A repository does not depend on the platform, and the platform needs no file ins
 - Verified by: a test that changes the tier and the folder of a record and compares each other field; a test with a wrong value.
 
 **PJ-21.** A project record MUST hold one reason for each setting that the owner confirmed through the record command.
-<!-- id: SRS-PJ-21 | sdd: SDD-3.18 | gap: #45 -->
+<!-- id: SRS-PJ-21 | sdd: SDD-3.18 -->
 
 - Behavior: the connect and the change of a record take one reason for each value. Where the owner gives none in a connect, the reason of the examination stays. The record keeps the reason next to its settings, so that the record is the one source of a setting and of its reason.
 - Behavior: the registry line holds no reason, and the compiler of the tree does not read the reasons.

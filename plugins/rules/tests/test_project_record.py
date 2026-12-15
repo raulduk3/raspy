@@ -508,8 +508,8 @@ class Examine(Fixture):
         self.assertEqual(len(rows), len(data['settings']))   # one row for each key
         wanted = [('repository', f'git.{key}') for key in projectrecord.GIT] + [('repository', f'work.{key}') for key in projectrecord.WORK]
         wanted += [('project', f'parts.{part}') for part in projectrecord.PARTS]
-        wanted += [('repository', key) for key in spectree.repo_fields(rows['project', 'schema']['value']) if key not in ('git', 'work')]
-        wanted += [('project', key) for key in spectree.TOP_FIELDS]
+        wanted += [('repository', key) for key in spectree.repo_fields(rows['project', 'schema']['value']) if key not in ('git', 'work', 'reasons')]
+        wanted += [('project', key) for key in spectree.TOP_FIELDS if key != 'reasons']   # the object of the reasons is no setting
         self.assertEqual([key for key in wanted if key not in rows], [])
         for key, row in rows.items():
             self.assertIn(row['source'], ('repository', 'record', 'default', 'open'), key)
@@ -656,6 +656,10 @@ class Change(Fixture):
         new = self.record('first-tool')
         self.assertEqual((new['name'], new['repositories'][0]['name'], new['repositories'][0]['path'], new['repositories'][0]['remote']),
                          ('first-tool', 'first-tool', str(self.copy), 'me/first-tool'))
+        self.assertEqual((new['reasons'], new['repositories'][0].pop('reasons')),
+                         ({'name': 'the owner gave this value'}, {'path': 'the owner moved the record to this clone of the repository',
+                                                                   'remote': 'the address of origin of this clone'}))
+        new.pop('reasons')
         for data in (old, new):   # each other field keeps its value
             data.pop('name')
             for key in ('name', 'path', 'remote'):
@@ -676,14 +680,14 @@ class Change(Fixture):
     def test_set_changes_the_named_settings_and_keeps_each_other_field(self):   # SRS-PJ-14
         old = self.record('first')
         before = self.files()
-        done = self.run_cli('set', 'first', 'tier=1', f'path={self.copy}')   # no terminal and no --yes: the change is shown only
+        done = self.run_cli('set', 'first', 'tier=1', f'path={self.copy}', '--reason', 'a test of the change')   # no terminal and no --yes: the change is shown only
         self.assertIn('  git.tier: 2 -> 1\n', done.stdout)
         self.assertIn('Nothing written', done.stdout)
         self.assertEqual(self.files(), before)
         self.run_cli('sync', '--write')
         registry = self.conf.read_text()
         self.assertIn(f'me/first {self.tmp}/first local main tier=2', registry)
-        done = self.run_cli('set', 'first', 'tier=1', f'path={self.copy}', 'git.slots=3', '--yes')
+        done = self.run_cli('set', 'first', 'tier=1', f'path={self.copy}', 'git.slots=3', '--reason', 'a test of the change', '--yes')
         # The line of the old folder leaves the registry with the record, so that the sync accepts the record.
         self.assertIn(f'removed from the registry, the line of the old folder: me/first {self.tmp}/first local main tier=2', done.stdout)
         self.assertEqual(self.conf.read_text(), ''.join(line for line in registry.splitlines(True) if not line.startswith('me/first ')))
@@ -693,6 +697,7 @@ class Change(Fixture):
         new = self.record('first')
         self.assertEqual((new['repositories'][0]['git']['tier'], new['repositories'][0]['git']['slots'], new['repositories'][0]['path']),
                          (1, 3, str(self.copy)))
+        self.assertEqual(new['repositories'][0].pop('reasons'), {key: 'a test of the change' for key in ('git.tier', 'path', 'git.slots')})
         for data in (old, new):
             data['repositories'][0].pop('path')
             for key in ('tier', 'slots'):
@@ -702,7 +707,7 @@ class Change(Fixture):
         self.assertEqual((self.tier('Copy')['tier'], self.tier('Copy')['slots'], self.tier('first')['registered']), ('1', '3', 0))
 
     def test_set_changes_the_parts_the_check_and_the_name_of_a_record(self):   # SRS-PJ-14
-        done = self.run_cli('set', 'first', 'parts=git,check', 'check=bin/check', 'keep=main,release', 'large=true', '--yes')
+        done = self.run_cli('set', 'first', 'parts=git,check', 'check=bin/check', 'keep=main,release', 'large=true', '--reason', 'a test of the change', '--yes')
         self.assertIn('off=tree,loop,team', done.stdout)
         data = self.record('first')
         self.assertEqual((data['parts'], data['repositories'][0]['work']['check'], data['repositories'][0]['git']['keep'],
@@ -710,10 +715,10 @@ class Change(Fixture):
         self.run_cli('set', 'first', 'parts=', 'check=', '--yes')   # an empty value takes the setting out
         data = self.record('first')
         self.assertFalse('parts' in data or 'check' in data['repositories'][0]['work'])
-        self.run_cli('set', 'first', 'name=mine', '--yes')
+        self.run_cli('set', 'first', 'name=mine', '--reason', 'a test of the change', '--yes')
         self.assertFalse((self.projects / 'first.json').exists())
         self.assertEqual((self.record('mine')['name'], self.record('mine')['repositories'][0]['name']), ('mine', 'mine'))
-        self.assertIn('the record company.json exists', self.run_cli('set', 'mine', 'name=company', '--yes', expected=1).stderr)
+        self.assertIn('the record company.json exists', self.run_cli('set', 'mine', 'name=company', '--reason', 'a test of the change', '--yes', expected=1).stderr)
 
     def test_set_refuses_an_unknown_key_and_a_wrong_value_and_writes_nothing(self):   # SRS-PJ-14
         before = self.files()
@@ -721,12 +726,93 @@ class Change(Fixture):
                               ('tier=two', 'tier'), ('tier=', 'git.tier is necessary'), ('parts=git,paint', 'parts'),
                               ('layout=flat', 'layout'), (f'path={self.tmp / "missing"}', 'is no folder'),
                               (f'path={self.tmp / "company"}', 'already holds'), ('tier', 'KEY=VALUE')):
-            self.assertIn(words, self.run_cli('set', 'first', change, '--yes', expected=1).stderr, change)
+            self.assertIn(words, self.run_cli('set', 'first', change, '--reason', 'a test of the change', '--yes', expected=1).stderr, change)
         self.assertIn('no record', self.run_cli('set', 'absent', 'tier=1', '--yes', expected=1).stderr)
         self.assertEqual(self.files(), before)
 
     def test_the_brief_names_the_command_that_changes_a_setting(self):   # SRS-PJ-14
         self.assertIn('Change a setting with: dev-project set first KEY=VALUE', self.run_cli('brief', str(self.tmp / 'first')).stdout)
+
+
+class Reasons(Fixture):
+    """A record holds one reason for each setting that the owner confirmed through the record command (SRS-PJ-21)."""
+
+    def setUp(self):
+        super().setUp()
+        self.run_cli('import', '--write')
+        repo = self.tool = self.tmp / 'Tool'
+        sh(self.tmp, 'git', 'init', '-q', '-b', 'main', str(repo))
+        (repo / 'bin').mkdir()
+        (repo / 'bin/check').write_text('#!/bin/sh\nexit 0\n')
+        (repo / 'bin/check').chmod(0o755)
+        sh(repo, 'git', 'add', '-A')
+        sh(repo, 'git', '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-q', '-m', 'first')
+        sh(repo, 'git', 'remote', 'add', 'origin', 'git@github.com:Me/tool.git')
+
+    def generated(self):
+        self.run_cli('sync', '--write')
+        return self.conf.read_text(), {file.name: file.read_text() for file in sorted((self.tmp / 'env.d').iterdir())}
+
+    def test_connect_writes_the_reason_of_the_examination_for_each_setting_of_the_record(self):   # SRS-PJ-21
+        self.run_cli('connect', str(self.tool), '--yes')
+        data = self.record('tool')
+        repo = data['repositories'][0]
+        wanted = ['path', 'layout', 'remote'] + [f'git.{key}' for key in repo['git']] + [f'work.{key}' for key in repo['work']]
+        self.assertEqual(sorted(repo['reasons']), sorted(wanted))
+        self.assertEqual(data['reasons'], {'name': 'the name of the folder in small letters'})
+        self.assertEqual((repo['reasons']['git.tier'], repo['reasons']['git.forge'], repo['reasons']['work.check']),
+                         ('the tier of a Git repository that the registry does not hold', 'origin is a GitHub address',
+                          'the check that the stop check finds first in the repository'))
+
+    def test_a_value_of_the_owner_gets_the_reason_of_the_owner(self):   # SRS-PJ-21
+        self.run_cli('connect', str(self.tool), '--tier', '2', '--base', 'trunk', '--reason', 'tier=a personal project', '--yes')
+        reasons = self.record('tool')['repositories'][0]['reasons']
+        self.assertEqual((reasons['git.tier'], reasons['git.base']), ('a personal project', 'the owner gave this value'))
+        (self.projects / 'tool.json').unlink()
+        self.run_cli('connect', str(self.tool), '--tier', '2', '--reason', 'the owner decided each value by hand', '--yes')
+        reasons = self.record('tool')['repositories'][0]['reasons']
+        self.assertEqual((reasons['git.tier'], reasons['git.forge']), ('the owner decided each value by hand', 'origin is a GitHub address'))
+
+    def test_set_writes_the_reason_with_the_value_and_refuses_a_change_with_no_reason(self):   # SRS-PJ-21
+        self.run_cli('connect', str(self.tool), '--yes')
+        before = (self.projects / 'tool.json').read_bytes()
+        done = self.run_cli('set', 'tool', 'tier=2', 'slots=3', '--yes', expected=1)   # no terminal: nobody can give the reason
+        self.assertIn('no reason for: git.tier, git.slots', done.stderr)
+        self.assertEqual((self.projects / 'tool.json').read_bytes(), before)
+        self.run_cli('set', 'tool', 'tier=2', 'slots=3', 'parts=git,check', '--reason', 'slots=three workers fit this machine',
+                     '--reason', 'the owner lands each goal', '--yes')
+        data = self.record('tool')
+        repo = data['repositories'][0]
+        self.assertEqual((repo['git']['tier'], repo['git']['slots'], data['parts']), (2, 3, ['git', 'check']))
+        self.assertEqual((repo['reasons']['git.tier'], repo['reasons']['git.slots'], data['reasons']['parts']),
+                         ('the owner lands each goal', 'three workers fit this machine', 'the owner lands each goal'))
+        # A value that stays can get a new reason. A setting that leaves the record takes its reason with it.
+        done = self.run_cli('set', 'tool', 'tier=2', 'slots=', 'parts=', '--reason', 'tier=a personal project', '--yes')
+        self.assertIn('  git.tier: the reason changes\n', done.stdout)
+        data = self.record('tool')
+        repo = data['repositories'][0]
+        self.assertEqual((repo['reasons']['git.tier'], 'git.slots' in repo['reasons'], 'slots' in repo['git'], 'parts' in data['reasons']),
+                         ('a personal project', False, False, False))
+
+    def test_examine_prints_the_reason_of_the_record_or_says_that_the_record_gives_none(self):   # SRS-PJ-21, SRS-PJ-11
+        self.run_cli('connect', str(self.tool), '--tier', '2', '--reason', 'tier=a personal project', '--yes')
+        rows = {(row['level'], row['key']): row for row in json.loads(self.run_cli('examine', str(self.tool), '--json').stdout)['settings']}
+        self.assertEqual((rows['repository', 'git.tier']['source'], rows['repository', 'git.tier']['reason']), ('record', 'a personal project'))
+        self.assertEqual(rows['project', 'name']['reason'], 'the name of the folder in small letters')
+        self.assertNotIn(('repository', 'reasons'), rows)   # the object of the reasons is no setting
+        self.assertNotIn(('project', 'reasons'), rows)
+        rows = {(row['level'], row['key']): row for row in json.loads(self.run_cli('examine', str(self.tmp / 'own'), '--json').stdout)['settings']}
+        self.assertEqual((rows['repository', 'git.tier']['source'], rows['repository', 'git.tier']['reason']), ('record', 'no reason in the record'))
+
+    def test_the_registry_the_check_file_and_the_compiler_do_not_read_the_reasons(self):   # SRS-PJ-21
+        self.run_cli('connect', str(self.tool), '--check', 'bin/check', '--yes')
+        with_reasons = self.generated()
+        data = self.record('tool')
+        self.assertTrue(data.pop('reasons') and data['repositories'][0].pop('reasons'))
+        done = subprocess.run([sys.executable, '-I', str(SPEC), 'check', 'tool'], env=self.env, capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)   # the compiler accepts the object at the two levels
+        (self.projects / 'tool.json').write_text(json.dumps(data))
+        self.assertEqual(self.generated(), with_reasons)
 
 
 if __name__ == '__main__':

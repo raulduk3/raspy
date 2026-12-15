@@ -301,7 +301,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - With no `page` field the page is in the Git folder of the repository (SDD-1.7).
 - A repository of a record can also hold `remote`, `git` and `work`: the Git settings, the work settings and the check command (SDD-3.7).
 - The compiler accepts these fields and does not read them, and the record can also hold the list `parts` (SDD-3.8).
-- A record and a repository of a record can also hold the object `reasons`; `TOP_FIELDS` and `REPO_FIELDS` accept it, and no function reads it. Task 45 adds the field.
+- A record and a repository of a record can also hold the object `reasons`; `TOP_FIELDS` and `REPO_FIELDS` accept it, and no function reads it.
 
 #### SDD-3.10 The side folder of a ghost project
 <!-- id: SDD-3.10 | implements: PJ-10 | code: lib/raspy_spec/spectree.py#load_repo, lib/raspy_spec/specwrite.py#spec_home, lib/raspy_spec/specwrite.py#spec_paths, lib/raspy_spec/specwrite.py#config_of | tests: tests/test_spec_write.py -->

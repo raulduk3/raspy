@@ -134,7 +134,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - The text of `brief_text` names this verb for a change of a setting.
 
 #### SDD-3.18 The reasons of a record
-<!-- id: SDD-3.18 | implements: SRS-PJ-21 | code: lib/raspy_rules/projectrecord.py, bin/dev-project | tests: none | gap: #45 -->
+<!-- id: SDD-3.18 | implements: SRS-PJ-21 | code: lib/raspy_rules/projectrecord.py#record_of, lib/raspy_rules/projectrecord.py#given_reasons, lib/raspy_rules/projectrecord.py#changed_record, lib/raspy_rules/projectrecord.py#write_change, lib/raspy_rules/projectrecord.py#record_rows, lib/raspy_rules/projectrecord.py#proposal, bin/dev-project | tests: tests/test_project_record.py -->
 
 - A record and each repository of a record can hold the object `reasons`. A key is the name of a setting of that level, with a dot for a setting of `git` or `work` (`git.tier`, `work.check`, `layout`, `parts`); a value is one sentence.
 - `record_of` writes the reason of each row of the examination (SDD-3.14), and a reason that the owner typed in the place of it.

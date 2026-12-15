@@ -5,12 +5,17 @@
     dev-project import [--write]        make or complete a record for each line of the registry (one time)
     dev-project sync   [--write|--check]  make the registry and the check environment files from the records
     dev-project connect PATH [--name N] [--ghost [--side DIR]] [--tier T] [--base B] [--check CMD] [--layout L]
-                       [--same move|second] [--yes]
+                       [--same move|second] [--reason [KEY=]TEXT ...] [--yes]
                                         propose a record for a folder; write it after the owner confirms each value.
                                         Where a record holds a different clone of the repository, the owner answers
                                         first: the record moves to this folder, or this folder gets a second record
-    dev-project set NAME KEY=VALUE ... [--repository R] [--yes]
-                                        change settings of a record; an empty value takes a setting out
+    dev-project set NAME KEY=VALUE ... --reason [KEY=]TEXT ... [--repository R] [--yes]
+                                        change settings of a record; an empty value takes a setting out. Each new
+                                        value needs a reason: one text for each change, or KEY=TEXT for one key
+
+A record keeps one reason for each setting that the owner confirmed, in the object `reasons` of the record (name,
+parts, control) and of each repository (path, layout, git.tier, work.check): SDD-3.18. `connect` writes the reason of
+the examination, or the reason of the owner for a value that the owner gave.
     dev-project examine PATH [--name N] [--json]
                                         each setting of a folder with one value, its source and one reason, and the facts
                                         of the repository; it writes no file
@@ -471,15 +476,24 @@ def proposal(args):
     keys += [('layout', (R, 'layout')), (fields[sn.REQ], (R, fields[sn.REQ])), (fields[sn.DESIGN], (R, fields[sn.DESIGN]))]
     values = {key: '' if rows[at]['value'] is None else rows[at]['value'] for key, at in keys}
     still_open = [key for key, at in keys if rows[at]['source'] == OPEN]
+    # The reason of each value, by the key that the record gives it (SDD-3.18): the reason of the examination row, or
+    # the reason of the owner for a value that the owner gave.
+    labels = {key: at[1] for key, at in keys}
+    reasons = {labels[key]: rows[at]['reason'] for key, at in keys}
+    reasons.update({'path': rows[R, 'path']['reason'], 'work.incoming': rows[R, 'work.incoming']['reason']})
+    keyed, general = given_reasons(args.reason, rows[P, 'schema']['value'])
     for key in ('tier', 'base', 'check', 'layout'):
         if getattr(args, key) is not None:   # the owner gives the value: the setting is not open
             values[key] = getattr(args, key)
             still_open = [k for k in still_open if k != key]
-    return folder, values, still_open
+            reasons[labels[key]] = general or BY_OWNER
+    reasons.update(keyed)
+    return folder, values, still_open, reasons, labels
 
 
-def record_of(folder, values):
-    """The record of one repository from the values that the owner confirmed. A wrong value stops it."""
+def record_of(folder, values, reasons=None):
+    """The record of one repository from the values that the owner confirmed, with the reason of each setting that the
+    record states (SRS-PJ-21). A wrong value stops it."""
     if str(values['tier']) not in ('0', '1', '2', '3', '4'):
         raise Refused(f'tier is {values["tier"]}; use 0, 1, 2, 3 or 4')
     if values['layout'] not in LAYOUTS:
@@ -507,7 +521,13 @@ def record_of(folder, values):
         repo['work']['check'] = values['check']
     file = projects_dir() / f'{values["name"]}.json'
     registry_line(file, repo)   # the parser of tiers.py examines each Git and work value
-    return file, {'schema': schema, 'name': values['name'], 'top': None, 'repositories': [repo]}
+    data = {'schema': schema, 'name': values['name'], 'top': None, 'repositories': [repo]}
+    if reasons:
+        stated = [key for key in repo if key not in ('name', 'git', 'work')] + [f'git.{key}' for key in repo['git']] + [f'work.{key}' for key in repo['work']]
+        repo['reasons'] = {key: reasons[key] for key in stated if reasons.get(key)}
+        if reasons.get('name'):
+            data['reasons'] = {'name': reasons['name']}
+    return file, data
 
 
 def connect(args):
@@ -533,8 +553,12 @@ def connect(args):
             raise Refused('more than one record holds a clone of this repository; change one record with dev-project set')
         pairs = [('path', str(folder)), ('remote', remote_of(git_out(folder, 'remote', 'get-url', 'origin'), folder)[0])]
         pairs += [('name', args.name)] if args.name else []
-        return write_change(clones[0]['file'], clones[0]['data'], clones[0]['repo'], pairs, args.yes)
-    folder, values, still_open = proposal(args)
+        keyed, general = given_reasons(args.reason, clones[0]['data'].get('schema'))
+        moved = {'path': 'the owner moved the record to this clone of the repository', 'remote': 'the address of origin of this clone',
+                 'name': BY_OWNER}
+        return write_change(clones[0]['file'], clones[0]['data'], clones[0]['repo'], pairs, args.yes,
+                            {key: general or text for key, text in moved.items()} | keyed)
+    folder, values, still_open, reasons, labels = proposal(args)
     print(f'Proposed record for {folder}. The repository gets no file.')
     for key, value in values.items():
         print(f'  {key}: {"(open)" if key in still_open else value if value != "" else "(none)"}')
@@ -550,6 +574,7 @@ def connect(args):
             values[key] = '' if answer == '-' else (answer or values[key])
             if answer:
                 still_open = [k for k in still_open if k != key]
+                reasons[labels[key]] = input(f'    reason [{BY_OWNER}]: ').strip() or BY_OWNER
     if still_open:   # SRS-PJ-12: no value is written for a setting that nothing gives
         raise Refused(f'open settings: {", ".join(still_open)}; give a value for each one, or say that the project has none '
                       '(for the check: --check CMD, or --check "" for none)')
@@ -557,7 +582,7 @@ def connect(args):
         if input('Write the record? [y/N] ').strip().lower() not in ('y', 'yes'):
             print('Nothing written.')
             return 0
-    file, data = record_of(folder, values)
+    file, data = record_of(folder, values, reasons)
     if values.get('side'):   # the side folder is the top folder of its own Git repository, outside the checkout
         side = Path(values['side'])
         if side == folder or folder in side.parents:
@@ -598,6 +623,8 @@ KEY_FORMS = (re.compile(r'-----BEGIN [A-Z ]*PRIVATE KEY-----'),
 KEY_VALUE = re.compile(r'(?i)[\w.-]*(?:key|secret|token|passw(?:or)?d)[\w.-]*["\']?\s*[:=]\s*["\']([A-Za-z0-9_+/=-]{20,})["\']')
 TEXT_LIMIT = 1_000_000   # a larger file is not read for the form of a key
 GENERAL = 'the default of the platform'
+BY_OWNER = 'the owner gave this value'   # the reason of a value that the owner gave with no reason of their own
+NO_REASON = 'no reason in the record'    # a value that a record states with no reason (a record of before SDD-3.18, or a hand edit)
 REASONS = {
     (P, 'top'): 'the project has no top document',
     (P, 'note'): 'a record needs no note',
@@ -791,14 +818,15 @@ def default_rows(rows, schema, name):
             rows.append(setting(level, key, value, DEFAULT, REASONS.get((level, key), GENERAL)))
 
     for key in spectree.TOP_FIELDS:
-        add(P, key, {'control': False, 'repositories': [name]}.get(key))
+        if key != 'reasons':   # the object of the reasons is no setting
+            add(P, key, {'control': False, 'repositories': [name]}.get(key))
     listed = next((row['value'] for row in rows if (row['level'], row['key']) == (P, 'parts')), None)
     control = next((row['value'] for row in rows if (row['level'], row['key']) == (P, 'control')), False)
     for part in PARTS:
         on = part in listed if isinstance(listed, list) else (part != 'control' or control is True)
         add(P, f'parts.{part}', 'on' if on else 'off')
     for key, (_, default) in spectree.repo_fields(schema).items():
-        if key not in ('git', 'work'):
+        if key not in ('git', 'work', 'reasons'):
             add(R, key, default)
     for key, value in (('keep', []), ('slots', 2), ('large', False)):
         add(R, f'git.{key}', value)
@@ -885,13 +913,15 @@ def proposed_rows(folder, common, name, ghost=False, side=None, facts=None):
 def record_rows(file, data, repo):
     """The rows for a folder that a record holds: each value that the record states, and the default for each other key."""
     schema = data.get('schema') if isinstance(data.get('schema'), str) else SCHEMA
-    stated = f'the record {file.name} states it'
-    rows = [setting(P, key, data[key] if key != 'repositories' else [r.get('name') for r in data[key] if isinstance(r, dict)], RECORD, stated)
-            for key in spectree.TOP_FIELDS if key in data]
-    rows += [setting(R, key, repo[key], RECORD, stated) for key in spectree.repo_fields(schema) if key in repo and key not in ('git', 'work')]
+    top, own = (level.get('reasons') if isinstance(level.get('reasons'), dict) else {} for level in (data, repo))
+    reason = lambda held, key: held.get(key) or NO_REASON   # noqa: E731
+    rows = [setting(P, key, data[key] if key != 'repositories' else [r.get('name') for r in data[key] if isinstance(r, dict)], RECORD, reason(top, key))
+            for key in spectree.TOP_FIELDS if key in data and key != 'reasons']
+    rows += [setting(R, key, repo[key], RECORD, reason(own, key)) for key in spectree.repo_fields(schema)
+             if key in repo and key not in ('git', 'work', 'reasons')]
     for part, kinds in (('git', GIT), ('work', WORK)):
         section = repo.get(part) if isinstance(repo.get(part), dict) else {}
-        rows += [setting(R, f'{part}.{key}', section[key], RECORD, stated) for key in kinds if key in section]
+        rows += [setting(R, f'{part}.{key}', section[key], RECORD, reason(own, f'{part}.{key}')) for key in kinds if key in section]
     held = {(row['level'], row['key']) for row in rows}
     folder = checkout(file, repo)
     line = tiers.resolve(folder)   # the values in force: the registry line of the record, or the rule for an unknown folder
@@ -1044,13 +1074,32 @@ def typed(label, kind, text):
     return text
 
 
-def changed_record(file, data, repo, pairs):
-    """(the record file, the record, [(key, old value, new value)], the registry line) after the changes of PAIRS, a list
-    of (key, text). An empty text takes the setting out. A wrong key or value stops it; nothing is written here."""
+def given_reasons(texts, schema):
+    """({the key of a setting: its reason}, the reason for each other change) from the --reason options: KEY=TEXT gives
+    the reason of one key, and a text with no key of a setting before `=` is the reason of each other change."""
+    keyed, general = {}, None
+    for text in texts or []:
+        key, sep, rest = text.partition('=')
+        try:
+            where, name, _ = setting_place(key.strip(), schema) if sep and rest.strip() else (None, None, None)
+        except Refused:
+            where = None
+        if where:
+            keyed[name if where in ('project', 'repository') else f'{where}.{name}'] = rest.strip()
+        elif text.strip():
+            general = text.strip()
+    return keyed, general
+
+
+def changed_record(file, data, repo, pairs, keyed=None, general=None):
+    """(the record file, the record, [(key, old value, new value)], the registry line, the keys whose reason only changes,
+    the keys that have a new value and no reason) after the changes of PAIRS, a list of (key, text). An empty text takes
+    the setting and its reason out. KEYED and GENERAL are the reasons (given_reasons). A wrong key or value stops it;
+    nothing is written here."""
     new = json.loads(json.dumps(data))
     target = new['repositories'][data['repositories'].index(repo)]
     schema = data.get('schema') if isinstance(data.get('schema'), str) else SCHEMA
-    new_file, lines = file, []
+    new_file, lines, notes, missing = file, [], [], []
     for key, text in pairs:
         where, name, kind = setting_place(key, schema)
         label = name if where in ('project', 'repository') else f'{where}.{name}'
@@ -1077,16 +1126,28 @@ def changed_record(file, data, repo, pairs):
             value = short(str(folder))
         elif label == 'layout' and value not in LAYOUTS:
             raise Refused(f'layout is {value}; use one of {", ".join(LAYOUTS)}')
+        level = new if where == 'project' else target   # the reasons are beside the settings of their level (SDD-3.18)
         if value is None:
             if isinstance(holder, dict):
                 holder.pop(name, None)
+            (level.get('reasons') or {}).pop(label, None)
         else:
             if holder is None:
                 holder = target.setdefault(where, {})
             holder[name] = value
+            reason = (keyed or {}).get(label) or general
+            if reason:
+                if old == value and (level.get('reasons') or {}).get(label) != reason:
+                    notes.append(label)
+                level.setdefault('reasons', {})[label] = reason
+            elif old != value:
+                missing.append(label)
         if old != value:
             lines.append((label, old, value))
-    return new_file, new, lines, registry_line(new_file, target, parts_off(new_file, new))
+    for level in (new, target):
+        if level.get('reasons') == {}:
+            del level['reasons']
+    return new_file, new, lines, registry_line(new_file, target, parts_off(new_file, new)), notes, missing
 
 
 def drop_line(folder):
@@ -1108,15 +1169,28 @@ def drop_line(folder):
     return gone
 
 
-def write_change(file, data, repo, pairs, yes):
-    """Show a change of a record, and write the record file one time after the confirmation (SRS-PJ-14)."""
-    new_file, new, lines, line = changed_record(file, data, repo, pairs)
-    if not lines:
+def write_change(file, data, repo, pairs, yes, keyed=None, general=None):
+    """Show a change of a record, and write the record file one time after the confirmation (SRS-PJ-14). Each new value
+    needs a reason (SRS-PJ-21): in a terminal the command asks for it, and with no terminal it stops."""
+    new_file, new, lines, line, notes, missing = changed_record(file, data, repo, pairs, keyed, general)
+    if missing:
+        if not sys.stdin.isatty():
+            raise Refused(f'no reason for: {", ".join(missing)}; give --reason TEXT for each change of the command, or '
+                          '--reason KEY=TEXT for one key')
+        keyed = dict(keyed or {})
+        for label in missing:
+            keyed[label] = input(f'  reason for {label}: ').strip()
+            if not keyed[label]:
+                raise Refused(f'no reason for {label}; the record stays unchanged')
+        new_file, new, lines, line, notes, missing = changed_record(file, data, repo, pairs, keyed, general)
+    if not lines and not notes:
         print(f'The record {file} has these values already. Nothing written.')
         return 0
     print(f'Change of the record {file}:')
     for label, old, value in lines:
         print(f'  {label}: {shown(old)} -> {shown(value)}')
+    for label in notes:
+        print(f'  {label}: the reason changes')
     print(f'registry line: {line or "none: the record has no Git settings"}')
     if not yes:
         if not sys.stdin.isatty():
@@ -1154,7 +1228,7 @@ def set_command(args):
         if not sep or not key:
             raise Refused(f'{change} is no change; give KEY=VALUE, with an empty value to take a setting out')
         pairs.append((key, text))
-    return write_change(file, data, repos[0], pairs, args.yes)
+    return write_change(file, data, repos[0], pairs, args.yes, *given_reasons(args.reason, data.get('schema')))
 
 
 def brief_text(folder):
@@ -1230,11 +1304,15 @@ def main(argv=None):
     p.add_argument('--layout', choices=LAYOUTS)
     p.add_argument('--same', choices=('move', 'second'), help='where a record holds a clone of the same repository: move that '
                    'record to this folder, or write a second record')
+    p.add_argument('--reason', action='append', metavar='[KEY=]TEXT', help='the reason of a value that the owner gives: KEY=TEXT '
+                   'for one key (tier, base, check, layout), or one text for each of them')
     p.add_argument('--yes', action='store_true', help='write the proposal with no questions')
     p = sub.add_parser('set', help='change settings of a record; the owner confirms the change')
     p.add_argument('name', help='the name of the project')
     p.add_argument('changes', nargs='+', metavar='KEY=VALUE', help='a key of git or work, or name, path, remote, layout, parts, '
                    'control or a place of the specification; an empty value takes the setting out')
+    p.add_argument('--reason', action='append', metavar='[KEY=]TEXT', help='the reason of the new values: one text for each '
+                   'change of the command, or KEY=TEXT for one key; a new value with no reason is refused')
     p.add_argument('--repository', help='the repository of a record that has more than one')
     p.add_argument('--yes', action='store_true', help='write the change with no question')
     p = sub.add_parser('examine', help='each setting of a folder with its value, its source and its reason; it writes no file')

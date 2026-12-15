@@ -101,9 +101,11 @@ REPO_FIELDS = {
     # A ghost project: the SDD and the TDD are in a side folder outside the repository (the rig folder), and the
     # code paths and test paths of the TDD items are in the checkout (SDD-PJ-10).
     'spec_root': (str, ''),
+    # The reason of each setting of the repository (SRS-PJ-21 of the plugin rules). The compiler does not read it.
+    'reasons': (dict, {}),
 }
 TOP_FIELDS = {'schema': str, 'name': str, 'top': (str, dict, type(None)), 'repositories': list, 'note': str,
-              'control': bool, 'page': str, 'parts': list, 'config': str}
+              'control': bool, 'page': str, 'parts': list, 'config': str, 'reasons': dict}
 PLATFORM_PARTS = ('git', 'check', 'tree', 'control', 'loop', 'team')
 PAGE, DATA = 'tree.html', 'tree.data.json'
 

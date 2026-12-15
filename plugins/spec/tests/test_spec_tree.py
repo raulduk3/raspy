@@ -599,6 +599,14 @@ class Config(Fixture):
                                     f'repository 1: no folder at {self.tmp}/nowhere'])
         self.assertFalse((self.tmp / 'tree.html').exists())
 
+    def test_a_record_can_hold_the_reasons_of_its_settings(self):   # SDD-PJ-01; SRS-PJ-21 of the plugin rules
+        self.entry['reasons'] = {'layout': 'the files of the specification show the layout single'}
+        self.save(reasons={'name': 'the name of the folder in small letters'})
+        self.run_cli('compile')   # the compiler accepts the object at the two levels and does not read it
+        self.entry['reasons'] = ['no object']
+        self.save()
+        self.assertIn('repository 1: reasons has the wrong type', self.run_cli('compile', expected=2).stderr)
+
     def test_a_project_record_of_the_platform_names_the_repository_and_the_page(self):   # SDD-PJ-01, SDD-PJ-06
         projects = self.tmp / 'projects'
         projects.mkdir()
