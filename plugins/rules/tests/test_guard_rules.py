@@ -131,10 +131,13 @@ class GuardPush(GuardFixture):
         for tier in (1, 2):
             self.set_tier(tier)
             with self.subTest(tier=tier):
+                self.refused(['RASPY_LOOP_LAND=1 git push origin main', 'export RASPY_LOOP_LAND=1',
+                              'env RASPY_LOOP_LAND=1 git push origin develop',
+                              "bash -c 'RASPY_LOOP_LAND=1 git push origin main'"])
+                self.allowed(['echo RASPY_LOOP_LAND=1', 'grep RASPY_LOOP_LAND notes'])
+                # The older name of the variable is refused in the same way.
                 self.refused(['DEV_LOOP_LAND=1 git push origin main', 'export DEV_LOOP_LAND=1',
-                              'env DEV_LOOP_LAND=1 git push origin develop',
-                              "bash -c 'DEV_LOOP_LAND=1 git push origin main'"])
-                self.allowed(['echo DEV_LOOP_LAND=1', 'grep DEV_LOOP_LAND notes'])
+                              'env DEV_LOOP_LAND=1 git push origin develop'])
 
 
 class GuardMerge(GuardFixture):

@@ -17,7 +17,7 @@ the same tools. One profile, `forge.json` in the rig folder, holds each value of
     raspy-forge measure                             folds, checks and checks for each fold, from the batch ledger
     raspy-forge end                                 the goal ended: the stop hook runs the check again
 
-The rig folder is --rig DIR, else $DEV_FORGE_RIG, else the folder of the command or a parent with a forge.json.
+The rig folder is --rig DIR, else $RASPY_FORGE_RIG, else the folder of the command or a parent with a forge.json.
 """
 import argparse
 import datetime
@@ -72,21 +72,21 @@ class Refused(Exception):
 # ---------- the rig folder, the profile and the state of the machine ----------
 
 def rig_dir(args):
-    given = getattr(args, 'rig', None) or os.environ.get('DEV_FORGE_RIG')
+    given = getattr(args, 'rig', None) or (os.environ.get('RASPY_FORGE_RIG') or os.environ.get('DEV_FORGE_RIG'))
     if given:
         return Path(given).expanduser().resolve()
     here = Path.cwd().resolve()
     for folder in (here, *here.parents):
         if (folder / 'forge.json').is_file():
             return folder
-    raise Refused('no rig folder: give --rig DIR, set DEV_FORGE_RIG, or run the command in a folder with a forge.json')
+    raise Refused('no rig folder: give --rig DIR, set RASPY_FORGE_RIG, or run the command in a folder with a forge.json')
 
 
 def state_dir():
     # The state folder had the name dev-platform before. A home that has only the older folder keeps it.
     base = Path.home() / '.local/state'
     older = base / OLDER_GIT_FOLDER
-    return Path(os.environ.get('DEV_FORGE_STATE') or (older if older.exists() and not (base / 'raspy').exists() else base / 'raspy') / 'forge')
+    return Path((os.environ.get('RASPY_FORGE_STATE') or os.environ.get('DEV_FORGE_STATE')) or (older if older.exists() and not (base / 'raspy').exists() else base / 'raspy') / 'forge')
 
 
 def merged(base, over, where='forge.json', path=''):
@@ -201,7 +201,7 @@ def tier(target):
 
 
 def loop(*args, capture=True, env=None):
-    command = shlex.split(os.environ.get('DEV_FORGE_LOOP') or f'bash {PLATFORM / "skills/loop/scripts/loop.sh"}')
+    command = shlex.split((os.environ.get('RASPY_FORGE_LOOP') or os.environ.get('DEV_FORGE_LOOP')) or f'bash {PLATFORM / "skills/loop/scripts/loop.sh"}')
     return subprocess.run([*command, *args], capture_output=capture, text=True, env=env)
 
 
@@ -335,7 +335,7 @@ def cmd_init(args):
             print(f'# {note}', file=sys.stderr)
         print('# nothing is written; read each value, then run the command again with --rig DIR --write', file=sys.stderr)
         return 0
-    rig = Path(args.rig or os.environ.get('DEV_FORGE_RIG') or '').expanduser()
+    rig = Path(args.rig or (os.environ.get('RASPY_FORGE_RIG') or os.environ.get('DEV_FORGE_RIG')) or '').expanduser()
     if not str(rig) or str(rig) == '.':
         raise Refused('init --write needs --rig DIR')
     rig.mkdir(parents=True, exist_ok=True)
@@ -621,7 +621,7 @@ def cmd_brief(args):
     last = len(profile['workers']['rules']) + 3
     print(f'{last}. Proof: {proof_line(profile) or "the profile names no proof; run nothing"}.')
     print(f'{last + 1}. Commit small, in the form `type(scope): summary`, with the trailer `Task: #{task["number"]}`. Then post, in six lines at most:')
-    print(f'   `DEV_FORGE_RIG={rig} raspy-forge post orchestrator {name} "READY #{task["number"]} <head commit>; <tests>; <each gap of the specification>"`')
+    print(f'   `RASPY_FORGE_RIG={rig} raspy-forge post orchestrator {name} "READY #{task["number"]} <head commit>; <tests>; <each gap of the specification>"`')
     return 0
 
 

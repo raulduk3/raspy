@@ -57,7 +57,7 @@ Some steps call a command of a different tool on the command path. Each one is o
 
 ## Settings
 
-The registry of the repositories is `~/.config/raspy/repos.conf` (`RASPY_REPOS`). The state of the loop is in `~/.local/state/raspy/loop` (`LOOP_STATE_DIR`). The state of the forge is in `~/.local/state/raspy/forge` (`DEV_FORGE_STATE`).
+The registry of the repositories is `~/.config/raspy/repos.conf` (`RASPY_REPOS`). The state of the loop is in `~/.local/state/raspy/loop` (`LOOP_STATE_DIR`). The state of the forge is in `~/.local/state/raspy/forge` (`RASPY_FORGE_STATE`).
 
 `RASPY_TIME_ZONE` gives the zone of the dates of the loop: the day of the plan and the cycle report, and the times of the lines `STATUS`, `GO` and `TICK`. `new-repo` also writes it into the schedule of the Dependabot file of a new repository. The default is `Etc/UTC`.
 

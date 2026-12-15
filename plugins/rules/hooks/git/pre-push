@@ -8,7 +8,7 @@
 #   - a push to or delete of main, master or develop at tiers 2 to 4;
 #   - at tier 1, a push of main or master that is not a fast-forward, and any push of develop;
 #   - at tier 3, a branch named claude/*, codex/* or copilot/*.
-# The loop land verb sets DEV_LOOP_LAND=1. At tiers 1 and 2 that permits a fast-forward push of
+# The loop land verb sets RASPY_LOOP_LAND=1 (and DEV_LOOP_LAND=1, the older name, which is also read). At tiers 1 and 2 that permits a fast-forward push of
 # main, master or develop. A force update stays refused.
 # Then the hook runs the repository's own pre-push hook, so a global hooksPath does not turn it off.
 set -u
@@ -73,7 +73,7 @@ while read -r local_ref local_sha remote_ref remote_sha; do
 
   case "$name" in
     main|master|develop)
-      if [ "${DEV_LOOP_LAND:-}" = 1 ] && { [ "$tier" = 1 ] || [ "$tier" = 2 ]; }; then
+      if [ "${RASPY_LOOP_LAND:-${DEV_LOOP_LAND:-}}" = 1 ] && { [ "$tier" = 1 ] || [ "$tier" = 2 ]; }; then
         continue
       fi
       if [ "$tier" = 1 ] && [ "$name" != develop ]; then

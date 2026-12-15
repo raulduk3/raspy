@@ -13,6 +13,6 @@ status=0
 while read -r repo _; do
   case "$repo" in ''|'#'*) continue ;; esac
   echo "== $repo"
-  OL_PORTAL=unit DEV_LOOP_TIDY_UNIT=1 bash "$here/loop.sh" tidy "$repo" --apply </dev/null || status=1
+  OL_PORTAL=unit RASPY_LOOP_TIDY_UNIT=1 DEV_LOOP_TIDY_UNIT=1 bash "$here/loop.sh" tidy "$repo" --apply </dev/null || status=1
 done < "$CONF"
 exit "$status"

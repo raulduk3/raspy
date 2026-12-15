@@ -409,7 +409,7 @@ The reasons:
 <!-- id: SRS-GD-14 | sdd: SDD-5.2 -->
 
 - Actor: An agent in Claude Code, in Codex or in a Pi seat.
-- Behavior: The land variable is `DEV_LOOP_LAND`. An assignment before a command, an export, and an assignment inside a wrapper or an evaluated string count.
+- Behavior: The land variable is `RASPY_LOOP_LAND`. An assignment before a command, an export, and an assignment inside a wrapper or an evaluated string count.
 - Verified by: The guard test of four forms that set the variable and two read commands, at tier 1 and tier 2.
 - Limits: The name of the variable as the text of a read command passes.
 

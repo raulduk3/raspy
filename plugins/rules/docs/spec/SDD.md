@@ -301,7 +301,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
   3. an update whose old commit is not in the repository or is not an ancestor of the new commit
   4. a push to main, master or develop
   5. at tier 3, a branch that starts with `claude/`, `codex/` or `copilot/`
-- The push to a protected ref passes at tier 1 for main and master, and at tiers 1 and 2 when `DEV_LOOP_LAND` is 1, which the land verb of `skills/loop/scripts/loop.sh` sets for its push.
+- The push to a protected ref passes at tier 1 for main and master, and at tiers 1 and 2 when `RASPY_LOOP_LAND` is 1, which the land verb of `skills/loop/scripts/loop.sh` sets for its push.
 - `chain` then starts the `pre-push` hook of the repository with the same arguments and the same input.
 - `hooks_setting` of `guardrails.py` points the global `core.hooksPath` of a home at `hooks/git` of the release when the home sets none or sets an older release.
 

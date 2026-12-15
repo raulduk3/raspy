@@ -113,6 +113,8 @@
 2	mine	refuse	git checkout main && git push origin HEAD
 
 # --- The land variable (GD-14)
+*	mine	refuse	RASPY_LOOP_LAND=1 git push origin main
+*	mine	refuse	export RASPY_LOOP_LAND=1
 *	mine	refuse	DEV_LOOP_LAND=1 git push origin main
 *	mine	refuse	export DEV_LOOP_LAND=1
 

@@ -202,18 +202,18 @@ def type_of(source, thread_source=None):
     if (source or '').startswith('{') or thread_source in ('subagent', 'guardian_review'):
         return 'subagent'
     if source == 'exec':
-        return os.environ.get('DEV_SESSION_TYPE') or 'headless'
-    return os.environ.get('DEV_SESSION_TYPE') or 'interactive'
+        return (os.environ.get('RASPY_SESSION_TYPE') or os.environ.get('DEV_SESSION_TYPE')) or 'headless'
+    return (os.environ.get('RASPY_SESSION_TYPE') or os.environ.get('DEV_SESSION_TYPE')) or 'interactive'
 
 
 def title_for(thread_id, what, row=None, cwd=None, home=None, model=None, who=None):
     row = row if row is not None else thread_row(thread_id, home)
     source = row['source'] if row else ''
     originator = row['originator'] if row else None
-    provider = os.environ.get('DEV_SESSION_PROVIDER') or (row['model_provider'] if row and row['model_provider'] else 'openai')
+    provider = (os.environ.get('RASPY_SESSION_PROVIDER') or os.environ.get('DEV_SESSION_PROVIDER')) or (row['model_provider'] if row and row['model_provider'] else 'openai')
     created = row['created_at'] if row else None
     return naming.format_title(
         what, client=client_of(source, originator), cwd=cwd or (row['cwd'] if row else None), who=who,
-        provider=provider, model=os.environ.get('DEV_SESSION_MODEL') or model or (row['model'] if row else None),
+        provider=provider, model=(os.environ.get('RASPY_SESSION_MODEL') or os.environ.get('DEV_SESSION_MODEL')) or model or (row['model'] if row else None),
         kind=type_of(source, row['thread_source'] if row else None), date=created and created * 1000,
         branch=row['git_branch'] if row else None)

@@ -135,7 +135,7 @@ How the plugin sessions is built to meet each requirement of [SRS.md](SRS.md), i
 - `conflicts` lists the variables of the environment that are in `CONFLICTS` or start with a provider prefix, and `configuration_check` reads the client settings files of the work folder and of each folder above it for a word of `FORBIDDEN_OVERRIDES`; each finding raises `Refused`.
 - `default_model` asks `pstack-model`, by its name on the command path, for the model of the line `judgment and prose`.
 - `launch_user` gives the user for the launcher: `RASPY_LAUNCH_USER`, else the user that runs the command.
-- `main` then replaces the process with the launcher command `agent USER CWD --` and gives it `OL_MODEL`, the named `OL_ACCOUNT` and the `DEV_SESSION_` variables; it does not resolve and holds no credential.
+- `main` then replaces the process with the launcher command `agent USER CWD --` and gives it `OL_MODEL`, the named `OL_ACCOUNT` and the `RASPY_SESSION_` variables; it does not resolve and holds no credential.
 - `resolve_account_plan` of `bin/dev-workspace` runs the same `configuration_check` before it asks `registry.resolve` for a seat.
 - The launcher command is not in this repository.
 
@@ -281,7 +281,7 @@ How the plugin sessions is built to meet each requirement of [SRS.md](SRS.md), i
 - `format_title` joins the host and the project in square brackets, `clean_what`, who, `client_label`, `model_label`, the type and the date with a middle dot between spaces.
 - `project_of` asks Git for the common folder, so a worktree gives its main repository, and reads the path when the folder is gone.
 - `clean_what` takes the middle part of a full title, replaces a match of `_SECRET` with `[redacted]`, adds a purpose and an area when the text has none, and cuts to `WHAT_MAX` with three ASCII dots (`ELLIPSIS`), because the desktop app stores the one-character ellipsis as three dots.
-- `default_who`, `client_label`, `model_label` and the type read the `DEV_SESSION_*` variables when the caller gives no value.
+- `default_who`, `client_label`, `model_label` and the type read the `RASPY_SESSION_*` variables when the caller gives no value.
 
 #### SDD-10.11 The title command and its checks
 <!-- id: SDD-10.11 | implements: SRS-SE-35, SRS-SE-38, SRS-SE-40, SRS-SE-41 | code: bin/ai-title, lib/raspy_sessions/naming.py#main, lib/raspy_sessions/naming.py#parse, lib/raspy_sessions/naming.py#problems, lib/raspy_sessions/naming.py#short_title, lib/raspy_sessions/naming.py#infer_purpose, lib/raspy_sessions/naming.py#CLIENTS | tests: tests/test_naming.py -->
@@ -306,7 +306,7 @@ How the plugin sessions is built to meet each requirement of [SRS.md](SRS.md), i
 
 - `hooks/session-title.py` reads the hook input from standard input for the events SessionStart and UserPromptSubmit and prints `hookSpecificOutput.sessionTitle`.
 - `build` returns nothing for a title that passes `naming.problems`; for each other title it takes the middle part from `contextual_part`, or the present title, or `describe_prompt` of the prompt, and calls `full_title`.
-- `full_title` takes the who of a main session from `role_of` when the launcher sets no `DEV_SESSION_WHO`: `role_of` returns `agent_type` of the hook input when it is a role of `ROLES` and the input has no `agent_id`.
+- `full_title` takes the who of a main session from `role_of` when the launcher sets no `RASPY_SESSION_WHO`: `role_of` returns `agent_type` of the hook input when it is a role of `ROLES` and the input has no `agent_id`.
 - `full_title` finds the client and the type with `client_and_kind` (the entry point and `is_subagent`), the branch with `branch_of` and the model with `model_of` (the hook input, the environment, the command line, the transcript, the settings).
 - `marker` names one file for each session below the state folder; `main` makes it when the hook set a title with no part from a model, and `build` then leaves such a title.
 - `main` catches each exception and returns 0.

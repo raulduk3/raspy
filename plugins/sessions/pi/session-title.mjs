@@ -33,8 +33,8 @@ export function conforms(name, bin) {
 /** Pi provider and model id to the title's provider/model: openrouter + moonshotai/kimi-k2.6. */
 export function providerModel(ctx) {
   return {
-    provider: process.env.DEV_SESSION_PROVIDER || ctx?.model?.provider,
-    model: process.env.DEV_SESSION_MODEL || ctx?.model?.id,
+    provider: (process.env.RASPY_SESSION_PROVIDER || process.env.DEV_SESSION_PROVIDER) || ctx?.model?.provider,
+    model: (process.env.RASPY_SESSION_MODEL || process.env.DEV_SESSION_MODEL) || ctx?.model?.id,
   };
 }
 
@@ -43,7 +43,7 @@ export function formatTitle(what, ctx, who, bin) {
   const args = ["format", "--client", "pi", "--cwd", ctx?.cwd ?? process.cwd()];
   if (provider) args.push("--provider", provider);
   if (model) args.push("--model", model);
-  if (process.env.DEV_SESSION_WHO || who) args.push("--who", process.env.DEV_SESSION_WHO || who);
+  if ((process.env.RASPY_SESSION_WHO || process.env.DEV_SESSION_WHO) || who) args.push("--who", (process.env.RASPY_SESSION_WHO || process.env.DEV_SESSION_WHO) || who);
   const branch = spawnSync("git", ["-C", ctx?.cwd ?? process.cwd(), "branch", "--show-current"], { encoding: "utf8", timeout: 3000 });
   if (branch.status === 0 && branch.stdout.trim()) args.push("--branch", branch.stdout.trim());
   args.push("--", what || "");

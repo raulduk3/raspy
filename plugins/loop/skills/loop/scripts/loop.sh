@@ -268,7 +268,7 @@ owner_terminal() {  # one exemption: close --push without --ready in a personal 
   [ -t 0 ] && [ -t 1 ] && return 0
   [ "$verb" = close ] && [ "${push:-0}" = 1 ] && [ "${ready:-0}" = 0 ] && [ "$personal" = 1 ] && return 0
   # The daily tidy timer (systemd/ of this plugin), which the owner installed: tidy --apply only.
-  [ "$verb" = tidy ] && [ "${OL_PORTAL:-}" = unit ] && [ "${DEV_LOOP_TIDY_UNIT:-}" = 1 ] && return 0
+  [ "$verb" = tidy ] && [ "${OL_PORTAL:-}" = unit ] && [ "${RASPY_LOOP_TIDY_UNIT:-${DEV_LOOP_TIDY_UNIT:-}}" = 1 ] && return 0
   echo "loop: '$verb' is the owner's own act and runs in a terminal, never from an agent" >&2; exit 4
 }
 base_branch() {
@@ -638,6 +638,9 @@ launch_pi_worker() {  # issue worktree model branch title: one headless Pi run o
     export LOOP_RUNTIME=pi LOOP_WORKER_MAX_TURNS="$MAX_TURNS" LOOP_WORKER_TOKEN_LIMIT="${LOOP_WORKER_TOKEN_LIMIT:-20000000}"
     export LOOP_WORKER_COST_LIMIT="$limit" LOOP_WORKER_FIRST_CHANGE="${LOOP_WORKER_FIRST_CHANGE:-20}" LOOP_WORKER_BASE="$rig"
     export OL_PORTAL="${OL_PORTAL:-desk}"
+    export RASPY_SESSION_WHO="loop#$i" RASPY_SESSION_TYPE=loop RASPY_SESSION_PROVIDER=openrouter RASPY_SESSION_MODEL="$pimodel"
+    unset RASPY_SESSION_ACCOUNT
+    # The variables had the prefix DEV_ before. A reader of an older version gets the same values for one release.
     export DEV_SESSION_WHO="loop#$i" DEV_SESSION_TYPE=loop DEV_SESSION_PROVIDER=openrouter DEV_SESSION_MODEL="$pimodel"
     unset DEV_SESSION_ACCOUNT
     python3 - "$out/workers/$i.pid" "$out/workers/$i.log" \
@@ -719,6 +722,9 @@ launch_worker() {  # issue worktree model branch title [labels scope]: start a n
       export "$v"
     done
     export RASPY_ENV_PASS
+    export RASPY_SESSION_WHO="loop#$i" RASPY_SESSION_TYPE=loop RASPY_SESSION_PROVIDER=anthropic RASPY_SESSION_MODEL="$model"
+    export RASPY_SESSION_ACCOUNT="$selected_account"
+    # The variables had the prefix DEV_ before. A reader of an older version gets the same values for one release.
     export DEV_SESSION_WHO="loop#$i" DEV_SESSION_TYPE=loop DEV_SESSION_PROVIDER=anthropic DEV_SESSION_MODEL="$model"
     export DEV_SESSION_ACCOUNT="$selected_account"
     export CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS="${LOOP_BG_WAIT_CEILING_MS:-900000}"
@@ -1213,8 +1219,9 @@ EOF
     echo "$base_ref at $(git -C "$dir" rev-parse --short=10 "$base_ref")" > "$out/merged"
     pushed="no origin; local only"
     if git -C "$dir" remote get-url origin >/dev/null 2>&1; then
-      # DEV_LOOP_LAND tells the pre-push hook that this is the land: a fast-forward of the base is permitted.
-      if DEV_LOOP_LAND=1 git -C "$dir" push -q origin "$base_ref" 2>"$out/push.err"; then pushed="pushed to origin"
+      # RASPY_LOOP_LAND tells the pre-push hook that this is the land: a fast-forward of the base is permitted.
+      # The variable had the name DEV_LOOP_LAND before; a hook of an older version reads that name.
+      if RASPY_LOOP_LAND=1 DEV_LOOP_LAND=1 git -C "$dir" push -q origin "$base_ref" 2>"$out/push.err"; then pushed="pushed to origin"
       else pushed="push FAILED ($(tail -1 "$out/push.err")); $base_ref is landed locally"; fi
     fi
     end_rig

@@ -182,12 +182,12 @@ def project_of(cwd, home=None):
 
 
 def default_who():
-    return token(os.environ.get('DEV_SESSION_WHO') or getpass.getuser(), 'unknown')
+    return token((os.environ.get('RASPY_SESSION_WHO') or os.environ.get('DEV_SESSION_WHO')) or getpass.getuser(), 'unknown')
 
 
 def client_label(client, account=None):
     client = token(client, 'unknown')
-    account = account if account is not None else os.environ.get('DEV_SESSION_ACCOUNT')
+    account = account if account is not None else (os.environ.get('RASPY_SESSION_ACCOUNT') or os.environ.get('DEV_SESSION_ACCOUNT'))
     if not account:
         config = os.environ.get('CLAUDE_CONFIG_DIR', '')
         if client.startswith('claude') and '/.claude-accounts/' in config:
@@ -196,8 +196,8 @@ def client_label(client, account=None):
 
 
 def model_label(provider=None, model=None):
-    provider = provider or os.environ.get('DEV_SESSION_PROVIDER')
-    model = model or os.environ.get('DEV_SESSION_MODEL')
+    provider = provider or (os.environ.get('RASPY_SESSION_PROVIDER') or os.environ.get('DEV_SESSION_PROVIDER'))
+    model = model or (os.environ.get('RASPY_SESSION_MODEL') or os.environ.get('DEV_SESSION_MODEL'))
     if not provider and model and '/' in model:
         provider, model = model.split('/', 1)
     provider = re.sub(r'[^a-z0-9.-]+', '-', (provider or 'unknown').lower()).strip('-.') or 'unknown'
@@ -214,7 +214,7 @@ def format_title(what, *, client, cwd=None, who=None, host=None, project=None, d
     if isinstance(date, (int, float)):
         date = datetime.datetime.fromtimestamp(date / 1000 if date > 1e11 else date).date().isoformat()
     date = str(date)[:10]
-    kind = kind or os.environ.get('DEV_SESSION_TYPE') or 'interactive'
+    kind = kind or (os.environ.get('RASPY_SESSION_TYPE') or os.environ.get('DEV_SESSION_TYPE')) or 'interactive'
     if kind not in TYPES:
         kind = 'interactive'
     return (f'[{token((host or socket.gethostname().split(".")[0]).lower(), "host")}/'

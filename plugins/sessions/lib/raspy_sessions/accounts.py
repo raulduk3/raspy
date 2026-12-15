@@ -261,10 +261,11 @@ def main(argv=None):
         env.pop('OL_ACCOUNT', None)
         if args.account:
             env['OL_ACCOUNT'] = args.account
-            env['DEV_SESSION_ACCOUNT'] = args.account
+            # Each variable had the prefix DEV_ before. A reader of an older version gets the same value for one release.
+            env['RASPY_SESSION_ACCOUNT'] = env['DEV_SESSION_ACCOUNT'] = args.account
         # Naming context for hooks in the child session. See docs/session-naming.md.
-        env['DEV_SESSION_PROVIDER'] = 'openai' if args.client == 'codex' else 'anthropic'
-        env['DEV_SESSION_MODEL'] = model
+        env['RASPY_SESSION_PROVIDER'] = env['DEV_SESSION_PROVIDER'] = 'openai' if args.client == 'codex' else 'anthropic'
+        env['RASPY_SESSION_MODEL'] = env['DEV_SESSION_MODEL'] = model
         os.execvpe('agent', ['agent', launch_user(env), str(args.cwd.resolve()), '--', *arguments], env)
     except registry.Refused as error:
         print(f'ai-account: {error}', file=sys.stderr)

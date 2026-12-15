@@ -21,8 +21,9 @@ class KitFixture(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.rig = Path(self.tmp.name) / 'rig'
         self.rig.mkdir()
-        self.env = {'PATH': __import__('os').environ['PATH'], 'HOME': self.tmp.name, 'DEV_FORGE_RIG': str(self.rig),
-                    'DEV_FORGE_STATE': str(Path(self.tmp.name) / 'state')}
+        self.env = {'PATH': __import__('os').environ['PATH'], 'HOME': self.tmp.name, 'RASPY_FORGE_RIG': str(self.rig),
+                    'DEV_FORGE_STATE': str(Path(self.tmp.name) / 'state')}   # the older name of the variable; it is read
+
         self.profile()
 
     def profile(self, **over):

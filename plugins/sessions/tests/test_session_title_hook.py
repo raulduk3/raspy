@@ -22,7 +22,7 @@ GOOD = '[dev-server/raspy] feat(platform): Unify session naming · owner · clau
 
 def run(data, **env):
     base = {k: v for k, v in os.environ.items()
-            if not k.startswith(('DEV_SESSION_', 'CLAUDE_CODE_', 'ANTHROPIC_MODEL', 'CLAUDE_CONFIG_DIR'))}
+            if not k.startswith(('RASPY_SESSION_', 'DEV_SESSION_', 'CLAUDE_CODE_', 'ANTHROPIC_MODEL', 'CLAUDE_CONFIG_DIR'))}
     base.update(env)
     done = subprocess.run([sys.executable, str(HOOK)], input=data if isinstance(data, str) else json.dumps(data),
                           capture_output=True, text=True, env=base, timeout=20)
@@ -32,7 +32,7 @@ def run(data, **env):
 
 def run_raw(data, **env):
     base = {k: v for k, v in os.environ.items()
-            if not k.startswith(('DEV_SESSION_', 'CLAUDE_CODE_', 'ANTHROPIC_MODEL', 'CLAUDE_CONFIG_DIR'))}
+            if not k.startswith(('RASPY_SESSION_', 'DEV_SESSION_', 'CLAUDE_CODE_', 'ANTHROPIC_MODEL', 'CLAUDE_CONFIG_DIR'))}
     base.update(env)
     done = subprocess.run([sys.executable, str(HOOK)], input=json.dumps(data), capture_output=True, text=True,
                           env=base, timeout=20)
@@ -266,8 +266,8 @@ class SessionTitleHook(unittest.TestCase):
         self.assertLessEqual(len(fields['description']), 61)
 
     def test_launcher_context_wins(self):
-        out = run(prompt('Do it'), DEV_SESSION_WHO='assistant', DEV_SESSION_TYPE='seat', DEV_SESSION_MODEL='gpt-5',
-                  DEV_SESSION_PROVIDER='openai')
+        out = run(prompt('Do it'), RASPY_SESSION_WHO='assistant', RASPY_SESSION_TYPE='seat', RASPY_SESSION_MODEL='gpt-5',
+                  RASPY_SESSION_PROVIDER='openai')
         fields = naming.parse(out['sessionTitle'])
         self.assertEqual((fields['who'], fields['type'], fields['model']), ('assistant', 'seat', 'openai/gpt-5'))
 
@@ -291,7 +291,7 @@ class SessionTitleHook(unittest.TestCase):
         self.assertEqual(who(), 'owner')
         self.assertEqual(who(agent_type='code-reviewer'), 'owner')               # not a role of the owner
         self.assertEqual(who(agent_type='ops', agent_id='a1'), 'owner')         # a subagent, not the role's session
-        out = run(prompt('Fix the login bug', agent_type='engineer'), DEV_SESSION_WHO='assistant', LOGNAME='owner', USER='owner')
+        out = run(prompt('Fix the login bug', agent_type='engineer'), DEV_SESSION_WHO='assistant', LOGNAME='owner', USER='owner')   # the older name of the variable
         self.assertEqual(naming.parse(out['sessionTitle'])['who'], 'assistant')   # the launcher's who wins (SE-37)
 
     def test_bad_input_prints_nothing_and_exits_zero(self):

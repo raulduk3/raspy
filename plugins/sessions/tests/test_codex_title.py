@@ -79,7 +79,8 @@ class CodexTitle(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.tmp)
-        for name in ('DEV_SESSION_WHO', 'DEV_SESSION_PROVIDER', 'DEV_SESSION_MODEL', 'DEV_SESSION_TYPE'):
+        for name in ('RASPY_SESSION_WHO', 'RASPY_SESSION_PROVIDER', 'RASPY_SESSION_MODEL', 'RASPY_SESSION_TYPE',
+                     'DEV_SESSION_WHO', 'DEV_SESSION_PROVIDER', 'DEV_SESSION_MODEL', 'DEV_SESSION_TYPE'):
             os.environ.pop(name, None)
 
     def test_client_and_type_come_from_the_thread_source(self):

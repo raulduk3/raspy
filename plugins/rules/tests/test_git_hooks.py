@@ -38,7 +38,7 @@ class GitHookFixture(unittest.TestCase):
         self.git(self.repo, 'remote', 'add', 'origin', str(self.remote))
         self.set_tier(2)
         self.commit('first')
-        self.git(self.repo, 'push', '-q', 'origin', 'main', env={'DEV_LOOP_LAND': '1'})
+        self.git(self.repo, 'push', '-q', 'origin', 'main', env={'RASPY_LOOP_LAND': '1'})
 
     def set_tier(self, tier):
         (self.config / 'repos.conf').write_text(f'test/repo\t{self.repo}\towner\tmain\ttier={tier}\n')
@@ -143,7 +143,7 @@ class PrePush(GitHookFixture):
         self.accepted(self.push('-u', 'origin', 'claude/x'))
 
     def test_land_variable_permits_a_fast_forward_of_the_base_at_tiers_1_and_2(self):
-        land = {'DEV_LOOP_LAND': '1'}
+        land = {'RASPY_LOOP_LAND': '1'}
         for tier in (1, 2):
             self.set_tier(tier)
             with self.subTest(tier=tier):
@@ -153,8 +153,14 @@ class PrePush(GitHookFixture):
                 self.accepted(self.push('origin', 'main', env=land))
                 self.accepted(self.push('origin', 'main:develop', env=land))
 
+    def test_the_older_name_of_the_land_variable_permits_the_same_push(self):
+        self.set_tier(2)
+        self.commit('older')
+        self.refused(self.push('origin', 'main'), 'tier 2')
+        self.accepted(self.push('origin', 'main', env={'DEV_LOOP_LAND': '1'}))
+
     def test_land_variable_never_permits_a_force_update_or_tier_3(self):
-        land = {'DEV_LOOP_LAND': '1'}
+        land = {'RASPY_LOOP_LAND': '1'}
         self.commit('a')
         self.accepted(self.push('origin', 'main', env=land))
         self.git(self.repo, 'reset', '-q', '--hard', 'HEAD~1')

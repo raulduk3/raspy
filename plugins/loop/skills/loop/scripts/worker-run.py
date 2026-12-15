@@ -82,7 +82,9 @@ def main():
     temporary.replace(receipt)
     names = ['HOME', 'PATH', 'USER', 'LANG', 'CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS', 'OL_PORTAL']
     # Naming context for hooks in the worker. See docs/session-naming.md.
-    names.extend(k for k in os.environ if k.startswith('DEV_SESSION_'))
+    # The variables of the session had the prefix DEV_SESSION_ before; the two prefixes are passed.
+    session = ('WHO', 'TYPE', 'PROVIDER', 'MODEL', 'ACCOUNT')
+    names.extend(k for k in os.environ if k.startswith('DEV_SESSION_') or k in {'RASPY_SESSION_' + n for n in session})
     # The variable had the name DEV_PLATFORM_ENV_PASS before; it is read when the new one is not set.
     names.extend((os.environ.get('RASPY_ENV_PASS') or os.environ.get('DEV_PLATFORM_ENV_PASS', '')).split())
     if os.environ.get('LOOP_RUNTIME') == 'pi':

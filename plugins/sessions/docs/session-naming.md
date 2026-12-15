@@ -44,16 +44,16 @@ Every session title on every client uses one format. `bin/ai-title` formats and 
 | `purpose` | Engineering kinds (`PURPOSES` in `lib/raspy_sessions/naming.py`: `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `loop`, `review`, `spike`, `forensics`, `ops`), or `chat`, `plan`, `research`, `write`, `admin`, `learn`, `personal`. |
 | `area` | Commit scope for engineering; a one-word topic otherwise (`travel`, `acme`). `misc` when unknown. |
 | `Description #ref` | Sentence case. `#ref` is the pull request or issue number when one exists. `purpose(area): Description #ref` is at most 80 characters. |
-| `who` | Person or agent that started the session: the launcher's `DEV_SESSION_WHO` (`loop#12`, `workers-issue-12@dev`), else the role of a main session that Claude Code started with `--agent engineer` or `--agent ops`, else the Unix user (`owner`, `assistant`). |
+| `who` | Person or agent that started the session: the launcher's `RASPY_SESSION_WHO` (`loop#12`, `workers-issue-12@dev`), else the role of a main session that Claude Code started with `--agent engineer` or `--agent ops`, else the Unix user (`owner`, `assistant`). |
 | `client` | `claude-cli`, `claude-desktop`, `claude-sdk`, `claude-vscode`, `claude-ai`, `codex-cli`, `codex-exec`, `codex-vscode`, `codex-app`, `chatgpt`, `pi`, `zed`, `copilot`, `vscode`. Add `:account` for a non-default account (`claude-cli:acme`). |
-| `provider/model` | `anthropic/opus-5-5`, `openai/gpt-5-codex`, `openrouter/kimi-k2.6`, `local/...`. Launchers set `DEV_SESSION_PROVIDER` and `DEV_SESSION_MODEL`. The model is the one at session start. |
-| `type` | `interactive`, `headless`, `subagent`, `seat` (OpenRig), `loop`, `scheduled`, `web` (ChatGPT, claude.ai), `cloud`. Launchers set `DEV_SESSION_TYPE`. |
+| `provider/model` | `anthropic/opus-5-5`, `openai/gpt-5-codex`, `openrouter/kimi-k2.6`, `local/...`. Launchers set `RASPY_SESSION_PROVIDER` and `RASPY_SESSION_MODEL`. The model is the one at session start. |
+| `type` | `interactive`, `headless`, `subagent`, `seat` (OpenRig), `loop`, `scheduled`, `web` (ChatGPT, claude.ai), `cloud`. Launchers set `RASPY_SESSION_TYPE`. |
 | date | Date the session started. |
 
 Example: `[dev-server/raspy] feat(platform): Unify session naming · owner · claude-desktop · anthropic/opus-5-5 · interactive · 2026-11-06`.
 
-- Launchers set `DEV_SESSION_WHO`, `DEV_SESSION_ACCOUNT`, `DEV_SESSION_PROVIDER`, `DEV_SESSION_MODEL`
-  and `DEV_SESSION_TYPE` when they start an agent.
+- Launchers set `RASPY_SESSION_WHO`, `RASPY_SESSION_ACCOUNT`, `RASPY_SESSION_PROVIDER`, `RASPY_SESSION_MODEL`
+  and `RASPY_SESSION_TYPE` when they start an agent.
 - A session that another agent starts (a spawned worker, a delegated session, a cloud task)
   uses type `subagent` and `who` = `<worker-handle>@<parent-handle>`, for example
   `renamer@session-naming`. The parent sets the title right after the start, to the output of
@@ -91,13 +91,13 @@ an index update, message send, terminal title or instruction alone.
 
 ## Launchers
 
-Every launcher builds its title with `bin/ai-title format` and exports `DEV_SESSION_WHO`,
-`DEV_SESSION_ACCOUNT`, `DEV_SESSION_PROVIDER`, `DEV_SESSION_MODEL` and `DEV_SESSION_TYPE`.
+Every launcher builds its title with `bin/ai-title format` and exports `RASPY_SESSION_WHO`,
+`RASPY_SESSION_ACCOUNT`, `RASPY_SESSION_PROVIDER`, `RASPY_SESSION_MODEL` and `RASPY_SESSION_TYPE`.
 
 - **Loop headless worker** (`skills/loop/scripts/loop.sh`): purpose from the branch kind, area from
   the first issue scope path (then an `area:` label, then `repo`), who `loop#<issue>`, type `loop`.
   The title is one argv for `claude --name`, never shell code. `worker-run.py` passes the
-  `DEV_SESSION_*` names to the worker. `resume` starts a new attempt; it does not rename or resume an
+  `RASPY_SESSION_*` names to the worker. `resume` starts a new attempt; it does not rename or resume an
   existing native conversation.
 - **OpenRig seats** (`dev-workspace`, a command of the teams, not in this plugin): who is the seat name, type `seat`. OpenRig builds the
   harness command and always passes the seat name as `--name`, so a seat title is not set at launch.
@@ -106,7 +106,7 @@ Every launcher builds its title with `bin/ai-title format` and exports `DEV_SESS
   `project:purpose(area)`; the rig and tmux session names stay.
 - **Pi roles** (`bin/ai`, and the role launcher of the machine, which is not in this plugin): the stored conversation title is
   `ai-title format --client pi`, who is the role. The launch JSON carries `sessionTitle`.
-- **`ai-account run`**: exports `DEV_SESSION_ACCOUNT` and `DEV_SESSION_PROVIDER`.
+- **`ai-account run`**: exports `RASPY_SESSION_ACCOUNT` and `RASPY_SESSION_PROVIDER`.
 
 ## Web and desktop titles
 

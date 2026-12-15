@@ -774,7 +774,7 @@ The reasons:
 **SE-37.** Where a launcher sets the session variables, the title formatter MUST use them for who, the account, the provider, the model and the type.
 <!-- id: SRS-SE-37 | sdd: SDD-10.10, SDD-10.13, SDD-10.17 -->
 
-- Behavior: The variables are `DEV_SESSION_WHO`, `DEV_SESSION_ACCOUNT`, `DEV_SESSION_PROVIDER`, `DEV_SESSION_MODEL` and `DEV_SESSION_TYPE`. A title hook takes these values before the values that it finds in the data of the session.
+- Behavior: The variables are `RASPY_SESSION_WHO`, `RASPY_SESSION_ACCOUNT`, `RASPY_SESSION_PROVIDER`, `RASPY_SESSION_MODEL` and `RASPY_SESSION_TYPE`. A title hook takes these values before the values that it finds in the data of the session.
 - Verified by: A hook run with the variables set, for Claude Code and for Pi.
 
 **SE-38.** When a caller checks a title, the title check MUST list each problem and exit with status 1 if one exists.

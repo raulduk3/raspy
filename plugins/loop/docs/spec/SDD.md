@@ -196,7 +196,7 @@ A second module, `lib/ai_ecosystem/specwrite.py`, holds the commands that explai
 <!-- id: SDD-4.14 | implements: SRS-SC-67 | code: skills/loop/scripts/loop.sh | tests: none -->
 
 - `owner_terminal` in `loop.sh` returns when the input and the output are a terminal.
-- It also returns for `close --push` with no `--ready` at tier 1 or tier 2, and for `tidy` where the portal variable is `unit` and `DEV_LOOP_TIDY_UNIT` is 1.
+- It also returns for `close --push` with no `--ready` at tier 1 or tier 2, and for `tidy` where the portal variable is `unit` and `RASPY_LOOP_TIDY_UNIT` is 1.
 - Else it prints one line and exits with 4.
 - The verbs `finish`, `tidy --apply`, `land` at tiers 2 to 4, and `close` with `--push`, `--ready` or `--merge` call it before a change.
 
@@ -218,7 +218,7 @@ A second module, `lib/ai_ecosystem/specwrite.py`, holds the commands that explai
 - Tier 3 with the forge `github` becomes `close --push`; each other case runs `close` first for the check and `pr.md`.
 - Tier 3 and tier 4 then run `git push -u origin` for the goal branch only and record `pushed-as`.
 - Tiers 1 and 2 find the worktree that holds the base: there they run `git merge --ff-only`, or `git merge --no-ff` with `pr.md` when the base moved; with no such worktree they move the ref with `git update-ref` when it is a fast-forward.
-- They push the base with `DEV_LOOP_LAND=1`, which the push hook of area GD reads, and call `end_rig`.
+- They push the base with `RASPY_LOOP_LAND=1`, which the push hook of area GD reads, and call `end_rig`.
 
 #### SDD-4.17 The tidy of refs and worktrees
 <!-- id: SDD-4.17 | implements: SRS-SC-78, SRS-SC-79, SRS-SC-80, SRS-SC-81, SRS-SC-82 | code: skills/loop/scripts/loop.sh | tests: none -->
@@ -237,7 +237,7 @@ A second module, `lib/ai_ecosystem/specwrite.py`, holds the commands that explai
 
 - `systemd/raspy-loop-tidy.timer` starts `raspy-loop-tidy.service` each day at 04:30 with a random delay of up to 15 minutes, and a missed run starts at the next boot.
 - The service runs `tidy-all.sh` of the release.
-- That script reads the first column of each line of the registry and runs `loop.sh tidy <repo> --apply` with the portal variable `unit` and `DEV_LOOP_TIDY_UNIT=1`, which `owner_terminal` accepts in place of a terminal.
+- That script reads the first column of each line of the registry and runs `loop.sh tidy <repo> --apply` with the portal variable `unit` and `RASPY_LOOP_TIDY_UNIT=1`, which `owner_terminal` accepts in place of a terminal.
 - It goes on after a failure and exits with 1 when one repository failed.
 - The owner links the two unit files by hand (`systemd/README.md`); the release does not install them.
 - The tidy has no age rule, and the requirement asks for none: the rule of the tidy decides what leaves.
@@ -284,7 +284,7 @@ A second module, `lib/ai_ecosystem/specwrite.py`, holds the commands that explai
   3. an update whose old commit is not in the repository or is not an ancestor of the new commit
   4. a push to main, master or develop
   5. at tier 3, a branch that starts with `claude/`, `codex/` or `copilot/`
-- The push to a protected ref passes at tier 1 for main and master, and at tiers 1 and 2 when `DEV_LOOP_LAND` is 1, which the land verb of `skills/loop/scripts/loop.sh` sets for its push.
+- The push to a protected ref passes at tier 1 for main and master, and at tiers 1 and 2 when `RASPY_LOOP_LAND` is 1, which the land verb of `skills/loop/scripts/loop.sh` sets for its push.
 - `chain` then starts the `pre-push` hook of the repository with the same arguments and the same input.
 - `hooks_setting` of `guardrails.py` points the global `core.hooksPath` of a home at `hooks/git` of the release when the home sets none or sets an older release.
 
@@ -390,7 +390,7 @@ A second module, `lib/ai_ecosystem/specwrite.py`, holds the commands that explai
 <!-- id: SDD-6.12 | implements: SRS-LP-25, SRS-LP-26, SRS-LP-27, SRS-LP-28 | code: bin/raspy-forge, lib/raspy_loop/forge.py#main, lib/raspy_loop/forge.py#rig_dir, lib/raspy_loop/forge.py#load_profile, lib/raspy_loop/forge.py#merged, lib/raspy_loop/forge.py#resolved, lib/raspy_loop/forge.py#record_repository, lib/raspy_loop/forge.py#DEFAULT, lib/raspy_loop/forge.py#KINDS, lib/raspy_loop/forge.py#cmd_profile, lib/raspy_loop/forge.py#Refused, lib/raspy_loop/forge.py#REMOVED | tests: tests/test_forge.py -->
 
 - `bin/raspy-forge` starts `forge.main`, which gives each verb to its function and prints a `Refused` error as one line with the exit code 2.
-- `rig_dir` finds the rig folder: the option `--rig`, else `DEV_FORGE_RIG`, else the folder of the command or a parent with a `forge.json`.
+- `rig_dir` finds the rig folder: the option `--rig`, else `RASPY_FORGE_RIG`, else the folder of the command or a parent with a `forge.json`.
 - `load_profile` reads that file over `DEFAULT` with `merged`, which refuses a field that `DEFAULT` does not hold, and examines the schema name and the count of places.
 - `resolved` then sets the kind and the worker runtime from `KINDS`, fills the repository, the worker limit and the full check from the project record (SDD-3.9), and examines the worker limit.
 - `cmd_profile` prints the result.
