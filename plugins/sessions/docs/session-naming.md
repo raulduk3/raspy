@@ -12,8 +12,8 @@ the [session index](session-index.md). Neither is a file name.
 | owner | `user` (the owner, with his roles Engineer and Ops) or the agent `assistant`; `ops` and `engineer` only on an old session of the removed users | the index, from the home it read |
 | runtime | `claude`, `codex`, `pi` | the index adapter |
 | place | the working directory (`cwd`) | the native record |
-| kind | `chat` (owner present), `work`, `run` (unattended) | dev-server `agent-run`, via `ingest --launch` |
-| portal | `term`, `desk` (the shared chat), `phone`, `none` | dev-server `agent-run` |
+| kind | `chat` (owner present), `work`, `run` (unattended) | `agent-run` of the server, via `ingest --launch` |
+| portal | `term`, `desk` (the shared chat), `phone`, `none` | `agent-run` of the server |
 | model, account | the model and the account the launch resolved | `agent-run` (account from the resolver); else the transcript |
 | when | first and last timestamps in the transcript | the index, from the transcript |
 
@@ -39,7 +39,7 @@ Every session title on every client uses one format. `bin/ai-title` formats and 
 
 | Field | Value |
 | --- | --- |
-| `host` | Short host name where the session runs (`dev-server`), or `web` for ChatGPT and claude.ai. |
+| `host` | Short host name where the session runs (`server`), or `web` for ChatGPT and claude.ai. |
 | `project` | Repository name (a worktree names its main repository), `home`, or `none`. |
 | `purpose` | Engineering kinds (`PURPOSES` in `lib/raspy_sessions/naming.py`: `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `loop`, `review`, `spike`, `forensics`, `ops`), or `chat`, `plan`, `research`, `write`, `admin`, `learn`, `personal`. |
 | `area` | Commit scope for engineering; a one-word topic otherwise (`travel`, `acme`). `misc` when unknown. |
@@ -50,7 +50,7 @@ Every session title on every client uses one format. `bin/ai-title` formats and 
 | `type` | `interactive`, `headless`, `subagent`, `seat` (OpenRig), `loop`, `scheduled`, `web` (ChatGPT, claude.ai), `cloud`. Launchers set `RASPY_SESSION_TYPE`. |
 | date | Date the session started. |
 
-Example: `[dev-server/raspy] feat(platform): Unify session naming · owner · claude-desktop · anthropic/opus-5-5 · interactive · 2026-11-06`.
+Example: `[server/raspy] feat(platform): Unify session naming · owner · claude-desktop · anthropic/opus-5-5 · interactive · 2026-11-06`.
 
 - Launchers set `RASPY_SESSION_WHO`, `RASPY_SESSION_ACCOUNT`, `RASPY_SESSION_PROVIDER`, `RASPY_SESSION_MODEL`
   and `RASPY_SESSION_TYPE` when they start an agent.
@@ -99,7 +99,7 @@ Every launcher builds its title with `bin/ai-title format` and exports `RASPY_SE
   The title is one argv for `claude --name`, never shell code. `worker-run.py` passes the
   `RASPY_SESSION_*` names to the worker. `resume` starts a new attempt; it does not rename or resume an
   existing native conversation.
-- **OpenRig seats** (`dev-workspace`, a command of the teams, not in this plugin): who is the seat name, type `seat`. OpenRig builds the
+- **OpenRig seats** (`ol-workspace`, a command of the teams, not in this plugin): who is the seat name, type `seat`. OpenRig builds the
   harness command and always passes the seat name as `--name`, so a seat title is not set at launch.
   The environment goes into `<cwd>/.claude/settings.local.json` (Claude only; Codex has no
   per-seat environment). Hooks and the renamer set the title. The tmux window is renamed to
@@ -156,8 +156,8 @@ integration; naming must not weaken sandboxes, change credentials, or create ano
 A machine without the dev-platform release (for example the laptop, the owner's desktop)
 gets the same naming from one self-contained installer. It needs only `python3`.
 
-1. On dev-server, write the installer: `bin/ai-title-bundle > ~/.local/share/dev-platform/naming-install.py`.
-2. On the other machine, run: `ssh dev-server 'cat ~/.local/share/dev-platform/naming-install.py' | python3 - install`.
+1. On the server, write the installer: `bin/ai-title-bundle > ~/.local/share/dev-platform/naming-install.py`.
+2. On the other machine, run: `ssh server 'cat ~/.local/share/dev-platform/naming-install.py' | python3 - install`.
 3. Check it: `python3 ~/.local/share/raspy-naming/bin/ai-title check "<a title>"`, or run the
    installer again with `status` in place of `install`.
 
@@ -172,21 +172,21 @@ to run again after an update.
 ### Client machines: all the portable rules (the laptop)
 
 On a client machine, local agents (the Claude desktop app, Claude Code, Codex and pi) must follow
-the same rules as on dev-server. Zed needs nothing here: it opens projects on dev-server over SSH and
-reads dev-server's homes. Use the client installer in place of `naming-install.py`. It does all that
+the same rules as on the server. Zed needs nothing here: it opens projects on server over SSH and
+reads the server's homes. Use the client installer in place of `naming-install.py`. It does all that
 `naming-install.py` does, and it also adds these portable parts:
 
 - the STE writing standard from `ste100.md` of the session entry, in its `ste100: begin/end` markers, in
   each global prompt file;
-- the commit rule, and this rule: "Engineering work on a platform repository runs on dev-server over SSH";
+- the commit rule, and this rule: "Engineering work on a platform repository runs on server over SSH";
 - the Claude Code PreToolUse guard (`hooks/pre-tool-use-guard.sh`) in each Claude Code home;
 - the global git hooks (`hooks/git`) through `git config --global core.hooksPath`.
 
-It leaves out the parts that need dev-server: `raspy-loop`, the `/opt` release, the platform skills and
+It leaves out the parts that need the server: `raspy-loop`, the `/opt` release, the platform skills and
 the accounts. It does not change the Codex sandbox or approval settings, or any credential.
 
-1. On dev-server, write the installer: `bin/ai-title-bundle --client > ~/.local/share/dev-platform/client-install.py`.
-2. On the Mac, read the changes first: `ssh dev-server 'cat ~/.local/share/dev-platform/client-install.py' > ~/client-install.py`.
+1. On the server, write the installer: `bin/ai-title-bundle --client > ~/.local/share/dev-platform/client-install.py`.
+2. On the Mac, read the changes first: `ssh server 'cat ~/.local/share/dev-platform/client-install.py' > ~/client-install.py`.
 3. On the Mac, run it: `python3 ~/client-install.py install`.
 4. Read the notes that it writes to stderr. Fix each note by hand, then run step 3 again.
 5. Check it: `python3 ~/client-install.py status`. It writes `ok` when every part is in place.
@@ -213,14 +213,14 @@ file, the bundle has no owner words (with `--client`, no writing standard) and w
 
 | Machine | Claude Code | Codex | Pi |
 | --- | --- | --- | --- |
-| dev-server (platform release) | `ai-guardrails install` puts `@/opt/dev-platform/current/skills/develop/owner-words.md` in the block of `~/.claude/CLAUDE.md` and of each `~/.claude-accounts/*/CLAUDE.md`. An activation updates it. | `ai-guardrails install` puts the text in the block of `~/.codex/AGENTS.md`. | `ai-guardrails install` puts the text in the block of `~/.pi/agent/APPEND_SYSTEM.md`. |
+| the server (platform release) | `ai-guardrails install` puts `@/opt/dev-platform/current/skills/develop/owner-words.md` in the block of `~/.claude/CLAUDE.md` and of each `~/.claude-accounts/*/CLAUDE.md`. An activation updates it. | `ai-guardrails install` puts the text in the block of `~/.codex/AGENTS.md`. | `ai-guardrails install` puts the text in the block of `~/.pi/agent/APPEND_SYSTEM.md`. |
 | A machine without the platform | `naming-install.py` (from `bin/ai-title-bundle`) puts the text in its block of `~/.claude/CLAUDE.md`. | The same, in `~/.codex/AGENTS.md`. | The same, in `~/.pi/agent/APPEND_SYSTEM.md`, when `~/.pi/agent` exists. |
 
 Codex and Pi have no include, so they get a copy of the text. `ai-guardrails status` and
 `naming-install.py status` report a copy that is out of date. After a change to the word list,
 do these steps:
 
-1. On dev-server, activate the release, then run `ai-guardrails install` for each home.
+1. On the server, activate the release, then run `ai-guardrails install` for each home.
 2. Write the installer again: `bin/ai-title-bundle > ~/.local/share/dev-platform/naming-install.py`.
 3. On each other machine, run the installer (see "Machines without the platform").
 

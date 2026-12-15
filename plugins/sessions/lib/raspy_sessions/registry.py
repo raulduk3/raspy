@@ -2,15 +2,15 @@
 
 Registry: which accounts exist (stable ID, provider, kind, clients, expected
 identity, default flag, quota source). Never a credential. The template is
-config/accounts.json; the machine's copy is /var/lib/dev-server/accounts/registry.json,
+config/accounts.json; the machine's copy is /var/lib/raspy/accounts/registry.json,
 where ol-login-root records the identity each account was first signed in as.
 
-Credentials live only in the root store (/etc/dev-server/accounts/ID.CLIENT, 0600).
+Credentials live only in the root store (/etc/raspy/accounts/ID.CLIENT, 0600).
 Nothing here reads them. What a non-root caller can know is the sign-in record
 ol-login-root leaves beside the registry: ID.CLIENT.json with who the client said
 it was, whether that matched, and when.
 
-Usage: one reading per account in /var/lib/dev-server/usage/ID.json, written by
+Usage: one reading per account in /var/lib/raspy/usage/ID.json, written by
 ol-status (Claude, from the status line) and ol-login-root (Codex rate limits,
 OpenRouter credits). Unknown is not zero.
 
@@ -67,14 +67,21 @@ def paths():
     """Locations. A user (tests, a second machine) may move them with OL_* variables;
     root never does: whatever reaches root through its environment is ignored."""
     env = {} if os.geteuid() == 0 else os.environ
-    state = Path(env.get('OL_ACCOUNTS_STATE', '/var/lib/dev-server/accounts'))
+    state = Path(env.get('OL_ACCOUNTS_STATE') or _place('/var/lib/raspy/accounts'))
     return {
         'state': state,
         'registry': Path(env.get('OL_ACCOUNTS_REGISTRY', state / 'registry.json')),
-        'store': Path(env.get('OL_ACCOUNTS_STORE', '/etc/dev-server/accounts')),
-        'usage': Path(env.get('OL_USAGE_DIR', '/var/lib/dev-server/usage')),
-        'chat': Path(env.get('OL_CHAT', '/var/lib/dev-server/chat')),
+        'store': Path(env.get('OL_ACCOUNTS_STORE') or _place('/etc/raspy/accounts')),
+        'usage': Path(env.get('OL_USAGE_DIR') or _place('/var/lib/raspy/usage')),
+        'chat': Path(env.get('OL_CHAT') or _place('/var/lib/raspy/chat')),
     }
+
+
+def _place(new):
+    """A generic folder of the machine. The generic name was dev-server before the name raspy: where the machine has
+    only the folder with the older name, the result is that folder."""
+    old = new.replace('/raspy/', '/dev-server/', 1)
+    return old if os.path.exists(old) and not os.path.exists(new) else new
 
 
 # The usage folder is the agents' to write (owner:agents 2775), and root reads and writes

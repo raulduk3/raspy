@@ -81,7 +81,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
   - `pre-tool-use-guard.sh` does not apply the rules of a professional repository
   - `stop-check.sh` exits with a line and runs no check
   - the loop refuses each verb that is no read verb
-  - `dev-workspace` refuses to plan or start a seat
+  - `ol-workspace` refuses to plan or start a seat
 - The compiler reads the record directly: `load_config` keeps the list, sets `control` from it, and `main` refuses a project that does not list the tree.
 - The check of the commit hook for a controlled specification belongs to the control, so it still runs when the Git rules are off.
 
@@ -183,7 +183,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 #### SDD-4.25 Reader seats and company checkouts in the launcher
 <!-- id: SDD-4.25 | implements: SRS-SC-05, SRS-SC-97 | code: lib/raspy_rules/tiers.py#resolve | tests: none -->
 
-- `bin/dev-workspace` runs no `git worktree` command: a seat gets the folder that the caller gives.
+- `bin/ol-workspace` runs no `git worktree` command: a seat gets the folder that the caller gives.
 - `professional` asks `tiers.resolve` for the tier of the folder and is true at tier 3 and above and on an error; `personal` is true for a Git checkout that is not professional.
 - On `start`, `main` refuses a professional folder that has no team file of its own, and it refuses the control team (`engineer`: a control seat and an overseer) inside each Git repository, so these readers start in a team folder.
 - `worker_seat` refuses a professional folder for `add-worker` also.
@@ -424,7 +424,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 
 - `cmd_loop` runs `loop.sh` with the values of the profile in the environment: `LOOP_CAP` from `workers.limit`, `LOOP_PROOF` from `proof_line`, `LOOP_MODEL` from `workers.model`, and `LOOP_RUNTIME` or the seat variables from the worker runtime.
 - `proof_line` joins the cheap command and the proof command through `raspy-forge run light`.
-- `loop.sh` starts the worker of that runtime: one headless run, one seat through `dev-workspace add-worker`, or nothing for the runtime `hand`.
+- `loop.sh` starts the worker of that runtime: one headless run, one seat through `ol-workspace add-worker`, or nothing for the runtime `hand`.
 - On a passed `start`, `go` or `resume`, `cmd_loop` writes the file that `marker` names in the common Git folder, which `hooks/stop-check.sh` reads; on a passed `land`, `finish` or `close` it removes the file, and so does `cmd_end`.
 - `cmd_brief` prints a brief for one open task with its scope, the `workers.rules` of the profile (default `RULES`), the proof and the post command.
 - `end_rig` in `loop.sh` removes the check folder and the marker when a goal ends on the local base.
@@ -667,7 +667,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - `node_platform` gives the name of the Node distribution of the machine for the pinned runtime.
 - `stable_tree` gives the name of the tree that holds the plugins for a path that goes into a home or a settings file: for a release folder `<root>/releases/<name>` that the link `<root>/current` resolves to, it gives `<root>/current`; for each other tree, the tree itself.
 - `guardrails.PLUGIN` is the plugin rules below that stable tree, and `guardrails.RELEASES` is the folder of the releases, so that a link into an older release counts as a link of ours and is replaced.
-- `server_host` gives the host name of the server as a client machine reaches it: `RASPY_SERVER_HOST`, else `dev-server`.
+- `server_host` gives the host name of the server as a client machine reaches it: `RASPY_SERVER_HOST`, else `server`.
 - `SHELL_HOME` is the shell text of the active release and `expand` expands such a text as a shell does; only the test calls them today, and the hook settings hold the same text as a literal.
 - `tests/test_paths.py` also holds one test of the credential reader, which belongs to the accounts area.
 

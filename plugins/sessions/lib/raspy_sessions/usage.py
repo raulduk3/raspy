@@ -1,6 +1,6 @@
 """ai-usage: what each account has left, from the one usage record.
 
-Readings live in /var/lib/dev-server/usage/ACCOUNT.json (registry.paths()['usage']):
+Readings live in /var/lib/raspy/usage/ACCOUNT.json (registry.paths()['usage']):
 Claude from the status line of a running session (ol-status), Codex rate limits and
 OpenRouter credits from ol-login-root. A Claude reading is a snapshot with an age; it
 updates only while a session runs on that account. A window whose reset has passed is

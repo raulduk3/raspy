@@ -21,7 +21,7 @@
 #   - rm of the root, a system folder of the first level, the home or the folder of the homes, and of all
 #     the content of one of them; git add of a file with a secret name (.env, a private key, a key store);
 #   - writing, chmodding or executing project scripts from ~/Desktop;
-#   - a git worktree or clone in /tmp, /dev/shm or /run/user: memory on dev-server, and swept.
+#   - a git worktree or clone in /tmp, /dev/shm or /run/user: memory on the server, and swept.
 # The git and gh rules live in hooks/guard_git.py, and the delete rule and the secret file rule in
 # hooks/guard_files.py. They match command words, not text in quotes.
 # Tier 3 repositories (and a path with no tier) also refuse tool or model attribution and

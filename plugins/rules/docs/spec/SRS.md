@@ -911,10 +911,10 @@ The reasons:
 **TM-07.** If the OpenRig runtime of the platform is absent or gives no version, then the launcher MUST start no daemon and no seat.
 <!-- id: SRS-TM-07 | sdd: SDD-8.4 -->
 
-- Behavior: The launcher is the pair of commands rig and dev-workspace. Each runs OpenRig only from the runtime folder of the platform with the pinned Node version. Each accepts the installed OpenRig version and refuses none.
-- On failure: The command exits with one line that names the missing runtime, or that says that OpenRig gave no version. Where the daemon status has a text of a form that dev-workspace does not know, it exits with a line that names the text.
+- Behavior: The launcher is the pair of commands rig and ol-workspace. Each runs OpenRig only from the runtime folder of the platform with the pinned Node version. Each accepts the installed OpenRig version and refuses none.
+- On failure: The command exits with one line that names the missing runtime, or that says that OpenRig gave no version. Where the daemon status has a text of a form that ol-workspace does not know, it exits with a line that names the text.
 - Verified by: The launcher tests run against a runtime fixture that reports one of three versions or no version, and against a daemon status text of an unknown form.
-- Limits: The rig command examines only that the runtime is present. The dev-workspace command also examines that the runtime gives a version, and reads the daemon status text.
+- Limits: The rig command examines only that the runtime is present. The ol-workspace command also examines that the runtime gives a version, and reads the daemon status text.
 
 **TM-08.** When a command starts the seats of a rig, the launcher MUST ask the owner at the terminal to approve that rig.
 <!-- id: SRS-TM-08 | sdd: SDD-8.4, SDD-8.6 -->
@@ -934,7 +934,7 @@ The reasons:
 **TM-12.** If the plan of a seat start fails, then the launcher MUST NOT start that seat.
 <!-- id: SRS-TM-12 | sdd: SDD-8.6 -->
 
-- Behavior: The plan action of `dev-workspace` runs only the plan of the rig. The start action runs the same plan first and then the start, and it leaves each permission question of the rig to the owner.
+- Behavior: The plan action of `ol-workspace` runs only the plan of the rig. The start action runs the same plan first and then the start, and it leaves each permission question of the rig to the owner.
 - On failure: The command exits with a failure and makes no start call.
 - Verified by: A test where the plan fails and no start call follows.
 
@@ -964,7 +964,7 @@ The reasons:
 **TM-16.** Where the team folder holds a team specification, the launcher MUST start the team from that specification.
 <!-- id: SRS-TM-16 | sdd: SDD-8.6 -->
 
-- Actor: The owner, with `dev-workspace start engineer` and the rig name of the project.
+- Actor: The owner, with `ol-workspace start engineer` and the rig name of the project.
 - Behavior: The members keep the folders that the specification gives them. With no specification in the folder, the launcher starts the standard control rig under the name of the project.
 - On failure: A specification whose name differs from the requested rig name stops the command with status 2.
 - Verified by: Tests with a team folder that has a specification, with a different name in it, and with no specification.

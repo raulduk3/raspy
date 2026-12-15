@@ -14,7 +14,7 @@ from unittest import mock
 
 MENU = Path(__file__).resolve().parents[1] / 'bin/ai'
 # Commands that are not in this plugin. The menu finds them on the command path.
-OTHER_COMMANDS = ('rig', 'rig-shape', 'dev-workspace', 'new-repo', 'raspy-loop', 'ai-env', 'ai-jev', 'ol-login')
+OTHER_COMMANDS = ('rig', 'rig-shape', 'ol-workspace', 'new-repo', 'raspy-loop', 'ai-env', 'ai-jev', 'ol-login')
 # What `rig-shape list` gives, in its order.
 SHAPES = {'build': 'build: a control seat, an overseer and one worker seat per task.',
           'review': 'review: a control seat, two overseers and worker seats.',
@@ -221,7 +221,7 @@ class Menu(unittest.TestCase):
         self.assertIn('Which shape?', output)
         runs = self.runs(output)
         self.assertTrue(runs[0].endswith('bin/rig-shape write owner/repo build'))
-        self.assertTrue(runs[1].endswith(f'bin/dev-workspace start engineer --cwd {folder} --rig engineer-research-agent'))
+        self.assertTrue(runs[1].endswith(f'bin/ol-workspace start engineer --cwd {folder} --rig engineer-research-agent'))
         with mock.patch.object(self.menu, 'rigs', return_value=[]):
             declined = self.drive(self.menu.project_team, '1', '1', 'n', project=self.project)
             self.assertEqual(self.runs(declined), [])
@@ -252,7 +252,7 @@ class Menu(unittest.TestCase):
         self.assertIn(f"opens the team defined in {folder / 'rig.yaml'}", output)
         self.assertNotIn('Codex overseer', output)
         self.assertTrue(self.runs(output)[0].endswith(
-            f'bin/dev-workspace start engineer --cwd {folder} --rig engineer-research-agent'))
+            f'bin/ol-workspace start engineer --cwd {folder} --rig engineer-research-agent'))
 
     def test_a_project_team_is_reshaped_and_its_history_read_from_its_menu(self):
         with mock.patch.object(self.menu, 'seats', return_value=[]):
@@ -507,7 +507,7 @@ class Menu(unittest.TestCase):
         with self.open_goal():
             self.assertEqual(self.loop_runs('1', '5'), [f'{loop} fold owner/repo 1'])
             released = self.loop_runs('1', '4')
-            self.assertTrue(released[0].endswith('bin/dev-workspace remove-worker --rig engineer-research-agent '
+            self.assertTrue(released[0].endswith('bin/ol-workspace remove-worker --rig engineer-research-agent '
                                                  f'--cwd {self.project["root"]}/.claude/worktrees/loop-1-rules'))
             self.assertIn('diff feat/snake-game...feat/rules-1', self.loop_runs('1', '1')[0])
         with self.open_goal(seat=None, state='working'):
@@ -686,10 +686,21 @@ class Menu(unittest.TestCase):
             self.assertNotIn(absent, output)
         self.assertEqual(self.runs(output), ['brief', 'sudo -n /usr/local/bin/ol-hold stream off'])
 
+    def test_the_seat_command_has_its_older_name_where_only_that_one_is_on_the_path(self):
+        menu = load_menu()
+        with mock.patch.object(menu, 'machine', lambda name: '/x/' + name if name == 'dev-workspace' else None):
+            self.assertEqual(menu.seat_command(), 'dev-workspace')
+        with mock.patch.object(menu, 'machine', lambda name: '/x/' + name):
+            self.assertEqual(menu.seat_command(), 'ol-workspace')
+        with mock.patch.object(menu, 'machine', lambda name: None):
+            self.assertEqual(menu.seat_command(), 'ol-workspace')
+
     def test_the_hold_folder_is_a_setting_like_the_chat_folder(self):
+
         with mock.patch.dict(os.environ, {}, clear=False):
             os.environ.pop('OL_HOLD', None)
-            self.assertEqual(load_menu().HOLD, Path('/var/lib/dev-server/hold'))
+            # The folder with the older generic name is the default on a machine that has only that one.
+            self.assertIn(load_menu().HOLD, (Path('/var/lib/raspy/hold'), Path('/var/lib/dev-server/hold')))
             os.environ['OL_HOLD'] = str(self.root / 'switches')
             menu = load_menu()
         self.assertEqual(menu.HOLD, self.root / 'switches')

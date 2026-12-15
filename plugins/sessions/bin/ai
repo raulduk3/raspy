@@ -6,7 +6,7 @@ The home screen is short: the journal (write, the inbox, chat and search) where 
 machine layer is installed, the projects, the recent sessions, the roles and teams, the
 machine and the setup. A set of entries is one home entry that opens a list. The menu hands the
 terminal to the command that already does that job (ai-account, ai-session, agent,
-dev-workspace, rig, tmux, herdr, and the machine's note, say, recall, dash,
+ol-workspace, rig, tmux, herdr, and the machine's note, say, recall, dash,
 brief, ol-hold) and comes back when it exits. An entry whose command is not on the command
 path is not shown, and the inbox entry is shown where the inbox folder is present. It keeps
 no state of its own. `ai <text>` jumps straight to the project whose name matches.
@@ -84,6 +84,12 @@ def tool(name):
     return [machine(name) or name]
 
 
+def seat_command():
+    """The seat command of the machine layer. It had the name dev-workspace before; that name is used where
+    ol-workspace is not on the command path."""
+    return "ol-workspace" if machine("ol-workspace") or not machine("dev-workspace") else "dev-workspace"
+
+
 def have(name):
     return (ROOT / "bin" / name).is_file() or bool(machine(name))
 
@@ -118,7 +124,7 @@ def note(text):
 
 def ecosystem_report():
     """Read the machine contract before opening or reshaping teams. This is intentionally
-    read-only; repair stays in ai-env/dev-workspace/rig/herdr where each tool owns it."""
+    read-only; repair stays in ai-env/ol-workspace/rig/herdr where each tool owns it."""
     if DRY:
         return {'openrig': {'command': {'state': 'ok'}, 'runtime': {'state': 'ok'}, 'config': {'state': 'ok'},
                             'workspace': {'state': 'ok'}},
@@ -658,7 +664,7 @@ def project_team(project):
         if not (folder / "rig.yaml").is_file() and \
                 run(tool("rig-shape") + ["write", project["repo"] or project["root"], *shape]) != 0 and not DRY:
             return
-        if run(tool("dev-workspace") + ["start", ROLES["engineer"], "--cwd", folder, "--rig", team]) != 0 and not DRY:
+        if run(tool(seat_command()) + ["start", ROLES["engineer"], "--cwd", folder, "--rig", team]) != 0 and not DRY:
             return
     team_menu(team, project)
 
@@ -882,7 +888,7 @@ def worker_seat(project, team, action):
     if folder is None:
         return
     if action == "unseat":
-        run(tool("dev-workspace") + ["remove-worker", "--rig", team, "--cwd", folder], pause=True)
+        run(tool(seat_command()) + ["remove-worker", "--rig", team, "--cwd", folder], pause=True)
         marker = folder / ".worker-issue"
         issue = marker.read_text().strip() if marker.is_file() else (re.match(r"loop-(\d+)-", folder.name) or [None, None])[1]
         if issue and project["repo"]:
@@ -892,7 +898,7 @@ def worker_seat(project, team, action):
     client = choose("Which agent?", [("Claude", "claude"), ("Codex", "codex")])
     account = client and pick_account(client)
     if account:
-        run(tool("dev-workspace") + ["add-worker", client, "--rig", team, "--cwd", folder, "--account", account],
+        run(tool(seat_command()) + ["add-worker", client, "--rig", team, "--cwd", folder, "--account", account],
             pause=True)
 
 
@@ -1004,7 +1010,7 @@ def worker_menu(project, state, worker, team):
             session = f"workers-issue-{i}@{seat}"
             run(["tmux", "switch-client", "-t", session] if os.environ.get("TMUX") else ["tmux", "attach", "-t", session])
         elif pick == "release":
-            run(tool("dev-workspace") + ["remove-worker", "--rig", seat, "--cwd", folder], pause=True)
+            run(tool(seat_command()) + ["remove-worker", "--rig", seat, "--cwd", folder], pause=True)
             return
         elif pick == "seat":
             if not team_running(team):
@@ -1013,7 +1019,7 @@ def worker_menu(project, state, worker, team):
             client = choose("Which agent?", [("Claude", "claude"), ("Codex", "codex")])
             account = client and pick_account(client)
             if account:
-                run(tool("dev-workspace") + ["add-worker", client, "--rig", team, "--cwd", folder, "--account", account],
+                run(tool(seat_command()) + ["add-worker", client, "--rig", team, "--cwd", folder, "--account", account],
                     pause=True)
                 return
         elif pick == "resume":
@@ -1050,8 +1056,9 @@ def tasks_menu(project):
 
 JOURNAL = Path(os.environ.get("OL_JOURNAL", HOME / "journal"))
 INBOX = Path(os.environ.get("OL_INBOX", HOME / "inbox"))
-CHAT = os.environ.get("OL_CHAT", "/var/lib/dev-server/chat")
-HOLD = Path(os.environ.get("OL_HOLD", "/var/lib/dev-server/hold"))
+# The generic folder of the machine had the name /var/lib/dev-server before; it is used where the new one is absent.
+CHAT = os.environ.get("OL_CHAT") or str(paths.named("/var/lib/raspy/chat", "/var/lib/dev-server/chat"))
+HOLD = Path(os.environ.get("OL_HOLD") or paths.named("/var/lib/raspy/hold", "/var/lib/dev-server/hold"))
 
 
 def machine(command):

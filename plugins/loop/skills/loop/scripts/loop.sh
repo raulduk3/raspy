@@ -110,6 +110,14 @@ TIERS="$home/plugins/rules/lib/raspy_rules/tiers.py"
 settings_dir="$HOME/.config/raspy"; [ -d "$settings_dir" ] || [ ! -d "$HOME/.config/dev-platform" ] || settings_dir="$HOME/.config/dev-platform"
 state_dir="$HOME/.local/state/raspy"; [ -d "$state_dir" ] || [ ! -d "$HOME/.local/state/dev-platform" ] || state_dir="$HOME/.local/state/dev-platform"
 CONF="${RASPY_REPOS:-${DEV_PLATFORM_REPOS:-$settings_dir/repos.conf}}"
+# The seat command of the machine layer: RASPY_WORKSPACE (DEV_WORKSPACE before), else ol-workspace. The command had the
+# name dev-workspace before; that name is used where ol-workspace is not on the command path.
+workspace_command() {
+  local named="${RASPY_WORKSPACE:-${DEV_WORKSPACE:-}}"
+  if [ -n "$named" ]; then printf '%s\n' "$named"
+  elif command -v ol-workspace >/dev/null 2>&1 || ! command -v dev-workspace >/dev/null 2>&1; then echo ol-workspace
+  else echo dev-workspace; fi
+}
 if [ "${1:-}" = tier ]; then
   exec python3 -I "$TIERS" --conf "$CONF" "${2:?loop: tier <path|owner/repo>}"
 fi
@@ -687,7 +695,7 @@ launch_worker() {  # issue worktree model branch title [labels scope]: start a n
       pi_role="${LOOP_MODEL:-$(tier_role "$(jq -r '[.labels[].name]|join(",")' <<<"$(issue_json "$i")")")}"
       [ "$pi_role" != "feature, refactoring" ] || pi_role="rig worker"
     fi
-    DEV_WORKSPACE_PI_MODEL="$pi_role" "${DEV_WORKSPACE:-dev-workspace}" add-worker "${LOOP_SEAT_RUNTIME:-claude}" \
+    OL_WORKSPACE_PI_MODEL="$pi_role" DEV_WORKSPACE_PI_MODEL="$pi_role" "$(workspace_command)" add-worker "${LOOP_SEAT_RUNTIME:-claude}" \
       --rig "$LOOP_SEAT_RIG" --cwd "$wt" ${seat_account:+--account "$seat_account"} \
       --purpose "$(session_purpose "$branch")" --area "$(session_area "$scope" "$labels")" \
       || { echo "#$i: no seat confirmed in $LOOP_SEAT_RIG; the worktree stays at $wt"; return 0; }
@@ -959,9 +967,9 @@ PY
       if [ -n "$wt" ] && [ -f "$wt/.worker-blocked.md" ]; then echo "  #$i: blocked, not folded:"; sed 's/^/    /' "$wt/.worker-blocked.md"; continue; fi
       if [ -n "$wt" ] && grep -qsF 'OpenRig MANAGED BLOCK' "$wt/CLAUDE.md" "$wt/AGENTS.md"; then
         seat_rig="$(cat "$out/workers/$i.seat" 2>/dev/null || true)"
-        if [ -z "$seat_rig" ]; then echo "  #$i: a seat is still attached to $wt; dev-workspace remove-worker --rig <rig> --cwd $wt first"; continue; fi
-        "${DEV_WORKSPACE:-dev-workspace}" remove-worker --rig "$seat_rig" --cwd "$wt" >/dev/null ||
-          { echo "  #$i: could not release its seat in $seat_rig; dev-workspace remove-worker --rig $seat_rig --cwd $wt"; continue; }
+        if [ -z "$seat_rig" ]; then echo "  #$i: a seat is still attached to $wt; ol-workspace remove-worker --rig <rig> --cwd $wt first"; continue; fi
+        "$(workspace_command)" remove-worker --rig "$seat_rig" --cwd "$wt" >/dev/null ||
+          { echo "  #$i: could not release its seat in $seat_rig; ol-workspace remove-worker --rig $seat_rig --cwd $wt"; continue; }
         echo "  #$i: released its seat in $seat_rig"
       fi
       if git -C "$dir" diff "$rig"..."$c" | grep -qE '^\+.*OpenRig MANAGED BLOCK|^\+\+\+ b/\.openrig/'; then echo "  #$i: $b commits OpenRig's managed context; fix the branch first"; continue; fi

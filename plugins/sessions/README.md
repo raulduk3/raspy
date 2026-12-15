@@ -43,7 +43,7 @@ The plugin uses the base modules of the plugin `rules` (`raspy_rules`). A comman
 
 `ai-title-bundle` adds the words of the owner and, with `--client`, the STE writing standard. These are personal files of the session entry, `owner-words.md` and `ste100.md`, and are not in a plugin. `RASPY_SESSION_ENTRY` names the folder that holds them. Without the variable or a file, the bundle has no owner words (or no writing standard) and writes a note to stderr.
 
-The menu finds the commands of the other plugins and of the machine by their names on the command path: `raspy-loop` and `new-repo` (plugin `loop`), `rig`, `rig-shape` and `dev-workspace` (the teams), `ai-env`, `ai-jev`, `ol-login`, `agent` and the commands of the journal. A machine that does not have a command does not show its entries.
+The menu finds the commands of the other plugins and of the machine by their names on the command path: `raspy-loop` and `new-repo` (plugin `loop`), `rig`, `rig-shape` and `ol-workspace` (the teams), `ai-env`, `ai-jev`, `ol-login`, `agent` and the commands of the journal. A machine that does not have a command does not show its entries.
 
 These parts are not in the plugin and stay with the machine:
 
@@ -60,12 +60,12 @@ These parts are not in the plugin and stay with the machine:
 | `~/.config/raspy/accounts.json` | The account bindings of the menu. |
 | `~/.config/raspy/account-selection.json` | The account that the owner selected for each provider. |
 | `~/.config/raspy/roles.json` | The role names of the machine. Optional. |
-| `OL_HOLD` | The folder of the hold switches that the menu `ai` reads (`local-model`, `stream`). The default is `/var/lib/dev-server/hold`. `OL_CHAT` gives the chat folder in the same way. |
+| `OL_HOLD` | The folder of the hold switches that the menu `ai` reads (`local-model`, `stream`). The default is `/var/lib/raspy/hold`. `OL_CHAT` gives the chat folder in the same way. |
 | `RASPY_LAUNCH_USER` | The user that `ai-account run` gives to the launcher (`agent USER CWD -- ARGS`). The default is the user that runs the command. |
-| `RASPY_SERVER_HOST` | The host name of the server in the remote rule of `ai-title-bundle --client` (`ssh HOST`). The default is `dev-server`. |
+| `RASPY_SERVER_HOST` | The host name of the server in the remote rule of `ai-title-bundle --client` (`ssh HOST`). The default is `server`. |
 | `RASPY_SESSION_ENTRY` | The folder of the personal session entry, with `owner-words.md` and `ste100.md`, for `ai-title-bundle`. Optional. |
 | `~/.local/state/raspy/` | The session index. |
-| `/var/lib/dev-server/accounts`, `/var/lib/dev-server/usage` | The sign-in records and the usage record of the machine. A user can move them with `OL_ACCOUNTS_STATE` and `OL_USAGE_DIR`; root cannot. |
+| `/var/lib/raspy/accounts`, `/var/lib/raspy/usage` | The sign-in records and the usage record of the machine. A user can move them with `OL_ACCOUNTS_STATE` and `OL_USAGE_DIR`; root cannot. |
 
 ## Names that will change
 

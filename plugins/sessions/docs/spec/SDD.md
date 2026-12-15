@@ -136,7 +136,7 @@ How the plugin sessions is built to meet each requirement of [SRS.md](SRS.md), i
 - `default_model` asks `pstack-model`, by its name on the command path, for the model of the line `judgment and prose`.
 - `launch_user` gives the user for the launcher: `RASPY_LAUNCH_USER`, else the user that runs the command.
 - `main` then replaces the process with the launcher command `agent USER CWD --` and gives it `OL_MODEL`, the named `OL_ACCOUNT` and the `RASPY_SESSION_` variables; it does not resolve and holds no credential.
-- `resolve_account_plan` of `bin/dev-workspace` runs the same `configuration_check` before it asks `registry.resolve` for a seat.
+- `resolve_account_plan` of `bin/ol-workspace` runs the same `configuration_check` before it asks `registry.resolve` for a seat.
 - The launcher command is not in this repository.
 
 #### SDD-9.7 The sign-in command and the status table
@@ -355,7 +355,7 @@ How the plugin sessions is built to meet each requirement of [SRS.md](SRS.md), i
 - The rule names the naming document in words (`guardrails.NAMING_IN_WORDS`), with no path of the machine that makes the bundle, and `status` of the installer looks for `guardrails.NAMING_CORE` in the block of a platform home.
 - `entry_text` reads a file of the session entry from the folder that `RASPY_SESSION_ENTRY` names; without the variable or the file, it gives no text and writes a note to stderr.
 - With `--client` it adds the files of `CLIENT_FILES`, the commit rule, the remote rule and the writing standard from `ste100.md` of the session entry.
-- The remote rule names the host of `raspy_rules.paths.server_host`: `RASPY_SERVER_HOST`, else `dev-server`. Without that file, the installer adds no writing standard and `status` does not ask for it.
+- The remote rule names the host of `raspy_rules.paths.server_host`: `RASPY_SERVER_HOST`, else `server`. Without that file, the installer adds no writing standard and `status` does not ask for it.
 - The installer writes the files below `~/.local/share/raspy-naming`.
 - An install with the older name `dev-platform-naming` gets the present names when the installer runs again: the hook lines, the marks of the block in each prompt file and `core.hooksPath`. The installer removes no folder; it prints a note about the older folder.
 - `add_hooks` removes an older copy of a hook from each event and adds one group; `add_rule` puts the rule between two marks and adds none where the block of the platform is present; `write` copies a file to the backup folder and then replaces it.
@@ -445,7 +445,7 @@ How the plugin sessions is built to meet each requirement of [SRS.md](SRS.md), i
 - `ecosystem_report` reads `ai-env doctor --json`, and `bad_state` returns each named part whose state is not `ok` or `unavailable`.
 - `ensure_team_contract` stops `project_team` before a start; `ensure_panel_contract` stops `show_in_herdr`, and `team_menu` then opens the seat in tmux.
 - `team_for` and `team_project` join a project and a team through the file `project` of the team folder (`TEAMS`), else through `team_name`.
-- `project_team` asks for the shape (`pick_shape`), writes the record, runs `rig-shape write` and `dev-workspace start`.
+- `project_team` asks for the shape (`pick_shape`), writes the record, runs `rig-shape write` and `ol-workspace start`.
 - `seat_state` gives the text of a seat and uses `exited_to_shell`, which compares the foreground processes of the terminal with the process of the `tmux` pane; `relaunch` closes such a session, takes a snapshot and launches the seat.
 
 #### SDD-14.16 The team space in herdr
@@ -473,5 +473,5 @@ How the plugin sessions is built to meet each requirement of [SRS.md](SRS.md), i
 - `inbox_menu` lists the files of the inbox, and `proposal` reads the kind of a proposal of a role from the file name.
 - `take_line` adds a proposed journal line with `note` and calls `file_away`, which moves the file to `archive/inbox` beside the inbox.
 - `machine_menu` checks the command of each part again; `hold_menu` and `hold_state` read the hold files and switch through `sudo -n /usr/local/bin/ol-hold`.
-- `CHAT` and `HOLD` are the folders of `OL_CHAT` and `OL_HOLD`; the defaults are `/var/lib/dev-server/chat` and `/var/lib/dev-server/hold`.
+- `CHAT` and `HOLD` are the folders of `OL_CHAT` and `OL_HOLD`; the defaults are `/var/lib/raspy/chat` and `/var/lib/raspy/hold`.
 - `sessions_menu` with `pi` lists the Pi sessions of the roles, and `worker_menu` runs the drop verb of the loop after `confirm`.

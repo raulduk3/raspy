@@ -367,7 +367,7 @@ The reasons:
 <!-- id: SRS-AC-22 | sdd: SDD-9.6, SDD-8.7 -->
 
 - Behavior: The check reads the client settings files of the work folder and of each folder above it. The refusal names the file and gives no value.
-- Observable: `ai-account run` and `dev-workspace --account` exit with 2 and print the name of the file.
+- Observable: `ai-account run` and `ol-workspace --account` exit with 2 and print the name of the file.
 - Verified by: A test that starts the run command, and a test that starts a seat, each in a folder with a settings file that sets a provider address.
 
 **AC-23.** When the owner starts a session with the account command, the command MUST give the launcher the account and the model as names only.
@@ -1108,7 +1108,7 @@ The reasons:
 <!-- id: SRS-RL-42 | sdd: SDD-14.15 -->
 
 - Behavior: The team has the name `engineer-<project>` and its folder is in the teams folder. Where the folder holds a team definition, the menu starts it; else the owner selects a shape and a runtime first.
-- Observable: The menu asks before the start and then runs `dev-workspace start` with the team folder and the team name.
+- Observable: The menu asks before the start and then runs `ol-workspace start` with the team folder and the team name.
 - Verified by: tests of a first start, of a start with a definition in the team folder and of a refused start.
 
 **RL-43.** Where a team folder records a repository, the menu MUST use that team for the project of that repository.

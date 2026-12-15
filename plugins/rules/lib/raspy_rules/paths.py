@@ -77,6 +77,7 @@ def rigs():
 
 
 def checkout():
+    # The default is the older generic name of the machine. A machine layer gives the folder with the variable.
     return Path(machine('CHECKOUT') or Path.home() / 'dev/dev-server').expanduser()
 
 
@@ -95,8 +96,8 @@ def stable_tree(tree):
 
 def server_host():
     """The host name of the server that carries the platform, as a client machine reaches it (`ssh HOST`).
-    RASPY_SERVER_HOST gives it; the default is dev-server."""
-    return variable('SERVER_HOST') or 'dev-server'
+    RASPY_SERVER_HOST gives it; the default is server."""
+    return variable('SERVER_HOST') or 'server'
 
 
 def pi_runtimes():
@@ -107,7 +108,9 @@ def openrig_runtime():
     return share() / 'openrig-runtime'
 
 
-SEAT_BIN = '/usr/local/lib/dev-server/seat-bin'
+SEAT_BIN = '/usr/local/lib/raspy/seat-bin'
+# The generic folder of the machine had the name dev-server before; it is used where the new one is absent.
+OLDER_SEAT_BIN = '/usr/local/lib/dev-server/seat-bin'
 
 
 def daemon_path(*first):
@@ -115,13 +118,13 @@ def daemon_path(*first):
     (`claude` and `codex` that start a seat through the launcher, on a resolved account and its
     stored login) come before anything else, then `first`, then the caller's PATH. Only here:
     nobody else's PATH carries them. RASPY_SEAT_BIN moves them for tests."""
-    seat = Path(variable('SEAT_BIN') or SEAT_BIN)
+    seat = Path(variable('SEAT_BIN') or named(SEAT_BIN, OLDER_SEAT_BIN))
     parts = [str(seat)] if seat.is_dir() else []
     return os.pathsep.join([*parts, *map(str, first), os.environ.get('PATH', '')])
 
 
 def node_platform():
-    """The Node distribution name for this machine: linux-arm64 on dev-server, darwin-arm64 on a Mac."""
+    """The Node distribution name for this machine: linux-arm64 on the server, darwin-arm64 on a Mac."""
     system = {'Darwin': 'darwin', 'Linux': 'linux'}.get(platform.system(), platform.system().lower())
     machine = {'aarch64': 'arm64', 'arm64': 'arm64', 'x86_64': 'x64', 'AMD64': 'x64'}.get(
         platform.machine(), platform.machine())

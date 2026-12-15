@@ -92,7 +92,7 @@ class RegistryTest(Fake):
         self.assertEqual(merged['accounts'][0]['expected_identity'], 'owner@example.invalid')
 
     def test_merge_over_a_registry_without_billing_shows_pi_on_anthropic_as_metered(self):
-        # The live registry on dev-server was written before billing existed; the next
+        # The live registry on the server was written before billing existed; the next
         # merge must bring it in, and status must then say metered.
         live = json.loads(registry.TEMPLATE.read_text())
         for entry in live['accounts']:

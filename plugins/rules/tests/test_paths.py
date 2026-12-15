@@ -28,7 +28,7 @@ class Paths(unittest.TestCase):
 
     def test_the_server_host_is_a_setting_with_dev_server_as_default(self):
         with mock.patch.dict(os.environ, {}, clear=True):
-            self.assertEqual(paths.server_host(), 'dev-server')
+            self.assertEqual(paths.server_host(), 'server')
         with mock.patch.dict(os.environ, {'RASPY_SERVER_HOST': 'build-host'}, clear=True):
             self.assertEqual(paths.server_host(), 'build-host')
 

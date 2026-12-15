@@ -69,7 +69,7 @@ class TitleBundle(unittest.TestCase):
         self.assertIn('] fix(login): Fix the login redirect bug · ', title)
 
     def test_status_accepts_the_platform_block_that_imports_the_owner_words(self):
-        # 2026-11-17, dev-server: ai-guardrails writes the naming rule and an import of the word list.
+        # 2026-11-17, the server: ai-guardrails writes the naming rule and an import of the word list.
         # status looked for the word list as text and said "no naming rule".
         sys.path.insert(0, str(RULES / 'lib'))
         from raspy_rules.guardrails import NAMING_RULE
@@ -174,7 +174,7 @@ class ClientBundle(unittest.TestCase):
             self.assertNotIn('session title: begin', text)
             self.assertNotIn('old rule', text)
             self.assertEqual(text.count('client rules: begin'), 1)
-            self.assertIn('runs on dev-server over SSH', text)
+            self.assertIn('runs on server over SSH', text)
             self.assertIn('no Co-Authored-By trailer', text)
             self.assertIn('purpose(area)', text)
             self.assertEqual(text.count('## Ask first'), 1)
@@ -272,11 +272,11 @@ class ClientBundle(unittest.TestCase):
         self.assertNotIn(str(ROOT / 'docs/session-naming.md'), text)
 
     def test_the_remote_rule_names_the_server_host_of_the_setting(self):
-        self.assertIn('`ssh dev-server`', bundle(self, '--client').stdout)
+        self.assertIn('`ssh server`', bundle(self, '--client').stdout)
         made = bundle(self, '--client', RASPY_SERVER_HOST='build-host')
         self.assertIn('runs on build-host over SSH', made.stdout)
         self.assertIn('`ssh build-host`', made.stdout)
-        self.assertNotIn('dev-server over SSH', made.stdout)
+        self.assertNotIn('server over SSH', made.stdout)
 
     def test_plain_bundle_has_no_client_parts(self):
         text = bundle(self).stdout

@@ -4,7 +4,7 @@ One store for every harness (Claude Code, Codex, Pi) in every home on the machin
 owner's own home is scanned directly; the sessions of his roles Engineer and Ops are in it. The
 home of the agent user assistant is read only by that agent: `ai-session export` runs as the agent
 and prints its sessions, readable text included; `ai-session ingest --owner AGENT` runs as the
-owner and files them here. Root pipes one into the other (dev-server's ol-sessions-sync); nobody
+owner and files them here. Root pipes one into the other (the server's ol-sessions-sync); nobody
 reads another's home. The old sessions of the removed users engineer and ops stay in the index
 with their text, but they cannot be resumed.
 """

@@ -27,7 +27,7 @@ DEFAULT_PRICE_MICROS_PER_MILLION = 42_000
 DEFAULT_MONTHLY_LIMIT_MICROS = 10_000_000
 SECRET_NAME = 'raspy-jev'
 # Jev through OpenRouter (owner, 2026-10-14): TypeSafe's Jev Router on the one OpenRouter key, no
-# Jev account. On dev-server the key stays with the local proxy (jev-proxy); elsewhere a caller
+# Jev account. On the server the key stays with the local proxy (jev-proxy); elsewhere a caller
 # may name OpenRouter itself and pass OPENROUTER_API_KEY.
 OPENROUTER_URL = 'http://127.0.0.1:8741/v1/chat/completions'
 OPENROUTER_MODEL = 'typesafe/jev-router'

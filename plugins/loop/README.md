@@ -52,7 +52,7 @@ Some steps call a command of a different tool on the command path. Each one is o
 
 - `ai-account`: the account of a headless worker. Without it, `go`, `resume` and `tick` start no worker.
 - `pstack-model`: the model of a worker. Without it, set `LOOP_MODEL`.
-- `dev-workspace` and `rig`: a worker as a seat of a running OpenRig team (`LOOP_SEAT_RIG`).
+- `ol-workspace` and `rig`: a worker as a seat of a running OpenRig team (`LOOP_SEAT_RIG`).
 - `LOOP_PISEAT`: the path of the Pi seat module of the team tools, for a headless Pi worker (`LOOP_RUNTIME=pi`).
 
 ## Settings

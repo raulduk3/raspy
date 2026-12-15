@@ -10,7 +10,7 @@ The doctor makes no model call.
 ## ai-session
 
 The scanner also reads native Claude/Codex home locators from the non-secret
-`/var/lib/dev-server/accounts/registry.json` registry. Shared/default homes are deduplicated;
+`/var/lib/raspy/accounts/registry.json` registry. Shared/default homes are deduplicated;
 isolated homes retain separate native identities. Missing stores remain unavailable,
 not deleted. Discovery does not read credential files or verify the current account.
 Claude resume plans for isolated stores include the corresponding `CLAUDE_CONFIG_DIR`.
@@ -33,7 +33,7 @@ ai-session resume ID [--execute]
 
 `list` returns at most 20 matches by default. `--search` matches a case-insensitive
 substring in title, native ID, working directory or owner, never transcript content (use
-dev-server's `recall` for that; it searches the `text/` folder). `--limit 0`
+the server's `recall` for that; it searches the `text/` folder). `--limit 0`
 explicitly requests all matches; JSON includes `total` and `has_more`. Text rows truncate
 long titles and paths for readability.
 
@@ -52,7 +52,7 @@ agent, so the agent exports and the owner files:
     runuser -u assistant -- ai-session export --home /home/assistant --since EPOCH \
       | runuser -u owner -- ai-session ingest --owner assistant [--launch kind=chat ...]
 
-dev-server's `ol-sessions-sync` (root) runs that for each agent at the end of every `agent`
+the server's `ol-sessions-sync` (root) runs that for each agent at the end of every `agent`
 launch and on a timer. `export` writes nothing; it renders text only for transcripts
 changed since `--since`, and the index keeps earlier text otherwise. Ingested sources are
 named `AGENT:SOURCE`; a complete export that no longer lists a session marks it `stale`

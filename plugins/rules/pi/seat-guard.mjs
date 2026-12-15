@@ -7,7 +7,7 @@
  *  `codemode` tool makes is a tool call too. If the script cannot run, the command is refused:
  *  a guard that fails open is no guard. A `!` command is the user's own command, not a tool call,
  *  and does not come here. A seat loads the extension from its own Pi agent folder, which
- *  `dev-workspace add-worker pi` and the loop write before the seat starts. The owner's Pi loads
+ *  `ol-workspace add-worker pi` and the loop write before the seat starts. The owner's Pi loads
  *  it from the `extensions` list of ~/.pi/agent/settings.json, which `ai-guardrails install` keeps. */
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";

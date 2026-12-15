@@ -178,7 +178,7 @@ A second module, `lib/ai_ecosystem/specwrite.py`, holds the commands that explai
 <!-- id: SDD-4.12 | implements: SRS-SC-07, SRS-SC-32, SRS-SC-65, SRS-SC-66 | code: skills/loop/scripts/loop.sh | tests: none -->
 
 - The verb `fold` of `loop.sh` needs a clean goal worktree.
-- For each task it takes the commit of the slot (`slot_head`) and goes through the refusals in order: no commit, a live worker, `.worker-blocked.md`, a seat that is still attached (it calls `dev-workspace remove-worker` where the ledger names the team), managed context in the diff, uncommitted changes, a `.worker-*` file in the diff.
+- For each task it takes the commit of the slot (`slot_head`) and goes through the refusals in order: no commit, a live worker, `.worker-blocked.md`, a seat that is still attached (it calls `ol-workspace remove-worker` where the ledger names the team), managed context in the diff, uncommitted changes, a `.worker-*` file in the diff.
 - Then come the specification rules: `spec-guard.py` of area LP where the registry sets the domains layout or frozen decisions, and for a task with no `spec` label a `git diff -U0` of the specification, decision and task folders in which only trace comment lines and lock lines are permitted.
 - A small Python step compares each changed path with the prefixes of the `Scope:` line.
 - `git merge --squash` and one `git commit -F` make the commit in the goal worktree; a conflict is undone with `git reset --hard`.
@@ -439,7 +439,7 @@ A second module, `lib/ai_ecosystem/specwrite.py`, holds the commands that explai
 
 - `cmd_loop` runs `loop.sh` with the values of the profile in the environment: `LOOP_CAP` from `workers.limit`, `LOOP_PROOF` from `proof_line`, `LOOP_MODEL` from `workers.model`, and `LOOP_RUNTIME` or the seat variables from the worker runtime.
 - `proof_line` joins the cheap command and the proof command through `raspy-forge run light`.
-- `loop.sh` starts the worker of that runtime: one headless run, one seat through `dev-workspace add-worker`, or nothing for the runtime `hand`.
+- `loop.sh` starts the worker of that runtime: one headless run, one seat through `ol-workspace add-worker`, or nothing for the runtime `hand`.
 - On a passed `start`, `go` or `resume`, `cmd_loop` writes the file that `marker` names in the common Git folder, which `hooks/stop-check.sh` reads; on a passed `land`, `finish` or `close` it removes the file, and so does `cmd_end`.
 - `cmd_brief` prints a brief for one open task with its scope, the `workers.rules` of the profile (default `RULES`), the proof and the post command.
 - `end_rig` in `loop.sh` removes the check folder and the marker when a goal ends on the local base.
@@ -525,7 +525,7 @@ A second module, `lib/ai_ecosystem/specwrite.py`, holds the commands that explai
 - A free slot and each other detached worktree are refused.
 - `worker_seat` refuses a professional checkout, a rig that is not one running rig (`running_rig_id`) and a seat that exists; a Pi worker gets its model from `piseat.model` and its agent folder from `piseat.prepare`.
 - It adds `.openrig/` and the local Claude settings file to the exclude file of the repository, writes the member fragment (the worker agent, the runtime, the folder, the policy line for a personal checkout) to the state folder and runs `rig add <rig> workers <fragment>` one time.
-- It then reads `seat_names` each three seconds until the seat shows or `DEV_WORKSPACE_ADD_WAIT` ends, and `seat_session_env` and `name_tmux_window` give the seat its naming context of area SE.
+- It then reads `seat_names` each three seconds until the seat shows or `OL_WORKSPACE_ADD_WAIT` ends, and `seat_session_env` and `name_tmux_window` give the seat its naming context of area SE.
 - For `remove-worker` it runs `rig remove` where the seat exists, and `strip_managed_blocks` removes each block that `MANAGED_BLOCK` matches from `CLAUDE.md` and `AGENTS.md` and deletes a file with no other text.
 - The loop script calls `add-worker` for a seat worker (`LOOP_SEAT_RIG`) and `remove-worker` at the fold.
 

@@ -70,7 +70,7 @@ The settings of a project are in its record, `~/.config/raspy/projects/<name>.js
 | Setting | Default | What it gives |
 | --- | --- | --- |
 | `~/.config/raspy/roles.json` | the generic names `assistant`, `engineer`, `ops` | The name of each role on this machine, for example `{"assistant": "NAME", "engineer": "NAME", "ops": "NAME"}`. A name is a lowercase slug; a bad entry keeps the generic name. `lib/raspy_rules/roles.py` is the one reader: the choice of `ai-guardrails --role`, the plugin `sessions` and `new-repo` of the plugin `loop` use it. A shell command runs `python3 roles.py ROLE`. |
-| `RASPY_SERVER_HOST` | `dev-server` | The host name of the server, as a client machine reaches it. The error of `ai-jev` when the proxy cannot be reached and the remote rule of `ai-title-bundle` (plugin `sessions`) name it. `paths.server_host()` reads it. |
+| `RASPY_SERVER_HOST` | `server` | The host name of the server, as a client machine reaches it. The error of `ai-jev` when the proxy cannot be reached and the remote rule of `ai-title-bundle` (plugin `sessions`) name it. `paths.server_host()` reads it. |
 
 ### Files of the plugin sessions
 

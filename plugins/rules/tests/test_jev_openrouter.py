@@ -58,13 +58,13 @@ class JevOpenRouter(unittest.TestCase):
         headers, body = Stand.seen[0]
         self.assertEqual(body['model'], 'typesafe/jev-router')
         self.assertEqual(body['response_format']['type'], 'json_schema')
-        self.assertNotIn('authorization', {k.lower() for k in headers})   # the proxy holds the key on dev-server
+        self.assertNotIn('authorization', {k.lower() for k in headers})   # the proxy holds the key on the server
         usage = jev.read_usage()
         self.assertEqual((usage['calls'], usage['spent_micros']), (1, 4))
 
     def test_an_unreachable_proxy_names_the_server_host_of_the_setting(self):
         closed = 'http://127.0.0.1:9/v1/chat/completions'
-        for env, host in (({}, 'dev-server'), ({'RASPY_SERVER_HOST': 'build-host'}, 'build-host')):
+        for env, host in (({}, 'server'), ({'RASPY_SERVER_HOST': 'build-host'}, 'build-host')):
             with self.subTest(host=host), mock.patch.dict(os.environ, env):
                 if not env:
                     os.environ.pop('RASPY_SERVER_HOST', None)

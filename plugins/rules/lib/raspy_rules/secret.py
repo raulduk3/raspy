@@ -1,7 +1,7 @@
 """Read a secret the launcher handed to this process. The one place the platform reads one.
 
-On the Mac these lived in the login Keychain. On dev-server a secret is a root-owned 0600 file
-(kept in /etc/dev-server/accounts as ID.key, written only by ol-login) and reaches a process the
+On the Mac these lived in the login Keychain. On the server a secret is a root-owned 0600 file
+(kept in /etc/raspy/accounts as ID.key, written only by ol-login) and reaches a process the
 way Claude tokens do: the launcher passes it as a systemd credential, so it appears read-only
 at $CREDENTIALS_DIRECTORY/<name> for that process alone. Nothing here writes, copies or prints
 one; a missing secret is None, and the caller says which name is missing.
@@ -66,5 +66,5 @@ def available(name):
     return read(name) is not None
 
 
-HOW = ('the owner stores it once through ol-login (a hidden prompt on dev-server, kept by root); '
+HOW = ('the owner stores it once through ol-login (a hidden prompt on the server, kept by root); '
        'the launcher hands it to the process that needs it')

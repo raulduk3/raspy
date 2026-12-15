@@ -139,7 +139,7 @@ records the passing tree), writes `.worker-pr.md` with the four template section
 outside its scope, or the task already done, writes `.worker-blocked.md` and stops.
 
 With `LOOP_SEAT_RIG=<running rig>`, dispatch gives each task an interactive seat in that rig's
-`workers` pod (`dev-workspace add-worker`; `LOOP_SEAT_RUNTIME` claude, codex or pi; a Codex seat takes
+`workers` pod (`ol-workspace add-worker`; `LOOP_SEAT_RUNTIME` claude, codex or pi; a Codex seat takes
 `LOOP_SEAT_ACCOUNT` or its native home) and records the rig, so fold can release the seat.
 
 With `LOOP_RUNTIME=pi`, a headless worker is one Pi run on the OpenRouter key instead of Claude
@@ -148,7 +148,7 @@ without it), the model is the model file's line for the task resolved for openro
 platform guard, the advice tool and the turn and billed-token caps (`LOOP_WORKER_TOKEN_LIMIT`)
 load as Pi extensions. A
 blocked worker is never folded, so its seat stays until the owner or control seat releases it with
-`dev-workspace remove-worker --rig <rig> --cwd <worktree>`. See `docs/rig-working-branches.md`.
+`ol-workspace remove-worker --rig <rig> --cwd <worktree>`. See `docs/rig-working-branches.md`.
 
 ## Other verbs
 

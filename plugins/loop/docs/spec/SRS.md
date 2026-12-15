@@ -1396,7 +1396,7 @@ The reasons:
 **TM-22.** When the owner adds a worker seat, the launcher MUST put one seat for that worktree in the workers pod of the running rig.
 <!-- id: SRS-TM-22 | sdd: SDD-8.9 -->
 
-- Actor: The owner or the loop, with `dev-workspace add-worker`.
+- Actor: The owner or the loop, with `ol-workspace add-worker`.
 - Behavior: The seat works in the worktree and takes its name from the task number of the worktree. One worktree has one seat. A worktree on a branch gives the task number in its folder name, and a slot of the loop gives it in its task mark.
 - Observable: The command prints the seat, the branch or the slot, the account and the command that attaches the terminal of the seat.
 - On failure: A folder that is not a linked worktree on a branch or a slot with a task, a rig that is not one running rig and a second seat for the worktree each stop the command with status 2.
