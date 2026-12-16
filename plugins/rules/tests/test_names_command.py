@@ -67,7 +67,29 @@ class NamesCommand(unittest.TestCase):
         self.assertEqual(list((self.home / '.config/raspy').iterdir()), [])
         self.assertTrue((self.home / '.local/state/raspy/state').is_file())   # the other folders moved
 
+    def test_a_new_name_that_is_a_link_to_the_older_folder_is_moved_also(self):
+        for folder in self.folders():
+            (folder / 'raspy').symlink_to('dev-platform')
+        self.assertEqual(paths.settings(self.home), self.home / '.config/raspy')   # each reader uses the new name now
+        shown = self.run_command()
+        self.assertEqual(shown.returncode, 0, shown.stderr)
+        self.assertEqual(shown.stdout.count('which is now a link to it'), 4)
+        self.assertIn('4 folder(s) to move. Nothing changed.', shown.stdout)
+        for folder in self.folders():
+            self.assertTrue((folder / 'raspy').is_symlink() and not (folder / 'dev-platform').is_symlink())
+        done = self.run_command('--apply')
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(done.stdout.count('moved to'), 4)
+        for folder in self.folders():
+            self.assertTrue((folder / 'raspy').is_dir() and not (folder / 'raspy').is_symlink())
+            self.assertTrue((folder / 'dev-platform').is_symlink())
+        self.assertTrue((self.home / '.config/dev-platform/repos.conf').is_file())
+        again = self.run_command('--apply')
+        self.assertEqual(again.returncode, 0, again.stderr)
+        self.assertEqual(again.stdout.count(': done'), 4)
+
     def test_a_machine_with_no_older_folder_has_no_step(self):
+
         empty = self.tmp / 'empty'
         empty.mkdir()
         done = subprocess.run([sys.executable, '-I', str(ROOT / 'bin/raspy-names'), '--home', str(empty), '--system', str(empty),

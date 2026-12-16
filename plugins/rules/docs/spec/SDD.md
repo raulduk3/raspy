@@ -652,8 +652,8 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 
 - `bin/raspy-names` takes the options `--apply`, `--home` and `--system`. `places` gives each pair of an older folder and a new folder; the settings folder is last, because it holds the registry.
 - `registry` reads the checkouts from the file of `RASPY_REPOS` (or of its older name), else from `repos.conf` of the settings folder with the new name or the older name.
-- `state` gives `absent`, `done`, `move`, `both` or `link` for one pair. A link with the older name that points to the new folder is `done`.
-- `move` renames the folder and makes the link. A `PermissionError` gives the state `no permission`.
+- `state` gives `absent`, `done`, `move`, `alias`, `both` or `link` for one pair. A link with the older name that points to the new folder is `done`. A link with the new name that points to the older folder is `alias`.
+- `move` renames the folder and makes the link. For the state `alias` it first removes the link with the new name; the link comes back if the folder cannot get the new name. A `PermissionError` gives the state `no permission`.
 - `main` prints one line for each pair. It returns 1 when a pair has the state `both`, `link` or `no permission`.
 
 ## 14. Release and machine

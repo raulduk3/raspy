@@ -7,6 +7,10 @@ folder. Thus a tool of an older version, and a program that has a file of the fo
 that the machine has with the two names is not changed: the command names it and exits with 1. The command is safe
 to run again: a folder that it moved is `done`.
 
+A machine can have the new name as a link to the older folder, so that each reader can use the new name before the
+move. The command moves such a folder also: it removes the link, gives the folder the new name and leaves a link with
+the older name.
+
 The folders: <system>/dev-platform (/etc), the folder dev-platform in the Git folder of each repository of the
 registry, ~/.local/state/dev-platform and ~/.config/dev-platform. A user who cannot write the system folder gets the
 line `no permission` for it. The folders of the naming installer are not in the list: run ai-title-bundle again."""
@@ -20,6 +24,7 @@ TEXT = {
     'absent': 'absent; no step',
     'done': 'done',
     'move': 'to move to {new}',
+    'alias': 'to move to {new}, which is now a link to it',
     'moved': 'moved to {new}; a link stays at the older name',
     'both': 'not changed: {new} is also there; join the two folders by hand',
     'link': 'not changed: it is a link to a different place',
@@ -49,17 +54,29 @@ def places(home, system):
 
 
 def state(old, new):
-    """absent, done, move, both or link for one pair."""
+    """absent, done, move, alias, both or link for one pair. alias: the new name is a link to the older folder."""
     if old.is_symlink():
         return 'done' if new.exists() and old.resolve() == new.resolve() else 'link'
     if not old.exists():
         return 'done' if new.exists() else 'absent'
+    if new.is_symlink() and new.resolve() == old.resolve():
+        return 'alias'
     return 'both' if new.exists() or new.is_symlink() else 'move'
 
 
-def move(old, new):
+def move(old, new, alias=False):
+    """Give the folder the new name and leave a link at the older name. With `alias`, the new name is a link to the
+    folder: the link goes first, and it comes back if the folder cannot get the new name."""
+    target = os.readlink(new) if alias else None
     try:
-        old.rename(new)
+        if alias:
+            new.unlink()
+        try:
+            old.rename(new)
+        except OSError:
+            if alias:
+                new.symlink_to(target)
+            raise
         old.symlink_to(new)
     except PermissionError:
         return 'no permission'
@@ -75,11 +92,11 @@ def main(argv=None):
     found = []
     for old, new in places(args.home, args.system):
         what = state(old, new)
-        if what == 'move' and args.apply:
-            what = move(old, new)
+        if what in ('move', 'alias') and args.apply:
+            what = move(old, new, alias=what == 'alias')
         found.append(what)
         print(f'{old}: {TEXT[what].format(new=new)}')
-    waits = found.count('move')
+    waits = found.count('move') + found.count('alias')
     if waits:
         print(f'{waits} folder(s) to move. Nothing changed. Run the command again with --apply.')
     return 1 if any(what in OPEN for what in found) else 0
