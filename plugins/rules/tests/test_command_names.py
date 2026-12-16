@@ -50,8 +50,12 @@ class NoOlderName(unittest.TestCase):
         self.assertEqual(sorted(found), [], 'a name of the tools starts with raspy- or RASPY_')
 
     def test_no_tracked_file_has_the_older_prefix(self):
-        for name, _ in self.tracked_text():
-            self.assertFalse(Path(name).name.startswith('dev-'), name)
+        # Each tracked name, a link included: a link with an older name is an older name too.
+        listed = subprocess.run(['git', '-C', str(PLUGINS.parent), 'ls-files', '-z'], capture_output=True, text=True)
+        if listed.returncode != 0:
+            self.skipTest('not a Git checkout')
+        older = [name for name in listed.stdout.split('\0') if name and Path(name).name.startswith('dev-')]
+        self.assertEqual(older, [])
 
 
 if __name__ == '__main__':
