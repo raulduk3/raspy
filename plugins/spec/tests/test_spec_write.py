@@ -897,12 +897,12 @@ class Start(Write):
         sh(self.empty, 'git', '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-q', '-m', 'first')
         self.projects = self.tmp / 'projects'
         self.projects.mkdir()
-        self.env['DEV_PLATFORM_PROJECTS'] = str(self.projects)
+        self.env['RASPY_PROJECTS'] = str(self.projects)
 
     def record(self, layout='single', **more):
         repo = {'name': 'empty', 'path': str(self.empty), 'layout': layout}
         repo.update({key: more.pop(key) for key in list(more) if key == 'spec_root'})
-        data = {'schema': 'dev-platform.spec-tree@1', 'name': 'empty', 'top': None, 'repositories': [repo]}
+        data = {'schema': 'raspy.spec-tree@1', 'name': 'empty', 'top': None, 'repositories': [repo]}
         data.update(more)
         (self.projects / 'empty.json').write_text(json.dumps(data))
 

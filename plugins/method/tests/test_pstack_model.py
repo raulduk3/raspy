@@ -159,12 +159,12 @@ class PstackModel(unittest.TestCase):
         theirs = subprocess.run([str(ROOT / 'bin/pstack-model'), 'resolve', 'judgment-max'],
                                 capture_output=True, text=True, env=env).stdout
         self.assertEqual(theirs, self.run_model('resolve', 'judgment-max').stdout)
-        # The older name of the variable is read when the new one is not set.
+        # The older name of the variable is not read.
         del env['RASPY_PSTACK_SYSTEM']
         env['DEV_PLATFORM_PSTACK_SYSTEM'] = str(self.system)
         older = subprocess.run([str(ROOT / 'bin/pstack-model'), 'resolve', 'judgment-max'],
                                capture_output=True, text=True, env=env).stdout
-        self.assertEqual(older, theirs)
+        self.assertNotEqual(older, theirs)
 
 
 if __name__ == '__main__':

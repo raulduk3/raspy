@@ -961,8 +961,7 @@ class Names(unittest.TestCase):
 
 
 class OlderName(Fixture):
-    """The name before raspy: a tool variable and the page folder with that name are read where the machine does not
-    have the one with the name raspy."""
+    """The tools read no name before raspy: not a tool variable, not a folder and not an identifier of a record."""
 
     def setUp(self):
         super().setUp()
@@ -971,44 +970,36 @@ class OlderName(Fixture):
         patch.start()
         self.addCleanup(patch.stop)
 
-    def test_a_variable_with_the_older_name_is_read_when_the_new_one_is_not_set(self):
+    def test_only_the_variable_with_the_prefix_raspy_is_read(self):
         os.environ['DEV_PLATFORM_STATE'] = '/older'
         os.environ['DEV_PLATFORM_PROJECTS'] = '/older/projects'
-        self.assertEqual((spectree.state_root(), spectree.projects_dir()), (Path('/older/spec'), Path('/older/projects')))
+        self.assertNotEqual(spectree.state_root(), Path('/older/spec'))
         os.environ['RASPY_STATE'] = '/new'
         os.environ['RASPY_PROJECTS'] = '/new/projects'
         self.assertEqual((spectree.state_root(), spectree.projects_dir()), (Path('/new/spec'), Path('/new/projects')))
 
-    def test_a_folder_with_the_older_name_is_read_until_the_machine_has_the_new_one(self):
+    def test_the_folders_have_the_name_raspy_only(self):
         home = self.tmp / 'home'
-        home.mkdir()
+        (home / '.local/state/dev-platform').mkdir(parents=True)
+        (home / '.config/dev-platform').mkdir(parents=True)
         os.environ['HOME'] = str(home)
         self.assertEqual(spectree.state_root(), home / '.local/state/raspy/spec')
         self.assertEqual(spectree.projects_dir(), home / '.config/raspy/projects')
-        (home / '.local/state/dev-platform').mkdir(parents=True)
-        (home / '.config/dev-platform').mkdir(parents=True)
-        self.assertEqual(spectree.state_root(), home / '.local/state/dev-platform/spec')
-        self.assertEqual(spectree.projects_dir(), home / '.config/dev-platform/projects')
-        (home / '.local/state/raspy').mkdir()
-        (home / '.config/raspy').mkdir()
-        self.assertEqual(spectree.state_root(), home / '.local/state/raspy/spec')
-        self.assertEqual(spectree.projects_dir(), home / '.config/raspy/projects')
 
-    def test_a_record_with_the_older_identifier_of_the_schema_is_read(self):
-        for schema in ('dev-platform.spec-tree@1', 'raspy.spec-tree@1', 'spec-tree@1'):
+    def test_a_record_with_the_older_identifier_of_the_schema_is_refused(self):
+        for schema in ('raspy.spec-tree@1', 'spec-tree@1'):
             conf = spectree.load_config(self.config, {'schema': schema, 'name': 'fixture', 'top': None, 'repositories': [self.entry]})
             self.assertEqual(conf['name'], 'fixture')
-        self.assertEqual(specnames.RECORD_FIELDS[specnames.OLDER_V2], specnames.RECORD_FIELDS[specnames.SCHEMA_V2])
+        self.assertNotIn('dev-platform.spec-tree@1', specnames.RECORD_FIELDS)
+        with self.assertRaises(Exception):
+            spectree.load_config(self.config, {'schema': 'dev-platform.spec-tree@1', 'name': 'fixture', 'top': None,
+                                               'repositories': [self.entry]})
 
-    def test_a_git_folder_with_only_the_older_page_folder_keeps_it(self):
+    def test_the_page_folder_is_raspy_in_the_git_folder(self):
         conf = spectree.load_config(self.config, {'schema': 'spec-tree@1', 'name': 'fixture', 'top': None,
                                                   'repositories': [dict(self.entry, path=str(self.repo))]})
-        self.assertEqual(spectree.output_paths(conf)[0], self.repo / '.git/raspy/tree.html')
         (self.repo / '.git/dev-platform').mkdir()
-        self.assertEqual(spectree.output_paths(conf)[0], self.repo / '.git/dev-platform/tree.html')
-        (self.repo / '.git/raspy').mkdir()
         self.assertEqual(spectree.output_paths(conf)[0], self.repo / '.git/raspy/tree.html')
-
 
 if __name__ == '__main__':
     unittest.main()
