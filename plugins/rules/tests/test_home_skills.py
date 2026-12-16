@@ -106,10 +106,11 @@ class Skills(Tree):
     def test_a_link_into_an_older_platform_install_moves_and_a_role_home_loses_the_other_skills(self):
         base = self.home / '.claude/skills'
         base.mkdir(parents=True)
-        (base / 'how').symlink_to('/opt/dev-platform/current/skills/how')        # the place before the move
-        (base / 'gone').symlink_to('/opt/dev-platform/current/skills/gone')      # a skill that left the platform
-        (base / 'mine').symlink_to(self.tmp / 'elsewhere')                       # a link of the user
-        guardrails.link_skills(self.home, self.release)
+        (base / 'how').symlink_to('/opt/machine/current/skills/how')        # a link into the machine layer
+        (base / 'gone').symlink_to('/opt/machine/current/skills/gone')      # a skill that left the machine layer
+        (base / 'mine').symlink_to(self.tmp / 'elsewhere')                  # a link of the user
+        with mock.patch.dict(os.environ, {'RASPY_MACHINE_SHARE': '/opt/machine'}):
+            guardrails.link_skills(self.home, self.release)
         self.assertEqual(os.readlink(base / 'how'), str(self.raspy / 'plugins/method/skills/how'))
         self.assertFalse((base / 'gone').is_symlink())
         self.assertTrue((base / 'mine').is_symlink())
@@ -213,7 +214,7 @@ class SessionEntry(Tree):
         # Claude Code follows the include, so its block does not change with the text of the file.
         self.assertIn(f'@{values}', guardrails.block('claude', self.release))
 
-    def test_a_block_with_the_marks_before_the_name_raspy_is_replaced_in_its_place(self):
+    def test_a_block_with_the_marks_before_the_name_raspy_is_text_of_the_owner(self):
         (self.release / 'skills/develop').mkdir(parents=True)
         path = self.home / '.codex/AGENTS.md'
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -221,11 +222,8 @@ class SessionEntry(Tree):
         path.write_text(f'mine\n\n{older[0]}\nold text\n{older[1]}\n\nalso mine\n')
         guardrails.write_block(path, guardrails.block('codex', self.release))
         text = path.read_text()
-        self.assertTrue(text.startswith('mine\n\n' + guardrails.BEGIN), text[:200])
-        self.assertTrue(text.endswith(guardrails.END + '\n\nalso mine\n'), text[-200:])
-        self.assertEqual(text.count('guardrails: begin'), 1)
-        self.assertNotIn(older[0], text)
-        self.assertNotIn('old text', text)
+        self.assertEqual(text.count(guardrails.BEGIN), 1)
+        self.assertIn(older[0] + '\nold text\n' + older[1], text)
 
     def test_the_public_base_names_people_and_roles_by_the_general_terms(self):
         text = (ROOT / 'skills/develop/SKILL.md').read_text()

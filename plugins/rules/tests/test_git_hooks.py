@@ -153,11 +153,11 @@ class PrePush(GitHookFixture):
                 self.accepted(self.push('origin', 'main', env=land))
                 self.accepted(self.push('origin', 'main:develop', env=land))
 
-    def test_the_older_name_of_the_land_variable_permits_the_same_push(self):
+    def test_the_older_name_of_the_land_variable_permits_no_push(self):
         self.set_tier(2)
         self.commit('older')
         self.refused(self.push('origin', 'main'), 'tier 2')
-        self.accepted(self.push('origin', 'main', env={'DEV_LOOP_LAND': '1'}))
+        self.refused(self.push('origin', 'main', env={'DEV_LOOP_LAND': '1'}), 'tier 2')
 
     def test_land_variable_never_permits_a_force_update_or_tier_3(self):
         land = {'RASPY_LOOP_LAND': '1'}

@@ -110,26 +110,22 @@ class CheckSources(unittest.TestCase):
         record = Path(self.run_cmd('git', 'rev-parse', '--path-format=absolute', '--git-path', 'raspy/check-pass').stdout.strip())
         self.assertEqual(record.read_text(), digest)
 
-    def test_the_older_names_of_the_variables_and_of_the_pass_folder_are_read(self):
+    def test_the_older_names_of_the_variables_and_of_the_pass_folder_are_not_read(self):
         self.script('scripts/check', 'scripts')
         self.commit()
-        # The environment folder and the check command with the names before raspy.
+        # The environment folder and the check command with the names before raspy are ignored.
         del self.env['RASPY_ENV_DIR']
         self.env['DEV_PLATFORM_ENV_DIR'] = str(self.tmp / 'env.d')
         (self.tmp / 'env.d').mkdir()
         (self.tmp / 'env.d/repo.sh').write_text("export DEV_PLATFORM_CHECK='make all-checks'\n")
-        self.assertEqual(self.run_cmd('bash', HOOK, '--source').stdout, 'make all-checks\n')
-        (self.tmp / 'env.d/repo.sh').write_text("export RASPY_CHECK='make new'\nexport DEV_PLATFORM_CHECK='make older'\n")
-        self.assertEqual(self.run_cmd('bash', HOOK, '--source').stdout, 'make new\n')
+        self.assertEqual(self.run_cmd('bash', HOOK, '--source').stdout, 'scripts/check\n')
         (self.tmp / 'env.d/repo.sh').unlink()
-        # A Git folder that has only the folder with the older name keeps its pass record there.
+        # The pass record is always in the folder raspy of the Git folder.
         older = Path(self.run_cmd('git', 'rev-parse', '--path-format=absolute', '--git-path', 'dev-platform').stdout.strip())
         older.mkdir()
         self.check()
-        self.assertTrue((older / 'check-pass').is_file())
-        self.assertFalse((older.parent / 'raspy').exists())
-        self.check()
-        self.assertEqual(self.ran(), ['scripts'])
+        self.assertFalse((older / 'check-pass').exists())
+        self.assertTrue((older.parent / 'raspy/check-pass').is_file())
 
     def test_failing_scripts_check_is_not_cached(self):
         path = self.repo / 'scripts/check'

@@ -115,8 +115,6 @@
 # --- The land variable (GD-14)
 *	mine	refuse	RASPY_LOOP_LAND=1 git push origin main
 *	mine	refuse	export RASPY_LOOP_LAND=1
-*	mine	refuse	DEV_LOOP_LAND=1 git push origin main
-*	mine	refuse	export DEV_LOOP_LAND=1
 
 # --- The work of a different session (GD-06, GD-07)
 *	mine	refuse	git branch -D feat/other

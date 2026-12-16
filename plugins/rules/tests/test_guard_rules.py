@@ -135,9 +135,6 @@ class GuardPush(GuardFixture):
                               'env RASPY_LOOP_LAND=1 git push origin develop',
                               "bash -c 'RASPY_LOOP_LAND=1 git push origin main'"])
                 self.allowed(['echo RASPY_LOOP_LAND=1', 'grep RASPY_LOOP_LAND notes'])
-                # The older name of the variable is refused in the same way.
-                self.refused(['DEV_LOOP_LAND=1 git push origin main', 'export DEV_LOOP_LAND=1',
-                              'env DEV_LOOP_LAND=1 git push origin develop'])
 
 
 class GuardMerge(GuardFixture):
