@@ -10,15 +10,13 @@ import time
 
 HEADER_LINES = 40
 HEADER_BYTES = 256 * 1024
-# The type of the binding entry in a Pi session file. 'dev-platform-binding' is the type before the name raspy; a
-# session file keeps it with no time limit.
-BINDING_TYPES = ('raspy-binding', 'dev-platform-binding')
+# The type of the binding entry in a Pi session file.
+BINDING_TYPES = ('raspy-binding',)
 
 
 def _named(base):
-    """The folder of the tools below `base` (raspy). A home that has only the folder with the older name keeps it."""
-    older = base / 'dev-platform'
-    return older if older.exists() and not (base / 'raspy').exists() else base / 'raspy'
+    """The folder of the tools below `base`: raspy."""
+    return base / 'raspy'
 
 
 class Source:

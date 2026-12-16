@@ -85,9 +85,8 @@ def tool(name):
 
 
 def seat_command():
-    """The seat command of the machine layer. It had the name dev-workspace before; that name is used where
-    ol-workspace is not on the command path."""
-    return "ol-workspace" if machine("ol-workspace") or not machine("dev-workspace") else "dev-workspace"
+    """The seat command of the machine layer."""
+    return "ol-workspace"
 
 
 def have(name):
@@ -1056,9 +1055,8 @@ def tasks_menu(project):
 
 JOURNAL = Path(os.environ.get("OL_JOURNAL", HOME / "journal"))
 INBOX = Path(os.environ.get("OL_INBOX", HOME / "inbox"))
-# A machine that has only the older generic folder /var/lib/dev-server keeps it (raspy_rules.paths.generic).
-CHAT = os.environ.get("OL_CHAT") or str(paths.generic("/var/lib/raspy/chat"))
-HOLD = Path(os.environ.get("OL_HOLD") or paths.generic("/var/lib/raspy/hold"))
+CHAT = os.environ.get("OL_CHAT") or "/var/lib/raspy/chat"
+HOLD = Path(os.environ.get("OL_HOLD") or "/var/lib/raspy/hold")
 
 
 def machine(command):

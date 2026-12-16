@@ -32,8 +32,7 @@ LAUNCH_USER = 'RASPY_LAUNCH_USER'
 
 def launch_user(env=None):
     env = os.environ if env is None else env
-    # The variable had the name DEV_PLATFORM_LAUNCH_USER before; it is read when the new one is not set.
-    return env.get(LAUNCH_USER) or env.get('DEV_PLATFORM_LAUNCH_USER') or getpass.getuser()
+    return env.get(LAUNCH_USER) or getpass.getuser()
 
 
 # The model file belongs to the method, which is not in this plugin: its command is called by name.
@@ -261,11 +260,10 @@ def main(argv=None):
         env.pop('OL_ACCOUNT', None)
         if args.account:
             env['OL_ACCOUNT'] = args.account
-            # Each variable had the prefix DEV_ before. A reader of an older version gets the same value for one release.
-            env['RASPY_SESSION_ACCOUNT'] = env['DEV_SESSION_ACCOUNT'] = args.account
+            env['RASPY_SESSION_ACCOUNT'] = args.account
         # Naming context for hooks in the child session. See docs/session-naming.md.
-        env['RASPY_SESSION_PROVIDER'] = env['DEV_SESSION_PROVIDER'] = 'openai' if args.client == 'codex' else 'anthropic'
-        env['RASPY_SESSION_MODEL'] = env['DEV_SESSION_MODEL'] = model
+        env['RASPY_SESSION_PROVIDER'] = 'openai' if args.client == 'codex' else 'anthropic'
+        env['RASPY_SESSION_MODEL'] = model
         os.execvpe('agent', ['agent', launch_user(env), str(args.cwd.resolve()), '--', *arguments], env)
     except registry.Refused as error:
         print(f'ai-account: {error}', file=sys.stderr)

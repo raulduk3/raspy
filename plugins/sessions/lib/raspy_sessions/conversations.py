@@ -12,8 +12,6 @@ CONVERSATION = re.compile(r'^conversation-[0-9a-f]{20}$')
 REFERENCE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._/-]{0,199}$')
 SLUG = re.compile(r'^[a-z0-9][a-z0-9._-]{0,119}$')
 SCHEMA = 'raspy.conversation.v1'
-# The identifier before the name raspy. A manifest that has it is read and keeps it.
-OLDER_SCHEMA = 'dev-platform.conversation.v1'
 
 
 def slugify(text, fallback='conversation'):
@@ -75,7 +73,7 @@ def read(store, identifier):
         raise ValueError('invalid conversation manifest')
     if data.get('version') != 1 or data.get('id') != identifier:
         raise ValueError('unsupported conversation manifest')
-    if data.get('schema') not in (None, SCHEMA, OLDER_SCHEMA):
+    if data.get('schema') not in (None, SCHEMA):
         raise ValueError('unsupported conversation manifest')
     return data
 

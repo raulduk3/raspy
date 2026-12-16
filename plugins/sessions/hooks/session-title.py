@@ -195,9 +195,7 @@ def marker(data):
     if not sid:
         return None
     base = Path(os.environ.get('XDG_STATE_HOME') or Path.home() / '.local/state')
-    # The folder had the name dev-platform-naming before. A session that has its file there keeps it.
-    older = base / 'dev-platform-naming/titled' / sid
-    return older if older.exists() else base / 'raspy-naming/titled' / sid
+    return base / 'raspy-naming/titled' / sid
 
 
 def role_of(data):
@@ -209,15 +207,15 @@ def role_of(data):
 
 def full_title(data, naming, what, who=None):
     """`what` with every field the hook adds: host, project, who, client, model, type and date."""
-    who = who or (None if (os.environ.get('RASPY_SESSION_WHO') or os.environ.get('DEV_SESSION_WHO')) else role_of(data))   # the launcher's who wins
+    who = who or (None if os.environ.get('RASPY_SESSION_WHO') else role_of(data))   # the launcher's who wins
     client, kind = client_and_kind(entrypoint_of(data), data)
     if who and '@' in who and kind is None:
         kind = 'subagent'
-    if kind != 'subagent' and (os.environ.get('RASPY_SESSION_TYPE') or os.environ.get('DEV_SESSION_TYPE')):
+    if kind != 'subagent' and os.environ.get('RASPY_SESSION_TYPE'):
         kind = None                  # the launcher's type wins; format_title reads it
     return naming.format_title(what, client=client, cwd=data.get('cwd') or os.getcwd(), kind=kind, branch=branch_of(data),
-                               who=who, provider=None if (os.environ.get('RASPY_SESSION_PROVIDER') or os.environ.get('DEV_SESSION_PROVIDER')) else 'anthropic',
-                               model=None if (os.environ.get('RASPY_SESSION_MODEL') or os.environ.get('DEV_SESSION_MODEL')) else model_of(data))
+                               who=who, provider=None if os.environ.get('RASPY_SESSION_PROVIDER') else 'anthropic',
+                               model=None if os.environ.get('RASPY_SESSION_MODEL') else model_of(data))
 
 
 def frame(data, naming, who=None):
