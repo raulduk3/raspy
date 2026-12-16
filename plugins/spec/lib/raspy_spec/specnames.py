@@ -38,12 +38,8 @@ PLACES = {
 # The fields of a repository in a project record. Schema @1 has the old meaning; schema @2 the new one.
 SCHEMA_V1 = 'raspy.spec-tree@1'
 SCHEMA_V2 = 'raspy.spec-tree@2'
-# The identifiers before the name raspy. A record that has one is read and keeps it, with no time limit.
-OLDER_V1 = 'dev-platform.spec-tree@1'
-OLDER_V2 = 'dev-platform.spec-tree@2'
 RECORD_FIELDS = {SCHEMA_V1: {REQ: 'sdd', DESIGN: 'tdd'}, 'spec-tree@1': {REQ: 'sdd', DESIGN: 'tdd'},
-                 SCHEMA_V2: {REQ: 'srs', DESIGN: 'sdd'}, 'spec-tree@2': {REQ: 'srs', DESIGN: 'sdd'},
-                 OLDER_V1: {REQ: 'sdd', DESIGN: 'tdd'}, OLDER_V2: {REQ: 'srs', DESIGN: 'sdd'}}
+                 SCHEMA_V2: {REQ: 'srs', DESIGN: 'sdd'}, 'spec-tree@2': {REQ: 'srs', DESIGN: 'sdd'}}
 
 # An ID in any text: the prefix and the rest. The rest starts with a letter, a digit, or a placeholder in angle
 # brackets (`TDD-<section>.<n>` in the conventions of a document).

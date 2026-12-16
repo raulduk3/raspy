@@ -153,11 +153,11 @@ integration; naming must not weaken sandboxes, change credentials, or create ano
 
 ## Machines without the platform
 
-A machine without the dev-platform release (for example the laptop, the owner's desktop)
+A machine without the machine layer release (for example the laptop, the owner's desktop)
 gets the same naming from one self-contained installer. It needs only `python3`.
 
-1. On the server, write the installer: `bin/ai-title-bundle > ~/.local/share/dev-platform/naming-install.py`.
-2. On the other machine, run: `ssh server 'cat ~/.local/share/dev-platform/naming-install.py' | python3 - install`.
+1. On the server, write the installer: `bin/ai-title-bundle > ~/.local/share/raspy-naming/naming-install.py`.
+2. On the other machine, run: `ssh server 'cat ~/.local/share/raspy-naming/naming-install.py' | python3 - install`.
 3. Check it: `python3 ~/.local/share/raspy-naming/bin/ai-title check "<a title>"`, or run the
    installer again with `status` in place of `install`.
 
@@ -185,8 +185,8 @@ reads the server's homes. Use the client installer in place of `naming-install.p
 It leaves out the parts that need the server: `raspy-loop`, the `/opt` release, the platform skills and
 the accounts. It does not change the Codex sandbox or approval settings, or any credential.
 
-1. On the server, write the installer: `bin/ai-title-bundle --client > ~/.local/share/dev-platform/client-install.py`.
-2. On the Mac, read the changes first: `ssh server 'cat ~/.local/share/dev-platform/client-install.py' > ~/client-install.py`.
+1. On the server, write the installer: `bin/ai-title-bundle --client > ~/.local/share/raspy-naming/client-install.py`.
+2. On the Mac, read the changes first: `ssh server 'cat ~/.local/share/raspy-naming/client-install.py' > ~/client-install.py`.
 3. On the Mac, run it: `python3 ~/client-install.py install`.
 4. Read the notes that it writes to stderr. Fix each note by hand, then run step 3 again.
 5. Check it: `python3 ~/client-install.py status`. It writes `ok` when every part is in place.
@@ -195,7 +195,7 @@ the accounts. It does not change the Codex sandbox or approval settings, or any 
 The installer replaces the `naming-install.py` block with its own block, so each prompt file has
 one copy of the title rule. It wraps STE text that has no markers in the markers only when the text
 is the same as `ste100.md` of the session entry. Otherwise it leaves the text and writes a note. It sets
-`core.hooksPath` only when it is unset, names a folder of this installer or points into a dev-platform install. A repository that the
+`core.hooksPath` only when it is unset, names a folder of this installer or points into an install of raspy or of the machine layer. A repository that the
 Mac's `~/.config/raspy/repos.conf` does not name is tier 3, so the guard and the git hooks
 apply the strictest rules there. Backups go to `~/.local/state/raspy-naming/backup/`.
 
@@ -208,12 +208,12 @@ The word list and the writing standard of an owner are personal, so no plugin ho
 `ste100.md` of a machine. The plugin `rules` holds only the form of a word list, as an example, beside its public
 session entry.
 `ai-title-bundle` reads them from the folder that `RASPY_SESSION_ENTRY` names, for example
-`RASPY_SESSION_ENTRY=/opt/dev-platform/current/skills/develop`. Without the variable or a
+`RASPY_SESSION_ENTRY=$RASPY_MACHINE_HOME/skills/develop`. Without the variable or a
 file, the bundle has no owner words (with `--client`, no writing standard) and writes a note to stderr.
 
 | Machine | Claude Code | Codex | Pi |
 | --- | --- | --- | --- |
-| the server (platform release) | `ai-guardrails install` puts `@/opt/dev-platform/current/skills/develop/owner-words.md` in the block of `~/.claude/CLAUDE.md` and of each `~/.claude-accounts/*/CLAUDE.md`. An activation updates it. | `ai-guardrails install` puts the text in the block of `~/.codex/AGENTS.md`. | `ai-guardrails install` puts the text in the block of `~/.pi/agent/APPEND_SYSTEM.md`. |
+| the server (platform release) | `ai-guardrails install` puts `@$RASPY_MACHINE_HOME/skills/develop/owner-words.md` in the block of `~/.claude/CLAUDE.md` and of each `~/.claude-accounts/*/CLAUDE.md`. An activation updates it. | `ai-guardrails install` puts the text in the block of `~/.codex/AGENTS.md`. | `ai-guardrails install` puts the text in the block of `~/.pi/agent/APPEND_SYSTEM.md`. |
 | A machine without the platform | `naming-install.py` (from `bin/ai-title-bundle`) puts the text in its block of `~/.claude/CLAUDE.md`. | The same, in `~/.codex/AGENTS.md`. | The same, in `~/.pi/agent/APPEND_SYSTEM.md`, when `~/.pi/agent` exists. |
 
 Codex and Pi have no include, so they get a copy of the text. `ai-guardrails status` and
@@ -221,7 +221,7 @@ Codex and Pi have no include, so they get a copy of the text. `ai-guardrails sta
 do these steps:
 
 1. On the server, activate the release, then run `ai-guardrails install` for each home.
-2. Write the installer again: `bin/ai-title-bundle > ~/.local/share/dev-platform/naming-install.py`.
+2. Write the installer again: `bin/ai-title-bundle > ~/.local/share/raspy-naming/naming-install.py`.
 3. On each other machine, run the installer (see "Machines without the platform").
 
 To prove it, open a new session of each agent and ask "what does push mean?".

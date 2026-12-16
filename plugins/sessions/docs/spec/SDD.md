@@ -357,7 +357,6 @@ How the plugin sessions is built to meet each requirement of [SRS.md](SRS.md), i
 - With `--client` it adds the files of `CLIENT_FILES`, the commit rule, the remote rule and the writing standard from `ste100.md` of the session entry.
 - The remote rule names the host of `raspy_rules.paths.server_host`: `RASPY_SERVER_HOST`, else `server`. Without that file, the installer adds no writing standard and `status` does not ask for it.
 - The installer writes the files below `~/.local/share/raspy-naming`.
-- An install with the older name `dev-platform-naming` gets the present names when the installer runs again: the hook lines, the marks of the block in each prompt file and `core.hooksPath`. The installer removes no folder; it prints a note about the older folder.
 - `add_hooks` removes an older copy of a hook from each event and adds one group; `add_rule` puts the rule between two marks and adds none where the block of the platform is present; `write` copies a file to the backup folder and then replaces it.
 - `trust_codex` calls `codex_control.trust_hooks`, and `status` lists each absent part.
 - With the client option, `add_ste` and `set_git_hooks` add the writing standard and the Git hooks path, and leave a different text or a path of the owner.
@@ -399,7 +398,7 @@ How the plugin sessions is built to meet each requirement of [SRS.md](SRS.md), i
 <!-- id: SDD-14.5 | implements: SRS-PJ-08 | code: bin/ai#tool, bin/ai#upgrade_if_released | tests: tests/test_menu.py -->
 
 - Each command file of `bin` that loads the library resolves the links of its own path (`resolve` in Python, `readlink -f` in shell) and takes the library from that platform folder, so a link on the command path to `current/bin/<command>` runs the code of one release.
-- The hook settings of Claude Code and of Codex name each hook as `${RASPY_MACHINE_HOME:-/opt/dev-platform/current}/hooks/<file>`, the text that `SHELL_HOME` holds; the session start hook of Claude Code names `bin/raspy-project` of the same folder.
+- The hook settings of Claude Code and of Codex name each hook below the raspy tree as `${RASPY_HOME:-/opt/raspy/current}/plugins/rules/hooks/<file>`; the session start hook of Claude Code names `plugins/rules/bin/raspy-project` of the same tree.
 - The menu starts each tool with `tool`, from its own platform folder, and `upgrade_if_released` moves an open menu to the active release (T13).
 - `stale_release` of the diagnostic command finds a skill link that points into a different release or into the checkout.
 - This repository makes no link on the command path; the setup of the machine makes them.

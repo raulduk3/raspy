@@ -67,10 +67,6 @@ These parts are not in the plugin and stay with the machine:
 | `~/.local/state/raspy/` | The session index. |
 | `/var/lib/raspy/accounts`, `/var/lib/raspy/usage` | The sign-in records and the usage record of the machine. A user can move them with `OL_ACCOUNTS_STATE` and `OL_USAGE_DIR`; root cannot. |
 
-## Names that will change
-
-The state folder, the settings folder and each variable `RASPY_NAME` had the name `dev-platform` (`DEV_PLATFORM_NAME`) before, and so did the folders `raspy-naming` of the naming installer and the type `raspy-binding` of the binding entry in a Pi session file. For one release a tool reads the older name where the machine does not have the new one, and it writes the new name. An identifier in stored data is the exception: the older identifier is read with no time limit. An install of the naming installer with the older name gets the present names when the installer runs again.
-
 ## Two owners of the title hook
 
 On a machine where `ai-title-bundle` installed the title hooks into the user settings, do not also turn on the hooks of this plugin. Each hook then runs two times for each event.

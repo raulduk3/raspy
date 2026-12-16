@@ -63,7 +63,7 @@ Only the vocabulary of the tree resolves these exceptions:
 ## Transition
 
 1. Phase 0: a dual-read release of the platform. The `raspy-spec` tool, the global Git hooks and the guards read the two vocabularies. A project record with the schema `@2` has the fields `srs` and `sdd`. A record with the schema `@1` keeps the old meaning: `sdd` is the requirements and `tdd` is the design.
-2. Phase 1: dev-platform and the personal repositories.
+2. Phase 1: raspy and the personal repositories.
 3. Phase 2: the Acme repositories. Each gets one draft PR, and the owner merges it.
 4. Phase 3: voice-agent-server, only on the word of the owner.
 

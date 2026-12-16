@@ -80,7 +80,6 @@ ops start: codex:gpt-6-luna
 engineer start: codex:gpt-6-sol
 """
 SYSTEM = '/etc/raspy/pstack-models.md'
-OLDER_SYSTEM = '/etc/dev-platform/pstack-models.md'
 RUNTIMES = ('any', 'claude', 'codex', 'pi', 'openrouter')
 
 
@@ -106,14 +105,8 @@ def parse(text, origin=None):
 
 def files():
     """The files in force, lowest first: the system file, then the user's override."""
-    # The two variables had the prefix DEV_PLATFORM_ before, and the two folders the name dev-platform. An older
-    # variable is read when the new one is not set; an older file is read where the new folder is absent.
-    def named(new, old):
-        return old if Path(old).parent.exists() and not Path(new).parent.exists() else new
-    system = named(SYSTEM, OLDER_SYSTEM)
-    user = named(str(Path.home() / '.config/raspy/pstack-models.md'), str(Path.home() / '.config/dev-platform/pstack-models.md'))
-    return [Path(os.environ.get('RASPY_PSTACK_SYSTEM') or os.environ.get('DEV_PLATFORM_PSTACK_SYSTEM') or system),
-            Path(os.environ.get('RASPY_PSTACK_MODELS') or os.environ.get('DEV_PLATFORM_PSTACK_MODELS') or user)]
+    return [Path(os.environ.get('RASPY_PSTACK_SYSTEM') or SYSTEM),
+            Path(os.environ.get('RASPY_PSTACK_MODELS') or Path.home() / '.config/raspy/pstack-models.md')]
 
 
 def load(sources=False):

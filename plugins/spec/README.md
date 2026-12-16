@@ -60,10 +60,6 @@ The file [docs/spec-names.md](docs/spec-names.md) gives the names of the two doc
 
 The tool has its own specification in the form that it defines: [docs/spec/SRS.md](docs/spec/SRS.md) holds 68 requirements, and [docs/spec/SDD.md](docs/spec/SDD.md) holds 23 design items with their code and tests. Check it with `bin/raspy-spec check --layout single` in this folder.
 
-## Names that will change
-
-The state folder (`~/.local/state/raspy`), the projects folder (`~/.config/raspy/projects`), the variables `RASPY_STATE` and `RASPY_PROJECTS`, and the schema `raspy.spec-tree@1` and `@2` of a project record had the name `dev-platform` before. For one release a tool reads the older name where the machine does not have the new one, and it writes the new name. An identifier in stored data is the exception: the older identifier is read with no time limit. The commands `raspy-spec`, `raspy-loop`, `raspy-forge`, `raspy-project` and `raspy-private` had the prefix `dev-` before. For one release each older name is a link to the command.
-
 ## Tests
 
 ```

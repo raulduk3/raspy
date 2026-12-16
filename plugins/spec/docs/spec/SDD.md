@@ -91,7 +91,7 @@ One module, `lib/raspy_spec/spectree.py`, holds the compiler. `bin/raspy-spec` o
 <!-- id: SDD-1.7 | implements: ST-06, ST-11, SRS-PJ-06 | code: lib/raspy_spec/spectree.py#render, lib/raspy_spec/spectree.py#lists, lib/raspy_spec/spectree.py#as_json, lib/raspy_spec/spectree.py#md_html, lib/raspy_spec/spectree.py#set_spans, lib/raspy_spec/spectree.py#output_paths, lib/raspy_spec/spectree.py#in_checkout, lib/raspy_spec/spectree.py#home_git_dir, lib/raspy_spec/spectree.py#own_ignore | tests: tests/test_spec_tree.py -->
 
 - `render` returns the page as text and `as_json` the same data with sorted keys; `main` writes them as `tree.html` and `tree.data.json` into the folder that `output_paths` gives.
-- That folder is the field `page` of the record, else the folder `raspy` inside the Git folder that `home_git_dir` finds: the common Git folder of the repository of the top document, else of the first repository with a specification. A Git folder that has only the folder `dev-platform`, the older name, keeps the page there.
+- That folder is the field `page` of the record, else the folder `raspy` inside the Git folder that `home_git_dir` finds: the common Git folder of the repository of the top document, else of the first repository with a specification.
 - Git, a formatter and a linter do not read a file there, and each worktree shares it.
 - `in_checkout` asks Git if a folder is in a working tree; for such a page folder `own_ignore` writes a `.gitignore` file with one `*` line, and `main` prints one line of caution.
 - Each parser keeps the first and the last line of each section and each item (`set_spans`), and `md_html` turns those source lines into HTML: paragraphs, lists with levels, tables and code blocks.

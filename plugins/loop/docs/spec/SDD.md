@@ -152,7 +152,7 @@ A second module, `lib/ai_ecosystem/specwrite.py`, holds the commands that explai
 <!-- id: SDD-4.9 | implements: SRS-SC-56, SRS-SC-57, SRS-SC-58, SRS-SC-59, SRS-SC-60 | code: skills/loop/scripts/worker-run.py#main, skills/loop/scripts/worker-run.py#process_identity, skills/loop/scripts/worker-run.py#common_dir, skills/loop/scripts/worker-run.py#running_workers, skills/loop/scripts/loop.sh | tests: none -->
 
 - `launch_worker` in `loop.sh` starts `worker-run.py` through a small Python starter with `start_new_session`, writes the process number of the supervisor to `<N>.pid` and sends the output to `<N>.log`.
-- `main` of `worker-run.py` writes an identity record (`process_identity`: the process, its start time, its folder, the hash of its command), builds the environment from a fixed list of names and the names of `RASPY_ENV_PASS` (or, with no value there, of its older name `DEV_PLATFORM_ENV_PASS`), and starts the worker command in a new session.
+- `main` of `worker-run.py` writes an identity record (`process_identity`: the process, its start time, its folder, the hash of its command), builds the environment from a fixed list of names and the names of `RASPY_ENV_PASS`, and starts the worker command in a new session.
 - At the time limit or a signal it sends TERM to the process group, waits 5 seconds and sends the signal that a process cannot catch.
 - It always writes `<N>.exit` with the exit code, the reason and the seconds.
 - `running_workers` prints a task only where the `.pid` file has no `.exit` file, the command of the process is the supervisor of that exit file, and `common_dir` of its folder is the repository; a record that differs ends the dispatch.
@@ -170,7 +170,7 @@ A second module, `lib/ai_ecosystem/specwrite.py`, holds the commands that explai
 - `worker_rows` in `loop.sh` makes one row for each slot with a task: the task, the slot, the count of commits ahead of the goal branch, the state and the team of its seat.
 - The state is `blocked` with `.worker-blocked.md`, `running` with a live supervisor, `ready for review` with `.worker-pr.md`, `no commits`, else `working`.
 - The verb `status` prints these rows with the steer, the goal branch, `folded.tsv` and the pull request; the verb `state` gives the same values to `jq` and prints one JSON object.
-- `loop.sh`, `loop-sense.sh` and `loop-collect.sh` write the day and the times of `STATUS`, `GO` and `TICK` in the zone that `RASPY_TIME_ZONE` names; the default is `Etc/UTC`. With no value there, the older name `DEV_PLATFORM_TIME_ZONE` gives the zone.
+- `loop.sh`, `loop-sense.sh` and `loop-collect.sh` write the day and the times of `STATUS`, `GO` and `TICK` in the zone that `RASPY_TIME_ZONE` names; the default is `Etc/UTC`.
 - The verb `collect` counts the selected tasks of the plan and the started workers and starts `loop-collect.sh`.
 - That script reads the slots and the ledger, asks `check-once.sh --status` for each ready result, reads the pull request with `gh` where one exists, and writes `cycle.md`.
 
@@ -404,7 +404,7 @@ A second module, `lib/ai_ecosystem/specwrite.py`, holds the commands that explai
 - `record_at` finds the project record of the checkout; the proposal then names the project and leaves the values of the record empty.
 - With no `--write` the function prints the profile and its notes.
 - With `--write` and a rig folder it refuses a profile that exists, writes `forge.json`, the text of `CULTURE`, the text of `RIG_YAML` and an ignore file, and runs `git init` in the folder.
-- `RIG_YAML` names the agent files `control` and `overseer` in the folder of `rig_agents`: `RASPY_RIG_AGENTS`, else `/opt/dev-platform/current/integrations/openrig/agents`.
+- `RIG_YAML` names the agent files `control` and `overseer` in the folder of `rig_agents`: `RASPY_RIG_AGENTS`, else `integrations/openrig/agents` of the active release of the machine layer (`paths.install`); with neither, `init --write` refuses.
 
 #### SDD-6.14 The file channel
 <!-- id: SDD-6.14 | implements: SRS-SC-27, SRS-LP-32, SRS-LP-33 | code: lib/raspy_loop/forge.py#inbox, lib/raspy_loop/forge.py#post, lib/raspy_loop/forge.py#cmd_post, lib/raspy_loop/forge.py#cmd_wait, lib/raspy_loop/forge.py#cmd_stale, lib/raspy_loop/forge.py#available_mb, lib/raspy_loop/forge.py#NAME | tests: tests/test_forge.py -->
@@ -478,7 +478,7 @@ A second module, `lib/ai_ecosystem/specwrite.py`, holds the commands that explai
 <!-- id: SDD-7.2 | implements: SRS-TK-02, SRS-TK-13, SRS-TK-03, SRS-TK-14, SRS-TK-04, SRS-TK-15, SRS-TK-16, SRS-TK-17, SRS-TK-09, SRS-TK-11 | code: schemas/task/v1.schema.json, templates/scripts/checks/tasks.py#problems, templates/scripts/checks/tasks.py#task_files, skills/loop/scripts/loop-tasks.py#schema_check | tests: tests/test_task_schema.py, tests/test_loop_tasks_json.py, tests/fixtures/tasks -->
 
 - `schemas/task/v1.schema.json` is a JSON Schema of the 2020-12 draft with closed objects.
-- The field `schema` of a task is `raspy/task@1`. The schema also permits `dev-platform/task@1`, the identifier before the name raspy. `task_schema` of `loop-tasks.py` gives a new task the older identifier where the copy of the schema in the repository permits only that one.
+- The field `schema` of a task is `raspy/task@1`. `task_schema` of `loop-tasks.py` gives a new task the first identifier that the copy of the schema in the repository permits, where that copy does not permit `raspy/task@1`.
 - It fixes the kinds, the states with their `blocked` and `cancelled` objects, the pattern of the goal, the brief, the title, one `work` object for each kind, from one to eight acceptance checks of six ways, the `routing` object and the `ext` object whose keys start with `x-`.
 - `templates/scripts/checks/tasks.py` is the check: `problems` loads each file, compares the identifier with the number of the file name, and runs the schema with the `jsonschema` package or with `check-jsonschema` through `uvx`.
 - `schema_check` in `loop-tasks.py` loads that module, so the loop and the check script of a repository use the same code.

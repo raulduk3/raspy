@@ -12,7 +12,6 @@ The tool needs Python 3, Bash and Git. It uses no package outside the standard l
 | `bin/ai-guardrails` | Equip one home with the skills of the plugins and of a platform release, the session entry, the Codex rules, the guard entry of Codex, the Git hooks and the Pi guard. With `--release none` it equips a home from raspy alone, and `--values DIR` gives the values of the owner. Where no managed settings hold the hooks of Claude Code, it writes them into `~/.claude/settings.json`. |
 | `bin/ai-jev` | A classifier for closed questions (rank, verify, route, complete) with a monthly limit. |
 | `bin/raspy-private` | The private check of a public repository: it fails on a home path of a person, a private network address, an account address or a word of the word list of the owner. It prints only the place of a hit. |
-| `bin/raspy-names` | Move the folders of the tools from the older name `dev-platform` to the name `raspy`. With no option it prints each folder and its step and changes nothing. With `--apply` it moves each folder that the machine has only with the older name, or with the new name as a link to it, and leaves a link with the older name. It is safe to run again. |
 | `lib/raspy_rules/tiers.py` | The source control tier of a repository, from its line in `repos.conf`. The hooks call it. |
 | `hooks/pre-tool-use-guard.sh` | A hook before each shell command. It refuses a command that the tier forbids, for example a push of a protected branch. |
 | `hooks/guard_git.py` | The Git rules of the guard. |
@@ -70,6 +69,7 @@ The settings of a project are in its record, `~/.config/raspy/projects/<name>.js
 | Setting | Default | What it gives |
 | --- | --- | --- |
 | `~/.config/raspy/roles.json` | the generic names `assistant`, `engineer`, `ops` | The name of each role on this machine, for example `{"assistant": "NAME", "engineer": "NAME", "ops": "NAME"}`. A name is a lowercase slug; a bad entry keeps the generic name. `lib/raspy_rules/roles.py` is the one reader: the choice of `ai-guardrails --role`, the plugin `sessions` and `new-repo` of the plugin `loop` use it. A shell command runs `python3 roles.py ROLE`. |
+| `RASPY_MACHINE_SHARE`, `RASPY_MACHINE_HOME`, `RASPY_MACHINE_CHECKOUT` | none | The places of a machine layer: its shared folder, its active release (default: the link `current` of the shared folder) and the checkout of the owner. A line `NAME=VALUE` in `/etc/raspy/machine` gives the same value; a variable wins over the file. With neither, the machine has no machine layer, and `paths.share()`, `paths.install()` and `paths.checkout()` give `None`. |
 | `RASPY_SERVER_HOST` | `server` | The host name of the server, as a client machine reaches it. The error of `ai-jev` when the proxy cannot be reached and the remote rule of `ai-title-bundle` (plugin `sessions`) name it. `paths.server_host()` reads it. |
 
 ### Files of the plugin sessions
@@ -81,10 +81,6 @@ The settings of a project are in its record, `~/.config/raspy/projects/<name>.js
 - `docs/session-naming.md`: the document that the naming rule of the session-entry block names.
 
 Without the plugin `sessions`, the install prints one line for each absent hook or extension, and the naming rule names the document in words.
-
-## Names that will change
-
-The state folder, the settings folder, the folder `/etc/raspy` and each variable `RASPY_NAME` had the name `dev-platform` (`DEV_PLATFORM_NAME`) before, and so did the folder `raspy` in a Git folder, the secret `raspy-jev` and the marks of the block in an instruction file. For one release a tool reads the older name where the machine does not have the new one, and it writes the new name. An identifier in stored data is the exception: the older identifier is read with no time limit. The default of the install folder of a machine layer stays `/opt/dev-platform` in this version. The commands `raspy-spec`, `raspy-loop`, `raspy-forge`, `raspy-project` and `raspy-private` had the prefix `dev-` before. For one release each older name is a link to the command.
 
 ## The specification of the tool
 

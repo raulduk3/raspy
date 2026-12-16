@@ -267,7 +267,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
   - at tier 3, a commit command or a `gh` pull request or issue command whose text matches the attribution pattern
   - the compose, container and service manager commands that change a run state
   - `ssh` as root or with a remote command that changes the host
-- The last two groups are skipped when `RASPY_ALLOW_MUTATIONS` is 1, or when the variable has no value and its older name `DEV_PLATFORM_ALLOW_MUTATIONS` is 1.
+- The last two groups are skipped when `RASPY_ALLOW_MUTATIONS` is 1.
 - The tier 3 rule is skipped when the record of the project turns the Git rules off.
 
 #### SDD-5.10 The guard of a Pi seat
@@ -327,7 +327,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 
 - `hooks/check-once.sh` finds the top folder of the tree, and the name of the repository from the common Git folder.
 - It unsets `RASPY_CHECK`, sources the environment file of that name from the env folder of the platform, and takes the check in this order: the command in `RASPY_CHECK` (the project record writes it, SDD-3.7), an executable `bin/check`, a `check` script of `package.json` run with Bun, an executable `scripts/check`.
-- The variables had the names `DEV_PLATFORM_CHECK` and `DEV_PLATFORM_ENV_DIR` before. The script unsets the two names of the check, and it reads the older name of each variable when the new one is not set.
+- The script unsets `RASPY_CHECK` before it sources the environment file, so only that file states the check.
 - With none it prints the places that it looked at and exits with 2.
 
 #### SDD-5.16 The state hash, lock and pass record
@@ -335,7 +335,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 
 - `tree_hash` in `hooks/check-once.sh` makes one SHA-256 of HEAD, the staged index, the mode and the content of each tracked file and each untracked file that Git does not ignore, the environment file, the check command and `PATH`.
 - It leaves out an untracked file whose name starts with `.worker-` and each linked worktree below the top folder, and it stops on a submodule with uncommitted changes.
-- The pass record is the file `check-pass` in the folder `raspy` of the Git folder of the worktree; when it holds the present hash the script exits with 0 and runs nothing, and `--status` only compares. A Git folder that has only the folder `dev-platform`, the older name, keeps the record there.
+- The pass record is the file `check-pass` in the folder `raspy` of the Git folder of the worktree; when it holds the present hash the script exits with 0 and runs nothing, and `--status` only compares.
 - Before a run the script exits with 3 when a `next build` process works in the tree or when the lock folder `check-lock` exists with a live holder; it clears a lock whose holder process is gone.
 - The check runs as a child with its output in `check.log`; a TERM, INT or HUP signal ends the tree of processes (`kill_tree`), releases the lock and exits with 143.
 - The script writes the hash only when the check exits with 0 and a second hash is the same as the first.
@@ -362,7 +362,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 <!-- id: SDD-5.19 | implements: SRS-GD-38 | code: hooks/notify.sh, hooks/claude-settings.hooks.json | tests: tests/test_notify_hook.py -->
 
 - `hooks/notify.sh` is the hook of Claude Code for the events Notification and StopFailure (`hooks/claude-settings.hooks.json`, with a limit of 20 seconds).
-- It exits at once when `RASPY_NOTIFY` is off (or, with no value there, its older name `DEV_PLATFORM_NOTIFY`) or when the machine has no `notify` command.
+- It exits at once when `RASPY_NOTIFY` is off or when the machine has no `notify` command.
 - It reads the event, its kind, the session identifier, the folder and the message from the hook input, and drops the kinds `idle_prompt`, `auth_success`, `elicitation_complete` and `elicitation_response`.
 - A stamp file for the user, the session, the event and the kind in the runtime folder holds the time of the last message; a stamp younger than 10 minutes stops the hook.
 - Else it gives the message and one line with the user, the host, the folder and the session to `notify`, with high priority for StopFailure, and exits with 0.
@@ -506,7 +506,6 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - `bin/ai-title-bundle` writes the text of `INSTALLER` with the files of `FILES` as base64 data and with the rule text from `guardrails.NAMING_RULE` and `owner-words.md` of the session entry (the folder that `RASPY_SESSION_ENTRY` names).
 - With `--client` it adds the files of `CLIENT_FILES`, the commit rule, the remote rule and the writing standard.
 - The installer writes the files below `~/.local/share/raspy-naming`.
-- An install with the older name `dev-platform-naming` gets the present names when the installer runs again.
 - `add_hooks` removes an older copy of a hook from each event and adds one group; `add_rule` puts the rule between two marks and adds none where the block of the platform is present; `write` copies a file to the backup folder and then replaces it.
 - `trust_codex` calls `codex_control.trust_hooks`, and `status` lists each absent part.
 - With the client option, `add_ste` and `set_git_hooks` add the writing standard and the Git hooks path, and leave a different text or a path of the owner.
@@ -647,35 +646,29 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - `claude_hooks` writes `~/.claude/settings.json` through a temporary file when the merged settings differ, and only when `managed_hooks` is false. `claude_hooks_status` reports a difference.
 - `install` calls `claude_hooks` last, and `status` adds the line of `claude_hooks_status`.
 
-#### SDD-13.20 The move of the folders with the older name
-<!-- id: SDD-13.20 | implements: SRS-SK-52 | code: bin/raspy-names | tests: tests/test_names_command.py -->
-
-- `bin/raspy-names` takes the options `--apply`, `--home` and `--system`. `places` gives each pair of an older folder and a new folder; the settings folder is last, because it holds the registry.
-- `registry` reads the checkouts from the file of `RASPY_REPOS` (or of its older name), else from `repos.conf` of the settings folder with the new name or the older name.
-- `state` gives `absent`, `done`, `move`, `alias`, `both` or `link` for one pair. A link with the older name that points to the new folder is `done`. A link with the new name that points to the older folder is `alias`.
-- `move` renames the folder and makes the link. For the state `alias` it first removes the link with the new name; the link comes back if the folder cannot get the new name. A `PermissionError` gives the state `no permission`.
-- `main` prints one line for each pair. It returns 1 when a pair has the state `both`, `link` or `no permission`.
+<!-- retired: SDD-13.20 -->
 
 ## 14. Release and machine
 
 #### SDD-14.4 The places of the platform on a machine
-<!-- id: SDD-14.4 | implements: SRS-RL-10, SRS-RL-11, SRS-RL-12 | code: lib/raspy_rules/paths.py#share, lib/raspy_rules/paths.py#install, lib/raspy_rules/paths.py#checkout, lib/raspy_rules/paths.py#pi_runtimes, lib/raspy_rules/paths.py#openrig_runtime, lib/raspy_rules/paths.py#daemon_path, lib/raspy_rules/paths.py#SEAT_BIN, lib/raspy_rules/paths.py#node_platform, lib/raspy_rules/paths.py#SHELL_HOME, lib/raspy_rules/paths.py#expand, lib/raspy_rules/paths.py#rigs, lib/raspy_rules/paths.py#server_host, lib/raspy_rules/paths.py#stable_tree | tests: tests/test_paths.py, tests/test_stable_home.py -->
+<!-- id: SDD-14.4 | implements: SRS-RL-10, SRS-RL-11, SRS-RL-12 | code: lib/raspy_rules/paths.py#share, lib/raspy_rules/paths.py#install, lib/raspy_rules/paths.py#checkout, lib/raspy_rules/paths.py#pi_runtimes, lib/raspy_rules/paths.py#openrig_runtime, lib/raspy_rules/paths.py#daemon_path, lib/raspy_rules/paths.py#SEAT_BIN, lib/raspy_rules/paths.py#node_platform, lib/raspy_rules/paths.py#expand, lib/raspy_rules/paths.py#machine, lib/raspy_rules/paths.py#machine_file, lib/raspy_rules/paths.py#rigs, lib/raspy_rules/paths.py#server_host, lib/raspy_rules/paths.py#stable_tree | tests: tests/test_paths.py, tests/test_stable_home.py -->
 
 - `paths.py` is the one module that knows the places.
-- `share`, `install`, `checkout` and `rigs` return the shared folder, the active release, the checkout of the owner and the folder of the rig folders, each from its environment variable or its default; `pi_runtimes` and `openrig_runtime` are folders of the shared folder.
+- `share`, `install` and `checkout` return the shared folder, the active release and the checkout of the owner: the variable `RASPY_MACHINE_<NAME>`, else its line in `/etc/raspy/machine` (`machine_file`), else `None`; `install` is `current` of the shared folder when only the shared folder is given. `rigs` returns the folder of the rig folders. `pi_runtimes` and `openrig_runtime` are folders of the shared folder, or `None`.
+- `settings`, `state` and `system` return `~/.config/raspy`, `~/.local/state/raspy` and `/etc/raspy`; no function reads an older name.
 - `daemon_path` builds the command path of the OpenRig daemon: the folder `SEAT_BIN` when it exists, then the given folders, then the path of the caller.
 - `node_platform` gives the name of the Node distribution of the machine for the pinned runtime.
 - `stable_tree` gives the name of the tree that holds the plugins for a path that goes into a home or a settings file: for a release folder `<root>/releases/<name>` that the link `<root>/current` resolves to, it gives `<root>/current`; for each other tree, the tree itself.
 - `guardrails.PLUGIN` is the plugin rules below that stable tree, and `guardrails.RELEASES` is the folder of the releases, so that a link into an older release counts as a link of ours and is replaced.
 - `server_host` gives the host name of the server as a client machine reaches it: `RASPY_SERVER_HOST`, else `server`.
-- `SHELL_HOME` is the shell text of the active release and `expand` expands such a text as a shell does; only the test calls them today, and the hook settings hold the same text as a literal.
+- `expand` expands a shell text with `${NAME:-default}` as a shell does.
 - `tests/test_paths.py` also holds one test of the credential reader, which belongs to the accounts area.
 
 #### SDD-14.5 How a command runs from the release
-<!-- id: SDD-14.5 | implements: SRS-PJ-08 | code: lib/raspy_rules/paths.py#install, lib/raspy_rules/paths.py#SHELL_HOME, hooks/claude-settings.hooks.json, hooks/codex-hooks.json | tests: tests/test_paths.py -->
+<!-- id: SDD-14.5 | implements: SRS-PJ-08 | code: lib/raspy_rules/paths.py#install, hooks/claude-settings.hooks.json, hooks/codex-hooks.json | tests: tests/test_paths.py -->
 
 - Each command file of `bin` that loads the library resolves the links of its own path (`resolve` in Python, `readlink -f` in shell) and takes the library from that platform folder, so a link on the command path to `current/bin/<command>` runs the code of one release.
-- The hook settings of Claude Code and of Codex name each hook as `${RASPY_MACHINE_HOME:-/opt/dev-platform/current}/hooks/<file>`, the text that `SHELL_HOME` holds; the session start hook of Claude Code names `bin/raspy-project` of the same folder.
+- The hook settings of Claude Code and of Codex name each hook below the raspy tree as `${RASPY_HOME:-/opt/raspy/current}/plugins/rules/hooks/<file>`; the session start hook of Claude Code names `plugins/rules/bin/raspy-project` of the same tree.
 - The menu starts each tool with `tool`, from its own platform folder, and `upgrade_if_released` moves an open menu to the active release (T13).
 - `stale_release` of the diagnostic command finds a skill link that points into a different release or into the checkout.
 - This repository makes no link on the command path; the setup of the machine makes them.
@@ -684,7 +677,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 <!-- id: SDD-14.27 | implements: SRS-MA-44, SRS-MA-45, SRS-MA-46, SRS-MA-47, SRS-MA-49, SRS-SK-01, SRS-SK-02, SRS-SE-68 | code: hooks/claude-settings.hooks.json, lib/raspy_rules/guardrails.py#install | tests: none | gap: #40 -->
 
 - The step "guardrails" writes the name of the owner to `/etc/raspy/owner` with mode 644.
-- When the release has `hooks/claude-settings.hooks.json` and `bin/ai-guardrails`, it replaces each `${RASPY_MACHINE_HOME:-...}` default with the fixed path of `current` with `jq`, and installs the result as `50-dev-platform.json` in the managed settings folder of Claude Code only when the first pre-tool hook then names that fixed path.
+- When the release has `hooks/claude-settings.hooks.json` and `bin/ai-guardrails`, it replaces each `${RASPY_HOME:-...}` default with the fixed path of `current` with `jq`, and installs the result as one file of the machine layer in the managed settings folder of Claude Code only when the first pre-tool hook then names that fixed path.
 - It runs `ai-guardrails install` as the owner for his home and as each agent user with `--role`.
 - The step "models" installs `etc/pstack-models.md` as the model file of the machine, owned by root with mode 644.
 - No code of the platform renders the managed settings; `lib/raspy_rules/guardrails.py` leaves the hooks to this step.

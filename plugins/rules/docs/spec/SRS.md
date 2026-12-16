@@ -1434,13 +1434,7 @@ The reasons:
 - Verified by: Tests of a home with no managed settings, with an older copy and a hook of the user, with managed settings that hold the hooks, and with a settings file that is not valid JSON.
 - Limits: The managed settings are in the folders of Linux and of macOS. A second install changes no file.
 
-**SK-52.** The command `raspy-names` MUST move a folder of the tools from the older name to the name `raspy` only with the option `--apply`, and only where the machine has the folder with the older name alone, or with the new name as a link to that folder.
-<!-- id: SRS-SK-52 | sdd: SDD-13.20 -->
-
-- Behavior: The older name is `dev-platform`. The folders are the system settings folder (`/etc/dev-platform`), the folder `dev-platform` in the Git folder of each repository of the registry, the state folder and the settings folder of the user. With no option, the command prints each folder and its step and changes nothing. With `--apply`, it moves each folder and leaves a link with the older name that points to the new folder. A folder that the machine has with the two names is not changed, and the command exits with 1.
-- Observable: After the move, a tool of an older version and a program with an open file continue to work through the link. A second run prints `done` for each folder and changes nothing.
-- Verified by: Tests that run the command in a temporary home: with no option, with `--apply` two times, with a folder that has the two names, and in a home with no older folder.
-- Limits: The command moves no folder of a machine layer and no folder of the naming installer. A user who cannot write the system folder gets the line `no permission` for it.
+<!-- retired: SRS-SK-52 -->
 
 ## ST. Specification tree
 <!-- section: SRS-ST | sys: SYS-PL-09 -->
@@ -1643,8 +1637,8 @@ The reasons:
 **RL-10.** The platform MUST keep its releases and its runtimes in one shared folder outside the home folder of each user.
 <!-- id: SRS-RL-10 | sdd: SDD-14.4 -->
 
-- Behavior: The default is the folder /opt/dev-platform. It holds the releases, the link `current`, the pinned Pi runtime and the OpenRig runtime; the checkout of the owner is for development only.
-- Verified by: a test that reads the default places with an empty environment.
+- Behavior: The machine layer names the shared folder with `RASPY_MACHINE_SHARE` or with its line in `/etc/raspy/machine`; the tools have no default and name no machine. The folder holds the releases, the link `current`, the pinned Pi runtime and the OpenRig runtime; the checkout of the owner is for development only. With no shared folder, the machine has no machine layer.
+- Verified by: a test with no variable and no file, a test of the file, and a test where a variable wins over the file.
 
 **RL-11.** Where an environment variable names a place of the platform, each command MUST use that place and not the default.
 <!-- id: SRS-RL-11 | sdd: SDD-14.4 -->
