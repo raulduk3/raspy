@@ -1,21 +1,21 @@
-# Start a specification with dev-spec
+# Start a specification with raspy-spec
 
 Status: draft
 Labels: enhancement
 Scope: plugins/spec/, plugins/loop/tests/, plugins/loop/templates/docs/spec/
 Depends on: none
 
-No command of `dev-spec` makes a document, a system requirement or a section. `add` needs a section that
+No command of `raspy-spec` makes a document, a system requirement or a section. `add` needs a section that
 exists. So the first lines of each specification are written by hand, and where the control is on, the guard
 refuses that hand edit. A project that comes into the platform with no specification cannot get one through
 the commands.
 
-Build SDD-3.16: the command `dev-spec start`, the level `system` of `add`, and `add` for a new section.
+Build SDD-3.16: the command `raspy-spec start`, the level `system` of `add`, and `add` for a new section.
 
 Acceptance:
 
-- In an empty repository, `dev-spec start --layout single` writes `docs/spec/SRS.md` and `docs/spec/SDD.md`,
-  and `dev-spec check --layout single` reports no fault for them.
+- In an empty repository, `raspy-spec start --layout single` writes `docs/spec/SRS.md` and `docs/spec/SDD.md`,
+  and `raspy-spec check --layout single` reports no fault for them.
 - With a record that names a side folder, the two files are in the side folder and the checkout gets no file.
 - A document that exists stops the command, and no file changes.
 - `add --level system` adds one system requirement with the next free number of its area. `add` with a new

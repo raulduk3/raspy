@@ -511,16 +511,16 @@ No agent edits a file of the system requirements, the SDD or the TDD. A command 
 - Behavior: the match uses the words of the text, with no model. Each line shows the identifier, the sentence, the file and the line.
 - Verified by: a test with two items that share a term.
 
-**SW-16.** Where a project has no specification file, `dev-spec` MUST make the two documents with the conventions of the specification standard.
+**SW-16.** Where a project has no specification file, `raspy-spec` MUST make the two documents with the conventions of the specification standard.
 <!-- id: SRS-SW-16 | sdd: SDD-3.16 -->
 
-- Behavior: `dev-spec start` makes the SRS and the SDD at the places that the settings of the project give: in the checkout, or in the side folder of a ghost project (PJ-10). Each document gets its document control, its normative language and its conventions. The SRS gets the empty chapter of the system requirements.
+- Behavior: `raspy-spec start` makes the SRS and the SDD at the places that the settings of the project give: in the checkout, or in the side folder of a ghost project (PJ-10). Each document gets its document control, its normative language and its conventions. The SRS gets the empty chapter of the system requirements.
 - Behavior: the documents have the new names. The command records its change as each write command does (SW-10), so that the commit hook accepts the two files.
 - On failure: a document that exists stops the command, and no file changes.
 - Limits: the command makes the layout `single` only.
 - Verified by: a test that starts a specification in an empty repository and compiles it with no fault; a test with a document that exists.
 
-**SW-17.** `dev-spec` MUST add a system requirement and a section for an agent, one in each command.
+**SW-17.** `raspy-spec` MUST add a system requirement and a section for an agent, one in each command.
 <!-- id: SRS-SW-17 | sdd: SDD-3.16 -->
 
 - Behavior: `add` with the level `system` puts one system requirement at the end of the first chapter of the SRS, with the next number of its area that no item used before (SW-09).

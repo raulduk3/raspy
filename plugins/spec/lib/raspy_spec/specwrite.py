@@ -787,8 +787,8 @@ def start(conf, args):
         journal.write(json.dumps({'command': 'start', 'target': 'the first documents', 'head': st.git(root, 'rev-parse', 'HEAD'),
                                   'files': {rel: file_sha(root / rel) for rel in places}}, sort_keys=True) + '\n')
     print(f'Written: start ({", ".join(places)}) in {root}. The tree has no fault.')
-    print('Next: the first system requirement (dev-spec add --level system --area XX --text FILE), then a section with its owner '
-          '(dev-spec add --level requirement --section XX --new TITLE --owner SYS-ID).')
+    print('Next: the first system requirement (raspy-spec add --level system --area XX --text FILE), then a section with its owner '
+          '(raspy-spec add --level requirement --section XX --new TITLE --owner SYS-ID).')
     return 0
 
 
@@ -813,7 +813,7 @@ def place_of(tree, repo, kind):
     entry = next(r for r in tree['conf']['repositories'] if r['name'] == repo['name'])
     rel = entry['sdd' if kind == REQ else 'tdd']
     if rel not in repo['files']:
-        raise Refused(f'the project has no {doc(repo, kind)} file; make the documents with: dev-spec start')
+        raise Refused(f'the project has no {doc(repo, kind)} file; make the documents with: raspy-spec start')
     return rel
 
 
@@ -844,7 +844,7 @@ def add_system(tree, repo, args):
         raise Refused('the system requirements of this project are in a top document; no command changes that document')
     chapter = next((g for g in groups if g['key'] in held), groups[0] if groups else None)
     if chapter is None:
-        raise Refused(f'the {req} has no chapter for the system requirements; make the documents with: dev-spec start')
+        raise Refused(f'the {req} has no chapter for the system requirements; make the documents with: raspy-spec start')
     if not held and any(s['group'] == chapter['key'] for s in repo['sdd'].values()):
         raise Refused(f'the first section of the {req} holds items, so it is no chapter of system requirements')
     used = numbers_used(tree, repo, re.compile(rf'(?:\*\*|{req}-){args.area}-(\d+)'))
@@ -890,7 +890,7 @@ def add_section(tree, repo, kind, args):
         if not args.owner:
             raise Refused('give --owner SYS-ID: the one system requirement that owns the new section')
         if args.owner not in {r['id'] for r in tree['reqs']}:
-            raise Refused(f'{args.owner} is no system requirement; add it first with: dev-spec add --level system')
+            raise Refused(f'{args.owner} is no system requirement; add it first with: raspy-spec add --level system')
         block = [f'## {key}. {title}', f'<!-- section: {req}-{key} | sys: {args.owner} -->']
     else:
         if args.section or args.owner:

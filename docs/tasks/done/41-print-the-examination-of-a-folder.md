@@ -5,13 +5,13 @@ Labels: enhancement
 Scope: plugins/rules/
 Depends on: none
 
-`dev-project connect` proposes ten values for a folder and gives no reason for a value. It proposes nothing for
+`raspy-project connect` proposes ten values for a folder and gives no reason for a value. It proposes nothing for
 the slots, the large flag, the kept branches, the incoming place, the parts, the control, the page and the
 settings of the specification tree. It finds a check command only in three files of the platform form, so a
 Python repository with a test folder gets no check. It does not show the worktrees, the branches, the live
 sessions or a key in a tracked file. An agent then finds each of these by hand.
 
-Add the verb `dev-project examine PATH [--json]` as SDD-3.14 states. It only reads.
+Add the verb `raspy-project examine PATH [--json]` as SDD-3.14 states. It only reads.
 
 Acceptance:
 

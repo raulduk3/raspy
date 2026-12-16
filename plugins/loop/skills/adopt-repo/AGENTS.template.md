@@ -4,7 +4,7 @@ This file is for each agent and each person that works in this repository. It ho
 file of the repository states.
 
 The settings of the project are not in this file: the project record holds them. Print them with
-`dev-project brief`.
+`raspy-project brief`.
 
 ## Commands
 

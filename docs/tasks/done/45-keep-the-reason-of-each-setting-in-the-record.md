@@ -13,14 +13,14 @@ Build SDD-3.18: the object `reasons` of a record and of each repository of a rec
 
 Acceptance:
 
-- `dev-project connect PATH --yes` writes one reason for each setting of the new record: the reason of the
+- `raspy-project connect PATH --yes` writes one reason for each setting of the new record: the reason of the
   examination row. In a terminal, the owner can type a different reason with each value.
-- `dev-project set NAME tier=2 --reason TEXT --yes` writes the value and the reason. With no reason and no
+- `raspy-project set NAME tier=2 --reason TEXT --yes` writes the value and the reason. With no reason and no
   terminal, the command stops and the record file stays unchanged.
 - A setting that leaves a record takes its reason with it.
-- `dev-project examine` prints the reason of the record for each row with the source `record`, and
+- `raspy-project examine` prints the reason of the record for each row with the source `record`, and
   `no reason in the record` where the record gives none.
-- `dev-spec check` accepts a record with the object `reasons` at the two levels. The registry line and the
+- `raspy-spec check` accepts a record with the object `reasons` at the two levels. The registry line and the
   check environment file of that record are equal with and without the object.
 - The item SRS-PJ-21 and the item SDD-3.18 lose `gap: #45`, and SDD-3.18 names its symbols and its tests. The
   last line of SDD-3.5 of the plugin spec loses its sentence about this task. No other line of the

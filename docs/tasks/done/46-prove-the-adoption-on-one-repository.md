@@ -16,10 +16,10 @@ remote, and a key in a tracked file. Start only when no other session works in t
 Acceptance:
 
 - The page of the adoption exists and has a row for each setting, with the value, the source and the reason.
-- `dev-project examine` of the project prints a reason of the record for each setting of the record.
-- The record of the project is correct, `dev-project sync --check` exits with 0, and `dev-loop tier` prints
+- `raspy-project examine` of the project prints a reason of the record for each setting of the record.
+- The record of the project is correct, `raspy-project sync --check` exits with 0, and `raspy-loop tier` prints
   `registered=1` for the folder.
-- `dev-spec check` of the project reports no fault, and each requirement names a behavior that the code shows.
+- `raspy-spec check` of the project reports no fault, and each requirement names a behavior that the code shows.
 - The repository has its instruction file on the goal branch of its tier, and the owner landed that branch.
 - Each open question of the page has an answer of the owner, or is a task of that project.
 - Each fault of the skill text that the proof showed is corrected in the skill.

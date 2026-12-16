@@ -556,13 +556,13 @@ def connect(args):
             return 0
     if clones and answer == 'move':
         if len(clones) > 1:
-            raise Refused('more than one record holds a clone of this repository; change one record with dev-project set')
+            raise Refused('more than one record holds a clone of this repository; change one record with raspy-project set')
         other = [flag for flag, value in (('--tier', args.tier), ('--base', args.base), ('--check', args.check),
                                           ('--layout', args.layout), ('--ghost', args.ghost), ('--side', args.side))
                  if value not in (None, False)]
         if other:   # SRS-PJ-13: a move changes the folder and the remote name only
             raise Refused(f'--same move changes only the folder and the remote name of the record; it does not use {", ".join(other)}. '
-                          f'Move the record first, then change each other value with: dev-project set {clones[0]["data"].get("name")} KEY=VALUE')
+                          f'Move the record first, then change each other value with: raspy-project set {clones[0]["data"].get("name")} KEY=VALUE')
         pairs = [('path', str(folder)), ('remote', remote_of(git_out(folder, 'remote', 'get-url', 'origin'), folder)[0])]
         pairs += [('name', args.name)] if args.name else []
         keyed, general = given_reasons(args.reason, clones[0]['data'].get('schema'))
@@ -575,7 +575,7 @@ def connect(args):
     for key, value in values.items():
         print(f'  {key}: {"(open)" if key in still_open else value if value != "" else "(none)"}')
     if still_open:
-        print(f'Open settings: {", ".join(still_open)}. See each one with its candidates: dev-project examine {folder}')
+        print(f'Open settings: {", ".join(still_open)}. See each one with its candidates: raspy-project examine {folder}')
     if not args.yes:
         if not sys.stdin.isatty():
             print('Nothing written. Run connect in a terminal to confirm each value, or give --yes.')
@@ -1235,7 +1235,7 @@ def write_change(file, data, repo, pairs, yes, keyed=None, general=None):
     gone = drop_line(before) if before != after else None
     if gone:
         print(f'removed from the registry, the line of the old folder: {gone}')
-    print('Next: write the registry line and the check environment file with: dev-project sync --write')
+    print('Next: write the registry line and the check environment file with: raspy-project sync --write')
     return 0
 
 

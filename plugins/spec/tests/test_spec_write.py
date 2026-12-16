@@ -885,7 +885,7 @@ TEMPLATES = CLI.parents[1] / 'templates'
 
 
 class Start(Write):
-    """dev-spec starts a specification where a project has none, and adds a system requirement and a section
+    """raspy-spec starts a specification where a project has none, and adds a system requirement and a section
     (SRS-SW-16, SRS-SW-17)."""
 
     def setUp(self):
@@ -914,7 +914,7 @@ class Start(Write):
     def written(self, *args, text=None):
         """Propose a change in the empty repository and confirm it with the answer `same` for each related item."""
         done = self.at(self.empty, *args, expected=3, input=text)
-        number, answers = re.findall(r'dev-spec confirm (\d+)((?: \S+=same)*)', done.stdout)[-1]
+        number, answers = re.findall(r'raspy-spec confirm (\d+)((?: \S+=same)*)', done.stdout)[-1]
         self.at(self.empty, 'confirm', number, *answers.split())
         return done
 
@@ -953,7 +953,7 @@ class Start(Write):
         self.assertEqual((row['command'], sorted(row['files'])), ('start', ['docs/spec/SDD.md', 'docs/spec/SRS.md']))
         self.commit_with_the_hook(self.empty, expected=0)
         (self.empty / 'docs/spec/SRS.md').write_text(self.srs() + '\nLoose text.\n')   # a direct edit after the start
-        self.assertIn('docs/spec/SRS.md: this content was not written by a dev-spec command',
+        self.assertIn('docs/spec/SRS.md: this content was not written by a raspy-spec command',
                       self.commit_with_the_hook(self.empty, expected=1).stderr)
 
     def test_start_writes_the_side_folder_of_a_ghost_project_and_no_file_of_the_checkout(self):   # SRS-SW-16, SRS-PJ-10

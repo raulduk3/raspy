@@ -19,7 +19,7 @@ Acceptance:
   Codex setting for the same stop (SRS-SK-11 and SRS-SK-49 of the plugin rules).
 - The steps are in this order: examine, stop on a live session, page, record, specification, instruction
   file, page. Each of the three write steps starts only after the owner accepts its proposal.
-- The text holds no list of the settings. It names `dev-project examine` as the one source.
+- The text holds no list of the settings. It names `raspy-project examine` as the one source.
 - The text says which steps change tracked files and that they run on the goal branch of the tier. A
   repository is not ours at tier 4 or on the word of the owner; it gets the side folder, no instruction file
   and no other file.
@@ -29,7 +29,7 @@ Acceptance:
 - The text says what is no requirement: a behavior that only a document states, a plan and a wish. Where the
   code and a document disagree, the skill asks the owner and writes no requirement before the answer.
 - The instruction file template has the parts for the commands, the boundaries and the facts, and the line
-  that names `dev-project brief`. It holds no setting of a record.
+  that names `raspy-project brief`. It holds no setting of a record.
 - `tests/test_adopt_skill.py` proves the front matter, the order of the steps, and that each command that
   the text names is a command of a plugin.
 - The two README files name the skill next to `new-repo`.

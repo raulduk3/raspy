@@ -332,9 +332,9 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - Without it, `--srs` is the requirements and `--sdd` is the design; `--srs` together with `--tdd` is refused.
 
 #### SDD-3.16 The first documents, a system requirement and a section
-<!-- id: SDD-3.16 | implements: SRS-SW-16, SRS-SW-17 | code: lib/raspy_spec/specwrite.py#start, lib/raspy_spec/specwrite.py#change_add, lib/raspy_spec/specwrite.py#add_system, lib/raspy_spec/specwrite.py#add_section, lib/raspy_spec/specwrite.py#sentence_faults, lib/raspy_spec/specwrite.py#propose, templates/SRS.md, templates/SDD.md, bin/dev-spec | tests: tests/test_spec_write.py -->
+<!-- id: SDD-3.16 | implements: SRS-SW-16, SRS-SW-17 | code: lib/raspy_spec/specwrite.py#start, lib/raspy_spec/specwrite.py#change_add, lib/raspy_spec/specwrite.py#add_system, lib/raspy_spec/specwrite.py#add_section, lib/raspy_spec/specwrite.py#sentence_faults, lib/raspy_spec/specwrite.py#propose, templates/SRS.md, templates/SDD.md, bin/raspy-spec | tests: tests/test_spec_write.py -->
 
-- `dev-spec start` is a write command of `specwrite`. It reads the settings as each write command does (`context`), and with `--layout single` it works on a folder with no record (SDD-3.13).
+- `raspy-spec start` is a write command of `specwrite`. It reads the settings as each write command does (`context`), and with `--layout single` it works on a folder with no record (SDD-3.13).
 - The text of the two empty documents is `templates/SRS.md` and `templates/SDD.md` of this plugin. The command writes them to the places of `default_places` below `spec_root`, and it refuses when one of the two files exists.
 - It writes the journal row and the hash of each file as `confirm` does, with no proposal: a new document has no related item.
 - `change_add` takes the level `system`: it puts the line and its comment `<!-- id: SYS-XX-nn -->` at the end of the first chapter, with a number from `numbers_used`.

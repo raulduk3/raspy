@@ -110,9 +110,9 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - Codex and Pi do not get the text yet.
 
 #### SDD-3.14 The examination of a folder
-<!-- id: SDD-3.14 | implements: SRS-PJ-11, SRS-PJ-12 | code: lib/raspy_rules/projectrecord.py#examination, lib/raspy_rules/projectrecord.py#proposed_rows, lib/raspy_rules/projectrecord.py#record_rows, lib/raspy_rules/projectrecord.py#facts_of, lib/raspy_rules/projectrecord.py#check_candidates, lib/raspy_rules/projectrecord.py#worktrees_of, lib/raspy_rules/projectrecord.py#secrets_of, lib/raspy_rules/projectrecord.py#examine, lib/raspy_rules/projectrecord.py#proposal, bin/dev-project | tests: tests/test_project_record.py -->
+<!-- id: SDD-3.14 | implements: SRS-PJ-11, SRS-PJ-12 | code: lib/raspy_rules/projectrecord.py#examination, lib/raspy_rules/projectrecord.py#proposed_rows, lib/raspy_rules/projectrecord.py#record_rows, lib/raspy_rules/projectrecord.py#facts_of, lib/raspy_rules/projectrecord.py#check_candidates, lib/raspy_rules/projectrecord.py#worktrees_of, lib/raspy_rules/projectrecord.py#secrets_of, lib/raspy_rules/projectrecord.py#examine, lib/raspy_rules/projectrecord.py#proposal, bin/raspy-project | tests: tests/test_project_record.py -->
 
-- `dev-project examine PATH [--json]` is the verb. It resolves the main checkout as `proposal` does, and it accepts a folder that a record holds.
+- `raspy-project examine PATH [--json]` is the verb. It resolves the main checkout as `proposal` does, and it accepts a folder that a record holds.
 - One function gives one row for each key of `GIT`, of `WORK`, of `PARTS` and of the fields of a repository and of a record that `raspy_spec.spectree` validates (`REPO_FIELDS`, `TOP_FIELDS`): the key, the value, the source and the reason.
 - The sources are `repository` (a fact that a Git command or a tracked file gives), `record` (the record that holds the folder), `default` (a default of `tiers.complete` or of the compiler) and `open`.
 - `proposal` takes its values from these rows, so that `connect` and `examine` give the same values. `connect --yes` refuses while a row has the source `open`.
@@ -122,26 +122,26 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - The secret places come from the secret names of the file rules (SDD-5.21) on the tracked paths, and from one list of key patterns on the tracked text files. The output holds the path and the line number only.
 
 #### SDD-3.15 The change of a record
-<!-- id: SDD-3.15 | implements: SRS-PJ-13, SRS-PJ-14 | code: lib/raspy_rules/projectrecord.py#same_repository, lib/raspy_rules/projectrecord.py#new_names, lib/raspy_rules/projectrecord.py#address, lib/raspy_rules/projectrecord.py#connect, lib/raspy_rules/projectrecord.py#setting_place, lib/raspy_rules/projectrecord.py#changed_record, lib/raspy_rules/projectrecord.py#write_change, lib/raspy_rules/projectrecord.py#drop_line, lib/raspy_rules/projectrecord.py#set_command, lib/raspy_rules/projectrecord.py#brief_text, bin/dev-project | tests: tests/test_project_record.py -->
+<!-- id: SDD-3.15 | implements: SRS-PJ-13, SRS-PJ-14 | code: lib/raspy_rules/projectrecord.py#same_repository, lib/raspy_rules/projectrecord.py#new_names, lib/raspy_rules/projectrecord.py#address, lib/raspy_rules/projectrecord.py#connect, lib/raspy_rules/projectrecord.py#setting_place, lib/raspy_rules/projectrecord.py#changed_record, lib/raspy_rules/projectrecord.py#write_change, lib/raspy_rules/projectrecord.py#drop_line, lib/raspy_rules/projectrecord.py#set_command, lib/raspy_rules/projectrecord.py#brief_text, bin/raspy-project | tests: tests/test_project_record.py -->
 
 - `same_repository` compares a folder with the checkout of each record: the hash of the first commit (`rev-list --max-parents=0`) and the address of each remote, with the scheme and the ending `.git` removed.
 - `proposal` calls it after `record_at`. With a hit, `connect` prints the record and the two folders and asks for one answer: `move` or `second`. With no terminal and no option `--same move|second`, it writes nothing.
-- `dev-project set NAME KEY=VALUE ... [--repository R] [--yes]` is the verb that changes a record. A key is a key of `GIT`, of `WORK`, or one of `name`, `path`, `remote`, `layout`, `parts`, `control` and the place fields of the schema. The key `name` also gives the record file its new name, and the command refuses a name that a record has.
+- `raspy-project set NAME KEY=VALUE ... [--repository R] [--yes]` is the verb that changes a record. A key is a key of `GIT`, of `WORK`, or one of `name`, `path`, `remote`, `layout`, `parts`, `control` and the place fields of the schema. The key `name` also gives the record file its new name, and the command refuses a name that a record has.
 - It prints the old value, the new value and the result of `registry_line` for the changed record, and it writes the record file one time after the confirmation.
 - A key that is unknown, and a value that `registry_line` refuses, stop the command before the write.
 - An empty value takes a setting out of the record.
 - After a change of `path`, `drop_line` takes the line of the old folder out of the registry file. `sync` keeps its refusal of a line with no record, because `new-repo` and a person can add a line.
 - The text of `brief_text` names this verb for a change of a setting.
-- With the answer `move`, `connect` refuses an option for the tier, the base, the check, the layout or a side folder, and names `dev-project set`.
+- With the answer `move`, `connect` refuses an option for the tier, the base, the check, the layout or a side folder, and names `raspy-project set`.
 - `new_names` is true for a folder whose tracked files have the new names, and for a folder where `spec_of` finds no specification. `proposed_rows` gives such a folder the schema `@2`.
 - `changed_record` gives a record of one repository with the schema `@1` the schema `@2` where `new_names` is true: the place field `sdd` becomes `srs`, and `tdd` becomes `sdd`, with their reasons. The change is one of the lines that the command shows.
 
 #### SDD-3.18 The reasons of a record
-<!-- id: SDD-3.18 | implements: SRS-PJ-21 | code: lib/raspy_rules/projectrecord.py#record_of, lib/raspy_rules/projectrecord.py#given_reasons, lib/raspy_rules/projectrecord.py#changed_record, lib/raspy_rules/projectrecord.py#write_change, lib/raspy_rules/projectrecord.py#record_rows, lib/raspy_rules/projectrecord.py#proposal, bin/dev-project | tests: tests/test_project_record.py -->
+<!-- id: SDD-3.18 | implements: SRS-PJ-21 | code: lib/raspy_rules/projectrecord.py#record_of, lib/raspy_rules/projectrecord.py#given_reasons, lib/raspy_rules/projectrecord.py#changed_record, lib/raspy_rules/projectrecord.py#write_change, lib/raspy_rules/projectrecord.py#record_rows, lib/raspy_rules/projectrecord.py#proposal, bin/raspy-project | tests: tests/test_project_record.py -->
 
 - A record and each repository of a record can hold the object `reasons`. A key is the name of a setting of that level, with a dot for a setting of `git` or `work` (`git.tier`, `work.check`, `layout`, `parts`); a value is one sentence.
 - `record_of` writes the reason of each row of the examination (SDD-3.14), and a reason that the owner typed in the place of it.
-- `dev-project set` needs `--reason TEXT` for each change, or one question for each key in a terminal, and writes the reason with the value.
+- `raspy-project set` needs `--reason TEXT` for each change, or one question for each key in a terminal, and writes the reason with the value.
 - A setting that leaves a record takes its reason with it.
 - `examine` prints the reason of the record for a row with the source `record`, and the text `no reason in the record` where the object has no key for it.
 - `FORM` holds one fixed reason for each field of the form of a record: `schema`, `top`, `repositories` and the `name` of a repository. `record_rows` prints it where the record gives no reason for the field.

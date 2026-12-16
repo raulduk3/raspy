@@ -676,7 +676,7 @@ class Change(Fixture):
             with self.subTest(option=option[0]):
                 done = self.run_cli('connect', str(self.copy), '--same', 'move', *option, '--yes', expected=1)
                 self.assertIn(f'--same move changes only the folder and the remote name of the record; it does not use {option[0]}', done.stderr)
-                self.assertIn('dev-project set first KEY=VALUE', done.stderr)
+                self.assertIn('raspy-project set first KEY=VALUE', done.stderr)
         self.assertEqual((self.files(), (self.projects / 'first.json').read_text(), self.conf.read_text()), before)
 
     def test_a_record_with_the_old_schema_gets_the_new_names_where_the_folder_has_no_specification(self):   # SRS-PJ-14
@@ -732,7 +732,7 @@ class Change(Fixture):
         self.assertIn(f'removed from the registry, the line of the old folder: me/first {self.tmp}/first local main tier=2', done.stdout)
         self.assertEqual(self.conf.read_text(), ''.join(line for line in registry.splitlines(True) if not line.startswith('me/first ')))
         for words in ('  git.tier: 2 -> 1\n', f'  path: {self.tmp / "first"} -> {self.copy}\n', '  git.slots: 2 -> 3\n',
-                      f'registry line: me/first {self.copy} local main tier=1', 'dev-project sync --write'):
+                      f'registry line: me/first {self.copy} local main tier=1', 'raspy-project sync --write'):
             self.assertIn(words, done.stdout)
         new = self.record('first')
         self.assertEqual((new['repositories'][0]['git']['tier'], new['repositories'][0]['git']['slots'], new['repositories'][0]['path']),
@@ -771,7 +771,7 @@ class Change(Fixture):
         self.assertEqual(self.files(), before)
 
     def test_the_brief_names_the_command_that_changes_a_setting(self):   # SRS-PJ-14
-        self.assertIn('Change a setting with: dev-project set first KEY=VALUE', self.run_cli('brief', str(self.tmp / 'first')).stdout)
+        self.assertIn('Change a setting with: raspy-project set first KEY=VALUE', self.run_cli('brief', str(self.tmp / 'first')).stdout)
 
 
 class Reasons(Fixture):
