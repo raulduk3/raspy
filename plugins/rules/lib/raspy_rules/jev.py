@@ -100,7 +100,7 @@ def write_config(cfg):
 
 
 def install_research_config():
-    """Install the dev-platform Jev config from the research-agent operating values.
+    """Install the Jev config of raspy from the research-agent operating values.
 
     The research platform reaches Jev through ngrok AI Gateway, uses JEV_API_KEY
     in the environment and keeps provider configuration credential-free.
@@ -575,7 +575,7 @@ def main(argv=None):
     sub = p.add_subparsers(dest='cmd', required=True)
     sub.add_parser('list')
     sub.add_parser('status')
-    sub.add_parser('install-research', help='write dev-platform Jev config from research-agent provider values')
+    sub.add_parser('install-research', help='write the Jev config of raspy from research-agent provider values')
     key = sub.add_parser('import-key-from-env', help='(moved) the key is stored through ol-login')
     key.add_argument('--env', default=KEY_ENV)
     show = sub.add_parser('show')

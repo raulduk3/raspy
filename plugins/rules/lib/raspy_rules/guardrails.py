@@ -35,7 +35,7 @@ folder that --values names (machine.md, owner-words.md).
 
 Nothing else in a home is touched: a real folder or someone else's link with a skill's name is
 left alone and reported, the owner's own lines around the marked block are kept, and only links
-into a dev-platform install are ever removed (when their skill is gone).
+into an install of raspy or of the machine layer are ever removed (when their skill is gone).
 """
 import argparse
 import json
@@ -53,12 +53,10 @@ SKILL_DIRS = ('.claude/skills', '.agents/skills')
 OLD_SKILL_DIRS = ('.codex/skills',)
 BEGIN = '<!-- raspy guardrails: begin (managed by ai-guardrails; edit outside this block) -->'
 END = '<!-- raspy guardrails: end -->'
-# The two marks before the name raspy. A file that holds them gets the present marks in the same place.
-OLDER_MARKS = ((BEGIN.replace('raspy', 'dev-platform', 1), BEGIN), (END.replace('raspy', 'dev-platform', 1), END))
-# The installer of bin/ai-title-bundle names its hooks below one of these folders (the second is the older name).
-NAMING_MARKS = ('raspy-naming/hooks/', 'dev-platform-naming/hooks/')
-# Links that once pointed into a platform install: the shared one, and the old Mac layouts.
-OURS = ('/opt/dev-platform/', '/Dev/dev-platform/', '/.local/share/dev-platform/', '/opt/raspy/')
+# The installer of bin/ai-title-bundle names its hooks below this folder.
+NAMING_MARKS = ('raspy-naming/hooks/',)
+# Links into an install of raspy. A link into the shared folder of the machine layer (paths.share) is also ours.
+OURS = ('/opt/raspy/',)
 # The plugin rules of raspy: the Codex rules, the Git hooks and the Pi guard are its own files. A home gets the stable
 # path of the plugin (paths.stable_tree): in a release install, <root>/current, not the folder of one release.
 _FOUND = Path(__file__).resolve().parents[2]
@@ -118,8 +116,9 @@ GUARD_EVENT = 'PreToolUse'
 
 def _ours(target):
     text = str(target)
+    share = paths.share()
     return any(mark in text for mark in OURS) or text.startswith(f'{raspy_home()}/') or \
-        bool(RELEASES and text.startswith(f'{RELEASES}/'))
+        bool(RELEASES and text.startswith(f'{RELEASES}/')) or bool(share and text.startswith(f'{share}/'))
 
 
 class NoSkill(Exception):
@@ -516,9 +515,8 @@ def wanted_hooks():
 
 
 def _our_hook(command):
-    # The command had the name dev-project before; a hook group of an older install has that name.
     return any(part in command for part in ('/plugins/rules/hooks/', '/plugins/rules/bin/raspy-project',
-                                            '/plugins/rules/bin/dev-project', '/plugins/spec/hooks/'))
+                                            '/plugins/spec/hooks/'))
 
 
 def merged_settings(data):
@@ -636,8 +634,6 @@ def write_block(path, text):
     """Put the marked block in the file, replacing an earlier one; everything else stays."""
     old = path.read_text() if path.exists() else ''
     marked = old
-    for older, present in OLDER_MARKS:
-        marked = marked.replace(older, present)
     if BEGIN in marked and END in marked:
         head, rest = marked.split(BEGIN, 1)
         tail = rest.split(END, 1)[1]

@@ -1,86 +1,81 @@
-"""Where the platform lives on this machine.
+"""Where the tools and the machine layer are on this machine.
 
-One install serves every user (owner, assistant), so it cannot sit in anyone's home:
+The tools have their own places:
 
-  SHARE     /opt/dev-platform            root-owned, world-readable
-              releases/<commit>/         built by `ai-release activate` with git archive
-              current -> releases/<sha>  the activated release; RASPY_MACHINE_HOME
-              pi-runtime/<version>/      the pinned Pi package (npm ci from the lockfile)
-              openrig-runtime/           the pinned OpenRig runtime and its Node
-  CHECKOUT  ~/dev/dev-server               the owner's working repository (development only)
+  ~/.config/raspy          the settings of one user
+  ~/.local/state/raspy     the state of one user
+  /etc/raspy               the settings for each user of the machine
 
-Each can be overridden by the environment, which is how tests and a second machine move them:
-RASPY_MACHINE_SHARE, RASPY_MACHINE_HOME, RASPY_MACHINE_CHECKOUT. Shell surfaces (hooks, Codex
-rules) use the literal `${RASPY_MACHINE_HOME:-/opt/dev-platform/current}`.
+A machine layer can install a shared folder of releases for each user. The tools know its places only when the
+machine gives them, with a variable or with one line in the file /etc/raspy/machine:
+
+  RASPY_MACHINE_SHARE      the shared folder: releases/<commit>/, current, pi-runtime/, openrig-runtime/
+  RASPY_MACHINE_HOME       the active release (default: SHARE/current)
+  RASPY_MACHINE_CHECKOUT   the working repository of the owner (development only)
+
+The file has one NAME=VALUE line for each place; a line that starts with # is a comment. A variable wins over the
+file. With neither, the machine has no machine layer, and each of these functions gives None.
 """
 import os
 import platform
 from pathlib import Path
 
-DEFAULT_SHARE = '/opt/dev-platform'
-SHELL_HOME = '${RASPY_MACHINE_HOME:-' + DEFAULT_SHARE + '/current}'
-# The name of the folders of the tools before the name raspy.
-OLDER = 'dev-platform'
-
-
-def named(new, old):
-    """The path `new`. Where the machine has `old` (the same place with the older name) and not `new`, the result is
-    `old`: a machine keeps its older folder until its owner moves it."""
-    new, old = Path(new), Path(old)
-    return old if old.exists() and not new.exists() else new
-
-
-def generic(place):
-    """A folder of the machine below a generic folder: /var/lib/raspy, /etc/raspy or /usr/local/lib/raspy. A machine
-    layer links the generic folder, or the folder below it, to its real folder. The generic folders had the name
-    dev-server before the name raspy: where the machine has no entry with the new name and has the older generic
-    folder, the result is the folder below the older one. The test reads the entry itself and not its target, so it
-    gives the same result for root and for a user who cannot open the real folder."""
-    place = str(place)
-    if os.path.lexists(place):
-        return Path(place)
-    head, _, rest = place.partition('/raspy/')
-    return Path(f'{head}/dev-server/{rest}' if rest and os.path.lexists(f'{head}/dev-server') else place)
+MACHINE_FILE = 'machine'   # the file of the machine places in the system folder of the tools
 
 
 def settings(home=None):
-    """The settings folder of the tools of one user: ~/.config/raspy, or ~/.config/dev-platform where only that is there."""
-    base = Path(home or Path.home()) / '.config'
-    return named(base / 'raspy', base / OLDER)
+    """The settings folder of the tools of one user: ~/.config/raspy."""
+    return Path(home or Path.home()) / '.config/raspy'
 
 
 def state(home=None):
-    """The state folder of the tools of one user: ~/.local/state/raspy, or the folder with the older name."""
-    base = Path(home or Path.home()) / '.local/state'
-    return named(base / 'raspy', base / OLDER)
+    """The state folder of the tools of one user: ~/.local/state/raspy."""
+    return Path(home or Path.home()) / '.local/state/raspy'
 
 
 def system():
-    """The settings folder of the tools for each user of the machine: /etc/raspy, or the folder with the older name."""
-    return named('/etc/raspy', '/etc/' + OLDER)
+    """The settings folder of the tools for each user of the machine: /etc/raspy."""
+    return Path('/etc/raspy')
+
+
+def machine_file(path=None):
+    """The NAME=VALUE lines of the file of the machine places, as a dict. An absent file gives no lines."""
+    try:
+        text = Path(path or system() / MACHINE_FILE).read_text()
+    except OSError:
+        return {}
+    values = {}
+    for line in text.splitlines():
+        name, sep, value = line.strip().partition('=')
+        if sep and name and not name.startswith('#'):
+            values[name.strip()] = value.strip()
+    return values
 
 
 def machine(name):
-    """A place of the machine layer that the machine gives to the tools: RASPY_MACHINE_<name>, else its older name
-    DEV_PLATFORM_<name>, else None."""
-    return os.environ.get('RASPY_MACHINE_' + name) or os.environ.get(OLDER_VARIABLE + name)
-# The prefix of the variables of the tools before the name raspy.
-OLDER_VARIABLE = 'DEV_PLATFORM_'
+    """A place of the machine layer: the variable RASPY_MACHINE_<name>, else its line in the file of the machine
+    places, else None."""
+    key = 'RASPY_MACHINE_' + name
+    return os.environ.get(key) or machine_file().get(key) or None
 
 
 def variable(name):
-    """The value of the tool variable RASPY_<name>. Without it, the value of the variable with the older name
-    (DEV_PLATFORM_<name>), which a machine can still set for one release. None when the two are not set."""
-    return os.environ.get('RASPY_' + name) or os.environ.get(OLDER_VARIABLE + name)
+    """The value of the tool variable RASPY_<name>, or None when it is not set."""
+    return os.environ.get('RASPY_' + name)
 
 
 def share():
-    return Path(machine('SHARE') or DEFAULT_SHARE)
+    """The shared folder of the machine layer, or None."""
+    value = machine('SHARE')
+    return Path(value) if value else None
 
 
 def install():
-    """The activated release every user runs, whether or not it exists yet."""
-    return Path(machine('HOME') or share() / 'current')
+    """The active release of the machine layer, or None. It is the place, whether or not it exists yet."""
+    value = machine('HOME')
+    if value:
+        return Path(value)
+    return share() / 'current' if share() else None
 
 
 def rigs():
@@ -90,8 +85,9 @@ def rigs():
 
 
 def checkout():
-    # The default is the older generic name of the machine. A machine layer gives the folder with the variable.
-    return Path(machine('CHECKOUT') or Path.home() / 'dev/dev-server').expanduser()
+    """The working repository of the owner that the machine layer names, or None."""
+    value = machine('CHECKOUT')
+    return Path(value).expanduser() if value else None
 
 
 def stable_tree(tree):
@@ -114,11 +110,13 @@ def server_host():
 
 
 def pi_runtimes():
-    return share() / 'pi-runtime'
+    """The pinned Pi runtimes in the shared folder, or None."""
+    return share() / 'pi-runtime' if share() else None
 
 
 def openrig_runtime():
-    return share() / 'openrig-runtime'
+    """The pinned OpenRig runtime in the shared folder, or None."""
+    return share() / 'openrig-runtime' if share() else None
 
 
 SEAT_BIN = '/usr/local/lib/raspy/seat-bin'
@@ -129,7 +127,7 @@ def daemon_path(*first):
     (`claude` and `codex` that start a seat through the launcher, on a resolved account and its
     stored login) come before anything else, then `first`, then the caller's PATH. Only here:
     nobody else's PATH carries them. RASPY_SEAT_BIN moves them for tests."""
-    seat = Path(variable('SEAT_BIN') or generic(SEAT_BIN))
+    seat = Path(variable('SEAT_BIN') or SEAT_BIN)
     parts = [str(seat)] if seat.is_dir() else []
     return os.pathsep.join([*parts, *map(str, first), os.environ.get('PATH', '')])
 
@@ -149,7 +147,5 @@ def expand(value):
         start = text.index('${')
         end = text.index('}', start)
         name, _, default = text[start + 2:end].partition(':-')
-        # A shell of a machine that sets only the older name of the release variable gets the same value.
-        older = os.environ.get(OLDER_VARIABLE + 'HOME') if name == 'RASPY_MACHINE_HOME' else None
-        text = text[:start] + (os.environ.get(name) or older or default) + text[end + 1:]
+        text = text[:start] + (os.environ.get(name) or default) + text[end + 1:]
     return Path(os.path.expandvars(text)).expanduser()

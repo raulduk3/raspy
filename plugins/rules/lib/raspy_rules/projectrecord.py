@@ -214,7 +214,7 @@ def read_env(file):
             if folders[-1] not in ('$PATH', '${PATH}') or any('$' in f for f in folders[:-1]):
                 return None
             path += folders[:-1]
-        elif '$' in value or key in ('RASPY_CHECK', paths.OLDER_VARIABLE + 'CHECK'):
+        elif '$' in value or key == 'RASPY_CHECK':
             return None
         else:
             env[key] = value

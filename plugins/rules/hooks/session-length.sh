@@ -9,11 +9,8 @@
 set -u
 WARN=${SESSION_TURN_WARN:-20}; STOP=${SESSION_TURN_STOP:-30}
 input=$(cat)
-# The folder had the name /etc/dev-platform before, and the variable DEV_PLATFORM_LOOP_WORKER. The older file is
-# read when /etc/raspy/owner is absent; a worker with one of the two variables is a loop worker.
-owner_file=/etc/raspy/owner; [ -e "$owner_file" ] || owner_file=/etc/dev-platform/owner
-owner=$(head -n1 "$owner_file" 2>/dev/null || true)
-if [ -n "$owner" ] && [ "$(/usr/bin/id -un)" = "$owner" ] && [ "${RASPY_LOOP_WORKER:-${DEV_PLATFORM_LOOP_WORKER:-0}}" != 1 ]; then
+owner=$(head -n1 /etc/raspy/owner 2>/dev/null || true)
+if [ -n "$owner" ] && [ "$(/usr/bin/id -un)" = "$owner" ] && [ "${RASPY_LOOP_WORKER:-0}" != 1 ]; then
   exit 0
 fi
 t=$(jq -r '.transcript_path // empty' <<<"$input" 2>/dev/null)

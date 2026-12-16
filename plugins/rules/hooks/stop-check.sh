@@ -29,8 +29,7 @@ root="$(git rev-parse --show-toplevel 2>/dev/null || true)"
 # runs the full check once for each batch before it pushes. A stop of any session there runs no
 # check. The orchestrator writes the marker; an agent can still run check-once.sh directly.
 common="$(cd "$root" && git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
-# The folder of the marker had the name dev-platform before; a marker there counts too.
-if [ -n "$common" ] && { [ -e "$common/raspy/orchestrated" ] || [ -e "$common/dev-platform/orchestrated" ]; }; then
+if [ -n "$common" ] && [ -e "$common/raspy/orchestrated" ]; then
   echo 'raspy: orchestrated tree; the orchestrator runs the check'
   exit 0
 fi

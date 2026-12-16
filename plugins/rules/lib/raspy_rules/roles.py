@@ -18,10 +18,7 @@ NAME = re.compile(r'[a-z][a-z0-9-]*')
 
 
 def roles_file(home=None):
-    # The folder had the name dev-platform before. A home that has only the older folder keeps it.
-    base = Path(home or Path.home()) / '.config'
-    folder = base / 'dev-platform' if (base / 'dev-platform').exists() and not (base / 'raspy').exists() else base / 'raspy'
-    return folder / 'roles.json'
+    return Path(home or Path.home()) / '.config/raspy/roles.json'
 
 
 def role_names(home=None):

@@ -69,15 +69,13 @@ KEYS = {'tier': re.compile(r'[0-4]'), 'forge': re.compile(r'github|bare|none'),
 
 
 def _named(base, rest):
-    """The path base/raspy/rest. The folder had the name dev-platform before: a home that has only the older folder
-    keeps it. This file also runs alone (`python3 -I tiers.py`), so it does not use raspy_rules.paths."""
-    base = Path.home() / base
-    older = base / 'dev-platform'
-    return (older if older.exists() and not (base / 'raspy').exists() else base / 'raspy') / rest
+    """The path ~/base/raspy/rest. This file also runs alone (`python3 -I tiers.py`), so it does not use
+    raspy_rules.paths."""
+    return Path.home() / base / 'raspy' / rest
 
 
 def conf_path():
-    return Path(os.environ.get('RASPY_REPOS') or os.environ.get('DEV_PLATFORM_REPOS') or _named('.config', 'repos.conf'))
+    return Path(os.environ.get('RASPY_REPOS') or _named('.config', 'repos.conf'))
 
 
 def identity(path):

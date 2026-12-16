@@ -33,8 +33,8 @@ import guard_files  # noqa: E402
 PROTECTED = ('main', 'master', 'develop')
 TOOL_BRANCH = ('claude/', 'codex/', 'copilot/')
 TIERS = Path(__file__).resolve().parent.parent / 'lib/raspy_rules/tiers.py'
-# The variable of the land, and its older name. An agent must not set the one or the other.
-LAND_VARIABLE = ('RASPY_LOOP_LAND', 'DEV_LOOP_LAND')
+# The variable of the land. An agent must not set it.
+LAND_VARIABLE = 'RASPY_LOOP_LAND'
 ENV_WORD = re.compile(r'[A-Za-z_][A-Za-z0-9_]*=')
 KEYWORDS = {'{', '!', 'if', 'then', 'else', 'elif', 'do', 'while', 'until', 'time'}
 WRAPPERS = {'sudo', 'nohup', 'command', 'exec', 'nice', 'env', 'builtin', 'setsid', 'xargs'}

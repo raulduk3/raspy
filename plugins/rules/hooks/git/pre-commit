@@ -52,8 +52,7 @@ fi
 # index of this commit stays in the environment.
 # raspy-spec is the command of the plugin spec: RASPY_HOME, or the raspy tree that holds this plugin, or the path.
 spec_cli="${RASPY_HOME:-$here/../../../..}/plugins/spec/bin/raspy-spec"
-# The command had the name dev-spec before; a machine with an older install has only that name on the command path.
-[ -x "$spec_cli" ] || spec_cli="$(command -v raspy-spec 2>/dev/null || command -v dev-spec 2>/dev/null || true)"
+[ -x "$spec_cli" ] || spec_cli="$(command -v raspy-spec 2>/dev/null || true)"
 if [ -n "$spec_cli" ] && [ -x "$spec_cli" ]; then
   "$spec_cli" staged || exit 1
 fi

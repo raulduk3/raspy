@@ -1,4 +1,5 @@
-"""The commands with the prefix raspy- had the prefix dev- before. For one release each older name is a link."""
+"""The names of the tools start with raspy. No command, file, variable or folder of the tools has an older name, and no
+code reads one. Only a test may hold an older name, to prove that the tools ignore it."""
 from pathlib import Path
 import re
 import subprocess
@@ -6,41 +7,25 @@ import sys
 import unittest
 
 PLUGINS = Path(__file__).resolve().parents[2]
-COMMANDS = {'loop': ('forge', 'loop'), 'rules': ('private', 'project'), 'spec': ('spec',)}
 sys.path.insert(0, str(PLUGINS / 'rules/lib'))
 from raspy_rules import guardrails  # noqa: E402
 
 
 class CommandNames(unittest.TestCase):
-    def test_each_older_name_is_a_link_to_the_command(self):
-        for plugin, names in COMMANDS.items():
-            for name in names:
-                with self.subTest(command=name):
-                    new, old = PLUGINS / plugin / 'bin' / f'raspy-{name}', PLUGINS / plugin / 'bin' / f'dev-{name}'
-                    self.assertTrue(new.is_file() and not new.is_symlink())
-                    self.assertTrue(old.is_symlink())
-                    self.assertEqual(old.resolve(), new.resolve())
+    def test_no_command_has_the_older_prefix(self):
+        self.assertEqual(sorted(p.name for p in PLUGINS.glob('*/bin/dev-*')), [])
 
-    def test_a_command_runs_by_its_older_name(self):
-        for plugin, name in (('rules', 'project'), ('spec', 'spec'), ('loop', 'forge')):
-            with self.subTest(command=name):
-                done = subprocess.run([str(PLUGINS / plugin / 'bin' / f'dev-{name}'), '--help'], capture_output=True, text=True)
-                self.assertEqual(done.returncode, 0, done.stderr)
-
-    def test_a_hook_command_with_the_older_name_is_a_hook_of_the_plugins(self):
-        for name in ('raspy-project', 'dev-project'):
-            self.assertTrue(guardrails._our_hook(f'python3 -I /opt/raspy/current/plugins/rules/bin/{name} brief --hook'))
-        self.assertFalse(guardrails._our_hook('python3 /somewhere/else/bin/dev-project brief'))
+    def test_a_hook_command_with_the_older_name_is_not_a_hook_of_the_plugins(self):
+        self.assertTrue(guardrails._our_hook('python3 -I /opt/raspy/current/plugins/rules/bin/raspy-project brief --hook'))
+        self.assertFalse(guardrails._our_hook('python3 -I /opt/raspy/current/plugins/rules/bin/dev-project brief --hook'))
 
 
-class NoNewNameWithDev(unittest.TestCase):
-    """The names of the tools start with raspy. A word with dev- or DEV_ is an older name that a fallback reads for one
-    release, or one of the fixture words below. A new word of that form is a fault."""
-    OLDER_WORDS = {'dev-platform', 'dev-platform-naming', 'dev-platform-jev', 'dev-platform-binding', 'dev-platform-perplexity',
-                   'dev-spec', 'dev-loop', 'dev-forge', 'dev-project', 'dev-private', 'dev-loop-tidy', 'dev-workspace', 'dev-server'}
+class NoOlderName(unittest.TestCase):
+    """A word with dev- or DEV_ is an older name of the tools, or one of the fixture words below."""
     FIXTURE_WORDS = {'dev-root', 'dev-acme-app'}
-    OLDER_VARIABLES = ('DEV_PLATFORM', 'DEV_SESSION_', 'DEV_FORGE_', 'DEV_LOOP_LAND', 'DEV_LOOP_TIDY_UNIT', 'DEV_WORKSPACE')
     CONSTANTS = {'DEV_ROOT', 'DEV_NULL'}
+    WORD = re.compile(r'(?<![A-Za-z0-9_/.-])dev-[a-z][a-z0-9]*(?:-[a-z][a-z0-9]*)*')
+    VARIABLE = re.compile(r'(?<![A-Za-z0-9_])DEV_[A-Z][A-Z_]*')
 
     def tracked_text(self):
         root = PLUGINS.parent
@@ -55,16 +40,16 @@ class NoNewNameWithDev(unittest.TestCase):
                 except UnicodeDecodeError:
                     continue
 
-    def test_no_tracked_file_holds_a_new_word_with_the_older_prefix(self):
-        word = re.compile(r'(?<![A-Za-z0-9_/.-])dev-[a-z][a-z0-9]*(?:-[a-z][a-z0-9]*)*')
-        variable = re.compile(r'(?<![A-Za-z0-9_])DEV_[A-Z][A-Z_]*')
-        new = set()
+    def test_no_tracked_file_outside_the_tests_holds_an_older_name(self):
+        found = set()
         for name, text in self.tracked_text():
-            new |= {(name, w) for w in set(word.findall(text)) - self.OLDER_WORDS - self.FIXTURE_WORDS}
-            new |= {(name, v) for v in set(variable.findall(text)) - self.CONSTANTS if not v.startswith(self.OLDER_VARIABLES)}
-        self.assertEqual(sorted(new), [], 'a name of the tools starts with raspy- or RASPY_')
+            if '/tests/' in f'/{name}':
+                continue
+            found |= {(name, w) for w in set(self.WORD.findall(text)) - self.FIXTURE_WORDS}
+            found |= {(name, v) for v in set(self.VARIABLE.findall(text)) - self.CONSTANTS}
+        self.assertEqual(sorted(found), [], 'a name of the tools starts with raspy- or RASPY_')
 
-    def test_no_command_file_has_the_older_prefix(self):
+    def test_no_tracked_file_has_the_older_prefix(self):
         for name, _ in self.tracked_text():
             self.assertFalse(Path(name).name.startswith('dev-'), name)
 

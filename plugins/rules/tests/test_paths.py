@@ -12,108 +12,86 @@ from raspy_rules import paths, secret, tiers  # noqa: E402
 
 
 class Paths(unittest.TestCase):
-    def test_defaults_are_shared_not_in_a_home(self):
-        with mock.patch.dict(os.environ, {}, clear=True):
-            self.assertEqual(paths.share(), Path('/opt/dev-platform'))
-            self.assertEqual(paths.install(), Path('/opt/dev-platform/current'))
-            self.assertEqual(paths.pi_runtimes(), Path('/opt/dev-platform/pi-runtime'))
+    def test_with_no_variable_and_no_machine_file_there_is_no_machine_layer(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {}, clear=True), \
+                mock.patch.object(paths, 'system', return_value=Path(tmp)):
+            self.assertIsNone(paths.share())
+            self.assertIsNone(paths.install())
+            self.assertIsNone(paths.checkout())
+            self.assertIsNone(paths.pi_runtimes())
+            self.assertIsNone(paths.openrig_runtime())
 
     def test_environment_moves_each(self):
         env = {'RASPY_MACHINE_SHARE': '/x', 'RASPY_MACHINE_CHECKOUT': '/y'}
         with mock.patch.dict(os.environ, env, clear=True):
             self.assertEqual(paths.install(), Path('/x/current'))
+            self.assertEqual(paths.pi_runtimes(), Path('/x/pi-runtime'))
             self.assertEqual(paths.checkout(), Path('/y'))
         with mock.patch.dict(os.environ, {'RASPY_MACHINE_HOME': '/z'}, clear=True):
             self.assertEqual(paths.install(), Path('/z'))
 
-    def test_the_server_host_is_a_setting_with_dev_server_as_default(self):
+    def test_the_machine_file_gives_the_places_and_a_variable_wins_over_it(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(paths, 'system', return_value=Path(tmp)):
+            (Path(tmp) / 'machine').write_text('# the places of this machine\n'
+                                               'RASPY_MACHINE_SHARE=/m\nRASPY_MACHINE_CHECKOUT = /c\nnot a line\n')
+            with mock.patch.dict(os.environ, {}, clear=True):
+                self.assertEqual(paths.share(), Path('/m'))
+                self.assertEqual(paths.install(), Path('/m/current'))
+                self.assertEqual(paths.checkout(), Path('/c'))
+            with mock.patch.dict(os.environ, {'RASPY_MACHINE_SHARE': '/v'}, clear=True):
+                self.assertEqual(paths.share(), Path('/v'))
+                self.assertEqual(paths.checkout(), Path('/c'))
+
+    def test_the_server_host_is_a_setting_with_server_as_default(self):
         with mock.patch.dict(os.environ, {}, clear=True):
             self.assertEqual(paths.server_host(), 'server')
         with mock.patch.dict(os.environ, {'RASPY_SERVER_HOST': 'build-host'}, clear=True):
             self.assertEqual(paths.server_host(), 'build-host')
 
-    def test_a_tool_variable_with_the_older_name_is_read_when_the_new_one_is_not_set(self):
-        with mock.patch.dict(os.environ, {'DEV_PLATFORM_RIGS': '/older'}, clear=True):
-            self.assertEqual(paths.rigs(), Path('/older'))
-            self.assertEqual(paths.variable('RIGS'), '/older')
-            self.assertIsNone(paths.variable('SEAT_BIN'))
-        with mock.patch.dict(os.environ, {'DEV_PLATFORM_RIGS': '/older', 'RASPY_RIGS': '/new'}, clear=True):
-            self.assertEqual(paths.rigs(), Path('/new'))
-
-    def test_a_folder_of_the_tools_with_the_older_name_stays_until_the_machine_has_the_new_one(self):
+    def test_the_folders_of_the_tools_have_the_name_raspy_only(self):
         with tempfile.TemporaryDirectory() as tmp:
             home = Path(tmp)
-            self.assertEqual(paths.settings(home), home / '.config/raspy')
-            self.assertEqual(paths.state(home), home / '.local/state/raspy')
             (home / '.config/dev-platform').mkdir(parents=True)
             (home / '.local/state/dev-platform').mkdir(parents=True)
-            self.assertEqual(paths.settings(home), home / '.config/dev-platform')
-            self.assertEqual(paths.state(home), home / '.local/state/dev-platform')
-            (home / '.config/raspy').mkdir()
-            (home / '.local/state/raspy').mkdir()
             self.assertEqual(paths.settings(home), home / '.config/raspy')
             self.assertEqual(paths.state(home), home / '.local/state/raspy')
+        self.assertEqual(paths.system(), Path('/etc/raspy'))
 
-    def test_the_registry_is_read_from_the_older_folder_or_the_older_variable(self):
+    def test_a_tool_variable_has_only_the_prefix_raspy(self):
+        with mock.patch.dict(os.environ, {'DEV_PLATFORM_RIGS': '/older', 'DEV_PLATFORM_SHARE': '/x'}, clear=True), \
+                mock.patch.object(paths, 'system', return_value=Path('/nonexistent')):
+            self.assertIsNone(paths.variable('RIGS'))
+            self.assertEqual(paths.rigs(), Path.home() / 'dev/rigs')
+            self.assertIsNone(paths.share())
+        with mock.patch.dict(os.environ, {'RASPY_RIGS': '/new'}, clear=True):
+            self.assertEqual(paths.rigs(), Path('/new'))
+
+    def test_the_registry_is_read_from_the_settings_folder_or_its_variable(self):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {'HOME': tmp}, clear=True):
-            self.assertEqual(tiers.conf_path(), Path(tmp) / '.config/raspy/repos.conf')
             (Path(tmp) / '.config/dev-platform').mkdir(parents=True)
-            self.assertEqual(tiers.conf_path(), Path(tmp) / '.config/dev-platform/repos.conf')
+            self.assertEqual(tiers.conf_path(), Path(tmp) / '.config/raspy/repos.conf')
             os.environ['DEV_PLATFORM_REPOS'] = '/older.conf'
-            self.assertEqual(tiers.conf_path(), Path('/older.conf'))
+            self.assertEqual(tiers.conf_path(), Path(tmp) / '.config/raspy/repos.conf')
             os.environ['RASPY_REPOS'] = '/new.conf'
             self.assertEqual(tiers.conf_path(), Path('/new.conf'))
 
-    def test_the_older_names_of_the_machine_variables_and_of_the_server_host_are_read(self):
-        older = {'DEV_PLATFORM_SHARE': '/x', 'DEV_PLATFORM_CHECKOUT': '/y', 'DEV_PLATFORM_SERVER_HOST': 'older-host'}
-        with mock.patch.dict(os.environ, older, clear=True):
-            self.assertEqual(paths.install(), Path('/x/current'))
-            self.assertEqual(paths.checkout(), Path('/y'))
-            self.assertEqual(paths.server_host(), 'older-host')
-        with mock.patch.dict(os.environ, {'DEV_PLATFORM_HOME': '/z'}, clear=True):
-            self.assertEqual(paths.install(), Path('/z'))
-            self.assertEqual(paths.expand(paths.SHELL_HOME + '/hooks'), Path('/z/hooks'))
-        with mock.patch.dict(os.environ, {'DEV_PLATFORM_HOME': '/z', 'RASPY_MACHINE_HOME': '/new'}, clear=True):
-            self.assertEqual(paths.install(), Path('/new'))
-            self.assertEqual(paths.expand(paths.SHELL_HOME + '/hooks'), Path('/new/hooks'))
-
-    def test_a_secret_with_the_older_name_is_read_for_the_new_name_and_the_reverse(self):
+    def test_a_secret_is_read_only_by_its_name(self):
         with tempfile.TemporaryDirectory() as tmp:
             (Path(tmp) / 'dev-platform-jev').write_text('older-key\n')
             with mock.patch.dict(os.environ, {'CREDENTIALS_DIRECTORY': tmp, secret.OFF: '1'}, clear=True):
-                self.assertEqual(secret.read('raspy-jev'), 'older-key')
+                self.assertIsNone(secret.read('raspy-jev'))
                 (Path(tmp) / 'raspy-jev').write_text('new-key\n')
                 self.assertEqual(secret.read('raspy-jev'), 'new-key')
-                self.assertEqual(secret.read('dev-platform-jev'), 'older-key')
-                (Path(tmp) / 'dev-platform-jev').unlink()
-                self.assertEqual(secret.read('dev-platform-jev'), 'new-key')
                 self.assertIsNone(secret.read('harvest-api'))
 
     def test_shell_form_expands_like_a_hook_shell(self):
         with mock.patch.dict(os.environ, {}, clear=True):
-            self.assertEqual(paths.expand(paths.SHELL_HOME + '/hooks'), Path('/opt/dev-platform/current/hooks'))
+            self.assertEqual(paths.expand('${RASPY_MACHINE_HOME:-/d}/hooks'), Path('/d/hooks'))
         with mock.patch.dict(os.environ, {'RASPY_MACHINE_HOME': '/r'}, clear=True):
-            self.assertEqual(paths.expand(paths.SHELL_HOME + '/hooks'), Path('/r/hooks'))
+            self.assertEqual(paths.expand('${RASPY_MACHINE_HOME:-/d}/hooks'), Path('/r/hooks'))
 
     def test_node_platform_names_a_real_distribution(self):
         self.assertRegex(paths.node_platform(), r'^(linux|darwin)-(arm64|x64)$')
-
-    def test_a_generic_folder_of_the_machine_has_the_older_name_where_only_that_one_is_there(self):
-        import tempfile
-        with tempfile.TemporaryDirectory() as tmp:
-            new, old = f'{tmp}/raspy', f'{tmp}/dev-server'
-            # Neither is there: the new name.
-            self.assertEqual(paths.generic(f'{new}/usage'), Path(f'{new}/usage'))
-            # Only the older generic folder is there, as a link that the user cannot follow: the older name.
-            os.symlink(f'{tmp}/no-such-real-folder', old)
-            self.assertEqual(paths.generic(f'{new}/usage'), Path(f'{old}/usage'))
-            # The folder below the new name is there (a link is sufficient): the new name.
-            os.mkdir(new)
-            self.assertEqual(paths.generic(f'{new}/usage'), Path(f'{old}/usage'))
-            os.symlink(f'{tmp}/no-such-real-folder', f'{new}/usage')
-            self.assertEqual(paths.generic(f'{new}/usage'), Path(f'{new}/usage'))
-            # A place that is not below a generic folder does not change.
-            self.assertEqual(paths.generic(f'{tmp}/other/usage'), Path(f'{tmp}/other/usage'))
 
     def test_the_daemon_path_puts_the_seat_programs_first_only_when_they_exist(self):
 

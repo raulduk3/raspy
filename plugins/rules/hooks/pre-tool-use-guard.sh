@@ -87,9 +87,8 @@ spec_guard="${RASPY_HOME:-$guard_dir/../../..}/plugins/spec/hooks/spec_guard.py"
 if [ -f "$spec_guard" ]; then
   spec_status=0
   spec_reason="$(printf '%s' "$input" | python3 -I "$spec_guard" 2>/dev/null)" || spec_status=$?
-  # The reason has the prefix of the guard; a spec guard of a version before the name raspy has the older prefix.
-  spec_reason="${spec_reason#raspy guard: }"
-  [ "$spec_status" -eq 2 ] && refuse "${spec_reason#dev-platform guard: }"
+  # The reason has the prefix of the guard.
+  [ "$spec_status" -eq 2 ] && refuse "${spec_reason#raspy guard: }"
 fi
 
 desktop_pattern=""
@@ -131,7 +130,7 @@ if [ "$professional" = "1" ]; then
   fi
 fi
 
-if [ "${RASPY_ALLOW_MUTATIONS:-${DEV_PLATFORM_ALLOW_MUTATIONS:-0}}" != "1" ]; then
+if [ "${RASPY_ALLOW_MUTATIONS:-0}" != "1" ]; then
   # Container and service mutations.
   if printf '%s' "$flat" | grep -Eq '(^|[;&|] *)(docker +compose|docker-compose)[^;&|]*\b(up|restart|down|stop|kill|rm)\b'; then
     refuse "docker compose up/restart/down/stop is refused; deploys and restarts are the owner's, in a terminal"
