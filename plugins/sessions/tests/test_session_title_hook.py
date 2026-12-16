@@ -53,14 +53,13 @@ class SessionTitleHook(unittest.TestCase):
         self.assertIn('Fix the login bug', fields['description'])
         self.assertNotIn('additionalContext', out)         # the CLI agent has no rename control
 
-    def test_a_session_with_its_file_in_the_folder_of_the_older_name_is_not_titled_again(self):
+    def test_the_file_of_a_titled_session_is_in_the_folder_raspy_naming(self):
         import tempfile
         state = tempfile.mkdtemp()
         data = prompt('Fix the login bug', session_id='abc-123', session_title='Fix login bug')
         self.assertIn('additionalContext', run(data, CLAUDE_CODE_ENTRYPOINT='claude-desktop', XDG_STATE_HOME=state))
-        (Path(state) / 'raspy-naming').rename(Path(state) / 'dev-platform-naming')
+        self.assertTrue((Path(state) / 'raspy-naming/titled/abc-123').exists())
         self.assertIsNone(run(dict(data, prompt='and the logout'), CLAUDE_CODE_ENTRYPOINT='claude-desktop', XDG_STATE_HOME=state))
-        self.assertFalse((Path(state) / 'raspy-naming/titled/abc-123').exists())
 
     def test_a_session_is_titled_and_nudged_once(self):
         import tempfile
@@ -291,7 +290,7 @@ class SessionTitleHook(unittest.TestCase):
         self.assertEqual(who(), 'owner')
         self.assertEqual(who(agent_type='code-reviewer'), 'owner')               # not a role of the owner
         self.assertEqual(who(agent_type='ops', agent_id='a1'), 'owner')         # a subagent, not the role's session
-        out = run(prompt('Fix the login bug', agent_type='engineer'), DEV_SESSION_WHO='assistant', LOGNAME='owner', USER='owner')   # the older name of the variable
+        out = run(prompt('Fix the login bug', agent_type='engineer'), RASPY_SESSION_WHO='assistant', LOGNAME='owner', USER='owner')
         self.assertEqual(naming.parse(out['sessionTitle'])['who'], 'assistant')   # the launcher's who wins (SE-37)
 
     def test_bad_input_prints_nothing_and_exits_zero(self):

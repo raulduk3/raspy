@@ -191,40 +191,11 @@ class ClientBundle(unittest.TestCase):
         self.assertEqual(self.git_global('--get', 'core.hooksPath').stdout.strip(), str(self.prefix / 'hooks/git'))
         self.assertEqual(self.run_installer('status').returncode, 0)
 
-    def test_the_older_names_of_the_two_variables_are_read(self):
+    def test_the_older_names_of_the_two_variables_are_not_read(self):
         made = bundle(self, '--client', entry=False, DEV_PLATFORM_SERVER_HOST='older-host',
                       DEV_PLATFORM_SESSION_ENTRY=str(entry_folder(self)))
         self.assertEqual(made.returncode, 0, made.stderr)
-        self.assertIn('runs on older-host over SSH', made.stdout)
-        self.assertNotIn('the bundle has no owner-words.md', made.stderr)
-
-    def test_an_install_with_the_older_name_gets_the_present_names(self):
-        older = self.home / '.local/share/dev-platform-naming'
-        (older / 'hooks/git').mkdir(parents=True)
-        command = f"python3 '{older}/hooks/session-title.py'"
-        (self.home / '.claude/settings.json').write_text(json.dumps(
-            {'hooks': {'Stop': [{'hooks': [{'type': 'command', 'command': command, 'timeout': 10}]}]}}))
-        block = ('<!-- dev-platform client rules: begin (managed by client-install.py) -->\nold rule\n'
-                 '<!-- dev-platform client rules: end -->')
-        (self.home / '.claude/CLAUDE.md').write_text(f'mine\n\n{block}\n\nalso mine\n')
-        self.git_global('core.hooksPath', str(older / 'hooks/git'))
-        for _ in range(2):
-            run = self.run_installer()
-            self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
-            self.assertIn('the folder of an install before the name raspy', run.stderr)
-        settings = json.loads((self.home / '.claude/settings.json').read_text())
-        self.assertEqual(len(settings['hooks']['Stop']), 1)
-        self.assertNotIn('dev-platform-naming', json.dumps(settings))
-        self.assertIn('raspy-naming/hooks/session-title.py', settings['hooks']['Stop'][0]['hooks'][0]['command'])
-        text = (self.home / '.claude/CLAUDE.md').read_text()
-        self.assertNotIn('dev-platform client rules', text)
-        self.assertNotIn('old rule', text)
-        self.assertEqual(text.count('raspy client rules: begin'), 1)
-        self.assertTrue(text.startswith('mine\n\n<!-- raspy client rules: begin'), text[:120])
-        self.assertLess(text.index('raspy client rules: end'), text.index('also mine'))
-        self.assertEqual(self.git_global('--get', 'core.hooksPath').stdout.strip(), str(self.prefix / 'hooks/git'))
-        self.assertEqual(self.run_installer('status').returncode, 0)
-        self.assertTrue(older.is_dir())   # the installer removes no folder
+        self.assertNotIn('older-host', made.stdout)
 
     def test_installed_guard_and_git_hooks_run_without_the_platform(self):
 

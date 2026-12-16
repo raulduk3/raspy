@@ -10,7 +10,7 @@ CLI = Path(__file__).resolve().parents[1] / 'bin/ai-session'
 
 
 class Conversations(unittest.TestCase):
-    def test_a_manifest_with_the_identifier_before_the_name_raspy_is_read(self):
+    def test_a_manifest_with_a_different_identifier_is_refused(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             home, state = root / 'home', root / 'state'
@@ -24,13 +24,11 @@ class Conversations(unittest.TestCase):
             self.assertEqual(made.returncode, 0, made.stderr)
             manifests = [p for p in state.rglob('*.json') if 'raspy.conversation.v1' in p.read_text()]
             self.assertTrue(manifests)
-            for path in manifests:
-                path.write_text(path.read_text().replace('raspy.conversation.v1', 'dev-platform.conversation.v1'))
             shown = run('conversation', 'show', 'older')
             self.assertEqual(shown.returncode, 0, shown.stderr)
             self.assertEqual(json.loads(shown.stdout)['id'], json.loads(made.stdout)['id'])
             for path in manifests:
-                path.write_text(path.read_text().replace('dev-platform.conversation.v1', 'other.conversation.v1'))
+                path.write_text(path.read_text().replace('raspy.conversation.v1', 'dev-platform.conversation.v1'))
             self.assertNotEqual(run('conversation', 'show', 'older').returncode, 0)
 
     def test_scopes_and_native_association_survive_rescan(self):

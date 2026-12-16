@@ -686,13 +686,9 @@ class Menu(unittest.TestCase):
             self.assertNotIn(absent, output)
         self.assertEqual(self.runs(output), ['brief', 'sudo -n /usr/local/bin/ol-hold stream off'])
 
-    def test_the_seat_command_has_its_older_name_where_only_that_one_is_on_the_path(self):
+    def test_the_seat_command_has_one_name(self):
         menu = load_menu()
         with mock.patch.object(menu, 'machine', lambda name: '/x/' + name if name == 'dev-workspace' else None):
-            self.assertEqual(menu.seat_command(), 'dev-workspace')
-        with mock.patch.object(menu, 'machine', lambda name: '/x/' + name):
-            self.assertEqual(menu.seat_command(), 'ol-workspace')
-        with mock.patch.object(menu, 'machine', lambda name: None):
             self.assertEqual(menu.seat_command(), 'ol-workspace')
 
     def test_the_hold_folder_is_a_setting_like_the_chat_folder(self):

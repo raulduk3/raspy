@@ -290,8 +290,7 @@ def main(argv=None):
         elif a.command == 'loop':
             command = loop_argv(find_project(projects, a.project), a.verb, a.selectors)
             if not a.dry_run:
-                # The command also gets the older name of the variable: it can be a command of a version before the name raspy.
-                return subprocess.run(command, env=dict(os.environ, RASPY_REPOS=str(config), DEV_PLATFORM_REPOS=str(config))).returncode
+                return subprocess.run(command, env=dict(os.environ, RASPY_REPOS=str(config))).returncode
             result = dict(argv=command, config=str(config), execute=False)
         else:
             result = dict(sync_openrig(projects, a.workspace), warnings=warnings)

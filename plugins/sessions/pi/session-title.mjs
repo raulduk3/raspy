@@ -12,9 +12,7 @@ import path from "node:path";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CANDIDATES = [path.resolve(HERE, "../bin/ai-title"), "/opt/raspy/current/plugins/sessions/bin/ai-title",
-  path.join(os.homedir(), ".local/share/raspy-naming/bin/ai-title"),
-  // The folder of an install before the name raspy.
-  path.join(os.homedir(), ".local/share/dev-platform-naming/bin/ai-title")];
+  path.join(os.homedir(), ".local/share/raspy-naming/bin/ai-title")];
 
 export function aiTitle() {
   if (process.env.AI_TITLE_BIN) return process.env.AI_TITLE_BIN;
@@ -33,8 +31,8 @@ export function conforms(name, bin) {
 /** Pi provider and model id to the title's provider/model: openrouter + moonshotai/kimi-k2.6. */
 export function providerModel(ctx) {
   return {
-    provider: (process.env.RASPY_SESSION_PROVIDER || process.env.DEV_SESSION_PROVIDER) || ctx?.model?.provider,
-    model: (process.env.RASPY_SESSION_MODEL || process.env.DEV_SESSION_MODEL) || ctx?.model?.id,
+    provider: process.env.RASPY_SESSION_PROVIDER || ctx?.model?.provider,
+    model: process.env.RASPY_SESSION_MODEL || ctx?.model?.id,
   };
 }
 
@@ -43,7 +41,7 @@ export function formatTitle(what, ctx, who, bin) {
   const args = ["format", "--client", "pi", "--cwd", ctx?.cwd ?? process.cwd()];
   if (provider) args.push("--provider", provider);
   if (model) args.push("--model", model);
-  if ((process.env.RASPY_SESSION_WHO || process.env.DEV_SESSION_WHO) || who) args.push("--who", (process.env.RASPY_SESSION_WHO || process.env.DEV_SESSION_WHO) || who);
+  if (process.env.RASPY_SESSION_WHO || who) args.push("--who", process.env.RASPY_SESSION_WHO || who);
   const branch = spawnSync("git", ["-C", ctx?.cwd ?? process.cwd(), "branch", "--show-current"], { encoding: "utf8", timeout: 3000 });
   if (branch.status === 0 && branch.stdout.trim()) args.push("--branch", branch.stdout.trim());
   args.push("--", what || "");

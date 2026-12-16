@@ -103,7 +103,7 @@ class ConfigurationCheckTest(Fake):
         program, argv, env = started.call_args[0]
         self.assertEqual((program, argv), ('agent', ['agent', getpass.getuser(), str(project.resolve()), '--', 'hello']))
         self.assertEqual((env['OL_MODEL'], env['RASPY_SESSION_PROVIDER']), ('model-x', 'anthropic'))
-        self.assertEqual(env['DEV_SESSION_PROVIDER'], 'anthropic')   # the older name, for a reader of an older version
+        self.assertNotIn('DEV_SESSION_PROVIDER', env)
         self.assertNotIn('OL_ACCOUNT', env)                      # none named: the launcher resolves
 
     def test_the_launch_user_is_a_setting_with_the_user_of_the_command_as_default(self):

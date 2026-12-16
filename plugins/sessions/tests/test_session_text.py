@@ -156,8 +156,7 @@ class SessionText(unittest.TestCase):
         (conv / 'conversation.json').write_text(json.dumps({'id': conv.name, 'agent': 'assistant', 'title': 'invoice',
                                                             'scope': {'kind': 'personal'}}))
         native = conv / 'native/pi/2026-11-02T16-17-23-601Z_z.jsonl'
-        # The binding entry of this session has the type before the name raspy; a session file keeps it.
-        pi_session(native, str(conv / 'workspace'), account='openrouter:pi', agent='assistant', binding='dev-platform-binding')
+        pi_session(native, str(conv / 'workspace'), account='openrouter:pi', agent='assistant')
         self.ingest_agent()
         live = [m for m in self.listed() if m['runtime'] == 'pi' and (m.get('native') or {}).get('conversation')]
         plan = json.loads(subprocess.run([str(CLI), '--state-root', str(self.state), 'resume', live[0]['id']],

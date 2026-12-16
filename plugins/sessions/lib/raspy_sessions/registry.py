@@ -49,9 +49,9 @@ RENAMED = {'anthropic-alpha': 'anthropic', 'openai-alpha': 'openai'}
 MODEL_PROVIDERS = ('anthropic', 'openai', 'openrouter', 'local')   # named, usable in any place
 # The real account list is not in this plugin: the template is config/accounts.json of the platform release that
 # the machine installs (raspy_rules.paths.install()). Tests name a fixed list.
-# The variable had the name DEV_PLATFORM_ACCOUNTS_TEMPLATE before; it is read when the new one is not set.
-TEMPLATE = Path(os.environ.get('RASPY_ACCOUNTS_TEMPLATE') or os.environ.get('DEV_PLATFORM_ACCOUNTS_TEMPLATE')
-                or _install() / 'config/accounts.json')
+# A machine with no machine layer and no variable has no template (None).
+TEMPLATE = (Path(os.environ['RASPY_ACCOUNTS_TEMPLATE']) if os.environ.get('RASPY_ACCOUNTS_TEMPLATE')
+            else _install() / 'config/accounts.json' if _install() else None)
 CLIENTS = ('claude', 'codex', 'pi', 'gh', 'key', 'local')
 KINDS = ('subscription', 'api-key', 'oauth', 'local')
 BILLINGS = ('subscription', 'metered', 'free', 'none')
@@ -67,27 +67,15 @@ def paths():
     """Locations. A user (tests, a second machine) may move them with OL_* variables;
     root never does: whatever reaches root through its environment is ignored."""
     env = {} if os.geteuid() == 0 else os.environ
-    state = Path(env.get('OL_ACCOUNTS_STATE') or _place('/var/lib/raspy/accounts'))
+    state = Path(env.get('OL_ACCOUNTS_STATE') or '/var/lib/raspy/accounts')
     return {
         'state': state,
         'registry': Path(env.get('OL_ACCOUNTS_REGISTRY', state / 'registry.json')),
-        'store': Path(env.get('OL_ACCOUNTS_STORE') or _place('/etc/raspy/accounts')),
-        'usage': Path(env.get('OL_USAGE_DIR') or _place('/var/lib/raspy/usage')),
-        'chat': Path(env.get('OL_CHAT') or _place('/var/lib/raspy/chat')),
+        'store': Path(env.get('OL_ACCOUNTS_STORE') or '/etc/raspy/accounts'),
+        'usage': Path(env.get('OL_USAGE_DIR') or '/var/lib/raspy/usage'),
+        'chat': Path(env.get('OL_CHAT') or '/var/lib/raspy/chat'),
     }
 
-
-def _place(new):
-    """A folder of the machine below a generic folder: /var/lib/raspy or /etc/raspy. A machine layer links the generic
-    folder, or the folder below it, to its real folder. The generic folders had the name dev-server before the name
-    raspy: where the machine has no entry with the new name and has the older generic folder, the result is the folder
-    below the older one. The test reads the entry itself and not its target, so it gives the same result for root and
-    for a user who cannot open the real folder. raspy_rules.paths.generic is the same rule; this module imports no
-    plugin, because root runs it."""
-    if os.path.lexists(new):
-        return new
-    head, _, rest = new.partition('/raspy/')
-    return f'{head}/dev-server/{rest}' if rest and os.path.lexists(f'{head}/dev-server') else new
 
 
 # The usage folder is the agents' to write (owner:agents 2775), and root reads and writes
@@ -205,6 +193,9 @@ def _check_entry(entry):
 def load(path=None):
     path = Path(path) if path else paths()['registry']
     if not path.exists():
+        if TEMPLATE is None:
+            raise ValueError(f'no account registry at {path} and no template: set RASPY_ACCOUNTS_TEMPLATE, '
+                             'or give the machine places (RASPY_MACHINE_HOME)')
         path = TEMPLATE
     data = json.loads(path.read_text())
     if data.get('version') != 2 or not isinstance(data.get('accounts'), list):

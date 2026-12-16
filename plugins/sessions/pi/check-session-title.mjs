@@ -18,7 +18,6 @@ function fake({ name, who } = {}) {
 }
 
 delete process.env.RASPY_SESSION_WHO; delete process.env.RASPY_SESSION_PROVIDER; delete process.env.RASPY_SESSION_MODEL;
-for (const name of ["WHO", "TYPE", "PROVIDER", "MODEL", "ACCOUNT"]) delete process.env["DEV_SESSION_" + name];   // the older names
 
 let s = fake({ who: "ops" });
 await s.handlers.session_start({ reason: "startup" }, s.ctx);
@@ -46,11 +45,6 @@ await s.handlers.session_start({ reason: "new" }, s.ctx);
 assert.match(s.name(), / · loop#12 · pi · .* · headless · /, "launcher variables win");
 delete process.env.RASPY_SESSION_WHO; delete process.env.RASPY_SESSION_TYPE;
 
-process.env.DEV_SESSION_WHO = "loop#13"; process.env.DEV_SESSION_TYPE = "headless";
-s = fake({ who: "assistant" });
-await s.handlers.session_start({ reason: "new" }, s.ctx);
-assert.match(s.name(), / · loop#13 · pi · .* · headless · /, "the older names of the launcher variables are read");
-delete process.env.DEV_SESSION_WHO; delete process.env.DEV_SESSION_TYPE;
 
 s = fake();
 const out = await s.tool().execute("1", { what: "feat(pi): Name sessions #9" }, undefined, undefined, s.ctx);
