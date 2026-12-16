@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Daily loop, steps 5 and 6 (dev-platform skill `loop`, procedure): collect and report.
+# Daily loop, steps 5 and 6 (skill `loop` of raspy, procedure): collect and report.
 #
 # Read-only. Reads the local ledger and the worker worktrees: which worker branches carry
 # commits and a `.worker-pr.md` (ready for the owner's local review), which workers still run,
@@ -32,7 +32,7 @@ while [ $# -gt 0 ]; do
 done
 [ -n "$REPO" ] && [ -n "$DIR" ] && [ -n "$STATE" ] || { echo "--repo, --dir and --state are required" >&2; exit 2; }
 # The zone of the dates of the loop (RASPY_TIME_ZONE); the default is UTC.
-ZONE="${RASPY_TIME_ZONE:-${DEV_PLATFORM_TIME_ZONE:-Etc/UTC}}"
+ZONE="${RASPY_TIME_ZONE:-Etc/UTC}"
 today="$(TZ="$ZONE" date +%Y-%m-%d)"
 
 running_pid() {  # <issue> -> pid when a worker for it is alive

@@ -141,15 +141,15 @@ class LoopTasksJson(unittest.TestCase):
                                '--goal', 'G-1'], capture_output=True, text=True, env=env)
         self.assertEqual(made.stdout.strip(), 'docs/tasks/4.json', made.stderr)
         self.assertEqual(json.loads((self.repo / 'docs/tasks/4.json').read_text())['schema'], 'raspy/task@1')
-        # A repository that copied the task schema before the name raspy.
+        # A repository whose own copy of the task schema permits one different identifier: its contract wins.
         schema = self.repo / 'docs/tasks/task.schema.json'
         data = json.loads(schema.read_text())
-        data['properties']['schema'] = {'const': 'dev-platform/task@1'}
+        data['properties']['schema'] = {'const': 'acme/task@1'}
         schema.write_text(json.dumps(data, indent=2))
         made = subprocess.run(['python3', str(TASKS), str(self.repo), 'HEAD', 'new', 'Add the menu text', '--scope', 'src/menu/',
                                '--goal', 'G-1'], capture_output=True, text=True, env=env)
         self.assertEqual(made.stdout.strip(), 'docs/tasks/5.json', made.stderr)
-        self.assertEqual(json.loads((self.repo / 'docs/tasks/5.json').read_text())['schema'], 'dev-platform/task@1')
+        self.assertEqual(json.loads((self.repo / 'docs/tasks/5.json').read_text())['schema'], 'acme/task@1')
 
     def test_new_writes_a_json_draft_when_the_repository_opts_in(self):
         env = dict(ENV, LOOP_TASKS='json')

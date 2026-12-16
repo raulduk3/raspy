@@ -59,9 +59,11 @@
 #                                        professional repository                        owner for --push*
 #                                        (local: --merge merges the rig branch into the
 #                                        base and marks its tasks done)                 owner for --merge
-#   finish <repo> <pr>                   after the owner merged it: close the folded
+#   finish <repo> [<pr>]                 after the owner merged it: close the folded
 #                                        issues, delete the pushed branch, remove the
-#                                        rig worktree and branch, steer pause           owner
+#                                        rig worktree and branch, steer pause. With no
+#                                        <pr>, the base must already hold the rig
+#                                        branch (a merge or a push by hand)             owner
 #   drop <repo> N ..                     throw a worker away, work and all: its working
 #                                        copy and branch (refused while it runs)        assistant
 #   tidy <repo> [--apply]                classify merged and stale branches and
@@ -104,20 +106,11 @@ if [ -z "${RASPY_HOME:-}" ] && [ "$(basename "$(dirname "$home")")" = releases ]
 fi
 HOOKS="$home/plugins/rules/hooks"
 TIERS="$home/plugins/rules/lib/raspy_rules/tiers.py"
-# The settings folder and the state folder of the tools had the name dev-platform before. A home that has only the
-# older folder keeps it. Each variable RASPY_NAME had the name DEV_PLATFORM_NAME before; the older name is read when
-# the new one is not set.
-settings_dir="$HOME/.config/raspy"; [ -d "$settings_dir" ] || [ ! -d "$HOME/.config/dev-platform" ] || settings_dir="$HOME/.config/dev-platform"
-state_dir="$HOME/.local/state/raspy"; [ -d "$state_dir" ] || [ ! -d "$HOME/.local/state/dev-platform" ] || state_dir="$HOME/.local/state/dev-platform"
-CONF="${RASPY_REPOS:-${DEV_PLATFORM_REPOS:-$settings_dir/repos.conf}}"
-# The seat command of the machine layer: RASPY_WORKSPACE (DEV_WORKSPACE before), else ol-workspace. The command had the
-# name dev-workspace before; that name is used where ol-workspace is not on the command path.
-workspace_command() {
-  local named="${RASPY_WORKSPACE:-${DEV_WORKSPACE:-}}"
-  if [ -n "$named" ]; then printf '%s\n' "$named"
-  elif command -v ol-workspace >/dev/null 2>&1 || ! command -v dev-workspace >/dev/null 2>&1; then echo ol-workspace
-  else echo dev-workspace; fi
-}
+settings_dir="$HOME/.config/raspy"
+state_dir="$HOME/.local/state/raspy"
+CONF="${RASPY_REPOS:-$settings_dir/repos.conf}"
+# The seat command of the machine layer: RASPY_WORKSPACE, else ol-workspace.
+workspace_command() { printf '%s\n' "${RASPY_WORKSPACE:-ol-workspace}"; }
 if [ "${1:-}" = tier ]; then
   exec python3 -I "$TIERS" --conf "$CONF" "${2:?loop: tier <path|owner/repo>}"
 fi
@@ -151,8 +144,7 @@ method_text() {  # <labels>
 if [ "${1:-}" = method ]; then
   method_text "${2:-}"; exit 0
 fi
-# Each variable RASPY_NAME had the name DEV_PLATFORM_NAME before. The older name is read when the new one is not set.
-BRIEF_CONF="${RASPY_BRIEF:-${DEV_PLATFORM_BRIEF:-$settings_dir/brief.conf}}"
+BRIEF_CONF="${RASPY_BRIEF:-$settings_dir/brief.conf}"
 [ -f "$BRIEF_CONF" ] && . "$BRIEF_CONF"
 state="${LOOP_STATE_DIR:-$state_dir/loop}"
 verb="${1:?status|state|plan|start|go|pause|resume|tick|collect|fold|drop|close|land|finish|tidy|tasks|tier}"; repo="${2:?owner/repo}"; shift 2
@@ -165,7 +157,7 @@ for limit in "$CAP" "$MAX_TURNS" "$MAX_SECONDS" "$TOKEN_CEILING"; do
 done
 [[ "$repo" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || { echo "loop: invalid owner/repo" >&2; exit 2; }
 # The zone of the dates of the loop (RASPY_TIME_ZONE); the default is UTC.
-ZONE="${RASPY_TIME_ZONE:-${DEV_PLATFORM_TIME_ZONE:-Etc/UTC}}"
+ZONE="${RASPY_TIME_ZONE:-Etc/UTC}"
 today="$(TZ="$ZONE" date +%Y-%m-%d)"
 # The repository's tier record (SDD-SC-01): one reader for the loop, the guard and ghx.
 t_tier=3; t_forge=none; t_tracker=github; t_tasks=md; t_slots=2; t_large=0; t_base=""; t_keep=""; t_spec=single; t_decisions=none
@@ -276,7 +268,7 @@ owner_terminal() {  # one exemption: close --push without --ready in a personal 
   [ -t 0 ] && [ -t 1 ] && return 0
   [ "$verb" = close ] && [ "${push:-0}" = 1 ] && [ "${ready:-0}" = 0 ] && [ "$personal" = 1 ] && return 0
   # The daily tidy timer (systemd/ of this plugin), which the owner installed: tidy --apply only.
-  [ "$verb" = tidy ] && [ "${OL_PORTAL:-}" = unit ] && [ "${RASPY_LOOP_TIDY_UNIT:-${DEV_LOOP_TIDY_UNIT:-}}" = 1 ] && return 0
+  [ "$verb" = tidy ] && [ "${OL_PORTAL:-}" = unit ] && [ "${RASPY_LOOP_TIDY_UNIT:-}" = 1 ] && return 0
   echo "loop: '$verb' is the owner's own act and runs in a terminal, never from an agent" >&2; exit 4
 }
 base_branch() {
@@ -648,9 +640,6 @@ launch_pi_worker() {  # issue worktree model branch title: one headless Pi run o
     export OL_PORTAL="${OL_PORTAL:-desk}"
     export RASPY_SESSION_WHO="loop#$i" RASPY_SESSION_TYPE=loop RASPY_SESSION_PROVIDER=openrouter RASPY_SESSION_MODEL="$pimodel"
     unset RASPY_SESSION_ACCOUNT
-    # The variables had the prefix DEV_ before. A reader of an older version gets the same values for one release.
-    export DEV_SESSION_WHO="loop#$i" DEV_SESSION_TYPE=loop DEV_SESSION_PROVIDER=openrouter DEV_SESSION_MODEL="$pimodel"
-    unset DEV_SESSION_ACCOUNT
     python3 - "$out/workers/$i.pid" "$out/workers/$i.log" \
       "$here/worker-run.py" "$MAX_SECONDS" "$out/workers/$i.exit" -- \
       env "PI_CODING_AGENT_DIR=$agent" "PI_CODING_AGENT_SESSION_DIR=$out/workers/$i.pi-sessions" \
@@ -695,7 +684,7 @@ launch_worker() {  # issue worktree model branch title [labels scope]: start a n
       pi_role="${LOOP_MODEL:-$(tier_role "$(jq -r '[.labels[].name]|join(",")' <<<"$(issue_json "$i")")")}"
       [ "$pi_role" != "feature, refactoring" ] || pi_role="rig worker"
     fi
-    OL_WORKSPACE_PI_MODEL="$pi_role" DEV_WORKSPACE_PI_MODEL="$pi_role" "$(workspace_command)" add-worker "${LOOP_SEAT_RUNTIME:-claude}" \
+    OL_WORKSPACE_PI_MODEL="$pi_role" "$(workspace_command)" add-worker "${LOOP_SEAT_RUNTIME:-claude}" \
       --rig "$LOOP_SEAT_RIG" --cwd "$wt" ${seat_account:+--account "$seat_account"} \
       --purpose "$(session_purpose "$branch")" --area "$(session_area "$scope" "$labels")" \
       || { echo "#$i: no seat confirmed in $LOOP_SEAT_RIG; the worktree stays at $wt"; return 0; }
@@ -719,11 +708,11 @@ launch_worker() {  # issue worktree model branch title [labels scope]: start a n
     '{account_id:$id, runtime:"claude", attempted_at:$at, scope:"new worker attempt"}' >> "$out/workers/$i.account.jsonl"
   session_title="$(session_title_for claude-cli anthropic "$model" "$selected_account" "$i" "$wt" "$branch" "$title" "$labels" "$scope")"
   common="$(git -C "$wt" rev-parse --path-format=absolute --git-common-dir)"
-  envf="${RASPY_ENV_DIR:-${DEV_PLATFORM_ENV_DIR:-$settings_dir/env.d}}/$(basename "$(dirname "$common")").sh"
+  envf="${RASPY_ENV_DIR:-$settings_dir/env.d}/$(basename "$(dirname "$common")").sh"
   rm -f "$out/workers/$i.exit"
   ( cd "$wt" || exit 2
     [ ! -f "$envf" ] || . "$envf"
-    RASPY_ENV_PASS="${RASPY_ENV_PASS:-${DEV_PLATFORM_ENV_PASS:-}}"
+    RASPY_ENV_PASS="${RASPY_ENV_PASS:-}"
     for v in $RASPY_ENV_PASS; do
       [[ "$v" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || { echo "loop: invalid environment variable name" >&2; exit 2; }
       case "$v" in HOME|PATH|USER|LANG|TERM|BASH_ENV|ENV|SHELLOPTS|*TOKEN*|*SECRET*|*PASSWORD*|*CREDENTIAL*|*_KEY) echo "loop: reserved or credential variable in RASPY_ENV_PASS" >&2; exit 2 ;; esac
@@ -732,9 +721,6 @@ launch_worker() {  # issue worktree model branch title [labels scope]: start a n
     export RASPY_ENV_PASS
     export RASPY_SESSION_WHO="loop#$i" RASPY_SESSION_TYPE=loop RASPY_SESSION_PROVIDER=anthropic RASPY_SESSION_MODEL="$model"
     export RASPY_SESSION_ACCOUNT="$selected_account"
-    # The variables had the prefix DEV_ before. A reader of an older version gets the same values for one release.
-    export DEV_SESSION_WHO="loop#$i" DEV_SESSION_TYPE=loop DEV_SESSION_PROVIDER=anthropic DEV_SESSION_MODEL="$model"
-    export DEV_SESSION_ACCOUNT="$selected_account"
     export CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS="${LOOP_BG_WAIT_CEILING_MS:-900000}"
     export OL_PORTAL=desk  # the owner's own run: dispatch got here only on his word (owner_present)
     # Detach the supervisor too: tool cleanup may terminate the launcher's process group.
@@ -774,9 +760,7 @@ end_rig() {  # remove the rig worktree and branch, record the rig closed, steer 
   [ -d "$(rig_wt "$rig")" ] && git -C "$dir" worktree remove --force "$(rig_wt "$rig")"
   # The check folder and the marker of a goal forge end with the goal (raspy-forge batch, raspy-forge loop).
   [ ! -d "$dir/.claude/worktrees/forge-check" ] || git -C "$dir" worktree remove --force "$dir/.claude/worktrees/forge-check" || true
-  # The folder of the marker had the name dev-platform before; a marker there ends too.
-  rm -f "$(git -C "$dir" rev-parse --path-format=absolute --git-common-dir)/raspy/orchestrated" \
-        "$(git -C "$dir" rev-parse --path-format=absolute --git-common-dir)/dev-platform/orchestrated"
+  rm -f "$(git -C "$dir" rev-parse --path-format=absolute --git-common-dir)/raspy/orchestrated"
   git -C "$dir" branch -D "$rig" >/dev/null 2>&1 || true
   mv "$ctl/rig-branch" "$out/rig-branch.closed"; echo "$rig" > "$ctl/last-rig"; echo pause > "$ctl/steer"
 }
@@ -1085,13 +1069,15 @@ for path in sys.stdin.read().split():
     [ "$merge" = 0 ] || owner_terminal
     [ -f "$out/pushed-as" ] && as="$(cat "$out/pushed-as")"
     [[ "$as" =~ ^(feat|fix|refactor|docs|test|chore|build|ci|perf|revert)/[a-z0-9][a-z0-9._/-]*$ ]] && git check-ref-format "refs/heads/$as" >/dev/null || { echo "loop: --as must be a type/slug branch" >&2; exit 2; }
-    [ -s "$out/folded.tsv" ] || { echo "loop: nothing folded into $rig yet" >&2; exit 3; }
+    # A goal can have commits that no task folded (a session committed on the goal branch). Only a goal branch with
+    # no commit ahead of the base has nothing to close.
+    [ "$(git -C "$dir" rev-list --count "$base_ref..$rig")" -gt 0 ] || { echo "loop: $rig has no commit ahead of $base_ref; nothing to close" >&2; exit 3; }
     [ -d "$rwt" ] || { echo "loop: rig worktree $rwt is missing" >&2; exit 3; }
     [ -z "$(git -C "$rwt" status --porcelain --untracked-files=no)" ] || { echo "loop: the rig worktree has uncommitted changes" >&2; exit 3; }
-    issues="$(folded_issues)"; n="$(wc -l <<<"$issues" | tr -d ' ')"
-    list="$(sed 's/^/#/' <<<"$issues" | paste -sd, - | sed 's/,/, /g')"
+    issues="$(folded_issues)"; n=0; [ -z "$issues" ] || n="$(wc -l <<<"$issues" | tr -d ' ')"
+    list="$(sed '/^$/d; s/^/#/' <<<"$issues" | paste -sd, - | sed 's/,/, /g')"
     # The title comes from the rig branch: feat/snake-game becomes "feat: snake game (#1, #2)".
-    [ -n "$title" ] || { subject="${rig#*/}"; title="${rig%%/*}: ${subject//-/ } ($list)"; }
+    [ -n "$title" ] || { subject="${rig#*/}"; title="${rig%%/*}: ${subject//-/ }${list:+ ($list)}"; }
     head_sha="$(git -C "$rwt" rev-parse --short=10 HEAD)"
     echo "checking $rig at $head_sha (repository check, once per tree) ..."
     if ! chk="$(cd "$rwt" && bash "$HOOKS/check-once.sh" 2>&1)"; then
@@ -1101,6 +1087,8 @@ for path in sys.stdin.read().split():
     {
       echo "## What changed and why"; echo
       for i in $issues; do echo "### #$i"; echo; section "$out/folded-$i.md" "What changed and why"; echo; done
+      # The commits that no task folded: their subjects.
+      [ -n "$issues" ] || { git -C "$dir" log --reverse --format='- %s' "$base_ref..$rig"; echo; }
       echo "## Verification"; echo
       echo "Repository check on the pull request head $head_sha:"; echo; echo '```'; printf '%s\n' "$chk" | tail -12; echo '```'; echo
       echo "The integrated head passed the repository check shown above."; echo
@@ -1198,8 +1186,8 @@ EOF
     fi
     bash "$here/loop.sh" close "$repo" "$@" >/dev/null || exit $?
     subject="${rig#*/}"; issues="$(folded_issues)"
-    list="$(sed 's/^/#/' <<<"$issues" | paste -sd, - | sed 's/,/, /g')"
-    title="${rig%%/*}: ${subject//-/ } ($list)"
+    list="$(sed '/^$/d; s/^/#/' <<<"$issues" | paste -sd, - | sed 's/,/, /g')"
+    title="${rig%%/*}: ${subject//-/ }${list:+ ($list)}"
     if [ "$t_tier" = 3 ] || [ "$t_tier" = 4 ]; then
       # A bare company repository or a fork: one push of the goal branch; the merge is the owner's
       # (on the host for a bare repository). Never to upstream.
@@ -1228,8 +1216,7 @@ EOF
     pushed="no origin; local only"
     if git -C "$dir" remote get-url origin >/dev/null 2>&1; then
       # RASPY_LOOP_LAND tells the pre-push hook that this is the land: a fast-forward of the base is permitted.
-      # The variable had the name DEV_LOOP_LAND before; a hook of an older version reads that name.
-      if RASPY_LOOP_LAND=1 DEV_LOOP_LAND=1 git -C "$dir" push -q origin "$base_ref" 2>"$out/push.err"; then pushed="pushed to origin"
+      if RASPY_LOOP_LAND=1 git -C "$dir" push -q origin "$base_ref" 2>"$out/push.err"; then pushed="pushed to origin"
       else pushed="push FAILED ($(tail -1 "$out/push.err")); $base_ref is landed locally"; fi
     fi
     end_rig
@@ -1237,8 +1224,10 @@ EOF
     ;;
   finish)
     owner_terminal; need_rig >/dev/null; dir="$(repo_dir)"; rwt="$(rig_wt "$rig")"
-    if local_mode; then  # the owner merged the rig branch by hand; close --merge already finishes
-      git -C "$dir" merge-base --is-ancestor "$rig" "$base_ref" || { echo "loop: $rig is not merged into $base_ref; run loop.sh close $repo --merge" >&2; exit 3; }
+    # The owner merged the rig branch by hand (close --merge already finishes), or, in a repository of pull requests,
+    # pushed the base with the goal in it: with no pull request number, the base must hold the rig branch.
+    if local_mode || [ $# -eq 0 ]; then
+      git -C "$dir" merge-base --is-ancestor "$rig" "$base_ref" || { echo "loop: $rig is not merged into $base_ref; run loop.sh close $repo --merge, or name the merged pull request" >&2; exit 3; }
       echo "$base_ref at $(git -C "$dir" rev-parse --short=10 "$base_ref")" > "$out/merged"
       end_rig; echo "rig branch $rig closed: already in $base_ref; its worktree and branch removed, steer pause"; exit 0
     fi

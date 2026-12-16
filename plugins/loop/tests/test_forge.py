@@ -73,11 +73,11 @@ class PlaceTests(KitFixture):
         self.profile(speed=3)
         self.assertIn('unknown field speed', self.forge('profile', expected=2).stderr)
 
-    def test_a_profile_with_the_identifier_before_the_name_raspy_is_read(self):
-        self.profile(schema='dev-platform.forge@1')
-        self.forge('profile')
-        self.profile(schema='other.forge@1')
-        self.assertIn('schema must be raspy.forge@1', self.forge('profile', expected=2).stderr)
+    def test_a_profile_with_a_different_identifier_is_refused(self):
+        for schema in ('dev-platform.forge@1', 'other.forge@1'):
+            with self.subTest(schema=schema):
+                self.profile(schema=schema)
+                self.assertIn('schema must be raspy.forge@1', self.forge('profile', expected=2).stderr)
 
     def test_a_removed_field_of_the_profile_is_refused_by_its_name(self):
         for over, name in (({'commands': {'build': 'make'}}, 'commands: the field build'), ({'batch': {'max_wait_s': 600}}, 'batch: the field max_wait_s'),
@@ -145,20 +145,21 @@ class RigProfileTests(KitFixture):
 
     def test_the_rig_file_names_the_agent_folder_of_the_setting(self):
         rig = Path(self.tmp.name) / 'rigs'
+        self.env['RASPY_MACHINE_HOME'] = '/srv/machine/current'
         self.forge('init', str(self.checkout), '--rig', str(rig / 'one'), '--write')
         text = (rig / 'one/rig.yaml').read_text()
-        self.assertIn('agent_ref: path:/opt/dev-platform/current/integrations/openrig/agents/control', text)
-        self.assertIn('agent_ref: path:/opt/dev-platform/current/integrations/openrig/agents/overseer', text)
+        self.assertIn('agent_ref: path:/srv/machine/current/integrations/openrig/agents/control', text)
+        self.assertIn('agent_ref: path:/srv/machine/current/integrations/openrig/agents/overseer', text)
         self.env['RASPY_RIG_AGENTS'] = '/srv/agents/'
         self.forge('init', str(self.checkout), '--rig', str(rig / 'two'), '--write')
         text = (rig / 'two/rig.yaml').read_text()
         self.assertIn('agent_ref: path:/srv/agents/control', text)
         self.assertIn('agent_ref: path:/srv/agents/overseer', text)
-        # The older name of the variable is read when the new one is not set.
+        # The older name of the variable is not read.
         del self.env['RASPY_RIG_AGENTS']
         self.env['DEV_PLATFORM_RIG_AGENTS'] = '/srv/older'
         self.forge('init', str(self.checkout), '--rig', str(rig / 'three'), '--write')
-        self.assertIn('agent_ref: path:/srv/older/control', (rig / 'three/rig.yaml').read_text())
+        self.assertNotIn('/srv/older', (rig / 'three/rig.yaml').read_text())
 
     def test_init_names_the_project_and_repeats_no_value_of_its_record(self):
         done = self.forge('init', str(self.checkout))

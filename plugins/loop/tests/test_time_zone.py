@@ -32,14 +32,14 @@ class TimeZone(unittest.TestCase):
                 self.assertEqual(self.today(script), f'Etc/UTC {self.date("Etc/UTC")}')
                 self.assertEqual(self.today(script, 'Pacific/Kiritimati'), f'Pacific/Kiritimati {self.date("Pacific/Kiritimati")}')
 
-    def test_the_older_name_of_the_variable_is_read_when_the_new_one_is_not_set(self):
+    def test_the_older_name_of_the_variable_is_not_read(self):
         clean = {k: v for k, v in os.environ.items() if k not in ('RASPY_TIME_ZONE', 'DEV_PLATFORM_TIME_ZONE', 'TZ')}
         for script in ('loop.sh', 'loop-sense.sh', 'loop-collect.sh'):
             with self.subTest(script=script):
                 code = zone_lines(script) + '\nprintf "%s" "$ZONE"'
                 older = dict(clean, DEV_PLATFORM_TIME_ZONE='Pacific/Kiritimati')
                 self.assertEqual(subprocess.run(['bash', '-c', code], env=older, capture_output=True, text=True, check=True).stdout,
-                                 'Pacific/Kiritimati')
+                                 'Etc/UTC')
                 both = dict(older, RASPY_TIME_ZONE='Asia/Tokyo')
                 self.assertEqual(subprocess.run(['bash', '-c', code], env=both, capture_output=True, text=True, check=True).stdout,
                                  'Asia/Tokyo')

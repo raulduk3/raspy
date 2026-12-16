@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Daily loop, steps 1 to 3 (dev-platform skill `loop`, procedure): sense, plan, gate.
+# Daily loop, steps 1 to 3 (skill `loop` of raspy, procedure): sense, plan, gate.
 #
 # Read-only. Reads open issues, open pull requests and their checks. Parses the two plain lines
 # every implementable issue carries (`Scope: <path prefixes>` and `Depends on: #N, #M | none`),
@@ -33,7 +33,7 @@ while [ $# -gt 0 ]; do
 done
 [ -n "$REPO" ] || { echo "--repo owner/name is required" >&2; exit 2; }
 # The zone of the dates of the loop (RASPY_TIME_ZONE); the default is UTC.
-ZONE="${RASPY_TIME_ZONE:-${DEV_PLATFORM_TIME_ZONE:-Etc/UTC}}"
+ZONE="${RASPY_TIME_ZONE:-Etc/UTC}"
 today="$(TZ="$ZONE" date +%Y-%m-%d)"
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 

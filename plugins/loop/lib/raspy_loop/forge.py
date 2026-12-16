@@ -32,11 +32,8 @@ import sys
 import time
 
 SCHEMA = 'raspy.forge@1'
-# The identifier before the name raspy. A profile that has it is read; a new profile gets the present one.
-OLDER_SCHEMA = 'dev-platform.forge@1'
-# The folder of the tools in a Git folder, and its name before.
+# The folder of the tools in a Git folder.
 GIT_FOLDER = 'raspy'
-OLDER_GIT_FOLDER = 'dev-platform'
 PLATFORM = Path(__file__).resolve().parents[2]
 # The raspy tree that holds the plugins this one uses: RASPY_HOME, else the folder two levels above the plugin.
 RASPY = Path(os.environ.get('RASPY_HOME') or PLATFORM.parents[1])
@@ -72,7 +69,7 @@ class Refused(Exception):
 # ---------- the rig folder, the profile and the state of the machine ----------
 
 def rig_dir(args):
-    given = getattr(args, 'rig', None) or (os.environ.get('RASPY_FORGE_RIG') or os.environ.get('DEV_FORGE_RIG'))
+    given = getattr(args, 'rig', None) or os.environ.get('RASPY_FORGE_RIG')
     if given:
         return Path(given).expanduser().resolve()
     here = Path.cwd().resolve()
@@ -83,10 +80,7 @@ def rig_dir(args):
 
 
 def state_dir():
-    # The state folder had the name dev-platform before. A home that has only the older folder keeps it.
-    base = Path.home() / '.local/state'
-    older = base / OLDER_GIT_FOLDER
-    return Path((os.environ.get('RASPY_FORGE_STATE') or os.environ.get('DEV_FORGE_STATE')) or (older if older.exists() and not (base / 'raspy').exists() else base / 'raspy') / 'forge')
+    return Path(os.environ.get('RASPY_FORGE_STATE') or Path.home() / '.local/state/raspy/forge')
 
 
 def merged(base, over, where='forge.json', path=''):
@@ -109,7 +103,7 @@ def load_profile(rig):
         profile = merged(DEFAULT, raw)
     except json.JSONDecodeError as error:
         raise Refused(f'{path}: {error}') from None
-    if profile['schema'] not in (SCHEMA, OLDER_SCHEMA):
+    if profile['schema'] != SCHEMA:
         raise Refused(f'{path}: schema must be {SCHEMA}')
     for kind in ('light', 'heavy'):
         if not isinstance(profile['places'][kind], int) or not 1 <= profile['places'][kind] <= 16:
@@ -201,7 +195,7 @@ def tier(target):
 
 
 def loop(*args, capture=True, env=None):
-    command = shlex.split((os.environ.get('RASPY_FORGE_LOOP') or os.environ.get('DEV_FORGE_LOOP')) or f'bash {PLATFORM / "skills/loop/scripts/loop.sh"}')
+    command = shlex.split(os.environ.get('RASPY_FORGE_LOOP') or f'bash {PLATFORM / "skills/loop/scripts/loop.sh"}')
     return subprocess.run([*command, *args], capture_output=capture, text=True, env=env)
 
 
@@ -301,14 +295,18 @@ pods:
 edges: []
 """
 
-# The folder of the OpenRig agent files (control, overseer) that rig.yaml names. They are not in this plugin.
+# The folder of the OpenRig agent files (control, overseer) that rig.yaml names. They are not in this plugin: the
+# variable names the folder, else it is integrations/openrig/agents of the active release of the machine layer.
 RIG_AGENTS = 'RASPY_RIG_AGENTS'
-OLDER_RIG_AGENTS = 'DEV_PLATFORM_RIG_AGENTS'   # read when the new variable is not set
-DEFAULT_RIG_AGENTS = '/opt/dev-platform/current/integrations/openrig/agents'
 
 
 def rig_agents():
-    return (os.environ.get(RIG_AGENTS) or os.environ.get(OLDER_RIG_AGENTS) or DEFAULT_RIG_AGENTS).rstrip('/')
+    from raspy_rules import paths
+    if os.environ.get(RIG_AGENTS):
+        return os.environ[RIG_AGENTS].rstrip('/')
+    if paths.install() is None:
+        raise Refused(f'no folder of the OpenRig agent files: set {RIG_AGENTS}, or give the machine places (RASPY_MACHINE_HOME)')
+    return f'{paths.install()}/integrations/openrig/agents'
 
 
 def cmd_init(args):
@@ -335,7 +333,7 @@ def cmd_init(args):
             print(f'# {note}', file=sys.stderr)
         print('# nothing is written; read each value, then run the command again with --rig DIR --write', file=sys.stderr)
         return 0
-    rig = Path(args.rig or (os.environ.get('RASPY_FORGE_RIG') or os.environ.get('DEV_FORGE_RIG')) or '').expanduser()
+    rig = Path(args.rig or os.environ.get('RASPY_FORGE_RIG') or '').expanduser()
     if not str(rig) or str(rig) == '.':
         raise Refused('init --write needs --rig DIR')
     rig.mkdir(parents=True, exist_ok=True)
@@ -405,8 +403,7 @@ def cmd_wait(args):
     pid_file = folder / '.wait.pid'
     try:
         old = int(pid_file.read_text())
-        # The command had the name dev-forge before; a process that the older name started is also a forge.
-        if old != os.getpid() and any(name in Path(f'/proc/{old}/cmdline').read_bytes() for name in (b'raspy-forge', b'dev-forge')):
+        if old != os.getpid() and b'raspy-forge' in Path(f'/proc/{old}/cmdline').read_bytes():
             os.kill(old, 15)
     except (OSError, ValueError):
         pass
@@ -626,9 +623,8 @@ def cmd_brief(args):
 
 
 def tool_folder(git_folder):
-    """The folder of the tools in a Git folder. A Git folder that has only the folder with the older name keeps it."""
-    present, older = Path(git_folder) / GIT_FOLDER, Path(git_folder) / OLDER_GIT_FOLDER
-    return older if older.is_dir() and not present.exists() else present
+    """The folder of the tools in a Git folder."""
+    return Path(git_folder) / GIT_FOLDER
 
 
 def marker(checkout):

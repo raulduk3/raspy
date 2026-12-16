@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Validate JSON task items (docs/tasks/<N>.json) against docs/tasks/task.schema.json.
 
-Decision 0002 (dev-platform), SRS-TK-02. The schema is JSON Schema 2020-12; an existing validator
+Decision 0002 of raspy, SRS-TK-02. The schema is JSON Schema 2020-12; an existing validator
 checks it: the `jsonschema` package when Python has it, else `check-jsonschema` through `uvx`.
 This file adds only what a schema cannot say: the file name matches the task's id.
 

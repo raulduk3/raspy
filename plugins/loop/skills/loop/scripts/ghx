@@ -14,17 +14,13 @@
 # process's environment and the process exits. Two identities never share a shell.
 set -eu
 repo="${1:?owner/repo}"; shift
-# Each variable RASPY_NAME had the name DEV_PLATFORM_NAME before. The older name is read when the new one is not set.
-# The settings folder had the name ~/.config/dev-platform before. A home that has only the older folder keeps it.
-settings_dir="$HOME/.config/raspy"; [ -d "$settings_dir" ] || [ ! -d "$HOME/.config/dev-platform" ] || settings_dir="$HOME/.config/dev-platform"
-CONF="${RASPY_REPOS:-${DEV_PLATFORM_REPOS:-$settings_dir/repos.conf}}"
-BRIEF_CONF="${RASPY_BRIEF:-${DEV_PLATFORM_BRIEF:-$settings_dir/brief.conf}}"
+settings_dir="$HOME/.config/raspy"
+CONF="${RASPY_REPOS:-$settings_dir/repos.conf}"
+BRIEF_CONF="${RASPY_BRIEF:-$settings_dir/brief.conf}"
 [ -f "$BRIEF_CONF" ] && . "$BRIEF_CONF"
-BOT_REF="${RASPY_BOT_TOKEN_REF:-${DEV_PLATFORM_BOT_TOKEN_REF:-}}"
-# With no variable, the token is the item "raspy bot GitHub token". The item had the name "dev-platform bot GitHub
-# token" before: when the new item is absent and the older item is there, the older item gives the token.
+BOT_REF="${RASPY_BOT_TOKEN_REF:-}"
+# With no variable, the token is the item "raspy bot GitHub token".
 BOT_ITEM='op://Private/raspy bot GitHub token/credential'
-OLDER_BOT_ITEM='op://Private/dev-platform bot GitHub token/credential'
 identity="$(awk -v r="$repo" '$1==r {print $3}' "$CONF" 2>/dev/null | head -1)"
 case "${1:-} ${2:-}" in
   "pr merge"|"pr ready"|"pr review"|"release create"|"repo delete"|api\ *)
@@ -54,10 +50,7 @@ case "$identity" in
     tiers_py="${RASPY_HOME:-$(cd "$root/../.." && pwd)}/plugins/rules/lib/raspy_rules/tiers.py"
     tier="$(python3 -I "$tiers_py" --conf "$CONF" --field tier "$repo" 2>/dev/null || echo 3)"
     case "$tier" in 0|1|2) ;; *) echo "ghx: bot identity refused at tier $tier (tier 3 and above)" >&2; exit 3 ;; esac
-    if [ -z "$BOT_REF" ]; then
-      BOT_REF="$BOT_ITEM"
-      op read -n "$BOT_REF" >/dev/null 2>&1 || ! op read -n "$OLDER_BOT_ITEM" >/dev/null 2>&1 || BOT_REF="$OLDER_BOT_ITEM"
-    fi
+    BOT_REF="${BOT_REF:-$BOT_ITEM}"
     if ! op read -n "$BOT_REF" >/dev/null 2>&1; then
       echo "ghx: no bot token at '$BOT_REF' (account not created yet); refusing to fall back to the owner's login on $repo" >&2
       exit 4

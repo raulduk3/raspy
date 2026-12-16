@@ -24,7 +24,7 @@ class GhxCommand(unittest.TestCase):
             self.assertIn('ghx: repository/host override refused', override.stderr)
             self.assertTrue(os.access(ROOT / 'bin/ghx', os.X_OK))
 
-    def test_the_registry_of_the_older_settings_folder_or_of_the_older_variable_is_read(self):
+    def test_only_the_registry_of_the_settings_folder_or_of_its_variable_is_read(self):
         with tempfile.TemporaryDirectory() as tmp:
             older = Path(tmp) / '.config/dev-platform'
             older.mkdir(parents=True)
@@ -35,13 +35,14 @@ class GhxCommand(unittest.TestCase):
             def answer():
                 return subprocess.run([str(ROOT / 'bin/ghx'), 'acme/local', 'issue', 'list'], env=env, capture_output=True, text=True).stderr
 
-            self.assertIn('acme/local is a local repository', answer())
-            (Path(tmp) / '.config/raspy').mkdir()
             self.assertIn('acme/local is not mapped', answer())
             env['DEV_PLATFORM_REPOS'] = str(older / 'repos.conf')
+            self.assertIn('acme/local is not mapped', answer())
+            (Path(tmp) / '.config/raspy').mkdir()
+            (Path(tmp) / '.config/raspy/repos.conf').write_text('acme/local /srv/local local main\n')
             self.assertIn('acme/local is a local repository', answer())
 
-    def test_the_bot_token_item_with_the_older_name_is_read_when_the_new_one_is_absent(self):
+    def test_the_bot_token_is_read_only_from_its_item_or_its_variable(self):
 
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
@@ -63,14 +64,13 @@ class GhxCommand(unittest.TestCase):
                                       capture_output=True, text=True)
 
             self.assertEqual(token(f'|{new}|{older}|').stdout.strip(), f'token of {new}')
-            self.assertEqual(token(f'|{older}|').stdout.strip(), f'token of {older}')
-            none = token('|')
-            self.assertEqual(none.returncode, 4)
-            self.assertIn(f"no bot token at '{new}'", none.stderr)
-            # A variable names the item: the older name of the variable is read when the new one is not set.
-            self.assertEqual(token('|op://x/y/z|', DEV_PLATFORM_BOT_TOKEN_REF='op://x/y/z').stdout.strip(), 'token of op://x/y/z')
-            self.assertEqual(token('|op://x/y/z|op://new|', DEV_PLATFORM_BOT_TOKEN_REF='op://x/y/z', RASPY_BOT_TOKEN_REF='op://new').stdout.strip(),
-                             'token of op://new')
+            for items in (f'|{older}|', '|'):
+                none = token(items)
+                self.assertEqual(none.returncode, 4)
+                self.assertIn(f"no bot token at '{new}'", none.stderr)
+            # A variable names the item. The older name of the variable is not read.
+            self.assertEqual(token('|op://new|', RASPY_BOT_TOKEN_REF='op://new').stdout.strip(), 'token of op://new')
+            self.assertEqual(token('|op://x/y/z|', DEV_PLATFORM_BOT_TOKEN_REF='op://x/y/z').returncode, 4)
 
 
 if __name__ == '__main__':

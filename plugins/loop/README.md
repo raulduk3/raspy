@@ -64,7 +64,7 @@ The registry of the repositories is `~/.config/raspy/repos.conf` (`RASPY_REPOS`)
 | Setting | Default | What it gives |
 | --- | --- | --- |
 | `RASPY_OWNER_NAME` | `The owner` | The name of the owner that `new-repo` writes into `AGENTS.md` (and, at tiers 1, 2 and 4, into `CONTRIBUTING.md`) of a new repository, for example "NAME runs this command". |
-| `RASPY_RIG_AGENTS` | `/opt/dev-platform/current/integrations/openrig/agents` | The folder of the OpenRig agent files `control` and `overseer` that `raspy-forge init --write` names in `rig.yaml`. The files are not in this plugin. |
+| `RASPY_RIG_AGENTS` | `integrations/openrig/agents` of the active release of the machine layer (`RASPY_MACHINE_HOME`) | The folder of the OpenRig agent files `control` and `overseer` that `raspy-forge init --write` names in `rig.yaml`. The files are not in this plugin. |
 | `~/.config/raspy/roles.json` | `engineer` | The name of the engineering role on this machine, read through `raspy_rules.roles` of the plugin `rules`. `new-repo` names it, with a capital letter, in its last message. |
 
 ## The specification of the plugin
@@ -74,10 +74,6 @@ The plugin has its own specification in the form of the plugin `spec`: [docs/spe
 ```
 plugins/spec/bin/raspy-spec check --no-fetch --layout single --root plugins/loop
 ```
-
-## Names that will change
-
-The state folder, the settings folder and each variable `RASPY_NAME` had the name `dev-platform` (`DEV_PLATFORM_NAME`) before, and so did the folder `raspy` in a Git folder, the identifiers `raspy/task@1` and `raspy.forge@1`, and the 1Password item `raspy bot GitHub token`. For one release a tool reads the older name where the machine does not have the new one, and it writes the new name. An identifier in stored data is the exception: the older identifier is read with no time limit. The commands `raspy-spec`, `raspy-loop`, `raspy-forge`, `raspy-project` and `raspy-private` had the prefix `dev-` before. For one release each older name is a link to the command.
 
 ## Tests
 

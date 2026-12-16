@@ -8,7 +8,7 @@
   "required": ["schema", "id", "title", "kind", "goal", "state", "brief", "work", "acceptance", "created"],
   "properties": {
     "$schema": { "type": "string", "description": "Optional path to this schema, for editors." },
-    "schema": { "enum": ["raspy/task@1", "dev-platform/task@1"], "description": "The second value is the identifier before the name raspy. A task that has it stays valid." },
+    "schema": { "const": "raspy/task@1", "description": "The identifier of the task form." },
     "id": { "$ref": "#/$defs/task_id" },
     "title": {
       "type": "string",

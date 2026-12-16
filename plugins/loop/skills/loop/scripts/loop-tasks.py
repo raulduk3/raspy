@@ -44,18 +44,18 @@ NAME = re.compile(r'^(\d+)(?:-[^/]+\.md|\.json)$')
 PLATFORM = Path(__file__).resolve().parents[3]
 SCHEMA = 'docs/tasks/task.schema.json'
 TASK_SCHEMA = 'raspy/task@1'
-# The identifier before the name raspy. The task schema permits the two. A repository whose own copy of the task
-# schema permits only the older one keeps it for a new task, so that the check of that repository passes.
-OLDER_TASK_SCHEMA = 'dev-platform/task@1'
 
 
 def task_schema(checkout):
+    """The identifier of a new task. The copy of the task schema in the repository is the contract of the repository:
+    a new task gets raspy/task@1 where that copy permits it or names no identifier, else the first identifier that
+    the copy permits, so that the check of that repository passes."""
     try:
         rule = json.loads((Path(checkout) / SCHEMA).read_text())['properties']['schema']
-        permitted = rule.get('enum') or [rule.get('const')]
+        permitted = [p for p in (rule.get('enum') or [rule.get('const')]) if isinstance(p, str)]
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return TASK_SCHEMA
-    return OLDER_TASK_SCHEMA if OLDER_TASK_SCHEMA in permitted and TASK_SCHEMA not in permitted else TASK_SCHEMA
+    return TASK_SCHEMA if TASK_SCHEMA in permitted or not permitted else permitted[0]
 WORKER_KINDS = ('code', 'spec')
 
 
