@@ -23,12 +23,13 @@ class Paths(unittest.TestCase):
 
     def test_environment_moves_each(self):
         env = {'RASPY_MACHINE_SHARE': '/x', 'RASPY_MACHINE_CHECKOUT': '/y'}
-        with mock.patch.dict(os.environ, env, clear=True):
-            self.assertEqual(paths.install(), Path('/x/current'))
-            self.assertEqual(paths.pi_runtimes(), Path('/x/pi-runtime'))
-            self.assertEqual(paths.checkout(), Path('/y'))
-        with mock.patch.dict(os.environ, {'RASPY_MACHINE_HOME': '/z'}, clear=True):
-            self.assertEqual(paths.install(), Path('/z'))
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(paths, 'system', return_value=Path(tmp)):
+            with mock.patch.dict(os.environ, env, clear=True):
+                self.assertEqual(paths.install(), Path('/x/current'))
+                self.assertEqual(paths.pi_runtimes(), Path('/x/pi-runtime'))
+                self.assertEqual(paths.checkout(), Path('/y'))
+            with mock.patch.dict(os.environ, {'RASPY_MACHINE_HOME': '/z'}, clear=True):
+                self.assertEqual(paths.install(), Path('/z'))
 
     def test_the_machine_file_gives_the_places_and_a_variable_wins_over_it(self):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(paths, 'system', return_value=Path(tmp)):
