@@ -1193,23 +1193,21 @@ def terminals_menu():
 
 
 def hold_state():
-    """('on'|'held', 'on'|'held') for the rounds and the local model, from the owner's switches."""
-    model = "held" if (HOLD / "local-model").exists() else "on"
-    return ("held" if model == "held" or (HOLD / "stream").exists() else "on"), model
+    """'on' or 'held' for the local model, from the owner's switch."""
+    return "held" if (HOLD / "local-model").exists() else "on"
 
 
 def hold_menu():
     # sudo allows the switch only at the path that bootstrap installs (/etc/sudoers.d/60-hold).
     switch = ["sudo", "-n", "/usr/local/bin/ol-hold"]
     while True:
-        stream, model = hold_state()
+        model = hold_state()
         if model == "held":
-            items = [("Local model on (the rounds come back unless they are held on their own)", ["model", "on"])]
+            items = [("Local model on", ["model", "on"])]
         else:
-            items = [("Rounds off, chat stays on" if stream == "on" else "Rounds on", ["stream", "off" if stream == "on" else "on"]),
-                     ("Local model and rounds off (chat stays on; paid turns still run)", ["model", "off"])]
-        items.append(("Where they stand", "status"))
-        pick = choose(f"Rounds {stream} · local model {model}", items)
+            items = [("Local model off (chat stays on; paid turns still run)", ["model", "off"])]
+        items.append(("Where it stands", "status"))
+        pick = choose(f"Local model {model}", items)
         if pick is None:
             return
         run(["ol-hold", "status"] if pick == "status" else switch + pick, pause=True)
@@ -1250,7 +1248,7 @@ def machine_menu():
     """The machine's parts; each entry only where its command is on the command path."""
     while True:
         entries = [("Dashboard", "dash", lambda: run(["dash"])),
-                   ("Rounds {} · local model {}".format(*hold_state()), "ol-hold", hold_menu),
+                   ("Local model {}".format(hold_state()), "ol-hold", hold_menu),
                    ("Arrival brief", "brief", lambda: run(["brief"], pause=True)),
                    ("Terminals", "tmux", terminals_menu),
                    ("Screen on", "gui", lambda: run(["gui", "screen"])),

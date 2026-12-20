@@ -681,10 +681,10 @@ class Menu(unittest.TestCase):
         self.menu.HOLD = self.root / 'hold'
         self.on_path('ol-hold', 'brief')
         output = self.drive(self.menu.machine_menu, '2', '1', '1')
-        self.assertIn('Rounds on · local model on', output)
-        for absent in ('Terminals', 'Screen on', 'Services', 'Send a test alert'):
+        self.assertIn('Local model on', output)
+        for absent in ('Terminals', 'Screen on', 'Services', 'Send a test alert', 'Rounds'):
             self.assertNotIn(absent, output)
-        self.assertEqual(self.runs(output), ['brief', 'sudo -n /usr/local/bin/ol-hold stream off'])
+        self.assertEqual(self.runs(output), ['brief', 'sudo -n /usr/local/bin/ol-hold model off'])
 
     def test_the_seat_command_has_one_name(self):
         menu = load_menu()
@@ -701,8 +701,10 @@ class Menu(unittest.TestCase):
             menu = load_menu()
         self.assertEqual(menu.HOLD, self.root / 'switches')
         (self.root / 'switches').mkdir()
+        (self.root / 'switches/stream').write_text('')   # the old switch of the rounds holds nothing
+        self.assertEqual(menu.hold_state(), 'on')
         (self.root / 'switches/local-model').write_text('')
-        self.assertEqual(menu.hold_state(), ('held', 'held'))
+        self.assertEqual(menu.hold_state(), 'held')
 
     def test_a_terminal_is_opened_through_tmux(self):
         rows = [{'name': 'work', 'viewers': 0, 'created': 0, 'command': 'zsh', 'path': '~', 'here': False}]
