@@ -1190,11 +1190,11 @@ The reasons:
 - Behavior: The chat entry gives the words of the owner to `say` and shows the last 200 lines of the chat file. The search entry gives the words to `recall` in the pager.
 - Verified by: A test that reads the commands of the chat, search and dashboard entries.
 
-**RL-56.** When the owner switches the rounds or the local model from the menu, the menu MUST start the hold command through sudo.
+**RL-56.** When the owner switches the local model from the menu, the menu MUST start the hold command through sudo.
 <!-- id: SRS-RL-56 | sdd: SDD-14.42 -->
 
-- Behavior: The menu reads the hold files to show the state, and starts the hold command of the shared command folder, which the sudo rule allows. The other parts of This machine are the brief, the terminals, the screen, the services, the disk, the network, the snapshots and a test alert.
-- Verified by: A test with a test hold folder that reads the hold command with `stream off`, and finds no entry for an absent command.
+- Behavior: The menu reads the hold file to show the state, and starts the hold command of the shared command folder, which the sudo rule allows. The other parts of This machine are the brief, the terminals, the screen, the services, the disk, the network, the snapshots and a test alert.
+- Verified by: A test with a test hold folder that reads the hold command with `model off`, and finds no entry for an absent command and no entry for the rounds.
 
 **RL-57.** Where the launcher of the server is present, the menu MUST list the earlier Pi conversations of the roles and resume the selected one.
 <!-- id: SRS-RL-57 | sdd: SDD-14.42 -->
