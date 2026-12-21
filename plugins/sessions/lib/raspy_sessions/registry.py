@@ -25,8 +25,8 @@ the most remaining observed quota; unknown ranks after any known remainder and
 before nothing; exhausted is never chosen. Rotation never chooses a metered option
 and never crosses from one billing to another: a metered option starts only when
 it is named and confirmed for that launch (metered_ok). A change of account from the last
-launch for that provider is written to the rotation record and, when the caller
-names who is launching, to the chat. A running session is never touched.
+launch for that provider is written to the rotation record, with who is launching
+when the caller names it. A running session is never touched.
 """
 from datetime import datetime, timezone
 import json
@@ -369,7 +369,7 @@ def describe(data, now=None):
 
 # The last choice per provider and the rotation record are root's (the accounts folder,
 # root 755): the launcher's resolver runs as root, and what it reads back and repeats in
-# the chat must not be a file an agent can point elsewhere. A user's own resolve (tests,
+# the record must not be a file an agent can point elsewhere. A user's own resolve (tests,
 # ai-account as owner) reads them and cannot write there; it records nothing.
 NAME = re.compile(r'[a-z0-9][a-z0-9-]{0,40}')
 

@@ -188,7 +188,7 @@ verify_loop_account() {
   # (LOOP_ACCOUNT_ID) or saved by the owner (ai-account select) is used or refused, never
   # substituted; otherwise the eligible Claude account with the most remaining quota.
   # A refusal stops here: no worker is allocated and steer is not changed. Workers never
-  # run unbound. A switch from the last account is said in the chat and recorded.
+  # run unbound. A switch from the last account is recorded.
   # Pi workers and seats (LOOP_RUNTIME=pi or LOOP_SEAT_RUNTIME=pi) run on the OpenRouter key:
   # that account is named and its metered billing confirmed here, and it must be signed in and
   # verified like any other. A headless Pi worker takes the key from this environment by name.
