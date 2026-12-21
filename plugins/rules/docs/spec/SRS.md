@@ -1017,7 +1017,7 @@ The reasons:
 - AC-29: A launch does not wait on a sign-in that the owner did not finish.
 - AC-30: Input that the program pushes into its terminal does not reach the shell of the owner.
 - AC-31: The token does not stay in the scroll history of the terminal of the owner.
-- AC-32: A key is not in an argument, in the shell history, in the chat or in a log.
+- AC-32: A key is not in an argument, in the shell history or in a log.
 - AC-34: A login file names its own identity, so each sign-in is compared with the identity that the owner confirmed.
 - AC-35: A new key for the same account has a new fingerprint, so the owner decides if it replaces the old key.
 - AC-36: Only the word of the owner says whose credential it is, and the status does not show more than that.
