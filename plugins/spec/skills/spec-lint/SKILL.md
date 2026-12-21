@@ -12,7 +12,7 @@ disable-model-invocation: true
 
 Read-only. Report each finding as `file:line: problem`; fix nothing unless asked.
 
-Read the mode with `raspy-loop tier <path>`: `spec=single|domains`, `decisions=none|frozen|open`
+Read the mode with `raspy-loop tier <path>`: `spec=single|domains|sections|none`, `decisions=none|frozen|open`
 (default `none`).
 
 <!-- spec-names: keep -->
