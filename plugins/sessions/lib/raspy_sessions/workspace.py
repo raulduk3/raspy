@@ -16,7 +16,7 @@ import sys
 import tempfile
 
 from raspy_rules import tiers
-from .store import ID_RE, VERSION, default_root
+from .store import ID_RE, VERSION, default_root, stamp
 
 VERBS = ('status', 'plan', 'start', 'go', 'pause', 'collect')
 
@@ -153,7 +153,8 @@ def session_rows(projects, state, selected=None, limit=20):
             continue
         rows.append({**{k: item.get(k) for k in ('id', 'runtime', 'owner', 'cwd', 'updated_at', 'status')},
                      'title': item.get('title_override') or item.get('title'), 'project': pid})
-    rows.sort(key=lambda r: str(r.get('updated_at') or ''), reverse=True)
+    # Codex writes a number and the other clients write ISO text: compare the times, not the text.
+    rows.sort(key=lambda r: (stamp(r.get('updated_at')), str(r.get('updated_at') or '')), reverse=True)
     return dict(sessions=rows[:limit], total=len(rows), has_more=len(rows) > limit)
 
 
