@@ -60,7 +60,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - `raspy-project` is the command (`projectrecord.py`).
 - A repository of a record can hold `remote`, an object `git` (`tier`, `mode`, `base`, `forge`, `keep`, `slots`, `large`) and an object `work` (`tracker`, `tasks`, `decisions`, `incoming`, `check`, `check_path`, `env`).
 - `registry_line` makes one line of the registry from these, with each field stated, and reads it back with the parser of `tiers.py`, so that a wrong value stops the command.
-- The layout `domains` of the record gives `spec=domains`; each other layout gives `spec=single`.
+- The layout of the record gives `spec=` with the same value: `single`, `domains`, `sections` or `none`.
 - `env_text` makes the check environment file of a repository: the folders of `check_path` first in the PATH, each variable of `env`, and the check command as `RASPY_CHECK`.
 - `generated` refuses a folder that two records hold.
 - `sync` shows the difference between the files and the records; with `--write` it writes them and keeps one copy of a file that a person wrote, and with `--check` it exits with 1 on a difference.
