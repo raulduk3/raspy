@@ -582,7 +582,7 @@ class Menu(unittest.TestCase):
         # With no answers the home screen is shown once, so each numbered line is one of its entries.
         return [line.split(None, 1)[1] for line in output.splitlines() if line[:4].strip().isdigit()], output
 
-    MACHINE = ('note', 'say', 'recall', 'dash', 'ol-hold')
+    MACHINE = ('note', 'recall', 'dash', 'ol-hold')
 
     def test_a_machine_command_is_found_on_the_command_path(self):
         with mock.patch.dict(os.environ, {'PATH': str(self.machine_bin)}):
@@ -601,7 +601,7 @@ class Menu(unittest.TestCase):
         self.assertEqual(labels, ['Journal', 'Projects', 'Recent sessions', 'Roles and teams', 'This machine',
                                   'Accounts and setup'])
         for answer, title, entries in (
-                ('1', 'Journal', ['Write', 'Inbox', 'Chat', 'Search everything']),
+                ('1', 'Journal', ['Write', 'Inbox', 'Search everything']),
                 ('4', 'Roles and teams', ['Assistant, personal', 'Ops, this machine', 'Engineer, on a project',
                                           'Role conversations in Pi', 'Teams'])):
             output = self.home_labels(answer, launcher='/usr/local/bin/agent')[1]
@@ -619,7 +619,7 @@ class Menu(unittest.TestCase):
                          ['Projects', 'Recent sessions', 'Roles', 'Accounts and setup'])
 
     def test_each_machine_entry_needs_its_own_command(self):
-        for command, entry in (('note', 'Write'), ('say', 'Chat'), ('recall', 'Search everything'),
+        for command, entry in (('note', 'Write'), ('recall', 'Search everything'),
                                ('dash', 'This machine'), ('ol-hold', 'This machine')):
             for leftover in self.machine_bin.iterdir():
                 leftover.unlink()
@@ -628,6 +628,12 @@ class Menu(unittest.TestCase):
             self.assertIn(entry, labels)
             self.assertEqual(len(labels), 5, (command, labels))
 
+    def test_the_command_say_gives_no_entry(self):
+        before = self.home_labels()[0]
+        self.on_path('say')
+        self.assertEqual(self.home_labels()[0], before)
+        self.assertFalse(hasattr(self.menu, 'CHAT') or hasattr(self.menu, 'chat_menu'))
+
     def test_the_inbox_entry_needs_the_inbox_folder_and_no_command(self):
         self.assertNotIn('Inbox', self.home_labels()[0])
         self.menu.INBOX.mkdir()
@@ -635,13 +641,12 @@ class Menu(unittest.TestCase):
         self.assertIn('Inbox', labels)
         self.assertEqual(len(labels), 5, labels)
 
-    def test_home_hands_write_chat_search_and_the_dashboard_to_their_commands(self):
+    def test_home_hands_write_search_and_the_dashboard_to_their_commands(self):
         self.on_path(*self.MACHINE)
         self.assertEqual(self.runs(self.home_labels('1', '1', '1')[1]), ['note'])
         self.assertEqual(self.runs(self.home_labels('1', '1', '2')[1]), ['note yesterday'])
         self.assertEqual(self.runs(self.home_labels('1', '1', '3', 'paid the rent')[1]), ['note paid the rent'])
-        self.assertEqual(self.runs(self.home_labels('1', '2', '1', 'hello @assistant')[1]), ['say hello @assistant'])
-        self.assertEqual(self.runs(self.home_labels('1', '3', 'bank')[1]), ['sh -c "$@" 2>&1 | less -RFX sh recall bank'])
+        self.assertEqual(self.runs(self.home_labels('1', '2', 'bank')[1]), ['sh -c "$@" 2>&1 | less -RFX sh recall bank'])
         self.assertEqual(self.runs(self.home_labels('5', '1')[1]), ['dash'])
 
     def test_the_project_list_holds_the_entry_for_a_new_project(self):
@@ -691,7 +696,7 @@ class Menu(unittest.TestCase):
         with mock.patch.object(menu, 'machine', lambda name: '/x/' + name if name == 'dev-workspace' else None):
             self.assertEqual(menu.seat_command(), 'ol-workspace')
 
-    def test_the_hold_folder_is_a_setting_like_the_chat_folder(self):
+    def test_the_hold_folder_is_a_setting(self):
 
         with mock.patch.dict(os.environ, {}, clear=False):
             os.environ.pop('OL_HOLD', None)
