@@ -2,11 +2,11 @@
 """ai: one menu over the whole AI environment.
 
 Arrow keys move, typing filters, Enter opens, Esc or Left goes back, Ctrl+C quits.
-The home screen is short: the journal (write, the inbox, chat and search) where the
+The home screen is short: the journal (write, the inbox and search) where the
 machine layer is installed, the projects, the recent sessions, the roles and teams, the
 machine and the setup. A set of entries is one home entry that opens a list. The menu hands the
 terminal to the command that already does that job (ai-account, ai-session, agent,
-ol-workspace, rig, tmux, herdr, and the machine's note, say, recall, dash,
+ol-workspace, rig, tmux, herdr, and the machine's note, recall, dash,
 brief, ol-hold) and comes back when it exits. An entry whose command is not on the command
 path is not shown, and the inbox entry is shown where the inbox folder is present. It keeps
 no state of its own. `ai <text>` jumps straight to the project whose name matches.
@@ -1048,14 +1048,13 @@ def tasks_menu(project):
 
 
 # Machine layer --------------------------------------------------------------------------
-# The server's own commands (host/bin): the journal, the inbox, the one chat,
+# The server's own commands (host/bin): the journal, the inbox,
 # search and the machine's switches. Each entry is shown only where its command is on the
 # command path (the inbox entry: where the inbox folder is present), so a machine without
 # that layer shows none of them.
 
 JOURNAL = Path(os.environ.get("OL_JOURNAL", HOME / "journal"))
 INBOX = Path(os.environ.get("OL_INBOX", HOME / "inbox"))
-CHAT = os.environ.get("OL_CHAT") or "/var/lib/raspy/chat"
 HOLD = Path(os.environ.get("OL_HOLD") or "/var/lib/raspy/hold")
 
 
@@ -1140,17 +1139,8 @@ def inbox_menu():
             pick()
 
 
-def chat_menu():
-    def say():
-        if words := ask(f"Say (@{ROLES['assistant']} to have the role answer): "):
-            run(["say", words])
-    items = [("Say something", say), ("What was said lately", lambda: page_through(["tail", "-n", "200", CHAT]))]
-    while (pick := choose("Chat · one room for the screen, webchat and the roles", items)) is not None:
-        pick()
-
-
 def search_everything():
-    if words := ask("Search chat, memories, journal, inbox and sessions for: "):
+    if words := ask("Search memories, journal, inbox and sessions for: "):
         page_through(["recall", words])
 
 
@@ -1205,7 +1195,7 @@ def hold_menu():
         if model == "held":
             items = [("Local model on", ["model", "on"])]
         else:
-            items = [("Local model off (chat stays on; paid turns still run)", ["model", "off"])]
+            items = [("Local model off (paid turns still run)", ["model", "off"])]
         items.append(("Where it stands", "status"))
         pick = choose(f"Local model {model}", items)
         if pick is None:
@@ -1302,7 +1292,7 @@ def home():
         # The inbox has no command of its own: its entry is shown where the inbox folder is present.
         journal = [(label, action) for label, present, action in (
             ("Write", machine("note"), write_menu), ("Inbox", INBOX.is_dir(), inbox_menu),
-            ("Chat", machine("say"), chat_menu), ("Search everything", machine("recall"), search_everything)) if present]
+            ("Search everything", machine("recall"), search_everything)) if present]
         roles = [(f"{role_label('assistant')}, personal", lambda: start_role(ROLES["assistant"])),
                  (f"{role_label('ops')}, this machine", lambda: start_role(ROLES["ops"])),
                  (f"{role_label('engineer')}, on a project", engineer_menu),
