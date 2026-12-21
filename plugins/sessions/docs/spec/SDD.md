@@ -110,11 +110,11 @@ How the plugin sessions is built to meet each requirement of [SRS.md](SRS.md), i
 - With no eligible row it raises `Refused` with the state of each row.
 - `ai-account resolve` and `ai-account options` print the result, and the launcher asks the same function through `cmd_resolve` of the credential helper.
 
-#### SDD-9.4 The rotation record and the chat line
-<!-- id: SDD-9.4 | implements: SRS-AC-16, SRS-AC-17, SRS-AC-18, SRS-AC-11 | code: lib/raspy_sessions/registry.py#resolve, lib/raspy_sessions/registry.py#_record, lib/raspy_sessions/registry.py#_say, lib/raspy_sessions/registry.py#_named, lib/raspy_sessions/registry.py#_last_path, lib/raspy_sessions/registry.py#rotations_path, lib/raspy_sessions/registry.py#append_line, lib/raspy_sessions/registry.py#NAME | tests: tests/test_registry.py -->
+#### SDD-9.4 The rotation record
+<!-- id: SDD-9.4 | implements: SRS-AC-16, SRS-AC-18, SRS-AC-11 | code: lib/raspy_sessions/registry.py#resolve, lib/raspy_sessions/registry.py#_record, lib/raspy_sessions/registry.py#_named, lib/raspy_sessions/registry.py#_last_path, lib/raspy_sessions/registry.py#rotations_path, lib/raspy_sessions/registry.py#append_line, lib/raspy_sessions/registry.py#NAME | tests: tests/test_registry.py -->
 
 - `resolve` reads the last choice from the file `last-<provider>-<client>` in the state folder with `read_safe` and accepts it only when `_named` finds it in the registry.
-- When it differs from the new choice, `_record` appends one line to `rotations.log` and, when `who` is a plain name, `_say` appends one line to the chat file.
+- When it differs from the new choice, `_record` appends one line to `rotations.log`; the line names `who` when `who` is a plain name.
 - `resolve` then writes the new choice with `write_atomic`.
 - Each write fails without an error for a user that cannot write the state folder, so only the resolver that runs as root records a change.
 - A choice of a bound account returns before these steps.
@@ -468,12 +468,12 @@ How the plugin sessions is built to meet each requirement of [SRS.md](SRS.md), i
 - `worker_menu` shows the diff and the report of one worker and runs the fold, the drop, the resume or the seat commands; `worker_seat` and `worktrees` seat a worker folder in the team, and `tasks_menu` runs the task verbs in the project folder.
 
 #### SDD-14.42 The machine entries of the menu
-<!-- id: SDD-14.42 | implements: SRS-RL-51, SRS-RL-52, SRS-RL-54, SRS-RL-55, SRS-RL-56, SRS-RL-57, SRS-RL-58, SRS-RL-30 | code: bin/ai#machine, bin/ai#JOURNAL, bin/ai#INBOX, bin/ai#CHAT, bin/ai#HOLD, bin/ai#page_through, bin/ai#pages, bin/ai#page_day, bin/ai#write_menu, bin/ai#inbox_items, bin/ai#proposal, bin/ai#file_away, bin/ai#take_line, bin/ai#inbox_menu, bin/ai#chat_menu, bin/ai#search_everything, bin/ai#terminals, bin/ai#terminals_menu, bin/ai#hold_state, bin/ai#hold_menu, bin/ai#failed_units, bin/ai#services_menu, bin/ai#SNAPSHOTS, bin/ai#machine_menu, bin/ai#home, bin/ai#sessions_menu, bin/ai#worker_menu | tests: tests/test_menu.py -->
+<!-- id: SDD-14.42 | implements: SRS-RL-51, SRS-RL-52, SRS-RL-54, SRS-RL-55, SRS-RL-56, SRS-RL-57, SRS-RL-58, SRS-RL-30 | code: bin/ai#machine, bin/ai#JOURNAL, bin/ai#INBOX, bin/ai#HOLD, bin/ai#page_through, bin/ai#pages, bin/ai#page_day, bin/ai#write_menu, bin/ai#inbox_items, bin/ai#proposal, bin/ai#file_away, bin/ai#take_line, bin/ai#inbox_menu, bin/ai#search_everything, bin/ai#terminals, bin/ai#terminals_menu, bin/ai#hold_state, bin/ai#hold_menu, bin/ai#failed_units, bin/ai#services_menu, bin/ai#SNAPSHOTS, bin/ai#machine_menu, bin/ai#home, bin/ai#sessions_menu, bin/ai#worker_menu | tests: tests/test_menu.py -->
 
 - `home` builds the journal entries and the machine entries from a list of labels, commands and actions, and keeps an entry only where `machine` finds its command with `shutil.which`; it keeps the inbox entry only where the folder `INBOX` is present.
-- `write_menu`, `chat_menu` and `search_everything` give the terminal to `note`, `say` and `recall` through `run`, and `page_through` shows long output in `less`.
+- `write_menu` and `search_everything` give the terminal to `note` and `recall` through `run`, and `page_through` shows long output in `less`.
 - `inbox_menu` lists the files of the inbox, and `proposal` reads the kind of a proposal of a role from the file name.
 - `take_line` adds a proposed journal line with `note` and calls `file_away`, which moves the file to `archive/inbox` beside the inbox.
 - `machine_menu` checks the command of each part again; `hold_menu` and `hold_state` read the hold files and switch through `sudo -n /usr/local/bin/ol-hold`.
-- `CHAT` and `HOLD` are the folders of `OL_CHAT` and `OL_HOLD`; the defaults are `/var/lib/raspy/chat` and `/var/lib/raspy/hold`.
+- `HOLD` is the folder of `OL_HOLD`; the default is `/var/lib/raspy/hold`.
 - `sessions_menu` with `pi` lists the Pi sessions of the roles, and `worker_menu` runs the drop verb of the loop after `confirm`.

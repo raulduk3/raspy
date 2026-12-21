@@ -1008,8 +1008,7 @@ The reasons:
 - AC-12: What a session costs depends on the account and on the harness that it runs through.
 - AC-13: Subscription access is not replaced by API billing without a decision of the owner.
 - AC-15: Metered API cost starts only after a yes of the owner for that one launch.
-- AC-17: The owner sees a change of account when it occurs.
-- AC-18: The resolver of the launcher runs as root and writes to the chat, so a planted file cannot bring a secret there.
+- AC-18: The resolver of the launcher runs as root and writes to the rotation record, so a planted file cannot bring a secret there.
 - AC-19: A saved name is not a fallback: it holds each later launch of that user until the owner clears it.
 - AC-20: A launch with no name could use an account that the owner did not select.
 - AC-23: The launcher hands the credential to the session, so no login is kept in a home folder.

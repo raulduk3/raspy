@@ -204,8 +204,7 @@ The reasons:
 - AC-12: What a session costs depends on the account and on the harness that it runs through.
 - AC-13: Subscription access is not replaced by API billing without a decision of the owner.
 - AC-15: Metered API cost starts only after a yes of the owner for that one launch.
-- AC-17: The owner sees a change of account when it occurs.
-- AC-18: The resolver of the launcher runs as root and writes to the chat, so a planted file cannot bring a secret there.
+- AC-18: The resolver of the launcher runs as root and writes to the rotation record, so a planted file cannot bring a secret there.
 - AC-19: A saved name is not a fallback: it holds each later launch of that user until the owner clears it.
 - AC-20: A launch with no name could use an account that the owner did not select.
 - AC-23: The launcher hands the credential to the session, so no login is kept in a home folder.
@@ -294,7 +293,7 @@ The reasons:
 **AC-11.** If no account is eligible, then the resolver MUST refuse the launch and name the state of each candidate.
 <!-- id: SRS-AC-11 | sdd: SDD-9.3, SDD-9.4 -->
 
-- Behavior: Where the caller names who launches, the same line goes to the chat and to the rotation record.
+- Behavior: Where the caller names who launches, the same line goes to the rotation record.
 - Observable: The message holds each account with its state and its usage line.
 - Verified by: A test with no credential in the store.
 
@@ -326,15 +325,11 @@ The reasons:
 **AC-16.** When the chosen account differs from the last account for that provider and client, the resolver MUST write the change to the rotation record.
 <!-- id: SRS-AC-16 | sdd: SDD-9.4 -->
 
-- Behavior: The line holds the time, the provider, the client, the two accounts and the reason. A choice of a bound account is not recorded.
+- Behavior: The line holds the time, the provider, the client, the two accounts and the reason. Where the caller names who launches, the line also holds that name. A choice of a bound account is not recorded.
 - Verified by: A test that exhausts the last account and resolves again, and a test of the place of the two records.
 - Limits: Only the resolver that runs as root can write the record and the last choice. A resolve of a user reads them and records nothing.
 
-**AC-17.** Where the caller names who launches, the resolver MUST write each change of account to the chat.
-<!-- id: SRS-AC-17 | sdd: SDD-9.4 -->
-
-- Behavior: The chat line names who launches, the provider, the client, the two accounts and the state of the earlier account.
-- Verified by: A test that reads the chat after a change of account.
+<!-- retired: SRS-AC-17 -->
 
 **AC-18.** The resolver MUST repeat from its records only a name that the account registry holds.
 <!-- id: SRS-AC-18 | sdd: SDD-9.4 -->
@@ -1035,7 +1030,7 @@ The reasons:
 <!-- id: SRS-RL-30 | sdd: SDD-14.12, SDD-14.42 -->
 
 - Actor: The owner at a terminal.
-- Behavior: The home screen of `ai` shows one entry for each set, in this sequence: the journal, the projects, the recent sessions, the roles and teams, the machine, and the accounts and setup. The journal entry opens write, inbox, chat and search. The project list holds the entry for a new project, and the machine list holds the dashboard. A set that holds one entry shows that entry on the home screen, and an empty set shows no entry.
+- Behavior: The home screen of `ai` shows one entry for each set, in this sequence: the journal, the projects, the recent sessions, the roles and teams, the machine, and the accounts and setup. The journal entry opens write, inbox and search. The project list holds the entry for a new project, and the machine list holds the dashboard. A set that holds one entry shows that entry on the home screen, and an empty set shows no entry.
 - Behavior: The project of the current folder comes first where the folder is a project. The project menu shows the specification and loop entries only where the loop is on, and the role entry only for a registered project. The role entry and the team entry of the project menu are one set.
 - Verified by: Tests that give scripted answers to each menu and read the command that the entry starts, and a test that compares the full list of home entries.
 
@@ -1174,7 +1169,7 @@ The reasons:
 **RL-51.** Where the command of a machine entry is not on the command path, the menu MUST NOT show that entry.
 <!-- id: SRS-RL-51 | sdd: SDD-14.42 -->
 
-- Behavior: The machine entries are Write with `note`, Chat with `say`, Search everything with `recall`, and This machine with `ol-hold` or `dash`. Inside This machine, each part also needs its own command, and the dashboard is the part of `dash`.
+- Behavior: The machine entries are Write with `note`, Search everything with `recall`, and This machine with `ol-hold` or `dash`. Inside This machine, each part also needs its own command, and the dashboard is the part of `dash`.
 - Behavior: The Inbox entry has no command. The menu shows it only where the inbox folder is present.
 - Observable: On a machine with no machine layer, the home screen is the same as the home screen of the platform alone.
 - Verified by: A test that puts each machine command alone on a test path and reads the home screen, a test of the Inbox entry with and with no inbox folder, a test with no machine command, and a test of This machine with two commands present.
@@ -1194,11 +1189,11 @@ The reasons:
 - Verified by: A test that takes a proposed journal line, reads the note command and finds the file in the archive folder of the inbox, and a test of a file with the name of the old task kind.
 - Limits: The menu deletes no file of the inbox: the file away action also moves the file to the archive.
 
-**RL-55.** When the owner opens the chat, search or dashboard entry, the menu MUST start the say, recall or dash command.
+**RL-55.** When the owner opens the search or dashboard entry, the menu MUST start the recall or dash command.
 <!-- id: SRS-RL-55 | sdd: SDD-14.42 -->
 
-- Behavior: The chat entry gives the words of the owner to `say` and shows the last 200 lines of the chat file. The search entry gives the words to `recall` in the pager.
-- Verified by: A test that reads the commands of the chat, search and dashboard entries.
+- Behavior: The search entry gives the words to `recall` in the pager.
+- Verified by: A test that reads the commands of the search and dashboard entries.
 
 **RL-56.** When the owner switches the local model from the menu, the menu MUST start the hold command through sudo.
 <!-- id: SRS-RL-56 | sdd: SDD-14.42 -->
