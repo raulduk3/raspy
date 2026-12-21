@@ -83,6 +83,62 @@ class SelectionTest(Fake):
         self.assertEqual(code, 2)
 
 
+class SessionAccountTest(SelectionTest):
+    """The account of the Claude session that starts a launch (CLAUDE_CODE_USER_EMAIL): owner,
+    2026-12-20, work that a desktop session starts uses the account of that session."""
+    def session(self, email):
+        patch = mock.patch.dict(os.environ, {'CLAUDE_CODE_USER_EMAIL': email})
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def test_a_launch_follows_the_account_of_the_session_that_starts_it(self):
+        self.signed('anthropic-bravo', 'claude', identity='bravo@example.invalid')
+        self.signed('anthropic-alpha', 'claude', identity='alpha@example.invalid')
+        self.used('anthropic-alpha', 90)
+        self.session('Alpha@Example.invalid')
+        code, out, _ = self.cli('selected')
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out), {'selected': 'anthropic-alpha',
+                                           'reason': 'the account of the Claude session that starts it'})
+        self.assertEqual(self.cli('session')[1].strip(), 'anthropic-alpha')
+
+    def test_the_session_account_wins_over_the_selection_and_a_named_account_wins_over_both(self):
+        self.signed('anthropic-bravo', 'claude', identity='bravo@example.invalid')
+        self.signed('anthropic-alpha', 'claude', identity='alpha@example.invalid')
+        self.cli('select', 'anthropic-bravo')
+        self.session('alpha@example.invalid')
+        self.assertEqual(self.cli('resolve', '--client', 'claude')[1].strip(), 'anthropic-alpha')
+        self.assertEqual(self.cli('resolve', '--client', 'claude', '--account', 'anthropic-bravo')[1].strip(),
+                         'anthropic-bravo')
+
+    def test_the_expected_identity_of_the_registry_also_names_the_account(self):
+        data = json.loads((self.tmp / 'state/registry.json').read_text())
+        next(e for e in data['accounts'] if e['id'] == 'anthropic-acme')['expected_identity'] = 'acme@example.invalid'
+        (self.tmp / 'state/registry.json').write_text(json.dumps(data))
+        self.session('acme@example.invalid')
+        self.assertEqual(accounts.session_account('anthropic'), 'anthropic-acme')
+
+    def test_a_session_account_that_cannot_serve_fails_and_is_never_substituted(self):
+        self.signed('anthropic-bravo', 'claude', identity='bravo@example.invalid')
+        self.signed('anthropic-alpha', 'claude', identity='alpha@example.invalid')
+        self.used('anthropic-alpha', 100)
+        self.session('alpha@example.invalid')
+        code, _, err = self.cli('resolve', '--client', 'claude')
+        self.assertEqual(code, 2)
+        self.assertIn('never substituted', err)
+
+    def test_an_unknown_email_an_unverified_sign_in_or_another_provider_follows_nothing(self):
+        self.signed('anthropic-bravo', 'claude', identity='bravo@example.invalid')
+        self.signed('anthropic-alpha', 'claude', identity='alpha@example.invalid', verified=False)
+        self.session('alpha@example.invalid')
+        self.assertIsNone(accounts.session_account('anthropic'))
+        self.assertIsNone(accounts.session_account('openai'))
+        self.session('nobody@example.invalid')
+        code, out, _ = self.cli('selected')
+        self.assertEqual((code, json.loads(out)['selected']), (0, 'anthropic-bravo'))
+        self.assertEqual(self.cli('session'), (0, '', ''))
+
+
 class ConfigurationCheckTest(Fake):
     """accounts.configuration_check, through ai-account run: the launcher is a stand-in."""
     def start(self, folder, **extra):
@@ -105,6 +161,29 @@ class ConfigurationCheckTest(Fake):
         self.assertEqual((env['OL_MODEL'], env['RASPY_SESSION_PROVIDER']), ('model-x', 'anthropic'))
         self.assertNotIn('DEV_SESSION_PROVIDER', env)
         self.assertNotIn('OL_ACCOUNT', env)                      # none named: the launcher resolves
+
+    def test_a_run_from_a_claude_session_names_the_account_of_that_session_to_the_launcher(self):
+        project = self.tmp / 'project'
+        project.mkdir()
+        self.signed('anthropic-alpha', 'claude', identity='alpha@example.invalid')
+        code, err, started = self.start(project, CLAUDE_CODE_USER_EMAIL='alpha@example.invalid')
+        self.assertEqual((code, err), (0, ''))
+        env = started.call_args[0][2]
+        self.assertEqual((env['OL_ACCOUNT'], env['RASPY_SESSION_ACCOUNT']), ('anthropic-alpha', 'anthropic-alpha'))
+
+    def test_the_default_anthropic_address_of_a_desktop_session_is_no_override(self):
+        project = self.tmp / 'project'
+        project.mkdir()
+        for value in ('https://api.anthropic.com', 'https://api.anthropic.com/'):
+            code, err, started = self.start(project, ANTHROPIC_BASE_URL=value)
+            self.assertEqual((code, err), (0, ''))
+            self.assertNotIn('ANTHROPIC_BASE_URL', started.call_args[0][2])   # the child gets no copy of it
+        for value in ('https://proxy.example.invalid', 'https://api.anthropic.com.example.invalid'):
+            code, err, started = self.start(project, ANTHROPIC_BASE_URL=value)
+            self.assertEqual(code, 2)
+            self.assertIn('ANTHROPIC_BASE_URL', err)
+            self.assertNotIn(value, err)
+            started.assert_not_called()
 
     def test_the_launch_user_is_a_setting_with_the_user_of_the_command_as_default(self):
         project = self.tmp / 'project'

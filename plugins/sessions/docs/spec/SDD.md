@@ -120,19 +120,22 @@ How the plugin sessions is built to meet each requirement of [SRS.md](SRS.md), i
 - A choice of a bound account returns before these steps.
 
 #### SDD-9.5 The selection of the owner
-<!-- id: SDD-9.5 | implements: SRS-AC-19, SRS-AC-20, SRS-AC-07 | code: lib/raspy_sessions/accounts.py#select, lib/raspy_sessions/accounts.py#selection, lib/raspy_sessions/accounts.py#selection_path, lib/raspy_sessions/accounts.py#_resolve, lib/raspy_sessions/accounts.py#main | tests: tests/test_account_selection.py -->
+<!-- id: SDD-9.5 | implements: SRS-AC-19, SRS-AC-20, SRS-AC-07, SRS-AC-63 | code: lib/raspy_sessions/accounts.py#select, lib/raspy_sessions/accounts.py#selection, lib/raspy_sessions/accounts.py#selection_path, lib/raspy_sessions/accounts.py#_resolve, lib/raspy_sessions/accounts.py#session_account, lib/raspy_sessions/accounts.py#SESSION_EMAIL, lib/raspy_sessions/accounts.py#main | tests: tests/test_account_selection.py -->
 
 - `select` examines that the account has a verified sign-in record for one of its clients and writes the name for its provider into the selection file with a rename.
 - The file is `account-selection.json` in the configuration folder of the user; `RASPY_ACCOUNT_SELECTION` moves it.
 - `--clear` removes one provider or all.
-- `_resolve` gives `registry.resolve` the account of the launch, else the selected account, and sets the reason to the selection of the owner.
+- `session_account` reads `CLAUDE_CODE_USER_EMAIL` and returns the Anthropic account with the Claude client whose `expected_identity`, or whose verified sign-in identity, is that email, with no difference of case; else `None`.
+- `_resolve` gives `registry.resolve` the account of the launch, else the account of the session, else the selected account, and sets the reason to the account of the session or the selection of the owner.
+- `main` gives the account of the session to the launcher as `OL_ACCOUNT` when `run` names no account, and `session` prints it.
 - `selection` raises an error for a file that is not a map of text values, and `main` turns it into exit 2.
 
 #### SDD-9.6 The launch guards and the run command
-<!-- id: SDD-9.6 | implements: SRS-AC-21, SRS-AC-22, SRS-AC-23 | code: lib/raspy_sessions/accounts.py#conflicts, lib/raspy_sessions/accounts.py#CONFLICTS, lib/raspy_sessions/accounts.py#configuration_check, lib/raspy_sessions/accounts.py#FORBIDDEN_OVERRIDES, lib/raspy_sessions/accounts.py#default_model, lib/raspy_sessions/accounts.py#launch_user, lib/raspy_sessions/accounts.py#main, bin/ai-account | tests: tests/test_account_selection.py -->
+<!-- id: SDD-9.6 | implements: SRS-AC-21, SRS-AC-22, SRS-AC-23 | code: lib/raspy_sessions/accounts.py#conflicts, lib/raspy_sessions/accounts.py#CONFLICTS, lib/raspy_sessions/accounts.py#DEFAULT_ADDRESSES, lib/raspy_sessions/accounts.py#default_address, lib/raspy_sessions/accounts.py#configuration_check, lib/raspy_sessions/accounts.py#FORBIDDEN_OVERRIDES, lib/raspy_sessions/accounts.py#default_model, lib/raspy_sessions/accounts.py#launch_user, lib/raspy_sessions/accounts.py#main, bin/ai-account | tests: tests/test_account_selection.py -->
 
 - `ai-account run` accepts only the clients `claude` and `codex`.
-- `conflicts` lists the variables of the environment that are in `CONFLICTS` or start with a provider prefix, and `configuration_check` reads the client settings files of the work folder and of each folder above it for a word of `FORBIDDEN_OVERRIDES`; each finding raises `Refused`.
+- `default_address` is true for a variable of `DEFAULT_ADDRESSES` whose value, without a last `/`, is the default address of its provider; `run` gives the launcher no such variable.
+- `conflicts` lists the variables of the environment that are in `CONFLICTS` or start with a provider prefix, except a default address, and `configuration_check` reads the client settings files of the work folder and of each folder above it for a word of `FORBIDDEN_OVERRIDES`; each finding raises `Refused`.
 - `default_model` asks `pstack-model`, by its name on the command path, for the model of the line `judgment and prose`.
 - `launch_user` gives the user for the launcher: `RASPY_LAUNCH_USER`, else the user that runs the command.
 - `main` then replaces the process with the launcher command `agent USER CWD --` and gives it `OL_MODEL`, the named `OL_ACCOUNT` and the `RASPY_SESSION_` variables; it does not resolve and holds no credential.

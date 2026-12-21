@@ -11,6 +11,9 @@ keeps the old verbs working over that one registry:
                                            the owner names an account for a provider: every
                                            launch through this user's resolver uses it or fails
   ai-account selected | status ID          (old loop verbs; selected = the resolver's choice)
+  ai-account session                       the account of the Claude session that starts the
+                                           command (its email); a launch with no named account
+                                           uses it before the owner's selection
 
 `run` starts the session through the launcher (`agent USER CWD -- ARGS`), which hands the session
 its credential: no login lives in anyone's home. USER is RASPY_LAUNCH_USER, else the user
@@ -81,6 +84,32 @@ def selection():
     return data
 
 
+# Claude Code gives each session it starts the email of its account, the desktop app included.
+SESSION_EMAIL = 'CLAUDE_CODE_USER_EMAIL'
+
+
+def session_account(provider, data=None, env=None):
+    """The account of the Claude session that starts this launch: the Claude account of the
+    registry whose expected or verified identity is the email of that session (owner, 2026-12-20:
+    work that a desktop session starts uses the account of that session). None when the
+    session gives no email or no account of the registry has it."""
+    env = os.environ if env is None else env
+    email = (env.get(SESSION_EMAIL) or '').strip().lower()
+    if provider != 'anthropic' or not email:
+        return None
+    data = data or registry.load()
+    for entry in data['accounts']:
+        if entry['provider'] != provider or 'claude' not in entry['clients']:
+            continue
+        record = registry.signin(entry['id'], registry.credential_client(entry, 'claude')) or {}
+        identities = {(entry.get('expected_identity') or '').strip().lower()}
+        if record.get('verified'):
+            identities.add((record.get('identity') or '').strip().lower())
+        if email in identities:
+            return entry['id']
+    return None
+
+
 def select(account=None, provider=None, clear=False):
     reg = registry.load()
     saved = selection()
@@ -123,8 +152,17 @@ def runtime(account):
     return 'codex' if account.partition('-')[0] == 'openai' else 'claude'
 
 
+# A Claude desktop session sets the default Anthropic address. A value equal to the
+# provider's own default routes nowhere else, so it is no override (bin/ai drops it too).
+DEFAULT_ADDRESSES = {'ANTHROPIC_BASE_URL': 'https://api.anthropic.com'}
+
+
+def default_address(name, value):
+    return DEFAULT_ADDRESSES.get(name) == (value or '').rstrip('/')
+
+
 def conflicts(env):
-    return sorted(k for k, v in env.items() if v and (k in CONFLICTS or
+    return sorted(k for k, v in env.items() if v and not default_address(k, v) and (k in CONFLICTS or
                   k.startswith(('ANTHROPIC_', 'CLAUDE_CODE_USE_'))))
 
 
@@ -178,12 +216,16 @@ def _resolve(args):
     provider = args.provider or CLIENT_PROVIDER.get(args.client)
     if not provider:
         raise registry.Refused('name the provider: --provider')
-    # An account named for this launch wins; otherwise the owner's saved name for the
-    # provider. Either one is used or the launch fails: never substituted.
-    named = args.account or selection().get(provider)
+    # An account named for this launch wins; then the account of the Claude session that
+    # starts it; then the owner's saved name for the provider. Each one is used or the
+    # launch fails: never substituted.
+    followed = None if args.account else session_account(provider, data)
+    named = args.account or followed or selection().get(provider)
     result = registry.resolve(data, provider, args.client, named, args.who,
                               metered_ok=getattr(args, 'metered_ok', False))
-    if not args.account and named:
+    if followed:
+        result['reason'] = 'the account of the Claude session that starts it'
+    elif not args.account and named:
         result['reason'] = 'selected by the owner (ai-account select)'
     return result
 
@@ -199,6 +241,7 @@ def main(argv=None):
     st.add_argument('--json', action='store_true')
     sub.add_parser('monitor').add_argument('--table', action='store_true')
     sub.add_parser('options', help='every harness, then each account that serves it, with billing and state')
+    sub.add_parser('session', help='the account of the Claude session that starts this command, or nothing')
     sel = sub.add_parser('select')
     sel.add_argument('account', nargs='?')
     sel.add_argument('--clear', action='store_true')
@@ -222,6 +265,11 @@ def main(argv=None):
             for entry in registry.load()['accounts']:
                 print(f'{entry["id"]:<17}{entry["provider"]:<12}{entry["kind"]:<14}'
                       f'{",".join(entry["clients"]):<12}{"default" if entry.get("default") else ""}')
+            return 0
+        if args.command == 'session':
+            account = session_account('anthropic')
+            if account:
+                print(account)
             return 0
         if args.command == 'options':
             print(json.dumps(registry.options(registry.load()), indent=2))
@@ -256,11 +304,13 @@ def main(argv=None):
         # The launcher resolves (and announces a switch) once; a named account is passed on.
         model = args.model or default_model(args.client)
         arguments = args.arguments[1:] if args.arguments[:1] == ['--'] else args.arguments
-        env = dict(os.environ, OL_MODEL=model)
+        env = {k: v for k, v in os.environ.items() if not default_address(k, v)}
+        env['OL_MODEL'] = model
         env.pop('OL_ACCOUNT', None)
-        if args.account:
-            env['OL_ACCOUNT'] = args.account
-            env['RASPY_SESSION_ACCOUNT'] = args.account
+        account = args.account or session_account(CLIENT_PROVIDER[args.client])
+        if account:
+            env['OL_ACCOUNT'] = account
+            env['RASPY_SESSION_ACCOUNT'] = account
         # Naming context for hooks in the child session. See docs/session-naming.md.
         env['RASPY_SESSION_PROVIDER'] = 'openai' if args.client == 'codex' else 'anthropic'
         env['RASPY_SESSION_MODEL'] = model
