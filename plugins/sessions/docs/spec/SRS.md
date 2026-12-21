@@ -369,8 +369,9 @@ The reasons:
 <!-- id: SRS-AC-21 | sdd: SDD-9.6 -->
 
 - Behavior: The settings are the key, token and address variables of the providers. The message names the variables and gives no value.
+- Behavior: An address variable whose value is the default address of its provider is no override. A Claude desktop session sets the default Anthropic address, and the run command does not give it to the launcher.
 - Observable: `ai-account run` exits with 2.
-- Verified by: A test that sets one such variable and starts the run command.
+- Verified by: A test that sets one such variable and starts the run command, and a test with the default Anthropic address, a different address and an address that starts with the default.
 
 **AC-22.** If a configuration file of the project or of the client overrides authentication or the provider, then the launch MUST be refused.
 <!-- id: SRS-AC-22 | sdd: SDD-9.6, SDD-8.7 -->

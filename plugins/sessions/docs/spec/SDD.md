@@ -131,10 +131,11 @@ How the plugin sessions is built to meet each requirement of [SRS.md](SRS.md), i
 - `selection` raises an error for a file that is not a map of text values, and `main` turns it into exit 2.
 
 #### SDD-9.6 The launch guards and the run command
-<!-- id: SDD-9.6 | implements: SRS-AC-21, SRS-AC-22, SRS-AC-23 | code: lib/raspy_sessions/accounts.py#conflicts, lib/raspy_sessions/accounts.py#CONFLICTS, lib/raspy_sessions/accounts.py#configuration_check, lib/raspy_sessions/accounts.py#FORBIDDEN_OVERRIDES, lib/raspy_sessions/accounts.py#default_model, lib/raspy_sessions/accounts.py#launch_user, lib/raspy_sessions/accounts.py#main, bin/ai-account | tests: tests/test_account_selection.py -->
+<!-- id: SDD-9.6 | implements: SRS-AC-21, SRS-AC-22, SRS-AC-23 | code: lib/raspy_sessions/accounts.py#conflicts, lib/raspy_sessions/accounts.py#CONFLICTS, lib/raspy_sessions/accounts.py#DEFAULT_ADDRESSES, lib/raspy_sessions/accounts.py#default_address, lib/raspy_sessions/accounts.py#configuration_check, lib/raspy_sessions/accounts.py#FORBIDDEN_OVERRIDES, lib/raspy_sessions/accounts.py#default_model, lib/raspy_sessions/accounts.py#launch_user, lib/raspy_sessions/accounts.py#main, bin/ai-account | tests: tests/test_account_selection.py -->
 
 - `ai-account run` accepts only the clients `claude` and `codex`.
-- `conflicts` lists the variables of the environment that are in `CONFLICTS` or start with a provider prefix, and `configuration_check` reads the client settings files of the work folder and of each folder above it for a word of `FORBIDDEN_OVERRIDES`; each finding raises `Refused`.
+- `default_address` is true for a variable of `DEFAULT_ADDRESSES` whose value, without a last `/`, is the default address of its provider; `run` gives the launcher no such variable.
+- `conflicts` lists the variables of the environment that are in `CONFLICTS` or start with a provider prefix, except a default address, and `configuration_check` reads the client settings files of the work folder and of each folder above it for a word of `FORBIDDEN_OVERRIDES`; each finding raises `Refused`.
 - `default_model` asks `pstack-model`, by its name on the command path, for the model of the line `judgment and prose`.
 - `launch_user` gives the user for the launcher: `RASPY_LAUNCH_USER`, else the user that runs the command.
 - `main` then replaces the process with the launcher command `agent USER CWD --` and gives it `OL_MODEL`, the named `OL_ACCOUNT` and the `RASPY_SESSION_` variables; it does not resolve and holds no credential.

@@ -152,8 +152,17 @@ def runtime(account):
     return 'codex' if account.partition('-')[0] == 'openai' else 'claude'
 
 
+# A Claude desktop session sets the default Anthropic address. A value equal to the
+# provider's own default routes nowhere else, so it is no override (bin/ai drops it too).
+DEFAULT_ADDRESSES = {'ANTHROPIC_BASE_URL': 'https://api.anthropic.com'}
+
+
+def default_address(name, value):
+    return DEFAULT_ADDRESSES.get(name) == (value or '').rstrip('/')
+
+
 def conflicts(env):
-    return sorted(k for k, v in env.items() if v and (k in CONFLICTS or
+    return sorted(k for k, v in env.items() if v and not default_address(k, v) and (k in CONFLICTS or
                   k.startswith(('ANTHROPIC_', 'CLAUDE_CODE_USE_'))))
 
 
@@ -295,7 +304,8 @@ def main(argv=None):
         # The launcher resolves (and announces a switch) once; a named account is passed on.
         model = args.model or default_model(args.client)
         arguments = args.arguments[1:] if args.arguments[:1] == ['--'] else args.arguments
-        env = dict(os.environ, OL_MODEL=model)
+        env = {k: v for k, v in os.environ.items() if not default_address(k, v)}
+        env['OL_MODEL'] = model
         env.pop('OL_ACCOUNT', None)
         account = args.account or session_account(CLIENT_PROVIDER[args.client])
         if account:
