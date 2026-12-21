@@ -31,7 +31,7 @@ of a record has:
 
 The registry (repos.conf) and the check environment files (env.d/<folder>.sh) stay as files, because the hooks, the
 loop and the menu read them. They are made from the records by `sync`; a person changes the record, not the file.
-The layout of the specification gives the registry field spec=, and each line gets its tier, so the personal list
+The layout of the specification gives the registry field spec= with the same value, and each line gets its tier, so the personal list
 is read for no line.
 
 `connect` writes one record and changes no tracked file of the repository: it only reads the repository with Git
@@ -139,7 +139,7 @@ def registry_line(record_file, repo, off=()):
              'slots': git.get('slots'), 'large': None if 'large' not in git else int(git['large']),
              'keep': ','.join(git['keep']) if git.get('keep') else None,
              # One source for the layout: the registry field follows the record (the two were set apart before).
-             'spec': 'domains' if repo.get('layout') == 'domains' else 'single',
+             'spec': repo.get('layout') or 'single',
              'decisions': work.get('decisions'), 'incoming': work.get('incoming'), 'off': ','.join(off) or None}
     if work.get('tracker') == 'side':   # a ghost project: the tasks are in the side folder that also holds its specification
         if not repo.get('spec_root'):
@@ -245,13 +245,13 @@ def imported():
             file = projects_dir() / f'{name}.json'
             vocab = vocabulary_of(folder)
             single = Path(folder, sn.PLACES['single'][vocab][sn.REQ]).is_file()
-            layout = 'domains' if full['spec'] == 'domains' else ('single' if single else 'none')
+            layout = full['spec'] if full['spec'] != 'single' else ('single' if single else 'none')
             repo = {'name': name, 'path': short(folder), 'layout': layout}
             records[file] = {'schema': SCHEMA_V2 if new_names(folder) else SCHEMA, 'name': name, 'top': None, 'repositories': [repo]}
             by_folder[folder] = (file, repo)
             if not Path(folder).is_dir():
                 notes.append(f'{entry["repo"]}: the folder {folder} does not exist')
-        if repo.get('layout') == 'domains' and full['spec'] != 'domains' or repo.get('layout') != 'domains' and full['spec'] == 'domains':
+        if full['spec'] != repo.get('layout'):
             notes.append(f'{entry["repo"]}: the registry says spec={full["spec"]} and the record says layout {repo.get("layout")}; the record wins')
         repo.setdefault('remote', entry['repo'])
         git = repo.setdefault('git', {})

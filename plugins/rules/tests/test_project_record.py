@@ -78,6 +78,8 @@ class Record(Fixture):
         done = self.run_cli('sync', '--write')
         self.assertIn('# a note of the owner', (self.tmp / 'repos.conf.by-hand').read_text())   # the notes of the owner are kept one time
         self.assertTrue(self.conf.read_text().startswith('# Made by raspy-project sync'))
+        for name in ('own', 'company'):   # no specification file: the record and the registry say none
+            before[name]['spec'] = 'none'
         self.assertEqual({name: self.tier(name) for name in before}, before)
         self.assertIn(f'export PATH={Path.home()}/.bun/bin:"$PATH"', (self.tmp / 'env.d/company.sh').read_text())
         self.run_cli('sync', '--check')
@@ -100,6 +102,19 @@ class Record(Fixture):
         shown = self.run_cli('show', str(self.tmp / 'company')).stdout
         self.assertIn('tier=4', shown)
         self.assertIn('"check": "make check"', shown)
+
+    def test_the_registry_field_spec_has_the_layout_of_the_record(self):   # SDD-3.7
+        self.run_cli('import', '--write')
+        for layout in ('none', 'sections', 'single', 'domains'):
+            data = self.record('company')
+            data['repositories'][0]['layout'] = layout
+            if layout == 'sections':
+                data['repositories'][0].update(srs='docs/spec/SRS', sdd='docs/spec/SDD')
+            (self.projects / 'company.json').write_text(json.dumps(data))
+            self.run_cli('sync', '--write')
+            line, = (line for line in self.conf.read_text().splitlines() if line.startswith('Org/company '))
+            self.assertIn(f' spec={layout} ', line)
+            self.assertEqual(self.tier('company')['spec'], layout)
 
     def test_a_ghost_project_keeps_its_tasks_in_the_side_folder(self):   # SDD-PJ-10
         self.run_cli('import', '--write')

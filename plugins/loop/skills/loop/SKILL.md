@@ -95,7 +95,7 @@ worker that finds the spec wrong writes `.worker-blocked.md`, and the fix become
 
 ### Decision records and spec-direct mode
 
-A `repos.conf` line carries `spec=single|domains` and `decisions=none|frozen|open` (`raspy-loop
+A `repos.conf` line carries `spec=single|domains|sections|none` and `decisions=none|frozen|open` (`raspy-loop
 tier <path>` prints both). The default is `decisions=none`: the repository keeps no decision
 record. With `none`, `frozen` or `spec=domains` the fold runs `scripts/spec-guard.py` on each branch:
 

@@ -2,7 +2,7 @@
 # <!-- spec-names: keep-file -->
 """The fold's specification guard for one worker branch.
 
-  spec-guard.py <checkout> <rig> <commit> <spec single|domains> <decisions none|frozen|open> <spec-task 0|1>
+  spec-guard.py <checkout> <rig> <commit> <spec single|domains|sections|none> <decisions none|frozen|open> <spec-task 0|1>
   spec-guard.py --names <checkout> <ref>     the requirements file and the design file of a domain, in the names of REF
 
 The task's body (the text `loop-tasks.py view` gives) comes on stdin. Prints one problem a line
