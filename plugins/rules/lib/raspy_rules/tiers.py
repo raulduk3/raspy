@@ -12,11 +12,14 @@ A repos.conf line is `owner/repo checkout local|owner|bot [base] [key=value ...]
   large=1           workers get a sparse cone from the task scope
   keep=a,b          trunks that tidy never lists or deletes, beside the base: the branches that the
                     host protects or checks (the pre-receive hook of a bare repository)
-  spec=single|domains
+  spec=single|domains|sections|none
+                    the layout of the project record (SDD-3.7).
                     single (default): docs/spec/SRS.md and SDD.md (new names), or docs/spec/SDD.md
                     and TDD.md (old names); domains: docs/spec/<domain>/srs.md and sdd.md, or
                     sdd.md and tdd.md, found through docs/spec/index.json, with the steps of the
-                    repository's AGENTS.md. The files of the tree give its names (docs/spec-names.md)
+                    repository's AGENTS.md; sections: one file for each section; none: no
+                    specification tree. Only domains changes the rules of the fold. The files of
+                    the tree give its names (docs/spec-names.md)
   decisions=none|frozen|open
                     none (default of a registered line): the repository keeps no decision record.
                     Nothing adds or changes a file under docs/decisions/ or adds a
@@ -59,7 +62,7 @@ KEYS = {'tier': re.compile(r'[0-4]'), 'forge': re.compile(r'github|bare|none'),
         'tracker': re.compile(r'files|github|side'), 'tasks': re.compile(r'md|json'), 'slots': re.compile(r'[1-9][0-9]?'),
         'large': re.compile(r'[01]'), 'base': re.compile(r'[A-Za-z0-9._/-]+'),
         'keep': re.compile(r'[A-Za-z0-9._/-]+(,[A-Za-z0-9._/-]+)*'),
-        'spec': re.compile(r'single|domains'), 'decisions': re.compile(r'none|frozen|open'),
+        'spec': re.compile(r'single|domains|sections|none'), 'decisions': re.compile(r'none|frozen|open'),
         'incoming': re.compile(r'state|project'),
         # off=<part>,<part>: the parts of the platform that are off for the project (SDD-PJ-03, SDD-PJ-04).
         'off': re.compile(r'(git|check|tree|loop|team)(,(git|check|tree|loop|team))*'),

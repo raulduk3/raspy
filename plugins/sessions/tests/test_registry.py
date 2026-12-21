@@ -40,6 +40,7 @@ class Fake(unittest.TestCase):
         self.env = mock.patch.dict(os.environ, env)
         self.env.start()
         self.addCleanup(self.env.stop)
+        os.environ.pop('CLAUDE_CODE_USER_EMAIL', None)   # the session that runs the tests names no account
         # registry.TEMPLATE is read once, at import: the first module that imports it decides.
         self.fixed = mock.patch.object(registry, 'TEMPLATE', FIXED_TEMPLATE)
         self.fixed.start()

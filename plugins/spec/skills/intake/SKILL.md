@@ -33,7 +33,7 @@ Read the tier with `raspy-loop tier <path>`. Read the tracker from the line: `tr
   (`<owner>/<name> <checkout> local <base> tier=2 tracker=files`) for the owner to add, or work with the files by hand
   in the same format.
 
-Read the mode from the same record: `spec=single|domains` and `decisions=none|frozen|open`
+Read the mode from the same record: `spec=single|domains|sections|none` and `decisions=none|frozen|open`
 (defaults `single` and `none`).
 
 <!-- spec-names: keep -->

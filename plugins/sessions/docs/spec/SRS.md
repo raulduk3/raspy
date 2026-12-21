@@ -340,10 +340,19 @@ The reasons:
 **AC-19.** When the owner selects an account for a provider, each later launch of that user MUST use that account or fail.
 <!-- id: SRS-AC-19 | sdd: SDD-9.5 -->
 
-- Behavior: `ai-account select` saves one name for each provider, and `--clear` removes one name or all names. An account that one launch names wins over the selection.
+- Behavior: `ai-account select` saves one name for each provider, and `--clear` removes one name or all names. An account that one launch names, and the account of the Claude session that starts the launch (AC-63), win over the selection.
 - Observable: `ai-account selected` prints the account and the reason.
 - On failure: A selection of an account with no verified credential is refused and nothing is saved.
 - Verified by: Tests that select an account with less quota, exhaust it, name a different account for one launch, clear the selection and select an account with no credential.
+
+**AC-63.** When a Claude session starts a launch that names no account, the launch MUST use the Claude account of that session or fail.
+<!-- id: SRS-AC-63 | sdd: SDD-9.5 -->
+
+- Behavior: The account of the session is the Claude account of the registry whose expected identity or verified sign-in identity is the email that Claude Code gives the session. A desktop session gives the email of its desktop environment.
+- Behavior: An email that no account has, an unverified sign-in and a provider other than Anthropic name no account, and the launch resolves as before.
+- Observable: `ai-account session` prints the account of the session, and `ai-account selected` gives the reason. `ai-account run` gives the account to the launcher as a name.
+- On failure: An account of the session that cannot serve the launch is not substituted, and the command exits with 2.
+- Verified by: Tests that set the email of a session and resolve with and without a selection, a named account, an exhausted account, an unknown email and an unverified sign-in, and a test of the run command with a stand-in launcher.
 
 **AC-20.** If the selection record is unreadable, then the account command MUST refuse the launch.
 <!-- id: SRS-AC-20 | sdd: SDD-9.5 -->
@@ -355,8 +364,9 @@ The reasons:
 <!-- id: SRS-AC-21 | sdd: SDD-9.6 -->
 
 - Behavior: The settings are the key, token and address variables of the providers. The message names the variables and gives no value.
+- Behavior: An address variable whose value is the default address of its provider is no override. A Claude desktop session sets the default Anthropic address, and the run command does not give it to the launcher.
 - Observable: `ai-account run` exits with 2.
-- Verified by: A test that sets one such variable and starts the run command.
+- Verified by: A test that sets one such variable and starts the run command, and a test with the default Anthropic address, a different address and an address that starts with the default.
 
 **AC-22.** If a configuration file of the project or of the client overrides authentication or the provider, then the launch MUST be refused.
 <!-- id: SRS-AC-22 | sdd: SDD-9.6, SDD-8.7 -->

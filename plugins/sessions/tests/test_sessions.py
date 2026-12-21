@@ -381,6 +381,40 @@ class SessionIndex(unittest.TestCase):
         plan = json.loads(self.run_cli('resume', own['id']).stdout)
         self.assertEqual(plan['argv'], ['claude', '--resume', own['native_id']])
 
+    def test_an_agent_codex_home_with_only_rollout_files_reaches_the_index_and_sorts_by_time(self):
+        # The Codex home of an agent has no state database and no index file, only the
+        # rollout files. Its sessions must reach the owner's index, and the Codex time (a number)
+        # must sort with the ISO text of Claude Code and Pi by the time, not by the text.
+        home = self.base / 'assistant'
+        rid = '01a13178-6737-7373-aee6-04a77c4ec77f'
+        day = home / '.codex/sessions/2026/12/20'
+        day.mkdir(parents=True)
+        rollout = day / f'rollout-2026-12-20T10-00-00-{rid}.jsonl'
+        rollout.write_text(json.dumps({'timestamp': '2026-12-20T10:00:00Z', 'type': 'session_meta',
+                                       'payload': {'id': rid, 'cwd': str(home), 'git': {'branch': 'main'},
+                                                   'base_instructions': {'text': 'x' * 300000}}}) + '\n'
+                           + json.dumps({'type': 'response_item', 'payload': {'type': 'message', 'role': 'user',
+                                         'content': [{'type': 'input_text', 'text': 'plan my week'}]}}) + '\n')
+        (day / 'rollout-2026-12-20T11-00-00-not-a-session.jsonl').write_text('not json\n')
+        newest = 4102444800  # 2100-01-01, newer than each time of the fixtures
+        os.utime(rollout, (newest, newest))
+        exported = subprocess.run([str(CLI), '--state-root', str(self.state), 'export', '--home', str(home)],
+                                  capture_output=True, text=True, env=dict(self.env, HOME=str(home)), check=True)
+        self.run_cli('ingest', '--owner', 'assistant', stdin=exported.stdout)
+        self.run_cli('scan', '--home', str(self.home))
+        agent = self.by('codex', owner='assistant')
+        self.assertEqual([m['native_id'] for m in agent], [rid])
+        self.assertEqual((agent[0]['cwd'], agent[0]['branch']), (str(home), 'main'))
+        self.assertIn('plan my week', self.run_cli('show', agent[0]['id']).stdout)
+        status = json.loads((self.state / 'sources.json').read_text())
+        self.assertEqual(status['assistant:codex:default']['state'], 'ok')
+        listed = json.loads(self.run_cli('list', '--json').stdout)['sessions']
+        self.assertEqual(listed[0]['id'], agent[0]['id'], 'the newest session comes first, whatever its client')
+        self.assertEqual(sessions.when_of({'updated_at': newest}), '2100-01-01T00:00:00Z')
+        self.assertEqual(store.iso('2026-12-20T03:33:20.500Z'), '2026-12-20T03:33:20Z')
+        self.assertEqual(store.stamp(newest * 1000), newest)
+        self.assertEqual(store.stamp('t'), 0)
+
     def test_crafted_metadata_cannot_inject_shell(self):
         evil = sessions.resume_plan({'runtime': 'claude', 'owner': 'user', 'status': 'unknown',
                                      'native_id': 'x; rm -rf ~', 'cwd': '/tmp', 'store': 's'})
