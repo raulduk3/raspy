@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# The check of this repository: the private check, then for each plugin the syntax of its shell scripts, its tests,
-# its .mjs check files and its specification check, then the validation of the marketplace and of each manifest.
-# The tests are offline. Each test isolates its state, its Git configuration and its remotes.
+# The check of this repository: the private check, then for each plugin the syntax of its shell scripts, its .mjs
+# check files and its specification check, then the tests of all plugins, then the validation of the marketplace and
+# of each manifest. The tests are offline. Each test isolates its state, its Git configuration and its remotes, so
+# the test files run at the same time: one process for each file, one file for each processor.
 set -euo pipefail
 root="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
 cd "$root"
@@ -15,10 +16,6 @@ plugins/rules/bin/raspy-private check </dev/null
 for plugin in plugins/*/; do
   plugin="${plugin%/}"
   while IFS= read -r script; do bash -n "$script"; done < <(find "$plugin" -name '*.sh' -o -path '*/hooks/git/*' -type f)
-  if [ -d "$plugin/tests" ]; then
-    echo "check: tests of $plugin"
-    PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s "$plugin/tests" -p 'test_*.py' </dev/null
-  fi
   # The offline checks of the Pi extensions: pi/check-*.mjs, with a stub of the Pi interface.
   while IFS= read -r script; do
     if command -v node >/dev/null; then
@@ -33,6 +30,20 @@ for plugin in plugins/*/; do
     plugins/spec/bin/raspy-spec check --no-fetch --layout single --root "$plugin"
   fi
 done
+# The tests: xargs -P runs the files at the same time (2026-12-20: 450 s one after the other, 110 s on 10 processors).
+# The largest files start first. Each file writes its own log; the check prints the logs in a fixed sequence.
+logs="$(mktemp -d)"; trap 'rm -rf "$logs"' EXIT
+jobs="$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)"
+ls -S plugins/*/tests/test_*.py > "$logs/files"
+echo "check: tests of $(wc -l < "$logs/files" | tr -d ' ') files, $jobs at a time"
+tests=0
+xargs -P "$jobs" -I{} bash -c 'log="$2/$(tr / _ <<<"$1").log"
+  PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s "$(dirname "$1")" -p "$(basename "$1")" </dev/null >"$log" 2>&1 \
+    || { echo "check: FAILED $1" >>"$log"; exit 1; }' _ {} "$logs" < "$logs/files" || tests=1
+while IFS= read -r file; do
+  echo "check: tests of $file"; cat "$logs/$(tr / _ <<<"$file").log"
+done < <(sort "$logs/files")
+[ "$tests" = 0 ] || { echo "check: tests FAILED:" >&2; grep -h '^check: FAILED' "$logs"/*.log >&2; exit 1; }
 # The validation needs the claude command. A machine that does not have it runs the tests only.
 # No --strict: Claude Code 2.1.341 gives a warning for each plugin with files in bin/ (claude.ai refuses
 # such a plugin; Claude Code loads it), and --strict makes that warning an error. The plugins need bin/
