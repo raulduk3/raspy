@@ -78,7 +78,7 @@
 # Source control tiers (decision 0001, docs/spec/SDD.md area SC). repos.conf lines may end with
 # key=value fields: tier=0..4 forge=github|bare|none tracker=files|github slots=N large=0|1
 # keep=a,b (trunks that tidy never lists or deletes: the ones the host protects or checks)
-# spec=single|domains decisions=none|frozen|open (skills/loop/scripts/spec-guard.py; none is the default).
+# spec=single|domains|sections|none (only domains changes the fold) decisions=none|frozen|open (skills/loop/scripts/spec-guard.py; none is the default).
 #   tier <path|owner/repo>               print the tier record (raspy_rules/tiers.py)       anyone
 #   method [labels]                      print the method lines that a worker brief gets
 #                                        for a task with these labels (comma list)         anyone

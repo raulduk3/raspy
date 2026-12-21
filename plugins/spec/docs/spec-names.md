@@ -43,7 +43,7 @@ Each spec tree uses one vocabulary. The files of the tree show which one:
 - A tree with an SRS file or an SRS folder (`SRS.md`, `srs.md` or `SRS/`) uses the new names.
 - All other trees use the old names. A tree with only an `SDD.md` is old: a new tree always has an SRS.
 
-In one tree there is no ambiguity. `raspy-loop tier <path>` gives the layout (`spec=single|domains`). The files give the vocabulary.
+In one tree there is no ambiguity. `raspy-loop tier <path>` gives the layout (`spec=single|domains|sections|none`). The files give the vocabulary.
 
 Write new items in the vocabulary of the tree. Do not mix the two vocabularies in one tree. Do not rename files or IDs by hand: use `raspy-spec migrate`.
 
