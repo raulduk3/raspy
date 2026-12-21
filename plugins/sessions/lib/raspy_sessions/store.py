@@ -10,6 +10,7 @@ Layout under the state root:
 Temporary files start with '.' and are ignored by readers.
 """
 import contextlib
+from datetime import datetime, timezone
 import fcntl
 import hashlib
 import json
@@ -30,6 +31,28 @@ class RevisionConflict(Exception):
 
 def default_root():
     return Path(os.environ.get('AI_SESSION_STATE') or Path.home() / '.local/state/raspy/sessions')
+
+
+def stamp(value):
+    """The time of a record as seconds since 1970, or 0 when the value is not a time. Claude Code
+    and Pi write ISO text; Codex writes a number of seconds (or of milliseconds)."""
+    if isinstance(value, str) and re.fullmatch(r'[0-9]+(\.[0-9]+)?', value.strip()):
+        value = float(value)
+    if isinstance(value, str):
+        try:
+            parsed = datetime.fromisoformat(value.strip().replace('Z', '+00:00'))
+        except ValueError:
+            return 0.0
+        return (parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)).timestamp()
+    if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0:
+        return value / 1000 if value > 1e11 else float(value)
+    return 0.0
+
+
+def iso(value):
+    """The time of a record as ISO text in UTC, or '' when the value is not a time."""
+    seconds = stamp(value)
+    return time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(seconds)) if seconds else ''
 
 
 def session_id(runtime, store, native_id):
