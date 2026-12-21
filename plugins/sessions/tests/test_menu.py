@@ -118,8 +118,22 @@ class Menu(unittest.TestCase):
                 mock.patch.object(self.menu.workspace, 'session_rows', return_value=rows):
             output = self.drive(self.menu.sessions_menu, '1', project=None)
         self.assertIn('[claude] · Research Agent · loop-4-fix', output)
-        self.assertNotIn('[pi]', output)
+        self.assertIn('[pi] · x', output)
         self.assertTrue(self.runs(output)[0].endswith('bin/ai-session resume claude-abc --execute'))
+
+    def test_recent_sessions_list_each_harness_of_the_owner_and_of_each_agent(self):
+        # The owner asked (2026-12-20) that the recent sessions find all sessions: Claude Code, Codex
+        # and Pi, of the owner and of the agent user. A row of an agent names the agent.
+        rows = {'sessions': [{'id': f'{runtime}-{owner}', 'runtime': runtime, 'owner': owner, 'title': None,
+                              'cwd': f'/home/{owner}/{runtime}-work', 'project': None, 'updated_at': 1797800000}
+                             for owner in ('user', 'assistant') for runtime in ('claude', 'codex', 'pi')]}
+        with mock.patch.object(self.menu, 'catalog', return_value=[]), \
+                mock.patch.object(self.menu.workspace, 'session_rows', return_value=rows):
+            output = self.drive(self.menu.sessions_menu, '6', project=None)
+        for runtime in ('claude', 'codex', 'pi'):
+            self.assertIn(f'[{runtime}] · {runtime}-work', output)
+            self.assertIn(f'[{runtime} assistant] · {runtime}-work', output)
+        self.assertTrue(self.runs(output)[0].endswith('bin/ai-session resume pi-assistant --execute'))
 
     def test_a_role_starts_through_the_launcher_of_the_server(self):
         # Assistant is his own user: the menu gives the role to `agent`, which asks the rest.
