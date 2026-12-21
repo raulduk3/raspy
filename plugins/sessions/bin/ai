@@ -529,18 +529,19 @@ def sign_in(client=None):
 # Sessions and roles ---------------------------------------------------------------------
 
 def sessions_menu(project, pi=False):
-    """Your Claude and Codex sessions; with pi, the roles' earlier conversations in Pi."""
+    """The Claude Code, Codex and Pi sessions of the owner and of each agent, newest first; with pi,
+    only the roles' earlier conversations in Pi. A row of an agent names the agent."""
     projects = catalog()
     names = {p["id"]: name(p) for p in projects}
     rows = workspace.session_rows(projects, Store().root, project["id"] if project else None, 200)["sessions"]
     items = []
     for row in rows:
-        if (row["runtime"] != "pi" or row["owner"] == "user") if pi else \
-                (row["runtime"] not in ("claude", "codex") or row["owner"] != "user"):
+        if (row["runtime"] != "pi" or row["owner"] == "user") if pi else row["runtime"] not in ("claude", "codex", "pi"):
             continue
         where = Path(row["cwd"] or "?").name
         owner = names.get(row["project"], "")
-        parts = [f"[{row['owner'] if pi else row['runtime']}]", *([owner] if owner and owner != where else []), where,
+        tag = row["owner"] if pi else row["runtime"] + ("" if row["owner"] in (None, "user") else f" {row['owner']}")
+        parts = [f"[{tag}]", *([owner] if owner and owner != where else []), where,
                  *([row["title"]] if row["title"] else []), ago(row["updated_at"])]
         items.append((" · ".join(parts), row))
     title = "Role conversations in Pi" if pi else "Resume a session"

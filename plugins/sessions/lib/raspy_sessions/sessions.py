@@ -22,7 +22,7 @@ import time
 from raspy_rules import roles
 
 from . import adapters, transcript
-from .store import MAX_HANDOFF, RevisionConflict, Store, check_id, session_id
+from .store import MAX_HANDOFF, RevisionConflict, Store, check_id, iso, session_id, stamp
 
 NATIVE_ID_RE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$')
 MERGED = ('cwd', 'title', 'branch', 'updated_at', 'native')
@@ -330,7 +330,9 @@ def title_of(m):
 
 
 def when_of(m):
-    return str((m.get('derived') or {}).get('updated_at') or m.get('updated_at') or '')
+    """The update time as ISO text in UTC, so that a Codex number and an ISO text compare."""
+    value = (m.get('derived') or {}).get('updated_at') or m.get('updated_at')
+    return iso(value) or str(value or '')
 
 
 def show_text(store, m):
@@ -426,7 +428,7 @@ def main(argv=None):
                 items = [m for m in items if any(needle in str(v or '').casefold()
                          for v in (m.get('title_override'), m.get('title'), (m.get('derived') or {}).get('title'),
                                    m.get('native_id'), m.get('cwd'), m.get('owner')))]
-            items.sort(key=when_of, reverse=True)
+            items.sort(key=lambda m: (stamp(when_of(m)), when_of(m)), reverse=True)
             if a.jev_rank and a.search:
                 items = jev_rank_sessions(items, a.search)
             total = len(items)

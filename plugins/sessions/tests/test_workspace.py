@@ -133,6 +133,19 @@ class Workspace(unittest.TestCase):
         self.assertEqual(json.loads(self.cli('sessions', '--project', 'unassigned').stdout)['sessions'][0]['id'], missing)
         self.assertEqual(self.cli('sessions', '--limit', '0', check=False).returncode, 2)
 
+    def test_session_rows_sort_by_time_when_codex_writes_a_number(self):
+        # Codex writes the update time as a number of seconds; Claude Code and Pi write ISO text.
+        # Sorted as text, every Codex row fell below every ISO row and out of the newest 200.
+        store = Store(self.state)
+        times = {'claude': '2026-12-19T00:00:00.000Z', 'codex': 1797800000, 'pi': '2026-12-18T00:00:00Z'}
+        for runtime, when in times.items():
+            sid = session_id(runtime, '/native', runtime)
+            with store.lock(sid):
+                store.put(dict(id=sid, cwd=str(self.repo), title=runtime, native_id=runtime,
+                               runtime=runtime, owner='user', status='unknown', updated_at=when))
+        rows = json.loads(self.cli('sessions', '--limit', '2').stdout)['sessions']
+        self.assertEqual([r['runtime'] for r in rows], ['codex', 'claude'])
+
     def test_symlink_and_worktree_discovery_deduplicate_using_git_identity(self):
         alias = self.dev / 'alias'
         alias.symlink_to(self.repo, target_is_directory=True)

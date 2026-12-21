@@ -54,17 +54,54 @@ def read_codex(codex_home):
         finally:
             conn.close()
         return
+    # No state database: the index file gives the titles and the rollout files give the sessions.
+    # A Codex home of an agent can have only the rollout files.
     index = codex_home / 'session_index.jsonl'
-    if not index.exists():
+    rollouts = list(_codex_rollouts(codex_home))
+    if not index.exists() and not rollouts:
         raise FileNotFoundError('native metadata unavailable')
-    with index.open() as handle:
-        for line in handle:
-            try:
-                r = json.loads(line)
-            except ValueError:
+    titles = {}
+    if index.exists():
+        with index.open() as handle:
+            for line in handle:
+                try:
+                    r = json.loads(line)
+                except ValueError:
+                    continue
+                if isinstance(r, dict) and r.get('id'):
+                    titles[str(r['id'])] = r
+    for native_id, record in rollouts:
+        entry = titles.pop(native_id, {})
+        record['title'] = record['title'] or _rec(native_id, title=entry.get('thread_name') or entry.get('title'))['title']
+        yield record
+    for native_id, r in titles.items():
+        yield _rec(native_id, None, r.get('thread_name') or r.get('title'), None, r.get('updated_at'))
+
+
+ROLLOUT_LINE = 4 * 1024 * 1024
+
+
+def _codex_rollouts(codex_home):
+    """(native id, record) of each Codex rollout file, from its first line (session_meta)."""
+    for base, archived in ((codex_home / 'sessions', False), (codex_home / 'archived_sessions', True)):
+        if not base.is_dir():
+            continue
+        for path in sorted(base.rglob('rollout-*.jsonl')):
+            if path.is_symlink() or not path.is_file():
                 continue
-            if isinstance(r, dict) and r.get('id'):
-                yield _rec(r['id'], None, r.get('thread_name') or r.get('title'), None, r.get('updated_at'))
+            try:
+                with path.open('rb') as handle:
+                    first = json.loads(handle.readline(ROLLOUT_LINE))
+            except (ValueError, OSError):
+                continue
+            meta = first.get('payload') if isinstance(first, dict) and first.get('type') == 'session_meta' else None
+            if not isinstance(meta, dict) or not isinstance(meta.get('id'), str) or meta['id'] not in path.name:
+                continue
+            git = meta.get('git') if isinstance(meta.get('git'), dict) else {}
+            yield meta['id'], _rec(meta['id'], meta.get('cwd'), meta.get('thread_name'), git.get('branch'),
+                                   int(path.stat().st_mtime),
+                                   extra={'archived': archived, 'rollout_path': str(path),
+                                          'transcript_path': str(path), 'transcript_missing': False})
 
 
 def _claude_header(path):
