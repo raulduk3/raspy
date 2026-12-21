@@ -32,9 +32,8 @@ class Fake(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)   # 2026-11-17: 220 of these were left in /tmp
         for name in ('state', 'store', 'usage'):
             (self.tmp / name).mkdir()
-        (self.tmp / 'chat').touch()
         env = {'OL_ACCOUNTS_STATE': str(self.tmp / 'state'), 'OL_ACCOUNTS_STORE': str(self.tmp / 'store'),
-               'OL_USAGE_DIR': str(self.tmp / 'usage'), 'OL_CHAT': str(self.tmp / 'chat'),
+               'OL_USAGE_DIR': str(self.tmp / 'usage'),
                'OL_LOGIN_RUN': str(self.tmp / 'run'), 'OL_CRED_RUN': str(self.tmp / 'cred'),
                'RASPY_ACCOUNT_SELECTION': str(self.tmp / 'account-selection.json'),
                'RASPY_ACCOUNTS_TEMPLATE': str(FIXED_TEMPLATE)}
@@ -106,10 +105,10 @@ class RegistryTest(Fake):
 
 
 class ResolverTest(Fake):
-    def test_nothing_signed_in_stops_and_says_so(self):
+    def test_nothing_signed_in_stops_and_is_recorded(self):
         with self.assertRaisesRegex(registry.Refused, 'no anthropic account left'):
             registry.resolve(self.data, 'anthropic', 'claude', who='assistant')
-        self.assertIn('no anthropic account left', (self.tmp / 'chat').read_text())
+        self.assertIn('anthropic/claude none left for assistant', (self.tmp / 'state/rotations.log').read_text())
 
     def test_default_first_when_nothing_is_known(self):
         self.signed('anthropic-bravo', 'claude')
@@ -149,20 +148,20 @@ class ResolverTest(Fake):
         with self.assertRaises(registry.Refused):
             registry.resolve(self.data, 'anthropic', 'claude')
 
-    def test_rotation_is_said_in_the_chat_and_recorded(self):
+    def test_rotation_is_recorded_once_with_who_and_why(self):
         self.signed('anthropic-bravo', 'claude')
         self.signed('anthropic-alpha', 'claude')
         self.assertEqual(registry.resolve(self.data, 'anthropic', 'claude', who='assistant')['account'], 'anthropic-bravo')
         self.used('anthropic-bravo', 100)
         result = registry.resolve(self.data, 'anthropic', 'claude', who='assistant')
         self.assertEqual((result['account'], result['rotated_from']), ('anthropic-alpha', 'anthropic-bravo'))
-        chat = (self.tmp / 'chat').read_text()
-        self.assertIn('assistant switched anthropic account for claude: anthropic-bravo -> anthropic-alpha', chat)
-        self.assertIn('anthropic-bravo exhausted', chat)
-        self.assertIn('anthropic-bravo -> anthropic-alpha', (self.tmp / 'state/rotations.log').read_text())
+        record = self.tmp / 'state/rotations.log'
+        self.assertIn('anthropic/claude anthropic-bravo -> anthropic-alpha', record.read_text())
+        self.assertIn('anthropic-bravo exhausted', record.read_text())
+        self.assertTrue(record.read_text().rstrip().endswith(' for assistant'))
         # the same choice again is not a switch
         registry.resolve(self.data, 'anthropic', 'claude', who='assistant')
-        self.assertEqual((self.tmp / 'chat').read_text().count('switched'), 1)
+        self.assertEqual(record.read_text().count(' -> '), 1)
 
     def test_a_subscription_is_never_replaced_by_an_api_key(self):
         data = json.loads(registry.TEMPLATE.read_text())

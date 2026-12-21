@@ -13,7 +13,7 @@ the [session index](session-index.md). Neither is a file name.
 | runtime | `claude`, `codex`, `pi` | the index adapter |
 | place | the working directory (`cwd`) | the native record |
 | kind | `chat` (owner present), `work`, `run` (unattended) | `agent-run` of the server, via `ingest --launch` |
-| portal | `term`, `desk` (the shared chat), `phone`, `none` | `agent-run` of the server |
+| portal | `term`, `desk`, `phone`, `none` | `agent-run` of the server |
 | model, account | the model and the account the launch resolved | `agent-run` (account from the resolver); else the transcript |
 | when | first and last timestamps in the transcript | the index, from the transcript |
 

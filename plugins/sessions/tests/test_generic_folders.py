@@ -17,10 +17,13 @@ class GenericFolders(unittest.TestCase):
     def test_the_default_places_have_the_name_of_the_tools(self):
         with mock.patch.dict(os.environ, NO_OL, clear=True):
             found = registry.paths()
-        for key, rest in (('state', 'var/lib/{}/accounts'), ('store', 'etc/{}/accounts'), ('usage', 'var/lib/{}/usage'),
-                          ('chat', 'var/lib/{}/chat')):
+        for key, rest in (('state', 'var/lib/{}/accounts'), ('store', 'etc/{}/accounts'), ('usage', 'var/lib/{}/usage')):
             self.assertEqual(found[key], Path('/' + rest.format('raspy')), key)
         self.assertEqual(found['registry'], found['state'] / 'registry.json')
+
+    def test_the_registry_has_no_place_for_a_chat_file(self):
+        with mock.patch.dict(os.environ, dict(NO_OL, OL_CHAT='/x/chat'), clear=True):
+            self.assertEqual(sorted(registry.paths()), ['registry', 'state', 'store', 'usage'])
 
     def test_a_setting_of_a_user_wins_and_root_reads_no_setting(self):
         with mock.patch.dict(os.environ, dict(NO_OL, OL_USAGE_DIR='/x/usage'), clear=True):
