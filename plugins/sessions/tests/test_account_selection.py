@@ -171,6 +171,20 @@ class ConfigurationCheckTest(Fake):
         env = started.call_args[0][2]
         self.assertEqual((env['OL_ACCOUNT'], env['RASPY_SESSION_ACCOUNT']), ('anthropic-alpha', 'anthropic-alpha'))
 
+    def test_the_default_anthropic_address_of_a_desktop_session_is_no_override(self):
+        project = self.tmp / 'project'
+        project.mkdir()
+        for value in ('https://api.anthropic.com', 'https://api.anthropic.com/'):
+            code, err, started = self.start(project, ANTHROPIC_BASE_URL=value)
+            self.assertEqual((code, err), (0, ''))
+            self.assertNotIn('ANTHROPIC_BASE_URL', started.call_args[0][2])   # the child gets no copy of it
+        for value in ('https://proxy.example.invalid', 'https://api.anthropic.com.example.invalid'):
+            code, err, started = self.start(project, ANTHROPIC_BASE_URL=value)
+            self.assertEqual(code, 2)
+            self.assertIn('ANTHROPIC_BASE_URL', err)
+            self.assertNotIn(value, err)
+            started.assert_not_called()
+
     def test_the_launch_user_is_a_setting_with_the_user_of_the_command_as_default(self):
         project = self.tmp / 'project'
         project.mkdir()
