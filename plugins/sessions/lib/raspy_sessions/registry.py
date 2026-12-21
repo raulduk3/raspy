@@ -73,7 +73,6 @@ def paths():
         'registry': Path(env.get('OL_ACCOUNTS_REGISTRY', state / 'registry.json')),
         'store': Path(env.get('OL_ACCOUNTS_STORE') or '/etc/raspy/accounts'),
         'usage': Path(env.get('OL_USAGE_DIR') or '/var/lib/raspy/usage'),
-        'chat': Path(env.get('OL_CHAT') or '/var/lib/raspy/chat'),
     }
 
 
@@ -395,13 +394,6 @@ def _named(data, word):
     return word if word and NAME.fullmatch(word) and word in ids(data) else None
 
 
-def _say(who, words):
-    try:
-        append_line(paths()['chat'], f'{time.strftime("%H:%M")} {who} {words}')
-    except OSError:
-        pass
-
-
 def within(place, places):
     """Whether a folder is one of the places, or inside one (real paths, whole names)."""
     if not place:
@@ -486,7 +478,6 @@ def resolve(data, provider, client, named=None, who=None, now=None, metered_ok=F
         if not eligible:
             summary = '; '.join(f'{r["account"]} {r["state"]} ({r["usage"]})' for r in rows)
             if who:
-                _say(who, f'no {provider} account left for {client}: {summary}')
                 _record(f'{datetime.now(timezone.utc).isoformat(timespec="seconds")} {provider}/{client} '
                         f'none left for {who}: {summary}')
             raise Refused(f'no {provider} account left for {client}: {summary}')
@@ -507,8 +498,6 @@ def resolve(data, provider, client, named=None, who=None, now=None, metered_ok=F
         result['rotated_from'] = before
         stamp = datetime.now(timezone.utc).isoformat(timespec='seconds')
         _record(f'{stamp} {provider}/{client} {before} -> {chosen["account"]} ({reason}; {why}){" for " + who if who else ""}')
-        if who:
-            _say(who, f'switched {provider} account for {client}: {before} -> {chosen["account"]} ({why})')
     try:
         write_atomic(last, chosen['account'] + '\n', mode=0o644)
     except OSError:
