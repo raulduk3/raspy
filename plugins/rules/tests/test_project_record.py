@@ -86,6 +86,31 @@ class Record(Fixture):
         self.assertIn('equal to the records', self.run_cli('sync').stdout)
         self.assertIn('Each line of the registry has a record', self.run_cli('import').stdout)
 
+    def test_import_of_a_sections_line_gives_the_two_folders_or_no_layout(self):
+        # The registry field spec= has the layout of the record, also sections. A record with that layout needs
+        # the two folders; a record without them does not load (review of 2026-12-21).
+        for name, folders in (('parts', True), ('bare', False)):
+            repo = self.tmp / name
+            sh(self.tmp, 'git', 'init', '-q', '-b', 'main', str(repo))
+            (repo / 'a.txt').write_text('a\n')
+            if folders:
+                for part in ('SRS', 'SDD'):
+                    (repo / 'docs/spec' / part).mkdir(parents=True)
+                    (repo / 'docs/spec' / part / 'one.md').write_text('# one\n')
+            sh(repo, 'git', 'add', '-A')
+            sh(repo, 'git', '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-q', '-m', 'first')
+        with self.conf.open('a') as conf:
+            conf.write(f'me/parts {self.tmp}/parts local main tier=2 spec=sections\n'
+                       f'me/bare {self.tmp}/bare local main tier=2 spec=sections\n')
+        done = self.run_cli('import', '--write')
+        parts, bare = (self.record(n)['repositories'][0] for n in ('parts', 'bare'))
+        self.assertEqual((parts['layout'], parts['srs'], parts['sdd']), ('sections', 'docs/spec/SRS', 'docs/spec/SDD'))
+        self.assertEqual(bare['layout'], 'none')
+        self.assertNotIn('srs', bare)
+        self.assertIn('me/bare: the registry says spec=sections, but', done.stdout)
+        self.run_cli('sync', '--write')   # each record loads, and the registry follows the records
+        self.assertEqual((self.tier('parts')['spec'], self.tier('bare')['spec']), ('sections', 'none'))
+
     def test_the_record_is_the_source_a_change_of_it_changes_the_registry(self):   # SDD-PJ-01
         self.run_cli('import', '--write')
         self.run_cli('sync', '--write')
