@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import pty
 import shutil
+import time
 import tty
 import tempfile
 import unittest
@@ -134,6 +135,32 @@ class Menu(unittest.TestCase):
             self.assertIn(f'[{runtime}] · {runtime}-work', output)
             self.assertIn(f'[{runtime} assistant] · {runtime}-work', output)
         self.assertTrue(self.runs(output)[0].endswith('bin/ai-session resume pi-assistant --execute'))
+
+    def test_a_session_that_cannot_resume_opens_as_text(self):
+        # The list shows a Pi session of the owner and a Codex session of an agent; `resume` refuses both
+        # (review of 2026-12-21). The menu shows the text of such a session, which gives the reason.
+        rows = {'sessions': [{'id': 'pi-owner', 'runtime': 'pi', 'owner': 'user', 'title': None,
+                              'cwd': '/x', 'project': None, 'updated_at': 1797800000}]}
+        manifest = {'id': 'pi-owner', 'runtime': 'pi', 'owner': 'user', 'native_id': 'abc', 'cwd': '/x', 'status': 'unknown'}
+        with mock.patch.object(self.menu, 'catalog', return_value=[]), \
+                mock.patch.object(self.menu.workspace, 'session_rows', return_value=rows), \
+                mock.patch.object(self.menu.Store, 'get', return_value=manifest):
+            self.assertFalse(self.menu.resumable('pi-owner'))
+            output = self.drive(self.menu.sessions_menu, '1', project=None)
+        [run] = self.runs(output)
+        self.assertIn('bin/ai-session show pi-owner', run)
+        self.assertNotIn('resume', run)
+        with mock.patch.object(self.menu.Store, 'get', return_value=None):   # a row with no record: resume says why
+            self.assertTrue(self.menu.resumable('pi-owner'))
+        with mock.patch.object(self.menu.Store, 'get', side_effect=ValueError('bad id')):
+            self.assertTrue(self.menu.resumable('not an id'))
+
+    def test_the_age_of_a_time_that_is_no_time_is_unknown(self):
+        self.assertEqual(self.menu.ago(None), 'never')
+        for value in (1e30, float('inf'), '9' * 400, 'soon'):
+            self.assertEqual(self.menu.ago(value), 'unknown', repr(value)[:30])
+        self.assertEqual(self.menu.ago(time.time() - 7200), '2h ago')
+        self.assertEqual(self.menu.ago(time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(time.time() - 7200))), '2h ago')
 
     def test_a_role_starts_through_the_launcher_of_the_server(self):
         # Assistant is his own user: the menu gives the role to `agent`, which asks the rest.

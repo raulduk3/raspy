@@ -95,7 +95,9 @@ def _text_of(content):
 def _when(stamp):
     if isinstance(stamp, (int, float)):
         import time
-        return time.strftime('%Y-%m-%d %H:%M', time.localtime(stamp / 1000 if stamp > 1e11 else stamp))
+        from .store import stamp as seconds_of
+        seconds = seconds_of(stamp)   # 0 for a number that is no time: the header then has no time
+        return time.strftime('%Y-%m-%d %H:%M', time.localtime(seconds)) if seconds else ''
     if isinstance(stamp, str) and len(stamp) >= 16:
         return stamp[:16].replace('T', ' ')
     return ''

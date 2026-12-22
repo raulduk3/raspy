@@ -33,20 +33,30 @@ def default_root():
     return Path(os.environ.get('AI_SESSION_STATE') or Path.home() / '.local/state/raspy/sessions')
 
 
+# The last second of the year 9999: a later time is no time of a session. A record comes from the
+# files of each indexed home, also the home of an agent, so its time is not trusted.
+LAST_SECOND = 253402300799.0
+
+
 def stamp(value):
     """The time of a record as seconds since 1970, or 0 when the value is not a time. Claude Code
-    and Pi write ISO text; Codex writes a number of seconds (or of milliseconds)."""
+    and Pi write ISO text; Codex writes a number of seconds (or of milliseconds). A value that is
+    not finite or is after the year 9999 is not a time: the time functions of the system refuse it."""
     if isinstance(value, str) and re.fullmatch(r'[0-9]+(\.[0-9]+)?', value.strip()):
         value = float(value)
+    seconds = 0.0
     if isinstance(value, str):
         try:
             parsed = datetime.fromisoformat(value.strip().replace('Z', '+00:00'))
-        except ValueError:
+            seconds = (parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)).timestamp()
+        except (ValueError, OverflowError):
             return 0.0
-        return (parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)).timestamp()
-    if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0:
-        return value / 1000 if value > 1e11 else float(value)
-    return 0.0
+    elif isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0:
+        try:
+            seconds = value / 1000 if value > 1e11 else float(value)
+        except OverflowError:   # an integer too large for a float
+            return 0.0
+    return seconds if 0 < seconds <= LAST_SECOND else 0.0
 
 
 def iso(value):

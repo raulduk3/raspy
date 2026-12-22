@@ -146,6 +146,24 @@ class Workspace(unittest.TestCase):
         rows = json.loads(self.cli('sessions', '--limit', '2').stdout)['sessions']
         self.assertEqual([r['runtime'] for r in rows], ['codex', 'claude'])
 
+    def test_a_time_out_of_range_is_no_time_and_stops_no_list(self):
+        # A record comes from the files of each indexed home, also the home of an agent. A time that the
+        # system refuses (1e30, inf, a number of 400 digits) stopped each list (review of 2026-12-21).
+        from raspy_sessions.store import iso, stamp
+        for value in (1e30, float('inf'), '9' * 400, 10 ** 400, '0001-01-01T00:00:00+14:00', -5, True, None, 'soon'):
+            self.assertEqual((stamp(value), iso(value)), (0.0, ''), repr(value)[:30])
+        self.assertEqual(iso(1797800000), iso(1797800000000))   # seconds and milliseconds of the same time
+        store = Store(self.state)
+        times = {'claude': '2026-12-19T00:00:00.000Z', 'codex': 1e30, 'pi': '9' * 400}
+        for runtime, when in times.items():
+            sid = session_id(runtime, '/native', runtime)
+            with store.lock(sid):
+                store.put(dict(id=sid, cwd=str(self.repo), title=runtime, native_id=runtime,
+                               runtime=runtime, owner='user', status='unknown', updated_at=when))
+        rows = json.loads(self.cli('sessions', '--limit', '3').stdout)['sessions']
+        self.assertEqual(rows[0]['runtime'], 'claude')   # the two records with no time come after it
+        self.assertEqual(len(rows), 3)
+
     def test_symlink_and_worktree_discovery_deduplicate_using_git_identity(self):
         alias = self.dev / 'alias'
         alias.symlink_to(self.repo, target_is_directory=True)

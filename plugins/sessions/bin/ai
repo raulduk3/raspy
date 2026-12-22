@@ -12,7 +12,6 @@ path is not shown, and the inbox entry is shown where the inbox folder is presen
 no state of its own. `ai <text>` jumps straight to the project whose name matches.
 AI_MENU_DRY_RUN=1 prints each launch instead of running it.
 """
-from datetime import datetime
 import json
 import math
 import os
@@ -33,8 +32,8 @@ sys.dont_write_bytecode = True
 RASPY = Path(os.environ.get("RASPY_HOME") or ROOT.parents[1])
 sys.path[:0] = [str(ROOT / "lib"), str(RASPY / "plugins" / "rules" / "lib")]
 from raspy_rules import paths, roles  # noqa: E402
-from raspy_sessions import accounts, usage, workspace  # noqa: E402
-from raspy_sessions.store import Store  # noqa: E402
+from raspy_sessions import accounts, sessions, usage, workspace  # noqa: E402
+from raspy_sessions.store import Store, stamp  # noqa: E402
 
 HOME = Path.home()
 REPOS = Path(paths.variable("REPOS") or paths.settings() / "repos.conf")
@@ -319,14 +318,12 @@ def group(label, items, hint=None):
 
 
 def ago(value):
-    if isinstance(value, str):
-        try:
-            value = datetime.fromisoformat(value.replace("Z", "+00:00")).timestamp()
-        except ValueError:
-            return "unknown"
     if not value:
         return "never"
-    minutes = int((time.time() - value) / 60)
+    seconds = stamp(value)   # ISO text or a number; 0 for a value that is no time
+    if not seconds:
+        return "unknown"
+    minutes = int((time.time() - seconds) / 60)
     for size, unit in ((1440, "d"), (60, "h"), (1, "m")):
         if minutes >= size:
             return f"{minutes // size}{unit} ago"
@@ -546,9 +543,28 @@ def sessions_menu(project, pi=False):
         items.append((" · ".join(parts), row))
     title = "Role conversations in Pi" if pi else "Resume a session"
     pick = choose(title + (f" in {name(project)}" if project else ""), items,
-                  "Newest first. The list is as fresh as its last refresh, under Accounts and setup.")
+                  "Newest first. A session that cannot resume opens as text. "
+                  "The list is as fresh as its last refresh, under Accounts and setup.")
     if pick:
-        run(tool("ai-session") + ["resume", pick["id"], "--execute"])
+        open_session(pick["id"])
+
+
+def resumable(sid):
+    """False when the index holds the session and its resume plan refuses it: a Pi session of the
+    owner, a Codex session of an agent, an old or stale record. True for each other session."""
+    try:
+        manifest = Store().get(sid)
+        return manifest is None or bool(sessions.resume_plan(manifest)["supported"])
+    except (KeyError, ValueError, OSError):
+        return True
+
+
+def open_session(sid):
+    """Resume the session. One that cannot resume opens as its readable text, which gives the reason."""
+    if resumable(sid):
+        run(tool("ai-session") + ["resume", sid, "--execute"])
+    else:
+        page_through(tool("ai-session") + ["show", sid])
 
 
 def role_launcher():
