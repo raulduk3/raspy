@@ -247,7 +247,19 @@ def imported():
             single = Path(folder, sn.PLACES['single'][vocab][sn.REQ]).is_file()
             layout = full['spec'] if full['spec'] != 'single' else ('single' if single else 'none')
             repo = {'name': name, 'path': short(folder), 'layout': layout}
-            records[file] = {'schema': SCHEMA_V2 if new_names(folder) else SCHEMA, 'name': name, 'top': None, 'repositories': [repo]}
+            schema = SCHEMA_V2 if new_names(folder) else SCHEMA
+            if layout == 'sections':
+                # A record with the layout sections needs the two folders (record_of). The registry line does not
+                # name them, so the files of the folder give them; with no such folders the record has no layout.
+                found, req, design = spec_of(folder)
+                fields = place_fields(schema)
+                if found == 'sections':
+                    repo.update({fields[sn.REQ]: req, fields[sn.DESIGN]: design})
+                else:
+                    repo['layout'] = 'none'
+                    notes.append(f'{entry["repo"]}: the registry says spec=sections, but {folder} does not show the two '
+                                 'folders of that layout; the record has the layout none until you connect the specification')
+            records[file] = {'schema': schema, 'name': name, 'top': None, 'repositories': [repo]}
             by_folder[folder] = (file, repo)
             if not Path(folder).is_dir():
                 notes.append(f'{entry["repo"]}: the folder {folder} does not exist')
