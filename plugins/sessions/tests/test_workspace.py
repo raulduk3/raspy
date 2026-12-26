@@ -12,6 +12,7 @@ CLI = PLATFORM / 'bin/ai-work'
 # The loop is the command raspy-loop of the plugin loop. The test of the real loop runs only where that plugin is.
 LOOP = Path(os.environ.get('RASPY_HOME') or PLATFORM.parents[1]) / 'plugins/loop/bin/raspy-loop'
 sys.path[:0] = [str(PLATFORM / 'lib'), str(Path(os.environ.get('RASPY_HOME') or PLATFORM.parents[1]) / 'plugins/rules/lib')]
+from raspy_sessions import workspace
 from raspy_sessions.store import Store, session_id
 from raspy_sessions.workspace import project_id
 
@@ -145,6 +146,18 @@ class Workspace(unittest.TestCase):
                                runtime=runtime, owner='user', status='unknown', updated_at=when))
         rows = json.loads(self.cli('sessions', '--limit', '2').stdout)['sessions']
         self.assertEqual([r['runtime'] for r in rows], ['codex', 'claude'])
+
+    def test_session_rows_use_the_transcript_title_and_can_leave_out_subagent_threads(self):
+        store = Store(self.state)
+        for n, (runtime, extra) in enumerate((('claude', {'derived': {'title': 'from the transcript'}}),
+                                              ('codex', {'title': 'thread', 'native': {'subagent': True}}))):
+            sid = session_id(runtime, '/native', runtime)
+            with store.lock(sid):
+                store.put(dict(dict(id=sid, cwd=str(self.repo), title=None, native_id=runtime, runtime=runtime,
+                                    owner='user', status='unknown', updated_at=1797800000 + n), **extra))
+        titles = lambda **more: [r['title'] for r in workspace.session_rows([], self.state, **more)['sessions']]
+        self.assertEqual(titles(), ['thread', 'from the transcript'])
+        self.assertEqual(titles(limit=1, subagents=False), ['from the transcript'])   # left out before the cut
 
     def test_a_time_out_of_range_is_no_time_and_stops_no_list(self):
         # A record comes from the files of each indexed home, also the home of an agent. A time that the

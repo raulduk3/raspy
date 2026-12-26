@@ -36,6 +36,17 @@ def _rec(native_id, cwd=None, title=None, branch=None, updated_at=None, extra=No
             'native': {key: scalar(value) for key, value in (extra or {}).items()}}
 
 
+def _codex_subagent(source, thread_source=None):
+    """Whether a Codex thread is the work of a subagent. The state database holds the source as JSON
+    text and the rollout file holds it as an object; a newer client also writes thread_source."""
+    if isinstance(source, str) and source.startswith('{'):
+        try:
+            source = json.loads(source)
+        except ValueError:
+            source = None
+    return thread_source == 'subagent' or source == 'subagent' or isinstance(source, dict) and 'subagent' in source
+
+
 def read_codex(codex_home):
     if not codex_home.is_dir():
         raise FileNotFoundError('native store unavailable')
@@ -46,18 +57,24 @@ def read_codex(codex_home):
             cols = {row[1] for row in conn.execute('PRAGMA table_info(threads)')}
             if not {'id', 'cwd', 'updated_at'} <= cols:
                 raise RuntimeError('codex threads schema not recognized')
-            wanted = [c for c in ('id', 'rollout_path', 'cwd', 'title', 'name', 'git_branch', 'archived', 'updated_at') if c in cols]
+            wanted = [c for c in ('id', 'rollout_path', 'cwd', 'title', 'name', 'git_branch', 'archived', 'updated_at',
+                                  'source', 'thread_source') if c in cols]
             for row in conn.execute(f"SELECT {', '.join(wanted)} FROM threads ORDER BY updated_at DESC"):
                 r = dict(zip(wanted, row))
                 yield _rec(r['id'], r.get('cwd'), r.get('title') or r.get('name'), r.get('git_branch'),
-                           r.get('updated_at'), extra={'archived': bool(r.get('archived')), 'rollout_path': r.get('rollout_path')})
+                           r.get('updated_at'), extra={'archived': bool(r.get('archived')), 'rollout_path': r.get('rollout_path'),
+                                  'subagent': _codex_subagent(r.get('source'), r.get('thread_source'))})
         finally:
             conn.close()
         return
     # No state database: the index file gives the titles and the rollout files give the sessions.
     # A Codex home of an agent can have only the rollout files.
     index = codex_home / 'session_index.jsonl'
-    rollouts = list(_codex_rollouts(codex_home))
+    rollouts = {}
+    for native_id, record in _codex_rollouts(codex_home):
+        # One record for each session: an active file wins over an archived file, then the newer file wins.
+        if native_id not in rollouts or _rollout_rank(record) > _rollout_rank(rollouts[native_id]):
+            rollouts[native_id] = record
     if not index.exists() and not rollouts:
         raise FileNotFoundError('native metadata unavailable')
     titles = {}
@@ -70,7 +87,7 @@ def read_codex(codex_home):
                     continue
                 if isinstance(r, dict) and r.get('id'):
                     titles[str(r['id'])] = r
-    for native_id, record in rollouts:
+    for native_id, record in rollouts.items():
         entry = titles.pop(native_id, {})
         record['title'] = record['title'] or _rec(native_id, title=entry.get('thread_name') or entry.get('title'))['title']
         yield record
@@ -79,6 +96,10 @@ def read_codex(codex_home):
 
 
 ROLLOUT_LINE = 4 * 1024 * 1024
+
+
+def _rollout_rank(record):
+    return not record['native']['archived'], record['updated_at']
 
 
 def _codex_rollouts(codex_home):
@@ -101,7 +122,8 @@ def _codex_rollouts(codex_home):
             yield meta['id'], _rec(meta['id'], meta.get('cwd'), meta.get('thread_name'), git.get('branch'),
                                    int(path.stat().st_mtime),
                                    extra={'archived': archived, 'rollout_path': str(path),
-                                          'transcript_path': str(path), 'transcript_missing': False})
+                                          'transcript_path': str(path), 'transcript_missing': False,
+                                          'subagent': _codex_subagent(meta.get('source'), meta.get('thread_source'))})
 
 
 def _claude_header(path):
