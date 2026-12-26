@@ -31,6 +31,11 @@
       "name": "method",
       "source": "./plugins/method",
       "description": "The engineering method: 46 skills ported from pstack by Lauren Tan (MIT), with the port tool, the overlays and a model resolver for each runtime."
+    },
+    {
+      "name": "calc",
+      "source": "./plugins/calc",
+      "description": "A calculator for agents: exact arithmetic, an exact solver for integer programs, signed receipts, and a plan of the ready tasks of a repository as rounds of work."
     }
   ]
 }

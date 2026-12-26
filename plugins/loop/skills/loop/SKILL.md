@@ -126,6 +126,8 @@ worker limit and the short proof of the profile. Then:
 
 - a worker runs only the short proof and posts `READY #N` (`raspy-forge post orchestrator <name>`);
 - `raspy-forge ready` lists the tasks that no running task holds by a shared scope path;
+- `raspy-calc tasks <checkout> --slots <N>` (plugin `calc`) plans all ready tasks as rounds of work, with a
+  receipt for each answer of its solver. Use it to see the sequence of a goal before the first dispatch;
 - `raspy-forge batch N ...` stacks the results, runs the full check one time and folds the good tasks;
   a failed batch folds the tasks before the first bad task and posts the failure.
 
