@@ -132,6 +132,8 @@ def scan(store, sources, limit):
 def resume_plan(m):
     handoff = {'supported': False, 'runtime': m['runtime']}
     if m.get('native', {}).get('archived'):
+        if m['runtime'] == 'codex':
+            return dict(handoff, reason='archived in Codex: make it active with `codex unarchive` and scan again, then resume it')
         return dict(handoff, reason='history from the old machine: read it here, it cannot be resumed')
     if m.get('owner') in agents():
         return agent_resume_plan(m)

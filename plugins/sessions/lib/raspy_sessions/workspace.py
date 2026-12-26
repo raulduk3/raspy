@@ -130,7 +130,7 @@ def find_project(projects, name):
     return matches[0]
 
 
-def session_rows(projects, state, selected=None, limit=20):
+def session_rows(projects, state, selected=None, limit=20, subagents=True):
     """Read existing manifests only. Missing worktrees are unassigned, never guessed."""
     by_common = {p['common_dir']: p for p in projects if p['common_dir']}
     cache, rows = {}, []
@@ -143,6 +143,8 @@ def session_rows(projects, state, selected=None, limit=20):
             continue
         if not isinstance(item, dict) or item.get('version') != VERSION:
             continue
+        if not subagents and (item.get('native') or {}).get('subagent'):
+            continue
         cwd = item.get('cwd')
         key = cwd if isinstance(cwd, str) and os.path.isabs(cwd) else None
         if key and key not in cache:
@@ -152,7 +154,8 @@ def session_rows(projects, state, selected=None, limit=20):
         if selected and (pid != selected if selected != 'unassigned' else pid is not None):
             continue
         rows.append({**{k: item.get(k) for k in ('id', 'runtime', 'owner', 'cwd', 'updated_at', 'status')},
-                     'title': item.get('title_override') or item.get('title'), 'project': pid})
+                     'title': item.get('title_override') or item.get('title') or (item.get('derived') or {}).get('title'),
+                     'project': pid})
     # Codex writes a number and the other clients write ISO text: compare the times, not the text.
     rows.sort(key=lambda r: (stamp(r.get('updated_at')), str(r.get('updated_at') or '')), reverse=True)
     return dict(sessions=rows[:limit], total=len(rows), has_more=len(rows) > limit)

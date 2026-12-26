@@ -91,7 +91,7 @@ self-naming and supported native capabilities; the index is not a native rename 
 
 | Runtime | Source | Fields kept |
 |---|---|---|
-| Codex | `state_*.sqlite` `threads`, read-only, schema checked; `session_index.jsonl` fallback | id, rollout_path, cwd, title/name, git_branch, archived, updated_at |
+| Codex | `state_*.sqlite` `threads`, read-only, schema checked; else the first line of each `rollout-*.jsonl` in `sessions/` and `archived_sessions/`, with the titles of `session_index.jsonl` | id, rollout_path, cwd, title/name, git_branch, archived, subagent, updated_at |
 | Claude Code | `projects/*/sessions-index.json`; else the first 40 lines / 256 KiB of each transcript | sessionId, cwd/projectPath, gitBranch, timestamp/modified, customTitle, transcript/index paths, transcript_missing |
 | Pi | `~/.pi/agent/sessions/`, the platform's conversation homes (`~/.local/state/raspy/sessions/conversations/*/native/pi/`), and archived history (`~/memory/old/conversations/*/native/pi/`) | session id, cwd, model, account binding, conversation, archived, file time |
 
@@ -125,7 +125,8 @@ shell-quoted `command`; it runs nothing by default.
   on. A Pi session of the owner's own store cannot resume here: `ai-role` starts nothing
   without the login folder that the launcher hands in. Archived history from the old machine
   is read-only.
-- Codex (`~/.codex` only): `cd <cwd> && CODEX_HOME=<home> codex resume <id>`.
+- Codex (`~/.codex` only): `cd <cwd> && CODEX_HOME=<home> codex resume <id>`. An archived thread
+  cannot resume: make it active with `codex unarchive <id>` and scan again.
 - An old session of the removed users engineer and ops (owner `engineer` or `ops`): its transcript
   is in the home of that user, where the owner's Claude Code does not find it. Exit 2 with
   the reason; `ai-session show <id>` gives its text.
