@@ -14,6 +14,7 @@ The tool needs Python 3 and Git. It uses no package outside the standard library
 | `skills/intake` | Turn a goal, notes or a transcript into specification changes and tasks. |
 | `skills/distill` | Turn a raw record into ranked candidate requirements for a person to read. |
 | `skills/spec-lint` | Check a specification against its conventions before a change merges. |
+| `skills/grill` | Interview the owner about a plan until no open decision remains, then hand the result to `intake`. |
 
 ## Commands
 
