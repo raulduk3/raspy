@@ -1,6 +1,6 @@
 ---
 name: unslop
-description: Cut AI tells from any writing. Must always apply.
+description: Cut AI tells from prose. Use when you write or edit text that a person will publish or send, or when a text must sound human. Do not use for a chat answer, a short summary, code or logs.
 ---
 
 # Unslop

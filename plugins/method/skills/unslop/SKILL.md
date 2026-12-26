@@ -1,6 +1,6 @@
 ---
 name: unslop
-description: Cut AI tells from any writing. Must always apply.
+description: Cut AI tells from prose. Use when you write or edit text that a person will publish or send, or when a text must sound human. Do not use for a chat answer, a short summary, code or logs.
 ---
 
 > **On this platform.** This is pstack's `unslop` skill (MIT, Lauren Tan; the unmodified source is in `vendor/pstack` of the plugin `method` of raspy). This copy is adapted; `overlays/unslop/` of the plugin holds every change. Read [the platform map](../../docs/pstack-platform.md) (installed: `/opt/raspy/current/plugins/method/docs/pstack-platform.md`) once per session: it says what the Cursor tools named here are on this machine, and which steps the guard hook leaves to the owner.
