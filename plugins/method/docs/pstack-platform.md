@@ -39,6 +39,25 @@ her Babysit and Shipping playbooks call it, and they are stubs here. `LEFT_OUT` 
 `bin/pstack-port` is the list; the port does not copy a path in it, and the code stays in `vendor/`.
 The overlay `scripts/package.json` is her file without the two scripts that name the watcher.
 
+## A task that a different skill set names
+
+`docs/skill-map.tsv` has one row for each skill of two upstream skill sets: pstack at its newest
+commit, and the skills of Matt Pocock. The row gives the home of that skill in raspy: a skill, a
+playbook of `/raspy`, a command or a document. When a request names one of those skills, or a task
+that one of them does, read the row and use its home. Do not install the upstream skill.
+
+| Status | Meaning |
+| --- | --- |
+| `ported` | A port of the pstack skill is installed under the same name. |
+| `covered` | The home does the same work. |
+| `partly` | The home does part of the work. The note gives the gap. Tell the owner about the gap when it matters for the task. |
+| `new` | A skill that is written for this platform does the work: `grill` of the plugin `spec`. |
+| `waits` | The skill is in a newer pstack than the vendor copy. It arrives with the next port. The home, if there is one, does part of the work until then. |
+| `not-taken` | The platform does not take the skill. The note gives the reason. |
+
+The skill `calc` of the plugin `calc` gives each number that an answer states. The principle skills
+that ask for a measured number (`principle-prove-it-works`) use it for the arithmetic.
+
 ## Reaching a skill her text names
 
 Her skills set `disable-model-invocation: true`: a person starts one with `/<name>` (in Codex `$<name>`, in Pi

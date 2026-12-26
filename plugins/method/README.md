@@ -16,6 +16,7 @@ The tools need Python 3. They use no package outside the standard library. Some 
 | `overlays/` | The files that replace a vendor file: the skill `setup-pstack`, the skills `unslop` and `typescript-best-practices` with no invocation flag, and for `/raspy` seven playbooks, the worktree audit and the package file of its scripts. |
 | `vendor/pstack/` | The unmodified copy of pstack, with its license and the record `UPSTREAM` (source, commit, date). |
 | `docs/pstack-platform.md` | The map from the Cursor names of the vendor text to the tools of this platform. |
+| `docs/skill-map.tsv` | One row for each skill of pstack and of the skills of Matt Pocock, with its home in raspy. |
 
 ## The model file
 
