@@ -177,4 +177,4 @@ base. One rig branch is open per repository at a time. `LOOP_WORKER_MAX_TURNS`,
 `LOOP_WORKER_MAX_SECONDS` and `LOOP_WORKER_TOKEN_CEILING` bound workers; the token ceiling is a
 prompt budget, not a spending cap. A quota failure stops the lane rather than switching accounts.
 `LOOP_MODEL` may name a model, a tier slug (`implementation-high`) or a role. Worker models come from `bin/pstack-model`, which reads `/etc/raspy/pstack-models.md` (a user's `~/.config/raspy/pstack-models.md` overrides single lines)
-when `/setup-pstack` wrote it and its own tier defaults otherwise (see `MODELS.md`).
+when the skill `models` wrote it and its own tier defaults otherwise (see `MODELS.md`).

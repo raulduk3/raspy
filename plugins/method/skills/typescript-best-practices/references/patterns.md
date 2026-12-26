@@ -1,10 +1,8 @@
 # TypeScript patterns
 
-Code examples for each rule in `SKILL.md`. The underlying principles are language-agnostic. See the **type-system-discipline** and **boundary-discipline** principle skills.
+One example for each rule of `SKILL.md` that needs one.
 
 ## Branded types
-
-Brand primitives so they can't be mixed up. Validate once at the boundary. Downstream code trusts the type.
 
 ```ts
 type AgentId = string & { readonly __brand: "AgentId" };
@@ -13,123 +11,86 @@ function parseAgentId(input: string): AgentId {
   if (!isUUID(input)) throw new Error(`Invalid agent id: ${input}`);
   return input as AgentId;
 }
-
-function focusAgent(id: AgentId): void {
-  /* input is trusted */
-}
 ```
 
-Match the `readonly __brand: 'X'` shape. Don't invent a new convention.
+Use the shape `readonly __brand: 'X'` only.
 
 ## Discriminated unions
 
-Model variants with a literal discriminant. Every variant shares the field name and each variant's value is unique, so impossible combos can't be represented.
-
 ```ts
-// Don't. Boolean + optionals lets contradictory states exist.
+// Don't. Contradictory states can exist.
 type DiffState = { loading: boolean; diff?: GitDiff; error?: string };
 
-// Do. Only valid states exist.
+// Do.
 type DiffState =
   | { kind: "loading" }
   | { kind: "ready"; diff: GitDiff }
   | { kind: "error"; error: string };
 ```
 
-Pick one discriminant name (`kind`, `type`, `tag`) and stick to it.
+Use one discriminant name (`kind`, `type` or `tag`) in the codebase.
 
 ## Constructive modeling
 
-Build the type from parts that are all legal instead of restricting a loose type with runtime checks.
-
-Non-empty, via a variadic tuple:
-
 ```ts
 type NonEmpty<T> = [T, ...T[]];
+type Pairs<T> = [T, T][];
 
-// Don't: T[] plus a length check every caller must repeat
+// Don't: each caller must repeat the length check
 function pickWinner(entries: string[]): string {
   if (entries.length === 0) throw new Error("no entries");
   return entries[Math.floor(Math.random() * entries.length)];
 }
 
-// Do: an empty value of the type can't exist
+// Do: an empty value cannot exist
 function pickWinner(entries: NonEmpty<string>): string {
   return entries[Math.floor(Math.random() * entries.length)];
 }
-```
 
-Where a plain `T[]` arrives, narrow once with a guard. The fact then travels in the type:
-
-```ts
+// Narrow a plain T[] once
 const isNonEmpty = <T>(arr: T[]): arr is NonEmpty<T> => arr.length > 0;
-```
 
-Even length, as pairs:
-
-```ts
-type Pairs<T> = [T, T][];
-```
-
-A time range, as start plus duration:
-
-```ts
 // Don't: a comment holds the invariant
 type TimeRange = { start: Date; end: Date }; // start <= end
 
-// Do: a negative range can't be written; derive end when needed
+// Do: a negative range cannot be written
 type TimeRange = { start: Date; durationMs: number };
 ```
 
-Keep `durationMs` a plain number. Brand it (per Branded types) only if a raw number could be passed where a duration is expected, not by reflex. Pick the representation that makes the bad state unconstructable, then expose the reading you need on top (`pairs.flat()`, a `rangeEnd()` helper).
+- Keep `durationMs` a plain number. Brand it only if a raw number can be passed in its place.
+- Put the derived view on top of the representation (`pairs.flat()`, a `rangeEnd()` helper).
 
 ## Simplest total type
 
-Don't strengthen everything. Keep `T[]` when every operation on it is total:
-
 ```ts
-const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0); // [] is 0, fine
-```
+const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0); // [] is 0: keep T[]
 
-Strengthen when the loose type forces a lie at a use site. The tells are `!`, `arr[0] as T`, and a "should never happen" throw:
-
-```ts
-// Don't: partiality smuggled past the compiler
+// Don't
 function newestSession(sessions: Session[]): Session {
   return sessions.at(0)!;
 }
 
-// Do: strengthen the input; the assertion disappears
+// Do: a stronger input removes the assertion
 function newestSession(sessions: NonEmpty<Session>): Session {
   return sessions[0];
 }
 ```
 
-Weakening the result to `Session | undefined` is the other total signature.
+The other total signature returns `Session | undefined`.
 
-## `unknown` over `any`
-
-External data is always `unknown`. Narrow before use.
+## `unknown`, not `any`
 
 ```ts
-// Don't
-function handle(input: any) {
-  return input.foo.bar;
-}
-
-// Do
 function handle(input: unknown) {
   if (typeof input === "object" && input !== null && "foo" in input) {
-    // narrowed; compiler verifies access
+    // narrowed
   }
 }
 ```
 
-External sources include RPC payloads, `JSON.parse`, `postMessage`, IPC, file contents, environment variables, database results.
+External data: RPC payloads, `JSON.parse`, `postMessage`, IPC, file contents, environment variables, database results.
 
-## Schemas before hand-rolled guards
-
-Before writing a property-by-property type guard for external data, look for the repository's runtime schema library and existing schemas. Let one schema own validation and derive the TypeScript type from it. Do not maintain a schema, a duplicate interface, and a guard that can drift apart.
+## Schemas before guards
 
 ```ts
 import { z } from "zod";
@@ -146,56 +107,42 @@ function parseUser(input: unknown): User {
 }
 ```
 
-Use `safeParse` when failure is an expected branch. Use the equivalent inference helper when the repository uses another schema library. Do not add a new schema dependency for one guard. This rule prefers the schema system the codebase already trusts.
+- One schema owns validation. Do not keep a schema, a duplicate interface and a guard.
+- Use `safeParse` when failure is an expected branch.
+- Use the schema library that the repository has. Do not add a schema dependency for one guard.
 
 ## No `as` casts
-
-Every `as` is a potential runtime crash. Cast only after the type system has verified the claim.
 
 ```ts
 // Don't
 const user = data as User;
 
-// Do. Earn the cast at the boundary.
+// Do: validate each field at the boundary, then cast
 function parseUser(data: unknown): User {
-  if (typeof data !== "object" || data === null) {
-    throw new Error("expected object");
-  }
-  if (!("id" in data) || typeof (data as Record<string, unknown>).id !== "string") {
-    throw new Error("expected id");
-  }
+  if (typeof data !== "object" || data === null) throw new Error("expected object");
+  if (!("id" in data) || typeof data.id !== "string") throw new Error("expected id");
   // ... validate all fields
-  return data as User; // OK, earned cast after full validation
+  return data as User;
 }
 ```
 
-When refactoring an `as` out of existing code, identify why TypeScript can't infer:
+To remove an `as`, find why TypeScript cannot infer the type:
 
-- Missing discriminant: add one, switch to a discriminated union.
-- Overly wide source type (e.g. `Record<string, unknown>`): narrow it.
-- Untyped boundary: add a parse function or schema.
-- Genuinely inexpressible: use a branded type or `satisfies`.
+- No discriminant: add one and use a discriminated union.
+- Source type too wide (`Record<string, unknown>`): narrow it.
+- Boundary with no types: add a parse function or a schema.
+- Not expressible: use a branded type or `satisfies`.
 
-## Narrowing hierarchy
-
-From best to last-resort:
-
-1. **Discriminated union switch / if.** Compiler narrows automatically.
-2. **`in` operator.** `"key" in obj` narrows to variants containing that key.
-3. **`typeof` / `instanceof`.** For primitives and class instances.
-4. **User-defined type guard.** When the above aren't enough.
-5. **`as` cast.** Only after validation.
+## Narrowing order
 
 ```ts
 function area(s: Shape): number {
-  if ("radius" in s) return Math.PI * s.radius ** 2; // narrowed to circle
-  return s.width * s.height; // narrowed to rect
+  if ("radius" in s) return Math.PI * s.radius ** 2; // circle
+  return s.width * s.height; // rect
 }
 ```
 
 ## Type guards
-
-A guard must actually verify the claim. A lying guard is worse than `as`.
 
 ```ts
 function isCircle(s: Shape): s is Shape & { kind: "circle" } {
@@ -203,14 +150,12 @@ function isCircle(s: Shape): s is Shape & { kind: "circle" } {
 }
 ```
 
-Prefer discriminant narrowing when possible.
+Prefer discriminant narrowing where it is possible.
 
 ## Exhaustiveness
 
-In default arms, assign the discriminant to a `never`-typed local.
-
 ```ts
-// Value-returning switch
+// A switch that returns a value
 function area(s: Shape): number {
   switch (s.kind) {
     case "circle":
@@ -224,90 +169,43 @@ function area(s: Shape): number {
   }
 }
 
-// Void switch
-function handle(s: Shape): void {
-  switch (s.kind) {
-    case "circle":
-      drawCircle(s);
-      break;
-    case "rect":
-      drawRect(s);
-      break;
-    default: {
-      const _exhaustive: never = s;
-      void _exhaustive;
-    }
-  }
-}
+// A statement switch: the default arm ends with
+//   const _exhaustive: never = s;
+//   void _exhaustive;
 ```
 
-Return-style in value-returning switches, void-style in statement switches.
-
-## `satisfies` over `as`
-
-`satisfies` validates without widening literal types.
+## `satisfies`, not `as`
 
 ```ts
-// Don't. Widens, loses literal types.
-const config = { theme: "dark", cols: 3 } as Config;
-
-// Do. Validates AND preserves literal types.
-const config = { theme: "dark", cols: 3 } satisfies Config;
-// config.theme is "dark" (literal), not string
+const bad = { theme: "dark", cols: 3 } as Config; // widens
+const config = { theme: "dark", cols: 3 } satisfies Config; // config.theme is "dark"
 ```
 
 ## Boundary validation
 
-Validate once where data crosses in. Trust types inside. See the **boundary-discipline** principle skill.
+- Wire formats (proto, JSON-RPC): parse with `ignoreUnknownFields`, so that a compatible change does not break old clients.
+- Persisted JSON: a blob with a version, and a try/catch around the parse.
+- Do not validate again deep in the call chain.
 
-- **Wire formats** (proto, JSON-RPC): parse with `ignoreUnknownFields` so forward-compatible changes don't break old clients.
-- **Persisted JSON:** versioned blob with a try/catch around the parse.
-- **Don't re-validate** deep in call chains.
+## Derived types
 
-## Schema-derived types
-
-When a `.proto`, OpenAPI spec, GraphQL schema, or database migration already defines a shape, derive from the generated types instead of duplicating them.
+When a `.proto` file, an OpenAPI spec, a GraphQL schema or a database migration defines a shape, derive from the generated type.
 
 ```ts
-// Don't. Duplicate shape, drifts when the schema changes.
-type CheckSummary = {
-  totalCount: number;
-  checks: { name: string; status: string }[];
-};
-function renderChecks(s: CheckSummary) {
-  /* ... */
-}
+// Don't: a duplicate shape
+type CheckSummary = { totalCount: number; checks: { name: string; status: string }[] };
 
-// Do. Derive from the generated schema type.
+// Do
 import type { ChecksMessage } from "<generated module>";
-function renderChecks(s: Pick<ChecksMessage, "totalCount" | "checks">) {
-  /* ... */
-}
+function renderChecks(s: Pick<ChecksMessage, "totalCount" | "checks">) {}
 ```
 
-Reach for `Pick`, `Omit`, `Parameters`, `ReturnType`, `Awaited`, `typeof` before writing a new interface.
-
-## Object args
+## Object arguments
 
 ```ts
-// Don't. Swap two args, still compiles.
-openFile(uri, {
-  startLineNumber: 10,
-  startColumn: 1,
-  endLineNumber: 10,
-  endColumn: 1,
-});
+// Don't
+openFile(uri, { startLineNumber: 10, startColumn: 1, endLineNumber: 10, endColumn: 1 });
 
-// Do. Order-independent, self-documenting.
-openFile({
-  uri,
-  selection: {
-    startLineNumber: 10,
-    startColumn: 1,
-    endLineNumber: 10,
-    endColumn: 1,
-  },
-});
+// Do
+openFile({ uri, selection: { startLineNumber: 10, startColumn: 1, endLineNumber: 10, endColumn: 1 } });
 ```
-
-Skip on hot paths: per-frame render, tokenizers, parsers, anything in a tight loop where the allocation cost matters.

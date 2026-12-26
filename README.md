@@ -10,7 +10,7 @@ Small tools for work with coding agents (Claude Code, Codex and Pi). Each tool i
 | [`rules`](plugins/rules) | The rules of each agent session. It gives each repository a source control tier, and its guard and Git hooks apply the rules of that tier. It also holds the project record (`raspy-project`) and a classifier for closed questions (`ai-jev`). |
 | [`sessions`](plugins/sessions) | One title format and one index for the sessions of Claude Code, Codex and Pi. It also holds the account resolver with its usage record, and the menu `ai`. |
 | [`loop`](plugins/loop) | One goal on one branch with a team of workers: task files and their schema, the goal forge (`raspy-loop`, `raspy-forge`), new repositories from templates (`new-repo`), and the adoption of an existing repository (the skill `adopt-repo`). |
-| [`method`](plugins/method) | The engineering method: 46 skills that are ports of pstack by Lauren Tan, with `/raspy` as the front door. It also holds the port tool (`pstack-port`) and the model resolver (`pstack-model`). |
+| [`method`](plugins/method) | The engineering method: 23 skills of raspy, adapted from pstack by Lauren Tan and from the skills of Matt Pocock, with `/raspy` as the front door. It also holds the model resolver (`pstack-model`). |
 | [`calc`](plugins/calc) | A calculator for agents: exact arithmetic, an exact solver for integer programs and signed receipts (`raspy-calc`). It also plans the ready tasks of a repository as rounds of work. |
 
 ## Install
@@ -91,4 +91,4 @@ The workflow `.github/workflows/check.yml` runs the same check for a pull reques
 
 MIT. See [LICENSE](LICENSE).
 
-The plugin `method` holds pstack by Lauren Tan, which is also MIT. Its copyright line and its license text are in [plugins/method/NOTICE](plugins/method/NOTICE) and in `plugins/method/vendor/pstack/LICENSE`.
+The skills of the plugin `method` are adapted from pstack by Lauren Tan and from the skills of Matt Pocock, which are also MIT. Their copyright lines and the license text are in [plugins/method/NOTICE](plugins/method/NOTICE).

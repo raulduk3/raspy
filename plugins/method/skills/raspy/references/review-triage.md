@@ -1,142 +1,50 @@
-# Bugbot triage
+# Review triage
 
-Use this reference when the Babysit playbook (`../playbooks/babysit.md`) handles Bugbot or review-automation comments. The goal is not to ignore Bugbot by default. The goal is to stop treating every comment as a required code change.
+Use this reference for the findings of an automated review: review comments of the forge, `/code-review` or `/security-review`. Not each finding needs a code change.
 
-## Decision rubric
+## Decision
 
-Classify each Bugbot thread before acting:
+Classify each finding before you act.
 
-- `fix`: The comment identifies a plausible correctness, security, privacy, data loss, auth, billing, migration, idempotency, race, or shipped-behavior issue. Fix it in the lowest owning PR, then reply with the commit SHA and resolve the thread.
-- `dismiss`: The comment matches a documented low-risk noisy pattern, and the current code/context proves the concern does not need a code change. Reply with a short reason and resolve the thread.
-- `ask`: The comment is novel, high-severity, security/privacy/data-related, or ambiguous. Ask the user instead of guessing.
+| Class | When | Action |
+| --- | --- | --- |
+| `fix` | The finding names a plausible fault in correctness, security, privacy, data loss, auth, billing, migration, idempotency, a race or shipped behavior. | Fix it on the goal branch in a new commit. Reply with the commit SHA. Resolve the thread. |
+| `dismiss` | The finding matches a low-risk pattern below, and the code or the context proves that no change is necessary. | Reply with a short concrete reason. Resolve the thread. |
+| `ask` | The finding is new, high-severity, ambiguous, or about security, privacy or data. | Ask the owner. Do not guess. |
 
-When in doubt, ask. Skipping a noisy code-quality comment is cheap; skipping a real data or security bug is not.
-
-## Learned pattern format
-
-Add future patterns in this shape:
-
-```markdown
-### <short pattern name>
-
-- Confidence: candidate | recurring | strong
-- Skip when: <conditions that must be true>
-- Do not skip when: <risk boundaries>
-- Example signal: <phrases or code context that identify the pattern>
-- Source: <PR/comment URL or short historical note>
-```
-
-Use `candidate` for one or two examples. Use `recurring` after multiple real dismissals. Use `strong` only when the pattern is narrow, repeatedly verified, and low-risk.
-
-## Recurring skip candidates
-
-### Intentional UI or design-system visual changes
-
-- Confidence: candidate
-- Skip when: The PR description, screenshots, design review, or nearby code makes the visual change explicit, and the Bugbot comment is only restating that a shared visual default changed.
-- Do not skip when: The comment points to accessibility, focus visibility, keyboard navigation, color contrast, or a component API contract that the PR did not intentionally change.
-- Example signal: Comments about focus outlines, button sizes, spacing, or shared component visual defaults where the owner replies "intentional" or "intended".
-
-### Upstack or stack-local usage Bugbot cannot see
-
-- Confidence: candidate
-- Skip when: Bugbot flags an export, component, helper, or file as unused, and the active forge's PR list and diffs, upper-stack diffs, or PR context show it is used by a later PR in the stack.
-- Do not skip when: The current PR is not part of a stack, the symbol is public API, or the supposed upstack use cannot be verified.
-- Example signal: "Exported component is never used" with a human reply like "used upstack".
-
-### Temporary duplication during parallel implementation
-
-- Confidence: candidate
-- Skip when: The PR intentionally duplicates a small amount of code to keep a new path parallel to an old path that is being deleted, replaced, or proven out.
-- Do not skip when: The duplicated code changes security, billing, data access, API behavior, or a long-lived shared abstraction would clearly reduce risk.
-- Example signal: "Significant duplication" or "duplicated validation logic" where the owner explains the old path will be deleted or the duplicate logic is intentionally local.
-
-### Existing framework or component invariant covers the warning
-
-- Confidence: candidate
-- Skip when: The concern is already guaranteed by a shared component, framework contract, type invariant, or single source of truth visible in the current diff or nearby code.
-- Do not skip when: The invariant is assumed but not enforced, depends on timing, or crosses async/state boundaries where values can diverge.
-- Example signal: Comments about missing max-height on an inner popover when the shared popover enforces viewport bounds, or nullable values where the local checked value and passed value share the same source.
-
-### Owner-declared follow-up or deferred cleanup
-
-- Confidence: candidate
-- Skip when: The PR owner explicitly says the issue is a known follow-up, the behavior is not made worse by the current PR, and the comment is not about a high-risk area.
-- Do not skip when: The agent is acting without owner input, the issue is medium/high severity product behavior, or deferring would merge a new regression.
-- Example signal: "I'll worry about that later" or "we'll delete this eventually".
-
-### Self-withdrawn or explicit false-positive rule comments
-
-- Confidence: recurring
-- Skip when: The comment body or a later Bugbot reply explicitly says the finding is withdrawn, compliant, or a false positive, and the agent can verify the relevant rule locally.
-- Do not skip when: The only evidence is a human saying "false positive" on a high-risk issue without explanation.
-- Example signal: A file-naming rule comment whose body says the file is already compliant.
+When in doubt, ask. Where the review has no thread, write the class and the reason of each finding in the reply.
 
 ## Ask by default
 
-Do not auto-skip these categories, even if a previous PR dismissed something similar:
+Do not dismiss these, even if an earlier change dismissed one:
 
-- Security, privacy, auth, billing, data retention, training-data, and permission-boundary findings.
-- High-severity findings.
-- Migration, schema, idempotency, concurrency, and cross-system behavior findings.
-- Comments where the suggested fix is small and clearly reduces risk without changing product intent.
+- Security, privacy, auth, billing, data retention, training data and permission boundaries.
+- High severity.
+- Migration, schema, idempotency, concurrency and behavior across systems.
+- A finding with a small fix that decreases risk and keeps the product intent.
 
-Historical data showed humans sometimes dismiss security/data-flow comments. Treat those as owner judgment calls, not team-wide skip rules.
+A person who dismissed a security or data-flow finding decided for one change. That is not a pattern.
 
-## Candidate learnings from recent babysits
+## Dismiss patterns
 
-Append new candidate learnings here during or after babysitting when they look team-useful but not yet mature. Prefer promoting recurring candidates into the section above once several PRs confirm the pattern.
+Confidence: `candidate` has one or two examples; `recurring` has many real dismissals; `strong` is narrow, verified many times and low-risk.
 
-### Manual reimplementations of native browser behavior
+| Pattern | Confidence | Dismiss when | Do not dismiss when |
+| --- | --- | --- | --- |
+| Intended visual change | candidate | The description, screenshots or adjacent code make the visual change explicit. The finding only says that a shared visual default changed. | The finding is about accessibility, focus visibility, keyboard navigation, color contrast or a component API contract that the change did not intend to change. |
+| Use that the review cannot see | candidate | The finding says that a symbol or file is unused. A later commit or a different task of the same goal uses it, and you verified the use in the diff. | The symbol is public API, or you cannot verify the use. |
+| Temporary duplication for a parallel path | candidate | The change duplicates a small quantity of code on purpose, parallel to an old path that will be deleted or replaced. | The duplicated code changes security, billing, data access or API behavior, or a shared abstraction decreases risk. |
+| An existing invariant covers the finding | candidate | A shared component, framework contract, type invariant or single source of truth guarantees the property, visibly in the diff or in adjacent code. | The invariant is assumed and not enforced, depends on timing, or crosses async or state boundaries where values can diverge. |
+| Follow-up that the owner declared | candidate | The owner says that the issue is a known follow-up. The change does not make the behavior worse. The area is not high-risk. | The agent works without owner input, the issue is product behavior of medium or high severity, or the delay merges a new regression. |
+| Withdrawn finding or explicit false positive | recurring | The finding or a later reply of the reviewer says that it is withdrawn, compliant or a false positive, and you verified the related rule locally. | The only evidence is a person who says "false positive" on a high-risk issue with no explanation. |
+| Stale security finding that a later commit fixed | candidate | The finding says that an authorization or validation call is missing. The tip of the branch has that exact gate, with tests. | The cited helper does nothing for the principal in question, the check runs after the side effect that it guards, or no test covers the principal. |
+| A wider error condition hides the real error | candidate | The finding asks to change a narrow error condition (one `errno`, error code or status class) into a catch-all, and the narrow condition encodes a real difference. Example: a fallback on `ENOENT` means "the binary is not installed", not "the command failed". | The narrow condition misses a case of the same category (for example `EACCES`), the unhandled path loses data or leaves partial state, or the retry is idempotent and still shows the first error. |
 
-- Confidence: candidate
-- Skip when: Practically never. When a diff replaces native browser behavior with a manual equivalent (native sticky → JS-positioned clones, native scroll targeting → forwarded wheel/touch events, paint-order occlusion → masks/clip-path), Bugbot's logic-bug findings against that code have been consistently legitimate.
-- Do not skip when: The finding concerns event-forwarding gaps (wheel deltaMode, touch pans, scroll-chaining at edges, tap slop), mask/clip hit-testing divergence, or observer-vs-React state timing races in such code. Default to fix.
-- Example signal: "masks do not affect hit-testing", "overlay blocks wheel scroll", "ignores deltaMode", "runs in the IntersectionObserver callback before React applies state".
-- Source: one sticky-occlusion PR: six Bugbot passes, roughly eighteen findings, every one fixed rather than dismissed.
+## Fix patterns
 
-### Contract-test drift claims are cheaply verifiable — run the test first
+- **Manual copy of native browser behavior** (candidate). Fix by default. This applies where a diff replaces native behavior with a manual equivalent: sticky position by JS clones, scroll by forwarded wheel or touch events, occlusion by masks or clip-path.
+- **A claim of contract-test drift** (candidate). A test pins protocol or documentation text, and the finding says that the test and the text disagree. Run the test on the tip of the branch before you classify. A failed run confirms the claim. A passed run is the concrete reason for the dismissal. Do not dismiss because earlier passes were fixed: earlier fixes edit the pinned text, and that causes the drift.
 
-- Confidence: candidate
-- Skip when: Never skip the verification itself; it costs one command. When a PR
-  ships a contract test that pins protocol or documentation prose (regexes over
-  a SKILL.md, snapshot of doc wording), and Bugbot claims "the test no longer
-  matches the doc" (or vice versa), run that test on the PR tip before
-  classifying. A red run confirms the claim empirically; a green run is a
-  concrete disproof for the dismissal reply.
-- Do not skip when: n/a — this is a verification shortcut, not a dismissal
-  pattern. Note that repeat-pass lean-dismiss heuristics would misfire here:
-  prose-pinning tests drift precisely BECAUSE earlier fix rounds edit the prose.
-- Example signal: "Contract test omits the pre-fix wait" on a PR whose earlier
-  fix commits reworded the pinned passage; the test run on the tip failed on
-  exactly the cited assertion.
-- Source: one prose-pinning PR with eight Bugbot passes; the claim was real on
-  pass 7 despite every earlier pass being fixed-and-resolved.
+## New patterns
 
-### Stale security-review finding already fixed later in the same PR
-
-- Confidence: candidate
-- Skip when: An agentic security review (or similar) claims a missing authz/validation call, and the current PR tip clearly includes that exact gate (with tests), typically added in a later hardening commit after the review ran.
-- Do not skip when: The cited helper is a no-op for the principal under discussion, the check runs after the side effect it guards, or coverage for the claimed principal is missing.
-- Example signal: A HIGH "missing authorization check" finding while the exact guard is already called before the side effect on the tip.
-- Source: one webhook-endpoint PR whose hardening commit postdated the review run.
-
-### Widening a deliberately narrow error condition would mask the real error
-
-- Confidence: candidate
-- Skip when: The finding asks to broaden a narrow error condition (a specific
-  `errno`, error code, or status class) into a catch-all, and that narrowness
-  encodes a real distinction. The canonical shape is a dependency fallback
-  gated on `ENOENT`: "binary is not installed" is a different situation from
-  "the command ran and failed". Retrying on any non-zero exit would re-run a
-  legitimate failure (not found, expired auth, network) against the fallback
-  and then report the fallback's error, hiding the true one.
-- Do not skip when: The narrow condition misses a case in the SAME category
-  (another "binary unusable" errno such as `EACCES`, another transport-level
-  failure), the unhandled path loses data or leaves partial state, or the retry
-  is idempotent AND the original error is still surfaced.
-- Example signal: "only retries when X fails with ENOENT … never tries the
-  fallback even when a working Y exists", pointing at code whose fallback
-  exists for a missing dependency rather than a failed operation.
-- Source: one CLI-rename PR whose fallback existed for a missing binary rather
-  than a failed command.
+Add a pattern during or after a triage when it is useful for other changes. Add one table row, or one bullet for a fix pattern. Start it as `candidate`. Include the signal (phrases or code context) and the source. Increase the confidence after many changes confirm the pattern.

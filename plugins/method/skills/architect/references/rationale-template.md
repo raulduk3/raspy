@@ -1,35 +1,35 @@
 # Rationale template
 
-The prose that ships alongside the type sketch. One page. Sentence-case headings, no boilerplate. Replace the italic notes with actual content.
+The prose that goes with the type sketch. One page. Replace each italic note with content.
 
 ## Problem
 
-*One paragraph. What we're trying to do, and what about the existing system or constraints makes the shape non-obvious. If [Phase A](../SKILL.md#phase-a-ground-the-problem) surfaced constraints the design must honor (existing types to interop with, callers we can't break, invariants that crossed our boundary), name them here so the reader sees the same constraints you saw.*
+*One paragraph: the aim, and what makes the shape hard to see. Name each constraint from [Phase A](../SKILL.md#phase-a-ground-the-problem): types to work with, callers that must not break, invariants that cross the boundary.*
 
 ## Usage (caller's view)
 
-*Write this first, before the type sketch. Show the README or quickstart the consumer reads, plus two or three realistic call sites in their own code. What they import, what they call, what comes back. The type sketch in [Shape](#shape) is derived from this. The two must agree. When they diverge, reconcile the sketch to the usage, not the reverse. The caller's experience is the spec. The types serve it.*
+*Write this first. Show the README or quickstart for the consumer and two or three realistic call sites: what they import, what they call, what comes back. The sketch in [Shape](#shape) comes from this. If the two disagree, change the sketch.*
 
 ## Shape
 
-*The recommended architecture. Data structures first. Then how data flows through the signatures. Name the load-bearing decisions. State which invariants are encoded in types, where validation lives, and what the system deliberately does not do. Judge interface depth explicitly. State what complexity the public surface hides, what remains exposed to callers, and why the interface is no larger than needed. Cite the principle behind each decision (e.g., `per boundary-discipline`). Don't restate it.*
+*The recommended architecture. Data structures first, then how data moves through the signatures. Name the decisions that carry the design. State which invariants the types encode, where validation is, and what the system does not do on purpose. State what the public surface hides, what stays visible to callers, and why the interface is not larger. Name the principle behind each decision (for example the principle **Boundary Discipline**); do not restate it.*
 
 ## Synthesis decision
 
-*Filled in by [arena](../../arena/SKILL.md). Records which candidate became the base and why, what was adapted from each of the others, and what was rejected and why.*
+*The skill `arena` fills this in: the base candidate and why, what came from each other candidate, what was rejected and why.*
 
 ## Tradeoffs accepted
 
-*One bullet per tradeoff the chosen shape makes. Form: "we accept X in exchange for Y." Name anything a future reader might mistake for an oversight, including things that look like premature optimization or premature simplification.*
+*One bullet for each: "we accept X in exchange for Y." Include each thing that a later reader can mistake for an oversight.*
 
 ## Alternatives considered
 
-*Required. Name at least one concrete alternative shape, with one line on why it lost. Judge each alternative on interface depth, not implementation simplicity alone. Name the complexity it exposes to callers and the complexity it hides. Two or three alternatives belong here when the design space had real contenders. One is fine when the constraints forced the answer, with the conclusion phrased as "this was the only viable shape because..." Avoid listing flavors of the same shape. This section covers design alternatives the chosen shape considered and rejected, not other runner candidates.*
+*Required. At least one concrete different shape, with one line on why it lost. Judge each on the complexity that it shows to callers and the complexity that it hides. One is sufficient when the constraints forced the answer: "this was the only viable shape because...". Do not list variants of one shape or the other runner candidates.*
 
 ## Open questions and risks
 
-*Things you noticed during the sketch that the human needs to weigh in on, and risks worth flagging before implementation starts. Phrase as questions, not assertions, so the human's answer is the resolution rather than a comment.*
+*What the owner must decide, and risks to know before implementation. Write each as a question.*
 
 ## Next implementation step
 
-*The first thing to build against the sketch. One sentence. What you'd start writing immediately after synthesis (or after Phase D sign-off, if a checkpoint was opted into).*
+*One sentence: the first thing to build against the sketch.*

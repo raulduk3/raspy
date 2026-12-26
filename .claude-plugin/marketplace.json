@@ -30,7 +30,7 @@
     {
       "name": "method",
       "source": "./plugins/method",
-      "description": "The engineering method: 46 skills ported from pstack by Lauren Tan (MIT), with the port tool, the overlays and a model resolver for each runtime."
+      "description": "The engineering method: 23 skills of raspy, adapted from pstack by Lauren Tan and the skills of Matt Pocock (both MIT), with a model resolver for each runtime."
     },
     {
       "name": "calc",

@@ -7,6 +7,7 @@ so it reaches no network and no account.
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -14,8 +15,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 CHECK_PLAN = ROOT / 'skills/raspy/scripts/check-plan.mjs'
-AUDITS = (ROOT / 'skills/raspy/scripts/worktree-audit.sh',
-          ROOT / 'overlays/poteto-mode/scripts/worktree-audit.sh')
+AUDITS = (ROOT / 'skills/raspy/scripts/worktree-audit.sh',)
 RULE = ('Tests alone are not sufficient verification. A PR is verified only when its unit, live, '
         'and perf boxes are all checked.')
 
@@ -180,6 +180,18 @@ class WorktreeAudit(unittest.TestCase):
         row = next(r.split('\t') for r in done.stdout.splitlines() if r.endswith('/wt-open'))
         self.assertEqual(row[5], '#7/OPEN')
         self.assertEqual(row[7], 'hold-open-pr')
+
+
+    def test_a_session_record_of_the_last_days_holds_a_clean_worktree(self):
+        records = self.home / '.claude/projects' / re.sub(r'[/.]', '-', str(self.repo.resolve()))
+        records.mkdir(parents=True)
+        (records / 'one.jsonl').write_text(f'{{"cwd": "{self.clean}"}}\n{{"file": "{self.clean}/file"}}\n')
+        done = subprocess.run(['bash', str(AUDITS[0]), str(self.repo)], env=self.env,
+                              capture_output=True, text=True, timeout=60)
+        rows = {r.split('\t')[-1]: r.split('\t') for r in done.stdout.splitlines()[1:]}
+        self.assertRegex(rows[str(self.clean)][6], r'^\d{4}-\d{2}-\d{2}$')
+        self.assertEqual(rows[str(self.clean)][7], 'verify-recent-chat')
+        self.assertEqual(rows[str(self.changed)][6], '-')
 
 
 if __name__ == '__main__':

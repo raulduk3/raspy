@@ -1,21 +1,15 @@
 ### Opening a PR
 
-Invoked at the end of every other playbook. On this platform the tier of the repository decides what "open" means. Run `raspy-loop tier <path>` first.
+Run this at the end of each other playbook. A pull request exists only where the tier asks for one. Run `raspy-loop tier <path>` first.
 
-**Commits.** Commit small and often in your own worktree. Never rebase, amend or force-push. Fold and land join the commits.
+| Tier | What you do |
+| --- | --- |
+| 1 | No pull request, no branch. Commit on `main`. |
+| 2 | No pull request. Write the description in `.worker-pr.md`. The owner lands the goal branch. |
+| 3 | Push the goal branch one time. Open one draft pull request. With no forge, push one time to the bare repository. The owner merges. |
+| 4 | Never push upstream. Stay on the `local/*` patch branch. |
 
-**Text.** Write every commit, PR title and PR description in ASD-STE100. Use `type(scope): subject` for the title. Use the types `feat`, `fix`, `docs`, `refactor`, `test`, `chore` and `perf`. Run `/no-comments` before review.
-
-**Tier 1.** Make no PR and no branch. Commit on `main`.
-
-**Tier 2.** Make no PR. Write the briefing in `.worker-pr.md`. The owner lands the goal branch with `raspy-loop land`.
-
-**Tier 3.** Push the goal branch once. Open one draft PR, or push once to the bare repository. Never open a ready PR. The owner marks it ready and merges it.
-
-**Tier 4.** Never push upstream. Keep the work on the `local/*` patch branch.
-
-**Briefing.** The description is a briefing, not a lab notebook. Use these sections in order and drop a section that has nothing to say: `## Why`, `## Scope`, `## Tradeoffs`, `## Blast Radius`, `## Verification`. Report one primary number with its unit for a performance change.
-
-**Forge.** Use `gh` only when the tier requires it. Make one call for each fact, with `--json` and `-q`. Do not poll CI. Do not post status comments. Edit the PR description.
-
-**Stacks.** Do not make a stack. One goal makes one branch.
+- **Commits.** Commit small and often in your own worktree. A correction is a new commit. One goal has one branch.
+- **Text.** Write in plain technical English (ASD-STE100). The title is `type(scope): subject`, with type `feat`, `fix`, `docs`, `refactor`, `test`, `chore` or `perf`. Run the skill `no-comments` before review.
+- **Description.** Write a briefing, not a history. Use these sections in sequence and omit an empty one: `## Why`, `## Scope`, `## Tradeoffs`, `## Blast Radius`, `## Verification`. A performance change gives one primary number with its unit.
+- **Forge.** Use `gh` only when the tier requires it. Make one call for each fact, with `--json` and `-q`. Do not poll CI. Post no status comment. Edit the description.

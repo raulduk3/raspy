@@ -1,106 +1,102 @@
 ---
 name: automate-me
-description: "Use for \"automate me\", \"create/update/refresh my -mode skill\", \"turn/capture my preferences or working style into a skill\", or wanting agents to follow how the user works. Drafts or revises a personal -mode skill via create-skill + unslop, optionally pulling fresh evidence from recent transcripts."
+description: "Writes or updates one personal `<handle>-mode` skill from the owner's work habits, with evidence from the session records and direct questions. Use for \"automate me\" or \"update my mode skill\"."
 disable-model-invocation: true
 ---
 
-> **On this platform.** This is pstack's `automate-me` skill (MIT, Lauren Tan; the unmodified source is in `vendor/pstack` of the plugin `method` of raspy). Read [the platform map](../../docs/pstack-platform.md) (installed: `/opt/raspy/current/plugins/method/docs/pstack-platform.md`) once per session: it says what the Cursor tools named here are on this machine, and which steps the guard hook leaves to the owner.
-
 # Automate me
 
-A guided flow for turning the user's working conventions into a skill agents will follow. The output is one `-mode` skill tailored to them (e.g. `jay-mode`, `priya-mode`).
+The output is one `<handle>-mode` skill that tells agents how the owner works. For a skill about one task or one narrow workflow, use only the playbook `authoring-a-skill` of `/raspy`.
 
-This skill orchestrates three others: an inline mining pass (see step 1), Cursor's built-in `create-skill` (authoring), and the **unslop** skill (prose discipline). It sequences them. It doesn't replace them.
+## 0. Find an existing mode skill
 
-## Flow
+Search at each depth for `<handle>-mode/SKILL.md` in `.claude/skills/`, `.agents/skills/`, `~/.claude/skills/` and `~/.agents/skills/`.
 
-### 0. Check for an existing skill
+If one exists and the owner did not say "update", ask the owner (Claude Code: `AskUserQuestion`; elsewhere numbered options):
 
-Look recursively for `.cursor/skills/**/*-mode/SKILL.md` and `~/.cursor/skills/*-mode/SKILL.md` matching the user's handle. Mode skills can live in a personal category directory (`.cursor/skills/<handle>/`), not only at the top level. If one exists, confirm intent with `AskQuestion` (unless they already said "update my skill" or similar):
+1. Update the existing skill (the default).
+2. Start again. Ask for the reason first.
 
-- Update the existing skill (default for repeat runs)
-- Start fresh (rare, ask why before doing it)
+For an update:
 
-Update mode changes the rest of the flow:
-- Step 1 mines only history since the skill was last edited (`git log -1 --format=%cI <path>`).
-- Step 2 asks what's changed or missing, not what to capture from zero.
-- Step 4 edits the existing file in place. Preserve sections the user hasn't contradicted. Revise ones with new evidence. Add new sections only for genuinely new rules.
+- Step 1 reads only the records after the last edit (`git log -1 --format=%cI <path>`).
+- Step 2 asks what changed and what is missing.
+- Step 4 edits the file in place. Keep each section that the owner did not contradict. Revise a section that has new evidence. Add a section only for a new rule.
 
-### 1. Mine their history
+## 1. Read the session records
 
-Locate the active workspace's transcripts before fanning out. The system prompt names the workspace's `agent-transcripts/` directory. Use only that path. Don't glob across `~/.cursor/projects/*/`. That crosses workspace boundaries and reads private chats from unrelated projects.
+Read only the records of the active workspace. Other workspaces hold private conversations.
 
-Survey recent agent conversations within that scope for recurring patterns. Run multiple parallel subagents across slices of history (e.g. last 2-4 weeks, split into 3 slices so each has enough material). Each slice mining subagent reads transcripts from the workspace-scoped path the parent provides, looks for the signals below, and returns a short structured list of patterns it saw with evidence pointers. Default signals worth hunting:
+- Claude Code: `~/.claude/projects/<workspace path with / as ->/*.jsonl`
+- Codex: `~/.codex/sessions/<yyyy>/<mm>/<dd>/*.jsonl`, filtered by `cwd`
 
-- Response preferences (length, tone, format, "dumb it down" corrections)
-- Delegation habits (subagents, models, specialized workflows, parallelism)
-- Verification posture (what "done" means, unit tests vs live repro, reviewers)
-- Code and prose discipline (style, principles cited, lint/format tools)
-- Process conventions (worktrees, commits, PRs, review/merge tooling)
-- Meta preferences (fixing skills mid-task, proposing new ones)
+1. Divide the last 2 to 4 weeks into 3 slices.
+2. Start one subagent for each slice, in parallel. Give each the record path and the signal list.
+3. Each subagent returns a short list of patterns with pointers to the evidence.
 
-Cross-check across slices before elevating a signal. Patterns seen in 2+ slices are high-confidence. Lone signals are weak and usually get dropped.
+Signals:
 
-### 2. Ask the user directly
+- reply preferences: length, tone, format, corrections such as "make it simpler";
+- delegation: subagents, model tiers, parallel work, special workflows;
+- verification: the meaning of "done", unit tests or live reproduction, reviewers;
+- code and prose rules: style, principles, lint and format tools;
+- process: worktrees, commits, pull requests, review and merge tools;
+- skills: corrections of a skill during a task, proposals for new skills.
 
-Mining misses intent that hasn't come up yet. Use the `AskQuestion` tool (structured multi-choice) rather than asking the user to type from scratch.
+A pattern in 2 or more slices has high confidence. Usually discard a pattern from one slice.
 
-Shape: one or two questions with 4-6 options each, `allow_multiple: true` for category questions. Start broad ("Which areas matter most?"), then follow up on selected areas with specific options. After the structured rounds, one free-form chat question catches anything the options missed.
+## 2. Ask the owner
 
-Don't dump 20 questions.
+1. Ask one or two structured questions with 4 to 6 options each. Permit many answers for a question about categories.
+2. Start with a general question ("Which areas are most important?"). Then ask about the selected areas.
+3. Last, ask one open question for items that the options did not include.
 
-### 3. Cluster findings
+Do not ask 20 questions.
 
-Group the combined signals into sections. Common ones (use only what applies):
+## 3. Group the findings
+
+Use only the sections that apply:
 
 - **Response style**: length, tone, format.
-- **Autonomy**: how much to do without asking, MCP tool use.
-- **Understand first**: which skills to reach for when scoping or investigating a change.
-- **Subagents**: default, parallelism, model-to-task, specialized workflows.
-- **Prose / code discipline**: principles, lint tools, style guides.
-- **Review and verify**: repro posture, verification skills, live-testing tools.
-- **Process**: git worktrees, commits, PRs, review/merge tooling.
-- **Skills**: skill-authoring habits, fix-the-skill-first, proposing new skills.
+- **Autonomy**: how much to do without a question, use of MCP tools.
+- **Understand first**: which skills to use to scope or examine a change.
+- **Subagents**: default, parallel work, tier for each task, special workflows.
+- **Prose and code rules**: principles, lint tools, style guides.
+- **Review and verify**: reproduction, verification skills, tools for live tests.
+- **Process**: worktrees, commits, pull requests, review and merge tools.
+- **Skills**: how to write skills, correct the skill first, proposals for new skills.
 
-The **raspy** skill shows the shape. Read it for granularity. Don't copy its content. The user's rules are not the same as raspy's.
+Read the skill `raspy` for the level of detail. Do not copy its content.
 
-### 4. Draft the skill
+## 4. Write the draft
 
-Use Cursor's built-in `create-skill` skill to author the skill. Placement:
+Write the skill with the playbook `authoring-a-skill`.
 
-- Path: preserve an existing mode skill's category. For a new mode, use `.cursor/skills/<handle>/<handle>-mode/SKILL.md` when the repo has an established personal category for that handle. Otherwise default to `.cursor/skills/<handle>-mode/SKILL.md` in the project (or `~/.cursor/skills/<handle>-mode/` if the user prefers a personal skill).
-- Handle: the user's first name or chosen identifier.
-- Frontmatter `description`: trigger on their name + `/<handle>-mode` + "work in their style", not on generic keywords like "write code" or "review PR".
-- Frontmatter formatting: follow `create-skill`'s YAML rules. Keep `description` as one YAML scalar. Quote it or use `description: >-` with indented continuation lines when punctuation or wrapping requires it.
-- Frontmatter `disable-model-invocation: true` by default. Opt out only if the user explicitly wants their mode to apply on every turn.
+- Path: keep the category folder of an existing mode skill. For a new skill, use `.claude/skills/<handle>-mode/SKILL.md`, or `.claude/skills/<handle>/<handle>-mode/` if the repository has a folder for that handle. Use `~/.claude/skills/<handle>-mode/` if the owner prefers a personal skill.
+- Handle: the first name of the owner, or an identifier that the owner selects.
+- `description`: one double-quoted YAML line. It triggers on the handle, `/<handle>-mode` and "work in their style", not on general words such as "write code".
+- `disable-model-invocation: true` by default. Omit it only if the owner wants the mode in each turn.
 
-### 5. Iterate on prose
+## 5. Revise the prose
 
-Apply the **unslop** skill and `create-skill`'s writing guidelines to every line.
+1. Apply the skill `unslop` and the rules of the playbook to each line.
+2. Show the draft to the owner. Revise it from the answer. Repeat.
+3. Remove text that does not change what an agent does.
 
-Show the draft to the user and take feedback. Expect multiple iterations. Cut ruthlessly. A mode skill is not a manual.
+## 6. Make it ready to land
 
-### 6. Land it
+Follow the tier of the repository (`raspy-loop tier <path>`). Commit on the goal branch. Do not push to `main`. The owner lands the branch.
 
-Work in a worktree off main. Commit and open a PR. Don't push to main directly.
+## Rules for the content
 
-## Guardrails
-
-- **Don't overfit to one conversation.** A preference stated once and contradicted another time is noise. Require multiple instances before codifying it.
-- **Don't be clever.** Restating other skills' contents, inventing metaphors, or writing "poetic" prose for an agent reader is cost without benefit. Keep it operational.
-- **Reference, don't inline.** Other skills the user relies on should appear as path references, not pasted excerpts. Same for any principle docs they maintain elsewhere.
-- **Keep sections minimal.** Only add a section if the user has a specific, non-default rule there. "Communicate clearly" is not a section. "Short paragraphs. Tables when comparing options. Bullets only when items are genuinely parallel." is.
-- **Name conventions generic.** Use "the user" or "the human" in imperatives, not the author's first name.
-- **Don't force symmetry.** If a user has no process rules worth writing down, skip the Process section entirely.
+- Write a rule only if it occurred more than once. A preference that the owner also contradicted is not a rule.
+- Write operational text. Write no metaphors.
+- Name other skills and principle documents by name or path. Do not paste or repeat their text.
+- Add a section only for a specific rule that is not the default. "Communicate clearly" is not a section. "Short paragraphs. Tables for comparisons." is.
+- Write "the owner" in instructions, not the name of a person.
 
 ## Evaluation
 
-A `-mode` skill is subjective output. A `create-skill`-style test/iterate benchmark loop isn't useful here. Vibe-check with the user: does it read like them? Did it miss anything? Then ship.
+Do not run a benchmark loop. Ask the owner if the skill reads as the owner works and if something is missing.
 
-Run a description-optimization loop only if the skill's trigger accuracy turns out to be a problem in practice.
-
-## When not to use
-
-- User wants a task-specific skill (not working conventions): `create-skill` alone, no mining required.
-- User wants to capture one narrow workflow (e.g. "how I write commit messages"). That's a regular skill, not a mode skill.
-
+Tune the description only if the skill triggers incorrectly in use.

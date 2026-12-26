@@ -1,73 +1,61 @@
 ---
 name: arena
-description: "Spawn N parallel candidates at the same task, pick a base, graft the strongest parts of the losers into it. Use for /arena, 'arena this', 'throw it in the arena', or when one attempt at a non-trivial artifact would lock in the wrong shape."
+description: "Starts N parallel candidates on the same task, selects one as the base, and grafts the strongest parts of the others into it. Use for /arena, 'arena this', or when one attempt at an artifact can fix the wrong shape."
 disable-model-invocation: true
 ---
 
-> **On this platform.** This is pstack's `arena` skill (MIT, Lauren Tan; the unmodified source is in `vendor/pstack` of the plugin `method` of raspy). Read [the platform map](../../docs/pstack-platform.md) (installed: `/opt/raspy/current/plugins/method/docs/pstack-platform.md`) once per session: it says what the Cursor tools named here are on this machine, and which steps the guard hook leaves to the owner.
-
 # Arena
 
-Fan out N parallel attempts at the same task. Read every candidate end to end. Pick the strongest as the base. Graft the best ideas from the others into it. Verify the synthesized result.
+Start N parallel attempts at the same task. Select the strongest as the base. Graft the best ideas of the others into it. Verify the result.
 
-## Start
+A runner is a subagent on this machine. Its result comes back to the parent in this session.
 
-Open a todolist with one entry per phase before launching anything.
+- Claude Code: `Agent` with `subagent_type: general-purpose`, `run_in_background: true`, and `isolation: "worktree"` for a runner that writes in the repository. Codex: `codex exec` in the background.
+- Get the models of a panel with `pstack-model resolve '<role>' --all` (`--runtime claude` inside Claude Code): one line with model and effort for each seat. `Agent` takes only the family part of the model name. For `inherit`, omit `model`.
+- If the client refuses a model, run that seat on `judgment-max` and say so.
 
-1. Frame
-2. Fan out
-3. Cross-judge
-4. Pick
-5. Graft
-6. Verify
+Make a task list with one entry for each phase before you start a runner: Frame, Fan out, Cross-judge, Pick, Graft, Verify.
 
 ## Phase A: Frame
 
-The N candidates will receive the same prompt, so the prompt is the contract.
-
-1. State the artifact each candidate is producing.
-2. Derive the rubric. State what success looks like for *this* task, then turn it into 3-6 concrete gradeable criteria. The rubric is the picker's tool in Phase D. Candidates only see the task.
-3. Pick the runners. Use the `arena runners` line in `~/.cursor/rules/pstack-models.mdc`. If the rule or that line is missing, default to one each on `judgment-max`, `judgment.2-max`, `implementation-xhigh`. An `auto` or `inherit-parent` entry in this line or the cross-judge line means the parent model, so omit `model` for it. If the Task tool rejects a configured entry, run that seat on its family's default and say so. Families are the entries of the model file's `tier` lines; `pstack-model resolve` walks them. With no family match, use `judgment-max`. If it rejects a default, use the closest valid slug of the same family from its error message. Spawn more when the arena covers multiple design directions. Same model N times when the work is generation-bound rather than judgment-sensitive.
-4. Assign output paths. Each candidate writes to its own location (a git worktree where possible, otherwise `/tmp/arena-<slug>/candidate-<n>/`), per the **separate-before-serializing-shared-state** principle skill.
+1. State the artifact that each candidate makes. All candidates get the same prompt.
+2. Write the rubric: what success is for this task, as 3 to 6 concrete criteria that you can grade. Candidates see only the task.
+3. Select the runners: role `arena runners`, default one each on `judgment-max`, `judgment.2-max`, `implementation-xhigh`. Add runners for more than one design direction. Use one model N times when the work depends on generation more than on judgment.
+4. Give each candidate its own output location: a git worktree where possible, else `arena-<slug>/candidate-<n>/` in the scratch folder of the session (the principle **Separate Before Serializing Shared State**).
 
 ## Phase B: Fan out
 
-Spawn all N subagents in one message with `run_in_background: true`, each with the task, the path to the shared grounding, its own output path, and instructions to produce both the artifact and a short rationale.
-
-Each rationale names the alternatives the candidate considered and what it rejected.
-
-If a candidate fails to produce output, proceed with N-1 and note the dropout in the synthesis record.
+1. Start all N runners in one message. Give each: the task, the path to the shared grounding, its output path, and the instruction to make the artifact and a short rationale.
+2. Each rationale names the alternatives that the candidate considered and what it rejected.
+3. If a candidate makes no output, continue with N-1 and record it in the synthesis note.
 
 ## Phase C: Cross-judge
 
-After all Phase B candidates complete, choose one model from the `arena cross-judge pool` line in `~/.cursor/rules/pstack-models.mdc`. If the rule or that line is missing, choose from `judgment-max`, `judgment.2-max`, `implementation-xhigh`. Prefer a different model family from the parent's. Spawn one readonly judge subagent on that model. It sees the rubric and the candidates by path label, scores each criterion, and recommends a base with rationale. It runs in parallel with the parent's reading in Phase D, not with the candidates themselves. Don't spawn the judge while candidates are still writing.
+1. Wait until all candidates are complete.
+2. Select one model from the role `arena cross-judge pool`, default `judgment-max`, `judgment.2-max`, `implementation-xhigh`. Prefer a family that is not the family of the parent.
+3. Start one judge subagent on that model. It changes no file. Give it the rubric and the candidates by path label.
+4. The judge scores each criterion and recommends a base with a rationale. It runs while you read in Phase D.
 
 ## Phase D: Pick a base
 
-Read every candidate end to end before picking.
-
-Score each candidate against the rubric criterion by criterion, not on holistic feel. Compare against the cross-judge. Agreement on the base confirms the pick. Disagreement means one of you is biased or the rubric was ambiguous. Read both rationales before deciding.
-
-Pick the base on which candidate a future maintainer can extend most easily without breaking invariants. Prefer the cleaner boundary or smaller API when two feel tied, per the Laziness Protocol.
-
-Record the pick and the reason in a short synthesis note alongside the base artifact, including the cross-judge's verdict.
+1. Read each candidate in full before you select.
+2. Score each candidate against each criterion, not on a general impression.
+3. Compare with the judge. Agreement confirms the base. On disagreement, read the two rationales before you decide: one side has a bias, or the rubric is not clear.
+4. Select the candidate that a future maintainer can extend most easily with no broken invariant. On a tie, prefer the cleaner boundary or the smaller API (the principle **Laziness Protocol**).
+5. Write a short synthesis note next to the base artifact: the base, the reason, the verdict of the judge.
 
 ## Phase E: Graft
 
-Walk each losing candidate once more and identify what is worth porting into the base. The signal is usually one or two things per candidate, not most of it.
+1. Read each losing candidate again. Find what to port into the base: usually one or two things for each candidate.
+2. Write each graft into the base by hand (the principle **Redesign From First Principles**). Do not paste. The result must stay coherent under one mental model.
+3. Record each graft with its source candidate, and each rejection with its reason.
 
-Fold each graft in by hand, per the **redesign-from-first-principles** principle skill. Don't paste mechanically. The result has to remain coherent under one mental model.
-
-Record what was grafted, from which candidate, and what was rejected and why.
-
-When N candidates converge on the same shape, that is a strong agreement signal. Note the convergence in the record and ship the consensus shape. No graft is needed. When N candidates wildly diverge, Phase A was under-specified. Reframe and re-run rather than averaging the divergence.
+If the candidates converge on one shape, record the agreement and use that shape with no graft. If they diverge widely, Phase A was not specific: frame again and run again. Do not average them.
 
 ## Phase F: Verify
 
-The synthesized artifact has to hold up under the same scrutiny as any other output, per the **prove-it-works** principle skill.
-
-If verification surfaces a problem the arena did not catch, either Phase A was wrong (re-frame and re-run) or one candidate caught it and you missed the graft (go back to Phase E). Don't paper over.
+Verify the synthesized artifact as any other output (the principle **Prove It Works**). If verification finds a problem that the arena missed, do not hide it. Either Phase A was wrong (frame again, run again), or a candidate found it and you missed the graft (go back to Phase E).
 
 ## Outputs
 
-One synthesized artifact. One short synthesis note alongside, naming the base, the grafts (with source candidate), the rejections, the dropouts if any, and the verification result.
+One synthesized artifact. One short synthesis note next to it: the base, the grafts with source candidates, the rejections, the lost candidates, the verification result.

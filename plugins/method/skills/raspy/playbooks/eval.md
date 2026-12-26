@@ -2,24 +2,24 @@
 
 **You own the experiment design. Plan, blind, run, synthesize.**
 
-**Non-negotiables for blinding:**
+Blinding rules, with no exception:
 
-- No `eval`, `test`, `judge`, `experiment`, `rubric`, `score`, `compare`, `benchmark`, `candidate`, or `arena` in any directory, file, or prompt the candidate sees.
-- The candidate prompt looks like an organic user request. State the goal, not the meta.
-- No chain-eliciting cues. Don't ask the candidate to list which skills, principles, or files they applied. Ask for design notes generally and grade chain-following from code shape, not self-report.
-- Sanitize directory and slug names. Use project-shaped names a user might pick.
-- Don't tell the candidate other candidates exist.
-- The judge can know it's judging but sees outputs by sanitized label only, never by model name.
-- Comparing two variants: one judge scores both sets in a single pass on one scale, blind to which set each came from.
+- No directory, file or prompt that a candidate sees has one of these words: `eval`, `test`, `judge`, `experiment`, `rubric`, `score`, `compare`, `benchmark`, `candidate`, `arena`.
+- The candidate prompt reads as a usual request. It states the goal, not the experiment.
+- Do not ask a candidate which skills, principles or files it applied. Ask for design notes in general.
+- Use directory and slug names that a project could have.
+- Do not tell a candidate that other candidates exist.
+- The judge sees outputs by neutral label only, never by model name.
+- For two variants, one judge scores the two sets in one pass on one scale, blind to the set of each output.
 
-**Steps:**
+Steps:
 
-1. **Frame.** State what variant is under test and what behavior counts as success. Write the rubric (3-6 concrete criteria) for the judge only. Hold it back from candidates.
-2. **Set up sanitized environments.** Per-candidate working dir with the variant in place. Plant any context an organic task would have: a project skeleton, the skills the candidate would naturally read.
-3. **Author one organic prompt.** What a user would type. No leakage of what's being measured.
-4. **Spawn N parallel candidates** on different models per the **arena** skill's Phase B. Each works in its own sanitized dir. Same prompt to each.
-5. **Spawn one blinded judge** on a different model family per the **arena** skill's Phase C. Judge sees outputs by sanitized label and the rubric, never a model name.
-6. **Verify the chain from transcripts, not self-report.** Read each candidate's local transcript under the active workspace's `agent-transcripts/` directory (the system prompt names this path). Do not glob across `~/.cursor/projects/*/`. That crosses workspace boundaries and reads private chats from unrelated projects. Look at which files each candidate actually opened. Grade chain-following from the files it really read plus the shape of the code, never from the candidate's own claims.
-7. **Read every candidate output yourself** end to end. Compare to the judge's verdict. Disagreement means a model is biased or the rubric is ambiguous. Synthesize.
+1. **Frame.** State the variant and the behavior that is success. Write a rubric of 3 to 6 concrete criteria, for the judge only.
+2. **Prepare.** Make one work directory for each candidate, with the variant installed and the context of a real task: a project skeleton, the skills that the candidate would read.
+3. **Write one prompt** that an owner would type.
+4. **Start N parallel candidates** on different models, per phase B of the skill `arena`: own directory, same prompt.
+5. **Start one blind judge** of a different model family, per phase C of the skill `arena`.
+6. **Verify from session records, not from claims.** Claude Code: `~/.claude/projects/<workspace path with / as ->/*.jsonl`. Codex: `~/.codex/sessions/<yyyy>/<mm>/<dd>/*.jsonl`, filtered by `cwd`. Read only the records of the active workspace. Grade from the files that each candidate opened and the shape of its code.
+7. **Read each candidate output in full yourself.** Compare it with the verdict of the judge. A difference means a biased model or an ambiguous rubric.
 
-**Reply:** variant under test, rubric, per-candidate notes, judge's verdict, your synthesis, and a recommendation for whether to promote the variant.
+**Reply:** the variant, the rubric, notes for each candidate, the verdict of the judge, your synthesis, and a recommendation to promote the variant or not.

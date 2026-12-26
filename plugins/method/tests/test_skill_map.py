@@ -10,12 +10,10 @@ ROOT = Path(__file__).resolve().parents[1]
 HOME = Path(os.environ.get('RASPY_HOME') or ROOT.parents[1])
 MAP = ROOT / 'docs/skill-map.tsv'
 COLUMNS = ['source', 'upstream', 'status', 'home', 'note']
-STATUSES = {'ported', 'covered', 'partly', 'new', 'waits', 'not-taken'}
+STATUSES = {'adapted', 'covered', 'partly', 'new', 'later', 'not-taken'}
 LINES = MAP.read_text().split('\n')
 ROWS = [dict(zip(COLUMNS, line.split('\t'))) for line in LINES if line and not line.startswith('#')][1:]
-PORTED = (ROOT / 'ported.txt').read_text().split()
-VENDOR = {'automations/benny/' + p.parent.name if 'automations' in p.parts else p.parent.name
-          for p in (ROOT / 'vendor/pstack').rglob('SKILL.md')}
+SKILLS = sorted(path.name for path in (ROOT / 'skills').iterdir())
 
 
 def target(token):
@@ -58,29 +56,26 @@ class SkillMap(unittest.TestCase):
     def test_a_status_has_the_home_or_the_note_that_it_needs(self):
         for row in ROWS:
             with self.subTest(upstream=row['upstream']):
-                if row['status'] in ('ported', 'covered', 'partly', 'new'):
+                if row['status'] in ('adapted', 'covered', 'partly', 'new'):
                     self.assertTrue(row['home'], 'this status needs a home')
-                if row['status'] in ('partly', 'waits', 'not-taken'):
+                if row['status'] in ('partly', 'later', 'not-taken'):
                     self.assertTrue(row['note'], 'this status needs a note that gives the gap or the reason')
                 self.assertNotRegex(row['note'], r'/home/|/opt/|~/')
 
-    def test_the_map_agrees_with_the_port_and_the_vendor_copy(self):
-        pstack = {row['upstream']: row for row in ROWS if row['source'] == 'pstack'}
-        for name in PORTED:
-            upstream = 'poteto-mode' if name == 'raspy' else name
-            self.assertEqual((pstack[upstream]['status'], pstack[upstream]['home']), ('ported', f'skill:{name}'))
-        self.assertEqual(sum(1 for row in pstack.values() if row['status'] == 'ported'), len(PORTED))
-        # A skill of the vendor copy is ported or not taken. A row that waits names a skill of a newer vendor copy:
-        # after a new port, this test fails until each such row has its new status.
-        for name in sorted(VENDOR):
-            self.assertIn(name, pstack, f'{name} of the vendor copy has no row')
-            self.assertIn(pstack[name]['status'], ('ported', 'not-taken'), name)
-        for name, row in pstack.items():
-            if row['status'] == 'waits':
-                self.assertNotIn(name, VENDOR)
+    def test_each_method_skill_is_the_home_of_an_adapted_row(self):
+        adapted = [row for row in ROWS if row['status'] == 'adapted']
+        for row in adapted:
+            with self.subTest(upstream=row['upstream']):
+                self.assertEqual(row['source'], 'pstack')
+                self.assertRegex(row['home'], r'^skill:[a-z-]+$')
+                self.assertIn(row['home'].partition(':')[2], SKILLS)
+        self.assertEqual(sorted({row['home'].partition(':')[2] for row in adapted}), SKILLS)
 
-    def test_the_platform_map_names_this_file(self):
-        self.assertIn('docs/skill-map.tsv', (ROOT / 'docs/pstack-platform.md').read_text())
+    def test_the_method_page_names_this_file_and_each_status(self):
+        page = (ROOT / 'docs/method.md').read_text()
+        self.assertIn('docs/skill-map.tsv', page)
+        for status in STATUSES:
+            self.assertIn(f'`{status}`', page)
 
 
 if __name__ == '__main__':

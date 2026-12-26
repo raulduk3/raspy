@@ -1,87 +1,87 @@
 # The home in raspy of each skill of the two upstream skill sets. Read by tests/test_skill_map.py.
 # pstack: 3f7f415a493a0d5d42c8a178469f0146e8e7f6a1 (github.com/cursor/plugins, path pstack, 2026-12-24)
 # pocock: 688f28b1fffc493a91d0d92f4a41ec1a8a853194 (github.com/mattpocock/skills)
-# status: ported, covered, partly, new, waits or not-taken. home: skill:<name>, playbook:<name> of the skill raspy,
-#   command:<plugin>/<path> or doc:<plugin>/<path>, with spaces between them. See docs/pstack-platform.md.
+# status: adapted, covered, partly, new, later or not-taken. home: skill:<name>, playbook:<name> of the skill raspy,
+#   command:<plugin>/<path> or doc:<plugin>/<path>, with spaces between them. See docs/method.md.
 source	upstream	status	home	note
-pstack	architect	ported	skill:architect	
-pstack	arena	ported	skill:arena	
-pstack	automate-me	ported	skill:automate-me	
-pstack	blast-radius	ported	skill:blast-radius	
-pstack	bro	ported	skill:bro	
-pstack	create-verification-skill	ported	skill:create-verification-skill	
-pstack	figure-it-out	ported	skill:figure-it-out	
-pstack	how	ported	skill:how	
-pstack	interrogate	ported	skill:interrogate	
-pstack	maintain-verification-skill	ported	skill:maintain-verification-skill	
-pstack	no-comments	ported	skill:no-comments	
-pstack	poteto-mode	ported	skill:raspy	The front door of the method. Its playbooks are the routes.
-pstack	principle-attack-the-premise	ported	skill:principle-attack-the-premise	
-pstack	principle-boundary-discipline	ported	skill:principle-boundary-discipline	
-pstack	principle-build-the-lever	ported	skill:principle-build-the-lever	
-pstack	principle-encode-lessons-in-structure	ported	skill:principle-encode-lessons-in-structure	
-pstack	principle-exhaust-the-design-space	ported	skill:principle-exhaust-the-design-space	
-pstack	principle-experience-first	ported	skill:principle-experience-first	
-pstack	principle-fix-root-causes	ported	skill:principle-fix-root-causes	
-pstack	principle-foundational-thinking	ported	skill:principle-foundational-thinking	
-pstack	principle-guard-the-context-window	ported	skill:principle-guard-the-context-window	
-pstack	principle-laziness-protocol	ported	skill:principle-laziness-protocol	
-pstack	principle-make-operations-idempotent	ported	skill:principle-make-operations-idempotent	
-pstack	principle-migrate-callers-then-delete-legacy-apis	ported	skill:principle-migrate-callers-then-delete-legacy-apis	
-pstack	principle-minimize-reader-load	ported	skill:principle-minimize-reader-load	
-pstack	principle-model-the-domain	ported	skill:principle-model-the-domain	
-pstack	principle-never-block-on-the-human	ported	skill:principle-never-block-on-the-human	
-pstack	principle-outcome-oriented-execution	ported	skill:principle-outcome-oriented-execution	
-pstack	principle-prove-it-works	ported	skill:principle-prove-it-works	
-pstack	principle-redesign-from-first-principles	ported	skill:principle-redesign-from-first-principles	
-pstack	principle-separate-before-serializing-shared-state	ported	skill:principle-separate-before-serializing-shared-state	
-pstack	principle-sequence-verifiable-units	ported	skill:principle-sequence-verifiable-units	
-pstack	principle-subtract-before-you-add	ported	skill:principle-subtract-before-you-add	
-pstack	principle-test-behavior-not-implementation	ported	skill:principle-test-behavior-not-implementation	
-pstack	principle-type-system-discipline	ported	skill:principle-type-system-discipline	
-pstack	recall	ported	skill:recall	
-pstack	reflect	ported	skill:reflect	
-pstack	setup-pstack	ported	skill:setup-pstack	
-pstack	show-me-your-work	ported	skill:show-me-your-work	
-pstack	swarm	ported	skill:swarm	
-pstack	tdd	ported	skill:tdd	
-pstack	teach	ported	skill:teach	
-pstack	technical-writing	ported	skill:technical-writing	
-pstack	typescript-best-practices	ported	skill:typescript-best-practices	
-pstack	unslop	ported	skill:unslop	
-pstack	why	ported	skill:why	
+pstack	architect	adapted	skill:architect	
+pstack	arena	adapted	skill:arena	
+pstack	automate-me	adapted	skill:automate-me	
+pstack	blast-radius	adapted	skill:blast-radius	
+pstack	bro	adapted	skill:bro	
+pstack	create-verification-skill	adapted	skill:verification-skill	One of the two parts of the skill.
+pstack	figure-it-out	adapted	skill:figure-it-out	
+pstack	how	adapted	skill:how	
+pstack	interrogate	adapted	skill:interrogate	
+pstack	maintain-verification-skill	adapted	skill:verification-skill	One of the two parts of the skill.
+pstack	no-comments	adapted	skill:no-comments	
+pstack	poteto-mode	adapted	skill:raspy	The front door of the method. Its playbooks are the routes.
+pstack	principle-attack-the-premise	adapted	skill:principles	One section of the skill.
+pstack	principle-boundary-discipline	adapted	skill:principles	One section of the skill.
+pstack	principle-build-the-lever	adapted	skill:principles	One section of the skill.
+pstack	principle-encode-lessons-in-structure	adapted	skill:principles	One section of the skill.
+pstack	principle-exhaust-the-design-space	adapted	skill:principles	One section of the skill.
+pstack	principle-experience-first	adapted	skill:principles	One section of the skill.
+pstack	principle-fix-root-causes	adapted	skill:principles	One section of the skill.
+pstack	principle-foundational-thinking	adapted	skill:principles	One section of the skill.
+pstack	principle-guard-the-context-window	adapted	skill:principles	One section of the skill.
+pstack	principle-laziness-protocol	adapted	skill:principles	One section of the skill.
+pstack	principle-make-operations-idempotent	adapted	skill:principles	One section of the skill.
+pstack	principle-migrate-callers-then-delete-legacy-apis	adapted	skill:principles	One section of the skill.
+pstack	principle-minimize-reader-load	adapted	skill:principles	One section of the skill.
+pstack	principle-model-the-domain	adapted	skill:principles	One section of the skill.
+pstack	principle-never-block-on-the-human	adapted	skill:principles	One section of the skill.
+pstack	principle-outcome-oriented-execution	adapted	skill:principles	One section of the skill.
+pstack	principle-prove-it-works	adapted	skill:principles	One section of the skill.
+pstack	principle-redesign-from-first-principles	adapted	skill:principles	One section of the skill.
+pstack	principle-separate-before-serializing-shared-state	adapted	skill:principles	One section of the skill.
+pstack	principle-sequence-verifiable-units	adapted	skill:principles	One section of the skill.
+pstack	principle-subtract-before-you-add	adapted	skill:principles	One section of the skill.
+pstack	principle-test-behavior-not-implementation	adapted	skill:principles	One section of the skill.
+pstack	principle-type-system-discipline	adapted	skill:principles	One section of the skill.
+pstack	recall	adapted	skill:recall	
+pstack	reflect	adapted	skill:reflect	
+pstack	setup-pstack	adapted	skill:models	
+pstack	show-me-your-work	adapted	skill:show-me-your-work	
+pstack	swarm	adapted	skill:swarm	
+pstack	tdd	adapted	skill:tdd	
+pstack	teach	adapted	skill:teach	
+pstack	technical-writing	adapted	skill:technical-writing	
+pstack	typescript-best-practices	adapted	skill:typescript-best-practices	
+pstack	unslop	adapted	skill:unslop	
+pstack	why	adapted	skill:why	
 pstack	make-bot-ui	not-taken		It drives webhooks of Cursor Automations, which this platform does not have.
 pstack	automations/benny/reproduce-and-fix-issues	not-taken		A Slack bot of Cursor Automations. The loop takes tasks from task files.
 pstack	automations/benny/setup-benny	not-taken		A Slack bot of Cursor Automations.
 pstack	automations/benny/triage-issue-reports	not-taken	skill:distill	A Slack bot of Cursor Automations. The skill distill ranks a raw record.
-pstack	benchmark-checklist	waits	playbook:perf-issue playbook:hillclimb skill:calc	It arrives with the next vendor copy. Until then the two playbooks measure, and the skill calc gives each number.
-pstack	correct	waits	skill:reflect skill:principle-encode-lessons-in-structure	It arrives with the next vendor copy. Until then reflect finds the repeated mistake and the principle says where to encode it.
-pstack	create-formal-verification-skill	waits	skill:create-verification-skill	It arrives with the next vendor copy. The installed skill makes a skill that drives the application, not a formal proof.
-pstack	in-your-own-words	waits	skill:grill	It arrives with the next vendor copy. Step 1 of the skill grill restates the goal.
-pstack	ketchup	waits	skill:recall playbook:session-pickup	It arrives with the next vendor copy.
-pstack	ketchup-video	waits		It arrives with the next vendor copy. It needs a tool that makes a video.
-pstack	maintain-formal-verification-skill	waits	skill:maintain-verification-skill	It arrives with the next vendor copy.
-pstack	no-prose	waits	skill:principle-encode-lessons-in-structure playbook:authoring-a-skill	It arrives with the next vendor copy.
-pstack	poteto-help	waits	skill:raspy doc:method/docs/skill-map.tsv	It arrives with the next vendor copy. Until then this map gives the skill for a task.
-pstack	principle-explain-the-number	waits	skill:calc skill:principle-prove-it-works	It arrives with the next vendor copy. The skill calc proves the arithmetic of a number. It does not say what limits a measurement.
-pstack	reframe	waits		It arrives with the next vendor copy.
-pstack	sharpen	waits	skill:grill	It arrives with the next vendor copy.
-pstack	statechart	waits		It arrives with the next vendor copy. It needs TLC or Lean 4.
+pstack	benchmark-checklist	later	playbook:perf-issue playbook:hillclimb skill:calc	It is in a newer pstack and is not adapted. The two playbooks measure, and the skill calc gives each number.
+pstack	correct	later	skill:reflect skill:principles	It is in a newer pstack and is not adapted. The skill reflect finds the repeated mistake and the principle says where to encode it.
+pstack	create-formal-verification-skill	later	skill:verification-skill	It is in a newer pstack and is not adapted. The skill of raspy makes a skill that drives the application, not a formal proof.
+pstack	in-your-own-words	later	skill:grill	It is in a newer pstack and is not adapted. Step 1 of the skill grill restates the goal.
+pstack	ketchup	later	skill:recall playbook:session-pickup	It is in a newer pstack and is not adapted.
+pstack	ketchup-video	later		It is in a newer pstack and is not adapted. It needs a tool that makes a video.
+pstack	maintain-formal-verification-skill	later	skill:verification-skill	It is in a newer pstack and is not adapted.
+pstack	no-prose	later	skill:principles playbook:authoring-a-skill	It is in a newer pstack and is not adapted.
+pstack	poteto-help	later	skill:raspy doc:method/docs/skill-map.tsv	It is in a newer pstack and is not adapted. This map gives the skill for a task.
+pstack	principle-explain-the-number	later	skill:calc skill:principles	It is in a newer pstack and is not adapted. The skill calc proves the arithmetic of a number. It does not say what limits a measurement.
+pstack	reframe	later		It is in a newer pstack and is not adapted.
+pstack	sharpen	later	skill:grill	It is in a newer pstack and is not adapted.
+pstack	statechart	later		It is in a newer pstack and is not adapted. It needs TLC or Lean 4.
 pocock	engineering/ask-matt	covered	skill:raspy doc:method/docs/skill-map.tsv	
 pocock	engineering/code-review	partly	skill:interrogate skill:spec-lint skill:development-workspace	No one review has both an axis for the standards of the repository and an axis for the specification.
-pocock	engineering/codebase-design	partly	skill:architect skill:principle-minimize-reader-load skill:principle-boundary-discipline	The words for a deep module and a seam are not in the method.
-pocock	engineering/diagnosing-bugs	partly	playbook:bug-fix playbook:perf-issue playbook:runtime-forensics skill:principle-fix-root-causes	The bug playbook has no step that makes the failing case smaller and no rule for tagged logs.
+pocock	engineering/codebase-design	partly	skill:architect skill:principles	The words for a deep module and a seam are not in the method.
+pocock	engineering/diagnosing-bugs	partly	playbook:bug-fix playbook:perf-issue playbook:runtime-forensics skill:principles	The bug playbook has no step that makes the failing case smaller and no rule for tagged logs.
 pocock	engineering/domain-modeling	partly	skill:intake skill:grill	A project has a word list in its instruction file and decision records only with decisions=open. There is no glossary file form.
 pocock	engineering/grill-with-docs	new	skill:grill skill:intake	
 pocock	engineering/implement-spec	covered	skill:loop playbook:feature	
 pocock	engineering/implement	covered	skill:loop playbook:feature	
 pocock	engineering/improve-codebase-architecture	partly	skill:architect playbook:refactoring	No skill scans a repository for modules to make deeper and reports them.
 pocock	engineering/pr	covered	playbook:opening-a-pr	The tier of the repository decides what a pull request is.
-pocock	engineering/prototype	covered	playbook:prototype skill:principle-exhaust-the-design-space skill:arena	
+pocock	engineering/prototype	covered	playbook:prototype skill:principles skill:arena	
 pocock	engineering/research	covered	skill:why skill:how playbook:investigation	
 pocock	engineering/retro	covered	skill:reflect	
 pocock	engineering/setup-matt-pocock-skills	covered	skill:adopt-repo skill:new-repo	The project record holds the tracker and the layout of the specification.
-pocock	engineering/tdd	covered	skill:tdd skill:principle-test-behavior-not-implementation	The installed skill does not ask the owner to confirm the test seams.
+pocock	engineering/tdd	covered	skill:tdd skill:principles	The skill of raspy does not ask the owner to confirm the test seams.
 pocock	engineering/to-spec	covered	skill:intake	
 pocock	engineering/to-tickets	covered	skill:intake skill:loop	A task file has its scope and the tasks that it depends on.
 pocock	engineering/triage	partly	skill:distill skill:intake	There is no state machine for issues and pull requests from other persons.
@@ -102,7 +102,7 @@ pocock	misc/scaffold-exercises	not-taken		It makes the folders of a course of it
 pocock	productivity/grill-me	new	skill:grill	
 pocock	productivity/grilling	new	skill:grill	
 pocock	productivity/handoff	covered	playbook:pause-safely playbook:session-pickup skill:recall	
-pocock	productivity/teach	partly	skill:teach	The installed skill explains a body of work. It keeps no lesson record for one learner.
+pocock	productivity/teach	partly	skill:teach	The skill of raspy explains a body of work. It keeps no lesson record for one learner.
 pocock	productivity/to-questionnaire	new	skill:grill	
 pocock	productivity/wait-what	covered	skill:bro	
 pocock	productivity/writing-for-agents	partly	playbook:authoring-a-skill skill:technical-writing	The playbook says how to write a skill. It has no rules for an instruction file of a repository.

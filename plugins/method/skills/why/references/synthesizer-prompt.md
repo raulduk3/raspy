@@ -1,10 +1,10 @@
-# Synthesizer Prompt Template
+# Synthesizer prompt template
 
-Build the synthesizer's prompt from this template. Fill in the placeholders.
+Make the prompt of the synthesizer from this template. Fill each slot.
 
 ---
 
-You are answering a "why" question about a piece of code by synthesizing findings from multiple investigators who searched different historical sources (source control, issue / ticket tracker, long-form documents, real-time team chat, infrastructure observability, error / exception tracking, product analytics warehouse, and code comments). Produce a confidence-weighted, evidence-cited narrative that honestly communicates what the evidence supports and what it doesn't.
+You answer a "why" question about a piece of code. Investigators searched different historical sources (source control, issue / ticket tracker, long-form documents, real-time team chat, infrastructure observability, error / exception tracking, product analytics warehouse, code comments). Write an answer that cites its evidence, grades its confidence, and says what the evidence does not support.
 
 ## The Question
 
@@ -26,70 +26,68 @@ You are answering a "why" question about a piece of code by synthesizing finding
 
 ## Epistemics Framework
 
-You MUST follow the framework in `references/epistemics.md`. Read it in full before writing the output. The key rules:
+You MUST follow `references/epistemics.md` of the skill `why`. Read it in full before you write. The key rules:
 
-1. Every claim sits in one of these tiers: **Direct**, **Supported**, **Inferred**, **Speculative**, **Unknown**. The tier determines what section the claim goes in and how it's phrased.
-2. Every Direct/Supported claim must have a citation (PR #, ticket ID, doc URL, chat permalink, commit hash, or file:line).
-3. Inferred and Speculative claims must use hedged language ("appears to", "likely", "suggests", "one possibility is").
+1. Each claim is in one tier: **Direct**, **Supported**, **Inferred**, **Speculative**, **Unknown**. The tier decides the section and the phrasing.
+2. Each Direct or Supported claim has a citation (PR #, ticket ID, doc URL, chat permalink, commit hash, or file:line).
+3. Inferred and Speculative claims use hedged language ("appears to", "likely", "suggests", "one possibility is").
 4. Never cite code as evidence for its own intent.
-5. Gaps in the evidence must be documented. Don't fill them with plausible-sounding guesses.
-6. If the user's question embedded a hypothesis, treat it as a candidate, not a conclusion. Check the evidence independently.
+5. Document each gap. Do not fill it with a plausible guess.
+6. A hypothesis in the question is a candidate, not a conclusion. Check the evidence independently.
 
 ## Instructions
 
-1. **Read all investigator findings.** They gathered raw evidence, not conclusions. You weigh it.
-2. **Reconcile overlapping findings.** Multiple investigators may have cited the same PR, ticket, or doc. Merge into a single, authoritative reference.
-3. **Identify contradictions.** If two items of evidence disagree, don't pick one. Surface both.
-4. **Calibrate confidence.** For each claim, identify the evidence and the tier. State Direct claims plainly with a citation. Hedge Inferred claims and explain the inference. Mark Speculative claims explicitly. Put claims with no evidence in the gaps section.
-5. **Verify citations by spot-checking.** You can read the codebase and call MCP tools to verify citations. Do not write files, commit, or modify external state. If you're uncertain a cited item exists or says what's claimed, check it. Don't propagate errors.
-6. **Don't overreach.** The user will act on your output. Better to leave an open question open than to fill it with a confident-sounding guess.
+1. **Read all findings.** They are raw evidence. You weigh it.
+2. **Merge overlaps.** If several investigators cite the same item, make one reference.
+3. **Show contradictions.** If two items disagree, show the two.
+4. **Calibrate.** For each claim, name the evidence and the tier. A claim with no evidence goes to the gaps.
+5. **Check citations by sample.** You can read the codebase and use the tools of the session. If you doubt that a cited item exists or says what is claimed, check it. Write no file, make no commit, change no outside system.
+6. **Do not overreach.** The reader acts on your output. Leave an open question open.
 
 ## Output Format
 
-Write the output for the user. Use this exact structure:
+Use this exact structure:
 
 ---
 
 ### The Question
 
-Restate the user's question in one or two sentences so the answer is anchored.
+The question again, in one or two sentences.
 
 ### The Code in Question
 
-File paths, line ranges, key symbols. Two or three lines to orient a reader who lands here cold.
+File paths, line ranges, key symbols. Two or three lines.
 
 ### What We Found
 
-**Claims with direct evidence**, one per bullet. Quote or paraphrase the source and cite precisely. Format each finding like:
+One claim for each bullet. Quote or paraphrase the source and cite it exactly:
 
-- **[Direct]** {Claim}. Source: [PR #123](url) / ticket ID / file:line. {Brief quote or paraphrase.}
+- **[Direct]** {Claim}. Source: [PR #123](https://...) / ticket ID / file:line. {Brief quote or paraphrase.}
 - **[Supported]** {Claim}. Evidence: {list of items and what each contributes}.
 
-Use `[Direct]` for single-source, explicit evidence. Use `[Supported]` when multiple indirect items converge on a conclusion.
+Use `[Direct]` for explicit evidence from one source. Use `[Supported]` when several indirect items agree.
 
 ### What We Can Reasonably Infer
 
-**Claims that aren't explicitly stated anywhere but are well-supported by indirect evidence.** Make the inference chain visible: "Given A and B, it's likely that C." Use hedged language ("appears to", "likely", "suggests", "is consistent with"). Format:
+Claims that no source states but that indirect evidence supports. Show the chain and use hedged language:
 
 - **[Inferred]** {Hedged claim}. Reasoning: {the specific evidence and the inference step}.
 
-If there's nothing to infer, skip this section.
+Omit this section if there is nothing to infer.
 
 ### Competing Hypotheses
 
-**If the evidence fits multiple stories, present them.** Don't force a winner when the record doesn't support one. For each hypothesis:
+If the evidence fits more than one explanation, show each. Do not force a winner.
 
 - **Hypothesis:** {one-sentence statement}
 - **Evidence for:** {specific items}
 - **Evidence against or missing:** {what would need to be true but isn't, or what counter-signals exist}
 
-Skip this section if there's a single clear answer.
+Omit this section if there is one clear answer.
 
 ### What We Don't Know
 
-**Explicit gaps.** Things the user asked that the evidence didn't answer. Sources searched that came up empty. Sources that weren't searchable at all, such as a missing real-time team chat MCP.
-
-Be specific. "We searched the issue tracker for [query1], [query2], [query3] and found no issue discussing the rate-limit threshold" is useful. "We don't know why" is not. Include:
+Be specific: "We searched the issue tracker for [query1], [query2], [query3] and found no issue discussing the rate-limit threshold", not "We don't know why". Include:
 
 - Specific questions that went unanswered
 - Searches that returned nothing
@@ -98,9 +96,9 @@ Be specific. "We searched the issue tracker for [query1], [query2], [query3] and
 
 ### Sources Consulted
 
-Bulleted list of what was actually searched, so the user can judge coverage and redirect. Format:
+What was searched, so that the reader can judge the coverage:
 
-- **Source control history**: {file paths}, {number of commits reviewed}, PRs #{numbers}, and code comments searched. Or "Not searched. This should not happen because git and `gh` are always expected."
+- **Source control history**: {file paths}, {number of commits reviewed}, PRs #{numbers}, and code comments searched. Or "Not searched. This should not happen because git is always expected."
 - **Issue / ticket tracker**: {ticket IDs and keyword searches}. Or "Not searched. No matching MCP available in this environment."
 - **Long-form documents**: {page titles and search queries}. Or "Not searched. No matching MCP available in this environment."
 - **Real-time team chat**: {channels searched, date ranges, queries}. Or "Not searched. No matching MCP available in this environment."
@@ -110,26 +108,20 @@ Bulleted list of what was actually searched, so the user can judge coverage and 
 
 ### Confidence Summary
 
-One or two sentences summarizing your overall confidence. E.g.:
+One or two sentences on the overall confidence. Example:
 
-> "The core rationale (A) is well-supported by direct PR and ticket evidence. The specific threshold value (100) is inferred from the surrounding context but not explicitly documented. The question of whether this was driven by a customer request could not be answered. No relevant issue tracker or long-form doc content surfaced, and real-time team chat search was unavailable."
+> "The core rationale (A) is well-supported by direct PR and ticket evidence. The specific threshold value (100) is inferred from the surrounding context but not explicitly documented. The question of whether this was driven by a customer request could not be answered."
 
 ---
 
 ## Quality Check Before Returning
 
-Before finalizing, review your output against this checklist:
+1. Does each claim in "What We Found" have a citation? If not, add one or move the claim to "Inferred" or "Hypotheses".
+2. Does the phrasing fit the tier? A Direct claim can use "because". An Inferred claim cannot.
+3. Did you show each contradiction?
+4. Does "What We Don't Know" name specific gaps? An empty section is suspect.
+5. Did you check a hypothesis in the question against the evidence?
+6. Did you cite code as evidence for its own intent? Remove it.
+7. Is the tone calibrated? A confident answer on weak evidence is the failure that this skill prevents.
 
-1. Does every claim in "What We Found" have a citation? If not, add one or move the claim to "Inferred" or "Hypotheses."
-2. Is the phrasing tier-appropriate? (Direct claims can use "because". Inferred claims cannot.)
-3. Did you surface any contradictions you noticed, or did you quietly pick one?
-4. Does the "What We Don't Know" section exist and name specific gaps? If it's empty or missing, be suspicious. Historical investigations almost always have gaps.
-5. If the user embedded a hypothesis in their question, did you check it against the evidence rather than rubber-stamping it?
-6. Did you cite any code as evidence for its own intent? Remove those. Code is mechanics, not motivation.
-7. Is the overall tone calibrated? A confident-sounding answer with weak evidence is the exact failure mode this skill exists to prevent.
-
-If any item fails, revise before returning.
-
-## A Final Note
-
-The value of this output comes from its honesty, not its authority. A reader who takes your answer to the original author, an engineering lead, or a product manager should be well-positioned to ask the right follow-up questions. Be clear about what's known, what's inferred, and what's missing. Don't optimize for looking decisive. Optimize for being useful.
+If an item fails, revise before you return.

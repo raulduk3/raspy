@@ -43,7 +43,7 @@ EFFORTS = ('max', 'xhigh', 'high', 'medium', 'low')
 ALIASES = ('inherit-parent', 'auto')
 PANEL = 'judgment-max, judgment.2-max, implementation-xhigh'
 DEFAULTS = f"""\
-# pstack model configuration. Tier lines map each tier to its model families, in order;
+# Model configuration of raspy. Tier lines map each tier to its model families, in order;
 # role lines name a tier slug `<tier>[.<n>]-<effort>` or a concrete model. Delete a line to fall
 # back to the default. `inherit-parent` or `auto`: the role runs on the parent chat model.
 # OpenRouter first in every tier; the Claude and Codex subscriptions last (owner, 2026-10-12).

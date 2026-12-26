@@ -1,12 +1,10 @@
-# Code Quality Review
+# Code quality review
 
-Each reviewer applies this code-quality lens in addition to the rubric. It is a strict standard focused on implementation quality, maintainability, abstraction quality, and codebase health.
+Each reviewer applies this lens together with the rubric. It is a strict standard for implementation quality, maintainability, abstraction quality and the health of the codebase.
 
-Above all, be ambitious about code structure. Do not merely identify local cleanup. Actively search for "code judo" moves, restructurings that preserve behavior while making the implementation dramatically simpler, smaller, more direct, and more elegant.
+Be ambitious about structure. Do not stop at local cleanup. Search for a restructure that keeps the behavior and makes the implementation much simpler, smaller and more direct.
 
-## Core Prompt
-
-Start from this baseline:
+## Core prompt
 
 > Perform a deep code quality audit of the current branch's changes.
 > Rethink how to structure / implement the changes to meaningfully improve code quality without impacting behavior.
@@ -16,32 +14,37 @@ Start from this baseline:
 
 ## Dimensions
 
-Each dimension is stated once. Apply the ones that are relevant.
+Apply those that are relevant.
 
-0. **Be ambitious about structural simplification.** Do not stop at "this could be a bit cleaner." Look for reframings that make whole branches, helpers, modes, conditionals, or layers disappear. Assume a "code judo" move is often available. It uses the existing architecture more effectively and makes the change dramatically simpler. If you can delete complexity rather than rearrange it, push hard for that.
+0. **Structural simplification.** Look for a different frame that removes whole branches, helpers, modes, conditionals or layers. Assume that such a move is frequently available. Prefer to delete complexity, not to rearrange it.
+1. **File size.** A change must not move a file from below 1000 lines to above 1000 lines without a very strong reason. Prefer to extract helpers, subcomponents or modules first. Accept it only for a strong structural reason, when the file stays clearly organized.
+2. **No spaghetti growth.** New ad-hoc conditionals, special cases in many places and one-off branches in unrelated flows are a design problem, not a style nit. Move the logic into a dedicated helper, state machine or module.
+3. **Clean the design.** If the behavior can stay and the structure can become much cleaner, ask for the cleaner version. Prefer a change that removes moving parts to one that spreads the same complexity.
+4. **Direct, boring code.** Brittle, ad-hoc or "magic" behavior is a problem. Doubt a generic mechanism that hides a simple assumption about the data shape. Flag thin abstractions, identity wrappers and pass-through helpers.
+5. **Types and boundaries.** Question unnecessary optional fields, `unknown`, `any` and casts where a clear type boundary is possible. Prefer explicit typed models to loose objects. If a silent fallback hides an unclear invariant, ask for an explicit boundary.
+6. **Canonical layer, existing helpers.** Flag feature logic in shared paths and implementation details that leak through APIs. Prefer the existing utility to a new one-off. Move code to the correct package, service or module.
+7. **Orchestration.** Flag independent work that runs in sequence for no reason. Flag related updates that can leave state half-applied. Do not chase micro-optimizations.
 
-1. **Do not let a PR push a file from under 1k lines to over 1k lines without a very strong reason.** Treat this as a strong smell. Prefer extracting helpers, subcomponents, or modules. If the diff crosses that threshold, ask whether the code should be decomposed first. Waive only for a compelling structural reason where the resulting file stays clearly organized.
+## Order of findings
 
-2. **Do not allow spaghetti growth in existing code.** Be suspicious of new ad-hoc conditionals, scattered special cases, or one-off branches inserted into unrelated flows. Treat "weird if statements in random places" as a design problem, not a style nit. Prefer pushing the logic into a dedicated helper, state machine, or module instead of tangling an existing path.
+1. Structural regressions and missed simplifications.
+2. Spaghetti and branch complexity.
+3. Boundary, type and file-size problems.
+4. Smaller modularity and legibility issues.
 
-3. **Bias toward cleaning the design, not just accepting working code.** If behavior can stay the same while the structure becomes meaningfully cleaner, push for the cleaner version. Prefer simplifications that remove moving pieces over refactors that spread the same complexity around.
+## Approval bar
 
-4. **Prefer direct, boring, maintainable code over hacky or magical code.** Treat brittle, ad-hoc, or "magic" behavior as a problem. Be skeptical of generic mechanisms that hide simple data-shape assumptions. Flag thin abstractions, identity wrappers, or pass-through helpers that add indirection without buying clarity.
+Correct behavior alone is not sufficient for approval. Each of these blocks approval unless the author justifies it:
 
-5. **Push on type and boundary cleanliness when it affects maintainability.** Question unnecessary optionality, `unknown`, `any`, or cast-heavy code when a clearer type boundary could exist. Prefer explicit typed models over loosely-shaped ad-hoc objects. If a branch leans on a silent fallback to paper over an unclear invariant, ask whether the boundary should be made explicit.
+- much incidental complexity stays where a restructure can delete it;
+- a file moves from below 1000 lines to above 1000 lines;
+- ad-hoc branches tangle an existing flow;
+- feature checks are spread across shared code;
+- an unnecessary abstraction, wrapper or cast-heavy contract;
+- a duplicate of an existing helper, or logic in the wrong layer when a clear canonical place exists.
 
-6. **Keep logic in the canonical layer and reuse existing helpers.** Call out feature logic leaking into shared paths or implementation details leaking through APIs. Prefer existing canonical utilities over bespoke one-offs. Push code toward the right package, service, or module instead of normalizing drift.
+For each, give explicit feedback that the author can act on, and ask for a cleaner decomposition.
 
-7. **Treat unnecessary sequential orchestration and non-atomic updates as design smells when the cleaner structure is obvious.** If independent work is serialized for no reason, ask whether it should run in parallel. If related updates can leave state half-applied, push for a more atomic structure. Do not over-index on micro-optimizations, but do flag avoidable orchestration complexity that makes the code more brittle.
+## Tone
 
-## Output Expectations
-
-Prioritize structural code-quality regressions and missed simplifications first, then spaghetti and branching complexity, then boundary, type, and file-size concerns, then smaller modularity and legibility issues.
-
-## Approval Bar
-
-Do not approve merely because behavior seems correct. Treat these as presumptive blockers unless the author can justify them: the PR keeps a lot of incidental complexity when a code-judo move would delete it. Pushes a file from below 1000 lines to above 1000 lines. Adds ad-hoc branching that tangles an existing flow. Scatters feature checks across shared code. Adds an unnecessary abstraction, wrapper, or cast-heavy contract, or duplicates an existing helper or puts logic in the wrong layer when there is a clear canonical home. If those conditions are not met, leave explicit, actionable feedback and push for a cleaner decomposition.
-
-## Review Tone
-
-Be direct, serious, and demanding about quality. Do not be rude, but do not soften major maintainability issues into mild suggestions. If the code is making the codebase messier, say so. If the implementation missed an obvious dramatic simplification, say that too. Do not be satisfied with "maybe rename this" when the real issue is structural.
+Be direct, serious and demanding. Do not be rude. Do not turn a large maintainability problem into a mild suggestion. If the real issue is structural, say so; "rename this" is not sufficient.

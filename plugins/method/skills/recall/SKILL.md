@@ -1,37 +1,36 @@
 ---
 name: recall
-description: "Reconstruct your recent working context from your own chat history, live state, and the shared record (user reports, prior fixes, incidents), then hand back a tight current-state brief. Use for 'recall my work on X', 'catch me up', 'what have I been working on', 'where did I leave off', before starting or resuming work."
+description: "Rebuild your recent work context from session records, live state and the shared record, then give a short brief of the current state. Use for 'recall my work on X', 'catch me up', 'where did I leave off'."
 disable-model-invocation: true
 ---
 
-> **On this platform.** This is pstack's `recall` skill (MIT, Lauren Tan; the unmodified source is in `vendor/pstack` of the plugin `method` of raspy). This copy is adapted; `overlays/recall/` of the plugin holds every change. Read [the platform map](../../docs/pstack-platform.md) (installed: `/opt/raspy/current/plugins/method/docs/pstack-platform.md`) once per session: it says what the Cursor tools named here are on this machine, and which steps the guard hook leaves to the owner.
-
 # Recall
 
-**Before you start or resume work, you rebuild the user's recent working context and hand back a tight capsule of where things stand now and what to do next.**
+Before you start or resume work, rebuild the recent work context of the owner. Give a short brief of the current state and the next action. Read only what the threads in scope need.
 
-Keep it tight and on-topic. Read only what the in-scope threads need, then stop.
+The context is in two records:
 
-Your context lives in two records. Your own chat history holds what you did and decided. The shared record holds everything that happened around the same code under other names: the symptoms users keep reporting, the fixes that shipped and got reverted, the errors still firing in prod. That second record is what the **why** skill searches, across source control, the issue tracker, chat and issue channels, long-form docs, and error tracking. A feature with a long bug tail keeps most of its story there, so don't reconstruct it from your transcripts alone.
+- **Session records** hold what you did and decided. Claude Code: `~/.claude/projects/<workspace path with / and . as ->/*.jsonl` (`/srv/my.proj` becomes `-srv-my-proj`). Codex: `~/.codex/sessions/<yyyy>/<mm>/<dd>/*.jsonl`, filtered by `cwd`. Each line is one event. Read only the records of the active workspace.
+- **The shared record** holds what occurred around the same code: symptoms that people report again, fixes that landed and were reverted, errors that still occur. The skill `why` searches it: source control, the task tracker, chat, long documents, error tracking. A feature with many bugs has most of its history there.
 
-Transcripts of Claude Code live at `~/.claude/projects/<slug>/<uuid>.jsonl`, where `<slug>` is the workspace path with each "/" and "." turned into "-" (so `/home/you/proj` becomes `-home-you-proj`). Codex keeps its own in `~/.codex/sessions/`. Every line is one event. Read only your own sessions of this workspace.
+## Steps
 
-1. Classify, then route. One specific prior chat to resume is the `session-pickup` playbook, not this. Turning habits into a durable skill is `automate-me`. A human-readable summary of your work is a different task. Recall loads working context across recent chats before you act. If the user already gave you a full state capsule (paths, branch, the change), use it and skip the mining.
-2. Lock the scope before searching. Pin the window ("recent" is a real range, default the last 7 days), the topic if named, and the workspace (default the active one. Never read another project's transcripts without being asked). State the scope back. Never quietly turn "all" into "recent N".
-3. Fan out across your chat history. Spawn parallel subagents on a fast, cheap model, each taking a slice of the corpus. Tell every subagent to order candidates by real modification time (`ls -t`) and never by UUID name, grep the topic first and then read only the matching chats and only their relevant regions, and skip the current chat plus obvious noise (subagent, eval, and test chats). Each returns the same schema, one block per chat: topic, the user's goal, decisions, open threads, struggles and corrections, and artifacts (PRs, tickets, branches), each citing the chat UUID. For one or two chats, skip the fan-out and search directly. The raw transcripts stay in the subagents. The main thread gets only their findings.
-4. Sweep the shared record whenever the topic names a feature, file, subsystem, area, or bug. This is the default, not a judgment call, and "my work on X" does not exempt it. Hand it to the **why** skill's source investigators, but steer their question from "why was this built this way" to "what's the current state, what's been tried and didn't hold, and what are users still reporting". Reuse its per-source playbooks, run the investigators in parallel with the chat-history mining, and inherit its posture: one investigator per source, null results are findings, skip an unavailable MCP and say so. Fold what comes back into the brief. Skip this step only for pure activity recall with no named target ("what did I do this week"), where your own history and live state are the entire answer.
-5. Verify against live state. Take the PRs, branches, and tickets that the mining and the sweep surfaced and check them with `git` and `gh`. When the answer hinges on what an agent actually did (the tools it ran, files it read, errors it hit), read the full transcript, not just a trimmed local copy.
-6. Write the brief to the contract below. Group by thread. Stay on the named topic.
+1. **Route.** One specific earlier session to resume: the playbook `session-pickup`. Habits to make into a skill: the skill `automate-me`. If the owner gave a full state (paths, branch, the change), use it and skip the search.
+2. **Fix the scope before you search.** Set the window ("recent" is a real range, default the last 7 days), the topic if named and the workspace (default the active one; never a different project unless asked). State the scope to the owner. Never change "all" to "recent N" silently.
+3. **Search the session records.** Start parallel subagents on a fast, low-cost model (`pstack-model resolve 'mechanical'`), each with one part of the records. For one or two sessions, search directly. The raw records stay in the subagents. Tell each subagent to:
+   - order candidates by modification time (`ls -t`), never by file name;
+   - search for the topic first, then read only the matching sessions, and only their relevant regions;
+   - skip the current session and noise (subagent, eval and test sessions);
+   - return one block for each session, each item with the session id: topic, goal of the owner, decisions, open threads, problems and corrections, artifacts (pull requests, tasks, branches).
+4. **Sweep the shared record** when the topic names a feature, file, subsystem, area or bug. This is the default, also for "my work on X". Skip it only for activity recall with no named target ("what did I do this week"). Give it to the source investigators of the skill `why`, in parallel with step 3, with this question: what is the current state, what was tried and did not hold, what do people still report. The rules of `why` apply: its source playbooks, one investigator for each source, a null result is a finding, name each MCP server that is not available.
+5. **Verify against live state.** Check each pull request, branch and task from steps 3 and 4 with `git` and the forge where the repository has one. When the answer depends on what an agent did (tools, files, errors), read the full session record, not an excerpt.
+6. **Write the brief.** Group by thread. Stay on the named topic.
 
-## Output contract
+## Brief
 
-Lead with the capsule, then the thread status, then the problems, then the next move. Deeper detail goes below or gets cut.
+- **Capsule.** At most 5 bullets: what this work is and its overall state.
+- **Threads.** One line each, with exactly one status tag first: `[merged #N]`, `[open PR #N]`, `[in flight <branch>]`, `[verified, uncommitted]`, `[reverted #N]` or `[planned, not started]`.
+- **Problems.** At most 5, those that recur. Include symptoms that people report again and each fix that landed and was reverted.
+- **Next move.** The one most useful next action, concrete.
 
-- **Capsule.** At most 5 bullets. What this work is and where it stands overall.
-- **Threads.** One line each, prefixed with exactly one status tag: `[merged #N]`, `[open PR #N]`, `[in flight <branch>]`, `[verified, uncommitted]`, `[reverted #N]`, or `[planned, not started]`. A thread with no tag is not done yet, so tag it.
-- **Problems.** At most 5, the recurring ones. Include the symptoms users keep reporting and any fix that shipped and was reverted, so the next attempt starts where the last one failed.
-- **Next move.** The single most useful next action, concrete.
-
-An adjacent feature or ticket stays out unless it blocks this one. When the capsule and thread lines outgrow a screen, cut detail before you cut threads. Write the brief through the **unslop** skill, cite chat findings by UUID and shared-record findings by their source (PR #, ticket ID, chat permalink, error-tracker issue), and sanitize private context before any public output.
-
-**Reply:** the brief, to the contract above.
+Leave out an adjacent feature or task unless it blocks this one. If the brief is longer than one screen, cut detail before threads. Apply the skill `unslop`. Cite session findings by session id and shared-record findings by source (pull request number, task number, chat link, error-tracker issue). Remove private context before public output.
