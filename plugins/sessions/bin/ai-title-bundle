@@ -11,7 +11,10 @@ With --client the installer also carries the other portable rules, so local agen
 machine (the laptop) follow the same rules as the server: the STE writing standard
 (ste100.md of the session entry, in its ste100 markers), the commit rule, the rule that engineering on a
 platform repository runs on the server over SSH, the Claude Code PreToolUse guard
-(hooks/pre-tool-use-guard.sh) and the global git hooks (hooks/git, through core.hooksPath). It
+(hooks/pre-tool-use-guard.sh) and the global git hooks (hooks/git, through core.hooksPath). Where the
+home has a folder ~/.gemini, Antigravity gets the same guard: the named hook raspy-guard in
+~/.gemini/config/hooks.json (hooks/antigravity-hooks.json, with the wrapper hooks/antigravity-guard.py) and the
+deny entries of hooks/antigravity-deny.json in ~/.gemini/antigravity-cli/settings.json, for the command agy. It
 leaves out what needs the server: raspy-loop, the /opt release, the platform skills and the accounts.
 It does not change Codex sandbox or approval settings, or any credential.
 
@@ -45,7 +48,8 @@ except ImportError:
 
 # Paths in the plugin rules.
 CLIENT_FILES = ('hooks/pre-tool-use-guard.sh', 'hooks/guard_git.py', 'hooks/guard_files.py', 'lib/raspy_rules/tiers.py',
-                'hooks/git/commit-msg', 'hooks/git/pre-push')
+                'hooks/git/commit-msg', 'hooks/git/pre-push',
+                'hooks/antigravity-guard.py', 'hooks/antigravity-hooks.json', 'hooks/antigravity-deny.json')
 # Files of the personal session entry, in the folder that RASPY_SESSION_ENTRY names.
 ENTRY_VARIABLE = 'RASPY_SESSION_ENTRY'
 OWNER_WORDS_FILE = 'owner-words.md'
@@ -83,6 +87,9 @@ OTHER = (TITLE_BEGIN, TITLE_END) if CLIENT else (CLIENT_BEGIN, CLIENT_END)
 STE_BEGIN = '<!-- ste100: begin'
 STE_END = '<!-- ste100: end -->'
 GUARD = 'pre-tool-use-guard.sh'
+ANTIGRAVITY_KEY = 'raspy-guard'
+ANTIGRAVITY_HOOKS = '.gemini/config/hooks.json'
+ANTIGRAVITY_SETTINGS = '.gemini/antigravity-cli/settings.json'
 MARK = 'raspy-naming/hooks/'
 HOME = Path.home()
 PREFIX = HOME / '.local/share/raspy-naming'
@@ -222,6 +229,58 @@ def has_guard(settings):
                for g in groups for h in g.get('hooks', []))
 
 
+def antigravity_wanted():
+    """The named hook of the guard with the wrapper of this install, and the deny entries for agy."""
+    entry = json.loads((PREFIX / 'hooks/antigravity-hooks.json').read_text())[ANTIGRAVITY_KEY]
+    group = entry['PreToolUse'][0]
+    hook = dict(group['hooks'][0], command=hook_command('antigravity-guard.py'))
+    deny = json.loads((PREFIX / 'hooks/antigravity-deny.json').read_text())['deny']
+    return dict(entry, PreToolUse=[dict(group, hooks=[hook])]), deny
+
+
+def antigravity_files():
+    """(path, data, problem) for the hook file and the settings of agy: the problem is None when the file has the
+    part of this install. Data is None for a file that cannot be read."""
+    hook, deny = antigravity_wanted()
+    out = []
+    for path in (HOME / ANTIGRAVITY_HOOKS, HOME / ANTIGRAVITY_SETTINGS):
+        try:
+            data = json.loads(path.read_text()) if path.exists() else {}
+        except ValueError:
+            data = None
+        if not isinstance(data, dict):
+            out.append((path, None, f'{path}: not a JSON object; left alone'))
+        elif path.name == 'hooks.json':
+            out.append((path, data, None if data.get(ANTIGRAVITY_KEY) == hook else f'{path}: no hook {ANTIGRAVITY_KEY}'))
+        else:
+            permissions = data.get('permissions', {})
+            have = permissions.get('deny', []) if isinstance(permissions, dict) else None
+            if not isinstance(have, list):
+                out.append((path, None, f'{path}: permissions.deny is not a list; left alone'))
+            else:
+                missing = [entry for entry in deny if entry not in have]
+                out.append((path, data, f'{path}: {len(missing)} deny entries are absent' if missing else None))
+    return out
+
+
+def add_antigravity():
+    """Keep the guard hook and the deny entries of Antigravity; each other hook and setting stays."""
+    hook, deny = antigravity_wanted()
+    notes = []
+    for path, data, problem in antigravity_files():
+        if data is None:
+            notes.append(problem)
+        elif problem and path.name == 'hooks.json':
+            data[ANTIGRAVITY_KEY] = hook
+            write(path, json.dumps(data, indent=2) + '\n')
+        elif problem:
+            permissions = data.setdefault('permissions', {})
+            have = permissions.get('deny', [])
+            permissions['deny'] = have + [entry for entry in deny if entry not in have]
+            write(path, json.dumps(data, indent=2) + '\n')
+    return notes
+
+
 def trust_codex():
     sys.path.insert(0, str(PREFIX / 'lib'))
     try:
@@ -239,7 +298,7 @@ def install():
     for rel, data in FILES.items():
         dest = PREFIX / rel
         write(dest, base64.b64decode(data).decode())
-        if rel.startswith(('hooks/', 'bin/')):
+        if rel.startswith(('hooks/', 'bin/')) and not rel.endswith('.json'):
             dest.chmod(0o755)
     notes = []
     if CLIENT:
@@ -248,6 +307,8 @@ def install():
         if STE:
             notes += [add_ste(path) for path in prompt_files()]
         notes.append(set_git_hooks())
+        if (HOME / '.gemini').is_dir():
+            notes += add_antigravity()
     for home in claude_homes():
         notes.append(add_hooks(home / 'settings.json', ('SessionStart', 'UserPromptSubmit', 'Stop', 'PostToolUse'), 'session-title.py'))
         add_rule(home / 'CLAUDE.md')
@@ -297,6 +358,8 @@ def status():
                 problems.append(f'{path}: no STE block in ste100 markers, or a different one')
         if git_hooks_path() != str(PREFIX / 'hooks/git'):
             problems.append(f'git core.hooksPath is {git_hooks_path()}, not {PREFIX / "hooks/git"}')
+    if CLIENT and (HOME / '.gemini').is_dir():
+        problems += [problem for _path, _data, problem in antigravity_files() if problem]
     for line in problems:
         print(line)
     if not problems:

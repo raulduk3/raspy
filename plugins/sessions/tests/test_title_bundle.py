@@ -191,6 +191,49 @@ class ClientBundle(unittest.TestCase):
         self.assertEqual(self.git_global('--get', 'core.hooksPath').stdout.strip(), str(self.prefix / 'hooks/git'))
         self.assertEqual(self.run_installer('status').returncode, 0)
 
+    def test_a_home_with_antigravity_gets_the_guard_hook_and_the_deny_list(self):
+        hooks = self.home / '.gemini/config/hooks.json'
+        settings = self.home / '.gemini/antigravity-cli/settings.json'
+        other = {'PostToolUse': [{'matcher': 'run_command', 'hooks': [{'command': './lint.sh'}]}]}
+        hooks.parent.mkdir(parents=True)
+        hooks.write_text(json.dumps({'lint-checker': other}))
+        settings.parent.mkdir(parents=True)
+        settings.write_text(json.dumps({'toolPermission': 'strict', 'permissions': {'deny': ['command(sudo)']}}))
+        self.assertEqual(self.run_installer().returncode, 0)
+        data = json.loads(hooks.read_text())
+        self.assertEqual(data['lint-checker'], other)
+        hook, = data['raspy-guard']['PreToolUse'][0]['hooks']
+        wrapper = self.prefix / 'hooks/antigravity-guard.py'
+        self.assertEqual(hook['command'], f"python3 '{wrapper}'")
+        self.assertEqual(data['raspy-guard']['PreToolUse'][0]['matcher'], 'run_command')
+        agy = json.loads(settings.read_text())
+        self.assertEqual(agy['toolPermission'], 'strict')
+        self.assertEqual(agy['permissions']['deny'][0], 'command(sudo)')
+        self.assertIn('command(git push --force)', agy['permissions']['deny'])
+        self.assertIn('command(gh pr merge)', agy['permissions']['deny'])
+        # The installed wrapper runs the installed guard, with no platform on the machine.
+        call = {'toolCall': {'name': 'run_command', 'args': {'CommandLine': 'git push --force origin x'}},
+                'cwd': str(self.tmp)}
+        done = subprocess.run(['python3', str(wrapper)], input=json.dumps(call), env=self.env, capture_output=True,
+                              text=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        answer = json.loads(done.stdout)
+        self.assertEqual(answer['decision'], 'deny')
+        self.assertTrue(answer['reason'].startswith('raspy guard:'), answer)
+        before = (hooks.read_bytes(), settings.read_bytes())
+        self.assertEqual(self.run_installer().returncode, 0)
+        self.assertEqual((hooks.read_bytes(), settings.read_bytes()), before)       # a second run changes nothing
+        self.assertEqual(self.run_installer('status').returncode, 0)
+        hooks.write_text(json.dumps({'lint-checker': other}))
+        status = self.run_installer('status')
+        self.assertEqual(status.returncode, 1)
+        self.assertIn(f'{hooks}: no hook raspy-guard', status.stdout)
+
+    def test_a_home_with_no_antigravity_gets_no_file_of_it(self):
+        self.assertEqual(self.run_installer().returncode, 0)
+        self.assertFalse((self.home / '.gemini').exists())
+        self.assertEqual(self.run_installer('status').returncode, 0)
+
     def test_the_older_names_of_the_two_variables_are_not_read(self):
         made = bundle(self, '--client', entry=False, DEV_PLATFORM_SERVER_HOST='older-host',
                       DEV_PLATFORM_SESSION_ENTRY=str(entry_folder(self)))
