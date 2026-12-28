@@ -1,0 +1,14 @@
+{
+  "_comment": "Deny entries for the command agy of Antigravity. `ai-guardrails install` adds each entry to permissions.deny in ~/.gemini/antigravity-cli/settings.json of a home; it keeps each other setting. An entry matches the first words of a command, word by word, so a folder option and an unlisted form do not match. The list is the same in each repository, so agy cannot push main at tier 1. The app keeps its rules in its own settings and the IDE has no documented deny list: the hook (hooks/antigravity-hooks.json) is their guard.",
+  "deny": [
+    "command(git push --force)",
+    "command(git push -f)",
+    "command(git push --force-with-lease)",
+    "command(git push origin main)",
+    "command(git push origin master)",
+    "command(git push origin develop)",
+    "command(git push --no-verify)",
+    "command(git commit --no-verify)",
+    "command(gh pr merge)"
+  ]
+}

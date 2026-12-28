@@ -1,0 +1,17 @@
+{
+  "_comment": "Antigravity pre-tool hook for shell commands. Checked against agy 1.6.4 and the hook document of Antigravity (2026-12-27). The file has the shape of ~/.gemini/config/hooks.json, which the app, the IDE and the command agy read: each top-level key is one named hook. `ai-guardrails install` keeps the key raspy-guard in that file of a home, with the wrapper at the stable path of the plugin; it keeps each other key. The wrapper prints the deny answer of Antigravity when the command guard refuses. Antigravity ignores a hook that fails, so hooks/antigravity-deny.json and the Git hooks stay as the second layer.",
+  "raspy-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${RASPY_HOME:-/opt/raspy/current}/plugins/rules/hooks/antigravity-guard.py",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

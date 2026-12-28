@@ -25,6 +25,13 @@ What a home gets, all pointing into the activated release so an activation updat
         the release). The values and the words are an include for Claude and the text for the others.
   ~/.pi/agent/settings.json            when ~/.pi/agent exists: pi/seat-guard.mjs of the plugin rules in
         its extensions list (the other keys and extensions stay)
+  ~/.gemini/AGENTS.md, ~/.gemini/config/skills   the owner: Antigravity (the app, the IDE and the command agy) reads
+        the rules file of Codex through a link, and the shared agents folder through a link. A skills folder of its
+        own gets a link per skill
+  ~/.gemini/config/hooks.json          the owner: the named hook raspy-guard of hooks/antigravity-hooks.json of the
+        plugin rules: the guard of each shell command of Antigravity (each other hook stays)
+  ~/.gemini/antigravity-cli/settings.json   the owner: each entry of hooks/antigravity-deny.json in permissions.deny,
+        for the command agy (each other setting stays)
   global core.hooksPath                hooks/git of the plugin rules (pre-push, commit-msg), only when
         it is unset or already points into a platform install; a value of its own is left alone
   ~/.claude/settings.json              the hooks of Claude Code of the plugin rules with RASPY_HOOKS=settings, only
@@ -112,6 +119,15 @@ TITLE_EVENTS = ('SessionStart', 'UserPromptSubmit', 'PostToolUse', 'Stop')
 GUARD_SCRIPT = 'pre-tool-use-guard.sh'
 CODEX_HOOKS = 'hooks/codex-hooks.json'
 GUARD_EVENT = 'PreToolUse'
+# Antigravity: the files of its home that this module keeps, and their sources in this plugin.
+ANTIGRAVITY_RULES = '.gemini/AGENTS.md'
+ANTIGRAVITY_SKILLS = '.gemini/config/skills'
+ANTIGRAVITY_HOOK_FILE = '.gemini/config/hooks.json'
+ANTIGRAVITY_SETTINGS = '.gemini/antigravity-cli/settings.json'
+ANTIGRAVITY_HOOKS = 'hooks/antigravity-hooks.json'
+ANTIGRAVITY_GUARD = 'antigravity-guard.py'
+ANTIGRAVITY_DENY = 'hooks/antigravity-deny.json'
+ANTIGRAVITY_KEY = 'raspy-guard'
 
 
 def _ours(target):
@@ -151,29 +167,33 @@ def wanted_skills(release, role=None):
     return chosen
 
 
+def _link_into(base, skills, notes):
+    """Make one link for each skill in one skill folder, and remove a platform link whose skill is not wanted."""
+    base.mkdir(parents=True, exist_ok=True)
+    for name, folder in skills.items():
+        path = base / name
+        if path.is_symlink():
+            if os.readlink(path) == str(folder):
+                continue
+            if not _ours(os.readlink(path)):
+                notes.append(f'{path}: a link of its own; left alone')
+                continue
+            path.unlink()
+        elif path.exists():
+            notes.append(f'{path}: a folder of its own; left alone')
+            continue
+        path.symlink_to(folder)
+    for path in base.iterdir():
+        if path.is_symlink() and _ours(os.readlink(path)) and path.name not in skills:
+            path.unlink()              # a platform skill that is gone, or another role's
+
+
 def link_skills(home, release, role=None):
     """Make each skill folder a link into the release; returns notes for what was left alone."""
     notes = []
     skills = wanted_skills(release, role)
     for rel in SKILL_DIRS:
-        base = home / rel
-        base.mkdir(parents=True, exist_ok=True)
-        for name, folder in skills.items():
-            path = base / name
-            if path.is_symlink():
-                if os.readlink(path) == str(folder):
-                    continue
-                if not _ours(os.readlink(path)):
-                    notes.append(f'{path}: a link of its own; left alone')
-                    continue
-                path.unlink()
-            elif path.exists():
-                notes.append(f'{path}: a folder of its own; left alone')
-                continue
-            path.symlink_to(folder)
-        for path in base.iterdir():
-            if path.is_symlink() and _ours(os.readlink(path)) and path.name not in skills:
-                path.unlink()              # a platform skill that is gone, or another role's
+        _link_into(home / rel, skills, notes)
     for rel in OLD_SKILL_DIRS:
         base = home / rel
         for path in sorted(base.iterdir()) if base.is_dir() else []:
@@ -408,6 +428,151 @@ def codex_guard_status(home):
     if len(found) > 1:
         return f'{path}: {len(found)} hooks name the guard script; one is correct ({target})'
     return None
+
+
+def _same_place(path, target):
+    """True when the path is, or links to, the target."""
+    try:
+        return path.resolve() == target.resolve()
+    except OSError:
+        return False
+
+
+def _link_beside(path, target):
+    """Make the path a relative link to the target, which is in the same home."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.symlink_to(os.path.relpath(target, path.parent))
+
+
+def antigravity_own_skills(home):
+    """The skills folder of Antigravity when it is a real folder of its own, which gets a link per skill. None
+    when the folder is absent or is a link: Antigravity then reads the shared agents folder, or a folder that the
+    owner chose."""
+    path = home / ANTIGRAVITY_SKILLS
+    return path if path.is_dir() and not path.is_symlink() else None
+
+
+def antigravity_links(home, release):
+    """Give Antigravity the rules file of Codex and the platform skills. A file, a folder or a link of the owner
+    in these places stays, with a note."""
+    notes = []
+    rules, target = home / ANTIGRAVITY_RULES, home / '.codex/AGENTS.md'
+    if not rules.exists() and not rules.is_symlink():
+        _link_beside(rules, target)
+    elif not _same_place(rules, target):
+        notes.append(f'{rules}: a file of its own; left alone (the rules of the platform are in {target})')
+    skills, shared = home / ANTIGRAVITY_SKILLS, home / SKILL_DIRS[1]
+    if not skills.exists() and not skills.is_symlink():
+        _link_beside(skills, shared)
+    elif antigravity_own_skills(home) is not None:
+        _link_into(skills, wanted_skills(release), notes)
+    elif not _same_place(skills, shared):
+        notes.append(f'{skills}: a link of its own; left alone (the skills of the platform are in {shared})')
+    return notes
+
+
+def antigravity_guard_hook():
+    """The named hook for the hook file of Antigravity: the entry of hooks/antigravity-hooks.json, with the
+    wrapper at the stable path of this plugin."""
+    entry = json.loads((PLUGIN / ANTIGRAVITY_HOOKS).read_text())[ANTIGRAVITY_KEY]
+    group = entry[GUARD_EVENT][0]
+    hook = dict(group['hooks'][0], command=shlex.quote(str(PLUGIN / 'hooks' / ANTIGRAVITY_GUARD)))
+    return dict(entry, **{GUARD_EVENT: [dict(group, hooks=[hook])]})
+
+
+def antigravity_deny_entries():
+    return list(json.loads((PLUGIN / ANTIGRAVITY_DENY).read_text())['deny'])
+
+
+def _json_object(path):
+    """The object of a JSON file; an absent file is an empty object. Raises ValueError with the reason."""
+    try:
+        data = json.loads(path.read_text()) if path.exists() else {}
+    except ValueError:
+        raise ValueError('not valid JSON') from None
+    if not isinstance(data, dict):
+        raise ValueError('unexpected shape')
+    return data
+
+
+def _write_json(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + '.new')
+    tmp.write_text(json.dumps(data, indent=2) + '\n')
+    os.replace(tmp, path)
+
+
+def antigravity_hook(home, release):
+    """Keep the named hook of the guard in the hook file of Antigravity (each other hook stays)."""
+    path = home / ANTIGRAVITY_HOOK_FILE
+    wanted = antigravity_guard_hook()
+    try:
+        data = _json_object(path)
+    except ValueError as error:
+        return [f'{path}: {error}; left alone (add the hook {ANTIGRAVITY_KEY} of {PLUGIN / ANTIGRAVITY_HOOKS})']
+    if data.get(ANTIGRAVITY_KEY) != wanted:
+        data[ANTIGRAVITY_KEY] = wanted
+        _write_json(path, data)
+    return []
+
+
+def antigravity_deny_list(path):
+    """The data of the settings file of agy and its deny list. Raises ValueError with the reason."""
+    data = _json_object(path)
+    permissions = data.get('permissions', {})
+    if not isinstance(permissions, dict) or not isinstance(permissions.get('deny', []), list):
+        raise ValueError('unexpected shape')
+    return data, permissions.get('deny', [])
+
+
+def antigravity_deny(home, release):
+    """Keep each deny entry of the platform in the settings of agy (each other setting and entry stays)."""
+    path = home / ANTIGRAVITY_SETTINGS
+    try:
+        data, deny = antigravity_deny_list(path)
+    except ValueError as error:
+        return [f'{path}: {error}; left alone (add the entries of {PLUGIN / ANTIGRAVITY_DENY} to permissions.deny)']
+    missing = [entry for entry in antigravity_deny_entries() if entry not in deny]
+    if missing:
+        data.setdefault('permissions', {})['deny'] = deny + missing
+        _write_json(path, data)
+    return []
+
+
+def antigravity(home, release):
+    """Equip Antigravity in the home of the owner: the rules, the skills, the guard hook and the deny list."""
+    return antigravity_links(home, release) + antigravity_hook(home, release) + antigravity_deny(home, release)
+
+
+def antigravity_status(home, release):
+    """The problems of the files of Antigravity, one line each."""
+    out = []
+    rules, target = home / ANTIGRAVITY_RULES, home / '.codex/AGENTS.md'
+    if not _same_place(rules, target):
+        out.append(f'{rules}: not the rules file of the platform ({target})')
+    skills, shared = home / ANTIGRAVITY_SKILLS, home / SKILL_DIRS[1]
+    if antigravity_own_skills(home) is not None:
+        for name, folder in wanted_skills(release).items():
+            path = skills / name
+            if not (path.is_symlink() and os.readlink(path) == str(folder)):
+                out.append(f'{path}: not linked to {folder}')
+    elif not _same_place(skills, shared):
+        out.append(f'{skills}: not the skills of the platform ({shared})')
+    path = home / ANTIGRAVITY_HOOK_FILE
+    try:
+        if _json_object(path).get(ANTIGRAVITY_KEY) != antigravity_guard_hook():
+            out.append(f'{path}: no hook {ANTIGRAVITY_KEY}, or a different one ({PLUGIN / ANTIGRAVITY_HOOKS})')
+    except ValueError as error:
+        out.append(f'{path}: {error}; the hook {ANTIGRAVITY_KEY} cannot be read')
+    path = home / ANTIGRAVITY_SETTINGS
+    try:
+        _data, deny = antigravity_deny_list(path)
+        missing = [entry for entry in antigravity_deny_entries() if entry not in deny]
+        if missing:
+            out.append(f'{path}: {len(missing)} deny entries of the platform are absent ({PLUGIN / ANTIGRAVITY_DENY})')
+    except ValueError as error:
+        out.append(f'{path}: {error}; the deny list cannot be read')
+    return out
 
 
 def pi_title_extension(home, release):
@@ -669,6 +834,8 @@ def install(home, release, role=None, values=None):
     for path, kind in prompt_files(home):
         write_block(path, block(kind, release, values))
     notes += pi_guard(home, release)
+    if not role:
+        notes += antigravity(home, release)      # after the prompt files: the rules of Antigravity are a link to one
     notes += hooks_setting(home, release)
     notes += claude_hooks(home)
     return notes
@@ -717,6 +884,8 @@ def status(home, release, role=None, values=None):
         out.append(f'{config_file(home)}: core.hooksPath is not set (the platform hooks are {wanted})')
     elif current != wanted:
         out.append(f'{config_file(home)}: core.hooksPath is {current}, not {wanted}')
+    if not role:
+        out += antigravity_status(home, release)
     out += claude_hooks_status(home)
     return out
 
