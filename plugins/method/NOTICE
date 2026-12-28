@@ -13,7 +13,8 @@ The scripts of the skill statechart are a copy. Two local variables of one file 
     Source:  https://github.com/mattpocock/skills
     Commit:  a4351dd7ce7ab86cc94a183efb05abaccbae2470
     Copyright (c) 2026 Matt Pocock
-    Used for: the skill grill of the plugin spec, and the comparison in docs/skill-map.tsv
+    Used for: the skill grill of the plugin spec, the skill perfect-docs, parts of the skills intake, interrogate and teach and
+              of the playbooks bug-fix and authoring-a-skill, and the comparison in docs/skill-map.tsv
 
 The license text of both sets follows. It applies to the parts that come from them.
 

@@ -1,6 +1,6 @@
 # The method of raspy
 
-The plugin `method` holds the engineering method of the platform: 33 skills. `/raspy` is the front door
+The plugin `method` holds the engineering method of the platform: 34 skills. `/raspy` is the front door
 for one engineering change that needs rigor. Its playbooks, the principles and the other skills are the
 same for each client, each agent and each seat. The skills are adapted from pstack by Lauren Tan and from
 the skills of Matt Pocock (both MIT, see `NOTICE`) and are written for this platform.

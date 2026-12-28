@@ -26,6 +26,18 @@ Review whether the code achieves this intent well. Do NOT question the intent. A
 
 {CODE_QUALITY_CONTENTS}
 
+## Standards
+
+{STANDARDS}
+
+Report each break of a written rule. Cite the file and the rule. Skip a rule that a check enforces.
+
+## Specification
+
+{SPECIFICATION}
+
+Report a requirement that is missing, partial or wrong, and behavior that nobody asked for. Quote the line.
+
 ## Instructions
 
 Apply each relevant lens of the rubric and of the code-quality lens. Do not force a lens that does not apply.
@@ -36,9 +48,10 @@ For each finding, give:
    - `critical`: causes bugs, data loss, security issues or broken behavior
    - `warning`: a design, maintainability or correctness concern that is not broken now but will cost later
    - `nit`: style, naming, small improvement
-2. **Finding**: the problem in concrete terms, with specific lines or functions.
-3. **Evidence**: why this is a problem. Show the reasoning.
-4. **Suggestion** (optional): a concrete alternative, only if you have one.
+2. **Axis**: `code` | `standards` | `specification`
+3. **Finding**: the problem in concrete terms, with specific lines or functions.
+4. **Evidence**: why this is a problem. Show the reasoning.
+5. **Suggestion** (optional): a concrete alternative, only if you have one.
 
 A good finding:
 
@@ -57,6 +70,7 @@ Return a structured list. Zero findings is a valid result: say "no findings" and
 ## Findings
 
 ### 1. [Severity] Short title
+**Axis**: code, standards or specification
 **Location**: file:line or function name
 **Finding**: What's wrong
 **Evidence**: Why this matters

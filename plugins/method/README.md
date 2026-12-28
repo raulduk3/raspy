@@ -1,6 +1,6 @@
 # method
 
-The engineering method of the platform: 33 skills that raspy owns. The skill `/raspy` is the front door. It routes an engineering task to a playbook, and the playbooks use the other skills and the skill `principles`.
+The engineering method of the platform: 34 skills that raspy owns. The skill `/raspy` is the front door. It routes an engineering task to a playbook, and the playbooks use the other skills and the skill `principles`.
 
 The skills are adapted from pstack by Lauren Tan and from the skills of Matt Pocock. Each skill is written for the tools, the commands and the source control tiers of this platform, so an agent acts on a skill with no page that translates it. The page [docs/method.md](docs/method.md) says how the parts connect.
 
@@ -10,7 +10,7 @@ The tools need Python 3. They use no package outside the standard library. One s
 
 | Part | What it does |
 | --- | --- |
-| `skills/` | The 33 skills. A person starts a skill with `/<name>` (in Codex `$<name>`, in Pi `/skill:<name>`). Two skills have no flag that stops a start by the model: `unslop` and `typescript-best-practices`. A skill with the flag also has `agents/openai.yaml`, the same setting for Codex, which does not read the flag. |
+| `skills/` | The 34 skills. A person starts a skill with `/<name>` (in Codex `$<name>`, in Pi `/skill:<name>`). Two skills have no flag that stops a start by the model: `unslop` and `typescript-best-practices`. A skill with the flag also has `agents/openai.yaml`, the same setting for Codex, which does not read the flag. |
 | `skills/raspy/playbooks/` | One file for each kind of task: a feature, a bug, a refactoring, an investigation and 14 others. |
 | `skills/principles/` | One skill with the 24 principles, one section each. |
 | `bin/raspy-model` | The model resolver. A skill names a tier of model (`judgment-max`, `implementation-xhigh`) and not a product. The resolver turns a role or a tier into one model and one effort for a runtime. |

@@ -130,6 +130,12 @@ This is the procedure for `decisions=none`, the default.
 6. **Cut tasks** from the spec diff, dependency ordered, each small enough for one worker. Use the
    task backend chosen above; do not hand-write task records when the backend command can create
    and validate them.
+   - Cut vertical slices. Each task goes through every layer that it needs (data, logic, interface,
+     tests) and gives one result that a person can see or a check can prove. Do not cut one task for
+     each layer. Put a cleanup that makes the change easier first, as its own task.
+   - One mechanical change with many callers is the exception. Cut it as add, move and remove: one
+     task adds the new form beside the old, tasks for one folder or package each move the callers,
+     and the last task removes the old form. The check passes after each task.
    - files: `raspy-implement tasks <repo> new "<title>" --scope <prefixes> --depends "#N"|none
      [--labels spec|enhancement|documentation] [--ready]`, run inside the rig worktree; it
      picks the number and writes the file in `docs/tasks/README.md` format.

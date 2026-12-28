@@ -22,6 +22,11 @@ Package the diff or the file contents with the context files that the reviewers 
 
 Write one clear paragraph of intent before you start reviewers. Take it from the message of the owner, the commit messages, the description of the branch (`.worker-pr.md` or a pull request, where one exists) and the code. If you are not sure of the intent, ask the owner.
 
+Collect two more inputs, each its own axis:
+
+- **Standards**: the files that say how code is written here (`AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, a style file).
+- **Specification**: the task file or issue and the requirements that it cites. If there is none, write "none"; the reviewers skip that axis.
+
 ## Step 3. Start the reviewers
 
 Start all reviewers in one message, one for each entry of the role `interrogate reviewers`. Add or remove labels to fit the entry count.
@@ -42,7 +47,8 @@ Fill the template in [references/reviewer-prompt.md](references/reviewer-prompt.
 1. the intent;
 2. the diff or the file contents;
 3. the rubric, [references/rubric.md](references/rubric.md);
-4. the code-quality lens, [references/code-quality-review.md](references/code-quality-review.md).
+4. the code-quality lens, [references/code-quality-review.md](references/code-quality-review.md);
+5. the standards and the specification.
 
 Send the same filled template to each reviewer.
 
@@ -86,6 +92,9 @@ For each finding give: the models that raised it, the category, one line of rati
 
 ### Dismissed
 [Rejected findings with a short rationale.]
+
+### Standards and Specification
+[One line for each axis: pass, or its worst finding. Never let a pass on one axis hide a failure on the other.]
 
 ### Agreement Map
 [Where the models agreed, where they diverged, and what that pattern shows.]

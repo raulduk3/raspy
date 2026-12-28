@@ -32,7 +32,7 @@ Triggers:
 - A contested design: the skill `interrogate`, before the work is ready to land.
 - Nontrivial work of many steps: write the throughput checkpoint (playbook `feature`, step 3).
 - Any prose, the reply included: the skill `unslop` and "Writing the reply". Prose for agents also follows the playbook `authoring-a-skill`.
-- Docs, RFCs, readmes, pull request descriptions or commit messages: the skill `technical-writing`.
+- Docs, RFCs, readmes, pull request descriptions or commit messages: the skill `technical-writing`; a set of documents: `perfect-docs`.
 - Before a commit: the skill `simplify` on the diff.
 - Before review: the skill `no-comments`.
 - UI, IDE or CLI work: verify on the matching surface. A UI: the browser tools of the client or the skill `run`. A CLI or TUI: the real terminal or the skill `run`. Reproduce a bug yourself first on the same surface; step 1 of the playbook `bug-fix` gives the one exception.
@@ -124,7 +124,7 @@ When a request fits a line here and no playbook, read that skill and follow it. 
 - Explain: `teach` (a body of work), `bro` (the last message in plain words), `ketchup` (what changed), `method-help` (the method).
 - Shape the request: `sharpen` (deeper), `reframe` (the expert words), `in-your-own-words` (restate the goal).
 - Risk and proof: `blast-radius` (what a change can break), `verification-skill` (prove that an application works), `formal-verification-skill` (a race or an invariant), `statechart` (a TLA+ model or a Lean 4 proof).
-- Learn: `recall` (earlier sessions), `correct` (a repeated mistake), `no-prose` (a check in place of instruction text), `automate-me` (repeated work).
+- Memory: `recall` (earlier sessions), `correct` (a repeated mistake), `no-prose` (a check in place of instruction text), `automate-me` (repeated work).
 - TypeScript: `typescript-best-practices`.
 - Specification: `distill` (a raw record), `spec-lint` (check the text).
 - Projects: `new-repo`, `adopt-repo` (an existing repository), `setup-rig` (a team), `development-workspace` (join existing work).
@@ -141,7 +141,7 @@ When a request fits a line here and no playbook, read that skill and follow it. 
 - `refactoring`: a change of structure that keeps behavior.
 - `prototype`: a throwaway sketch that settles a design decision or an empirical question.
 - `visual-parity`: pixel-exact UI equivalence of two implementations, or a migration of a style system.
-- `authoring-a-skill`: a new or changed SKILL.md.
+- `authoring-a-skill`: a new or changed SKILL.md, AGENTS.md or CLAUDE.md.
 - `eval`: a test of how a skill, structure or prompt change affects agent behavior.
 - `autonomous-run`: one long task, driven to a predicate without a stop.
 - `orchestrate`: a standing project for one coordinator, with few owner turns. Work that one agent can finish in the session goes to `autonomous-run`.

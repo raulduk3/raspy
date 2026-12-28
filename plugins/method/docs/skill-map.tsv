@@ -68,9 +68,9 @@ pstack	reframe	adapted	skill:reframe
 pstack	sharpen	adapted	skill:sharpen	
 pstack	statechart	adapted	skill:statechart	The scripts are a copy without their tests. The owner installs TLC or Lean 4; the script does not. The render reference is not taken.
 pocock	engineering/ask-matt	covered	skill:raspy doc:method/docs/skill-map.tsv	
-pocock	engineering/code-review	partly	skill:interrogate skill:spec-lint skill:development-workspace	No one review has both an axis for the standards of the repository and an axis for the specification.
+pocock	engineering/code-review	covered	skill:interrogate skill:spec-lint skill:development-workspace	
 pocock	engineering/codebase-design	partly	skill:architect skill:principles	The words for a deep module and a seam are not in the method.
-pocock	engineering/diagnosing-bugs	partly	playbook:bug-fix playbook:perf-issue playbook:runtime-forensics skill:principles	The bug playbook has no step that makes the failing case smaller and no rule for tagged logs.
+pocock	engineering/diagnosing-bugs	covered	playbook:bug-fix playbook:perf-issue playbook:runtime-forensics skill:principles	The owner did not want the rule for tagged logs.
 pocock	engineering/domain-modeling	partly	skill:intake skill:grill	A project has a word list in its instruction file and decision records only with decisions=open. There is no glossary file form.
 pocock	engineering/grill-with-docs	new	skill:grill skill:intake	
 pocock	engineering/implement-spec	covered	skill:implement playbook:feature	
@@ -83,14 +83,14 @@ pocock	engineering/retro	covered	skill:reflect
 pocock	engineering/setup-matt-pocock-skills	covered	skill:adopt-repo skill:new-repo	The project record holds the tracker and the layout of the specification.
 pocock	engineering/tdd	covered	skill:tdd skill:principles	The skill of raspy does not ask the owner to confirm the test seams.
 pocock	engineering/to-spec	covered	skill:intake	
-pocock	engineering/to-tickets	covered	skill:intake skill:implement	A task file has its scope and the tasks that it depends on.
+pocock	engineering/to-tickets	covered	skill:intake skill:implement	A task file has its scope and the tasks that it depends on. The tasks are vertical slices.
 pocock	engineering/triage	partly	skill:distill skill:intake	There is no state machine for issues and pull requests from other persons.
 pocock	engineering/wayfinder	partly	skill:intake skill:implement playbook:multi-phase-plan skill:figure-it-out	A goal has task files, not a map of decision tickets.
 pocock	engineering/wizard	not-taken		It writes a script that takes secrets and writes them to files. On this platform a credential does not go through an agent session.
 pocock	in-progress/claude-handoff	covered	playbook:pause-safely playbook:session-pickup skill:implement	
 pocock	in-progress/ea	not-taken		A personal assistant belongs to the personal role of a machine, not to this repository.
 pocock	in-progress/loop-me	new	skill:grill skill:intake	
-pocock	in-progress/perfect-docs	partly	skill:technical-writing	The writing skill sets the structure and the sentences of one document, not the target state of a documentation site.
+pocock	in-progress/perfect-docs	adapted	skill:perfect-docs	
 pocock	in-progress/setup-ts-deep-modules	not-taken	skill:typescript-best-practices	It installs one tool for one language.
 pocock	in-progress/software-factory	covered	skill:implement doc:implement/docs/forge.md	
 pocock	in-progress/writing-beats	not-taken	skill:technical-writing skill:unslop	It is a method for the articles of one author.
@@ -102,7 +102,7 @@ pocock	misc/scaffold-exercises	not-taken		It makes the folders of a course of it
 pocock	productivity/grill-me	new	skill:grill	
 pocock	productivity/grilling	new	skill:grill	
 pocock	productivity/handoff	covered	playbook:pause-safely playbook:session-pickup skill:recall	
-pocock	productivity/teach	partly	skill:teach	The skill of raspy explains a body of work. It keeps no lesson record for one learner.
+pocock	productivity/teach	covered	skill:teach	The lesson record is one file for each topic, not a folder of lessons.
 pocock	productivity/to-questionnaire	new	skill:grill	
 pocock	productivity/wait-what	covered	skill:bro	
-pocock	productivity/writing-for-agents	partly	playbook:authoring-a-skill skill:technical-writing	The playbook says how to write a skill. It has no rules for an instruction file of a repository.
+pocock	productivity/writing-for-agents	covered	playbook:authoring-a-skill skill:technical-writing skill:no-prose	

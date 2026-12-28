@@ -10,7 +10,7 @@ Small tools for work with coding agents (Claude Code, Codex and Pi). Each tool i
 | [`rules`](plugins/rules) | The rules of each agent session. It gives each repository a source control tier, and its guard and Git hooks apply the rules of that tier. It also holds the project record (`raspy-project`) and a classifier for closed questions (`ai-jev`). |
 | [`sessions`](plugins/sessions) | One title format and one index for the sessions of Claude Code, Codex and Pi. It also holds the account resolver with its usage record, and the menu `ai`. |
 | [`implement`](plugins/implement) | One goal on one branch with a team of workers: task files and their schema, the goal forge (`raspy-implement`, `raspy-forge`), new repositories from templates (`new-repo`), and the adoption of an existing repository (the skill `adopt-repo`). |
-| [`method`](plugins/method) | The engineering method: 33 skills of raspy, adapted from pstack by Lauren Tan and from the skills of Matt Pocock, with `/raspy` as the front door. It also holds the model resolver (`raspy-model`). |
+| [`method`](plugins/method) | The engineering method: 34 skills of raspy, adapted from pstack by Lauren Tan and from the skills of Matt Pocock, with `/raspy` as the front door. It also holds the model resolver (`raspy-model`). |
 | [`calc`](plugins/calc) | A calculator for agents: exact arithmetic, an exact solver for integer programs and signed receipts (`raspy-calc`). It also plans the ready tasks of a repository as rounds of work. |
 
 ## Install

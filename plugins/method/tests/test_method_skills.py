@@ -11,8 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 HOME = Path(os.environ.get('RASPY_HOME') or ROOT.parents[1])
 SKILLS = ROOT / 'skills'
 NAMES = ('architect arena automate-me benchmark-checklist blast-radius bro correct figure-it-out formal-verification-skill '
-         'how in-your-own-words interrogate ketchup method-help models no-comments no-prose principles raspy recall reflect '
-         'reframe sharpen show-me-your-work statechart swarm tdd teach technical-writing typescript-best-practices unslop '
+         'how in-your-own-words interrogate ketchup method-help models no-comments no-prose perfect-docs principles raspy recall '
+         'reflect reframe sharpen show-me-your-work statechart swarm tdd teach technical-writing typescript-best-practices unslop '
          'verification-skill why').split()
 # The model starts these two when they fit (decision of the owner, 2026-12-13). A person starts each other skill.
 NO_FLAG = {'unslop', 'typescript-best-practices'}
@@ -44,7 +44,7 @@ def front(path):
 
 class MethodSkills(unittest.TestCase):
     def test_the_skill_folders_are_the_list_and_each_keeps_its_name_and_its_flag(self):
-        self.assertEqual(len(NAMES), 33)
+        self.assertEqual(len(NAMES), 34)
         self.assertEqual(sorted(NAMES), sorted(path.name for path in SKILLS.iterdir()))
         for name in NAMES:
             with self.subTest(skill=name):

@@ -66,7 +66,6 @@ class SkillMap(unittest.TestCase):
         adapted = [row for row in ROWS if row['status'] == 'adapted']
         for row in adapted:
             with self.subTest(upstream=row['upstream']):
-                self.assertEqual(row['source'], 'pstack')
                 self.assertRegex(row['home'], r'^skill:[a-z-]+$')
                 self.assertIn(row['home'].partition(':')[2], SKILLS)
         self.assertEqual(sorted({row['home'].partition(':')[2] for row in adapted}), SKILLS)
