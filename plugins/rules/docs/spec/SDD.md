@@ -388,6 +388,16 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - Each other case exits with 0: a different tool, a file that does not exist, a template, and an input that is no JSON object.
 - `hooks/hooks.json` names the script for the edit tools where the plugin owns the hooks, and `hooks/claude-settings.hooks.json` names it for the managed settings of a machine.
 
+#### SDD-5.23 The guard hook and the deny list of Antigravity
+<!-- id: SDD-5.23 | implements: SRS-GD-42, SRS-GD-43 | code: hooks/antigravity-guard.py, hooks/antigravity-hooks.json, hooks/antigravity-deny.json, lib/raspy_rules/guardrails.py#antigravity_guard_hook, lib/raspy_rules/guardrails.py#antigravity_hook, lib/raspy_rules/guardrails.py#antigravity_deny, lib/raspy_rules/guardrails.py#antigravity_deny_list | tests: tests/test_antigravity.py -->
+
+- `hooks/antigravity-hooks.json` has the shape of `~/.gemini/config/hooks.json`, which the app, the editor and the command `agy` read: each top-level key is one named hook. Its key `raspy-guard` has one `PreToolUse` group with the matcher `run_command`.
+- `antigravity_guard_hook` gives that entry with the wrapper at the stable path of the plugin. `antigravity_hook` writes the key into the hook file of the home when it differs; each other key stays.
+- `hooks/antigravity-guard.py` reads the hook input of Antigravity: the command is `toolCall.args.CommandLine`, and the folder is `toolCall.args.Cwd`, else `cwd`. It gives them to `pre-tool-use-guard.sh` beside it, in the input form of Claude Code.
+- The wrapper always exits with 0 and prints one JSON object: `{"decision": "deny", "reason": ...}` with the last line of the guard for exit code 2, `{}` for exit code 0, and a deny answer when the guard is absent or exits with a different code. It never prints `allow`, which approves the tool with no question to the user.
+- `hooks/antigravity-deny.json` lists the deny entries in the form `command(words)`. `antigravity_deny` adds each absent entry to `permissions.deny` of `~/.gemini/antigravity-cli/settings.json`; `antigravity_deny_list` refuses a file with a different shape.
+- A file that is not a JSON object stays, and the function gives one note.
+
 ## 6. Loop and forge
 
 #### SDD-6.6 The worker brief and the check step
@@ -647,6 +657,15 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - `install` calls `claude_hooks` last, and `status` adds the line of `claude_hooks_status`.
 
 <!-- retired: SDD-13.20 -->
+
+#### SDD-13.21 The rules and the skills of Antigravity
+<!-- id: SDD-13.21 | implements: SRS-SK-52 | code: lib/raspy_rules/guardrails.py#antigravity_links, lib/raspy_rules/guardrails.py#antigravity_own_skills, lib/raspy_rules/guardrails.py#antigravity, lib/raspy_rules/guardrails.py#antigravity_status | tests: tests/test_antigravity.py -->
+
+- `antigravity_links` makes `~/.gemini/AGENTS.md` a relative link to `.codex/AGENTS.md` of the home, and `~/.gemini/config/skills` a relative link to `.agents/skills` of the home, when the place is empty.
+- A place that already is, or links to, its target stays. A different file or link stays also, with one note.
+- `antigravity_own_skills` gives the skills folder when it is a real folder; `antigravity_links` then makes one link for each skill in it, with the function that fills the other skill folders.
+- `antigravity` runs the links, the guard hook and the deny list (SDD-5.23). `install` calls it after the prompt files, for a home with no role only.
+- `antigravity_status` gives one line for each part that is absent or different, and `status` adds these lines for a home with no role.
 
 ## 14. Release and machine
 

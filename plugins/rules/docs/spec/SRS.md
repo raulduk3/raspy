@@ -497,6 +497,25 @@ The reasons:
 - Verified by: The file rule tests run the guard with an existing file, a new file, a template and a public key, and they read the two hook settings files for the entry.
 - Limits: The edit tools of Codex and of Pi have no file guard. A shell command that writes, moves or deletes such a file passes.
 
+**GD-42.** The command guard MUST examine each shell command of an Antigravity agent before the command runs.
+<!-- id: SRS-GD-42 | sdd: SDD-5.23 -->
+
+- Actor: An agent in the app, the editor or the command of Antigravity.
+- Behavior: `ai-guardrails install` keeps one named hook in the hook file of Antigravity, for the shell tool. The hook starts a wrapper, which gives the command and the folder to the command guard. Each other hook in the file stays.
+- Observable: A refused command does not run, and the agent gets the line of the guard as the reason. For a permitted command the wrapper gives no decision, so the permission rules of Antigravity apply.
+- On failure: Where the guard is absent or fails, the wrapper refuses the command. A hook file that is not valid JSON stays as it is, and the command prints one note.
+- Verified by: Tests of the wrapper with a refused command, a permitted command, an absent guard and a guard that fails. Tests of the installer with a hook of the owner, a second run and a file that cannot be read.
+- Limits: Antigravity ignores a hook that cannot start or that exceeds its time, and then runs the command. The Git hooks stay the second layer. The hook applies to the tool that runs a command, not to input into an open terminal. No test runs Antigravity itself.
+
+**GD-43.** The equip command MUST add each listed command form to the deny list of the Antigravity command.
+<!-- id: SRS-GD-43 | sdd: SDD-5.23 -->
+
+- Actor: An agent in the command of Antigravity.
+- Behavior: The list holds forms of a push to a protected ref, a force push, a hook skip and a pull request merge. `ai-guardrails install` adds each absent entry to the settings file of the command. Each other setting and each other entry stays.
+- On failure: A settings file that is not valid JSON stays as it is, and the command prints one note.
+- Verified by: Tests that read the file after an install, with a setting and an entry of the owner, after a second run and with a file that cannot be read.
+- Limits: The list applies to the command only. The app keeps its rules in its own settings, and no file sets a deny list for the editor. An entry matches literal words from the start of a command, so a folder option and an unlisted form do not match. The list is the same in each repository, so the command cannot push main at tier 1.
+
 **GD-23.** The Codex rules MUST forbid each listed literal form of a command that the command guard refuses.
 <!-- id: SRS-GD-23 | sdd: SDD-5.11 -->
 
@@ -1432,6 +1451,15 @@ The reasons:
 - On failure: A settings file that is not valid JSON stays as it is, and the command prints one note.
 - Verified by: Tests of a home with no managed settings, with an older copy and a hook of the user, with managed settings that hold the hooks, and with a settings file that is not valid JSON.
 - Limits: The managed settings are in the folders of Linux and of macOS. A second install changes no file.
+
+**SK-52.** When the owner equips a home with no role, the equip command MUST give Antigravity the rules file of Codex and each platform skill.
+<!-- id: SRS-SK-52 | sdd: SDD-13.21 -->
+
+- Actor: The owner, and the bootstrap of the machine for the home of the owner.
+- Behavior: `ai-guardrails install` makes the rules file of Antigravity a link to the rules file of Codex in the same home. It makes the skills folder of Antigravity a link to the shared agents folder. Where that folder is a folder of the owner, it gets one link for each platform skill.
+- Observable: `ai-guardrails status` prints no line for a file of Antigravity.
+- Verified by: A test that equips a new home, tests with a rules file, a skills folder and a skills link of the owner, and a test that a second run changes nothing.
+- Limits: A file or a link of the owner in these places stays, and the status command names it. A home with a role gets no file of Antigravity. The app, the editor and the command of Antigravity read the same two places.
 
 <!-- retired: SRS-SK-52 -->
 

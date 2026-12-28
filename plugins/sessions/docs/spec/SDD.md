@@ -352,12 +352,13 @@ How the plugin sessions is built to meet each requirement of [SRS.md](SRS.md), i
 - `check-session-title.mjs` is the offline check of these cases with a stub of the Pi interface, and `bin/check` of the repository runs it.
 
 #### SDD-10.22 The installer bundle
-<!-- id: SDD-10.22 | implements: SRS-SE-61, SRS-SE-62, SRS-SE-63, SRS-SE-64, SRS-SE-65 | code: bin/ai-title-bundle, lib/raspy_sessions/codex_control.py#trust_hooks | tests: tests/test_title_bundle.py -->
+<!-- id: SDD-10.22 | implements: SRS-SE-61, SRS-SE-62, SRS-SE-63, SRS-SE-64, SRS-SE-65, SRS-SE-71 | code: bin/ai-title-bundle, lib/raspy_sessions/codex_control.py#trust_hooks | tests: tests/test_title_bundle.py -->
 
 - `bin/ai-title-bundle` writes the text of `INSTALLER` with the files of `FILES` as base64 data and with the rule text from `guardrails.naming_rule` and `owner-words.md` of the session entry.
 - The rule names the naming document in words (`guardrails.NAMING_IN_WORDS`), with no path of the machine that makes the bundle, and `status` of the installer looks for `guardrails.NAMING_CORE` in the block of a platform home.
 - `entry_text` reads a file of the session entry from the folder that `RASPY_SESSION_ENTRY` names; without the variable or the file, it gives no text and writes a note to stderr.
 - With `--client` it adds the files of `CLIENT_FILES`, the commit rule, the remote rule and the writing standard from `ste100.md` of the session entry.
+- `CLIENT_FILES` holds the wrapper, the hook entry and the deny entries of Antigravity. Where the home has `~/.gemini`, `add_antigravity` of the installer writes the key `raspy-guard` into `~/.gemini/config/hooks.json` and the deny entries into `~/.gemini/antigravity-cli/settings.json`; `antigravity_files` gives the problem of each file to `status`.
 - The remote rule names the host of `raspy_rules.paths.server_host`: `RASPY_SERVER_HOST`, else `server`. Without that file, the installer adds no writing standard and `status` does not ask for it.
 - The installer writes the files below `~/.local/share/raspy-naming`.
 - `add_hooks` removes an older copy of a hook from each event and adds one group; `add_rule` puts the rule between two marks and adds none where the block of the platform is present; `write` copies a file to the backup folder and then replaces it.

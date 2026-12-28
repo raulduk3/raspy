@@ -917,6 +917,14 @@ The reasons:
 - Verified by: Two runs of the client installer, a refused force push and a refused commit message through the installed guards, and a home with a hooks path of the owner.
 - Limits: The installer does not change the sandbox settings or the approval settings of Codex, or a credential.
 
+**SE-71.** Where the caller gives the client option and the home has Antigravity, the installer MUST install the guard hook and the deny list of Antigravity.
+<!-- id: SRS-SE-71 | sdd: SDD-10.22 -->
+
+- Behavior: The installer carries the wrapper, the hook entry and the deny entries of the plugin rules. It keeps the named hook in the hook file of Antigravity and the deny entries in the settings file of the Antigravity command. Each other hook and setting stays, and a changed file gets a backup.
+- Observable: The status command of the installer names an absent part.
+- Verified by: A client install in a home with a hook and a setting of the owner, a refused force push through the installed wrapper, a second run, and a home with no Antigravity.
+- Limits: A home with no folder of Antigravity gets no file of it.
+
 ## RO. Roles
 <!-- section: SRS-RO | sys: SYS-PL-07 -->
 
