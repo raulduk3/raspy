@@ -17,6 +17,10 @@ sys.path[:0] = [str(PLATFORM / 'lib'), str(Path(os.environ.get('RASPY_HOME') or 
 from raspy_sessions import adapters, sessions, store  # noqa: E402
 
 UUID = '0b6f1c2e-1111-4222-8333-444455556666'
+try:
+    from compression import zstd as ZSTD
+except ImportError:  # a Python older than 3.14
+    ZSTD = None
 
 
 def tree_digest(root):
@@ -440,6 +444,43 @@ class SessionIndex(unittest.TestCase):
         (home / 'sessions/rollout-child.jsonl').write_text(
             json.dumps({'type': 'session_meta', 'payload': {'id': 'child', 'cwd': '/x', 'source': source}}) + '\n')
         self.assertEqual([r['native']['subagent'] for r in adapters.read_codex(home)], [True])
+
+    @unittest.skipUnless(ZSTD, 'this Python has no zstd module')
+    def test_a_compressed_codex_rollout_file_is_read_from_the_database_and_from_the_files(self):
+        # Codex compresses an older rollout file to `.jsonl.zst`. The state database keeps the first name.
+        def rollout(rid, prompt):
+            return (json.dumps({'timestamp': '2026-11-06T10:00:00Z', 'type': 'session_meta',
+                                'payload': {'id': rid, 'cwd': str(self.work)}}) + '\n'
+                    + json.dumps({'timestamp': '2026-11-06T10:00:01Z', 'type': 'response_item',
+                                  'payload': {'type': 'message', 'role': 'user',
+                                              'content': [{'type': 'input_text', 'text': prompt}]}}) + '\n').encode()
+        day = self.home / '.codex/sessions/2026/11/06'
+        day.mkdir(parents=True)
+        plain, packed, cut = (f'01a1b174-0000-7000-8000-00000000000{n}' for n in (1, 2, 3))
+        (day / f'rollout-a-{plain}.jsonl').write_bytes(rollout(plain, 'the plain prompt'))
+        (day / f'rollout-a-{packed}.jsonl.zst').write_bytes(ZSTD.compress(rollout(packed, 'the compressed prompt')))
+        (day / f'rollout-a-{cut}.jsonl.zst').write_bytes(ZSTD.compress(rollout(cut, 'x' * 5000))[:40])
+        conn = sqlite3.connect(self.home / '.codex/state_5.sqlite')
+        conn.executemany('INSERT INTO threads (id, rollout_path, cwd, updated_at) VALUES (?, ?, ?, 5)',
+                         [(rid, str(day / f'rollout-a-{rid}.jsonl'), str(self.work)) for rid in (plain, packed, cut)])
+        conn.commit()
+        conn.close()
+        self.run_cli('scan', '--home', str(self.home))
+        found = {m['native_id']: m for m in self.by('codex')}
+        self.assertEqual(found[packed]['native']['transcript_path'], str(day / f'rollout-a-{packed}.jsonl.zst'))
+        self.assertNotIn('transcript_path', found[UUID]['native'], 'a thread with no rollout file has no transcript')
+        self.assertIn('the plain prompt', self.run_cli('show', found[plain]['id']).stdout)
+        self.assertIn('the compressed prompt', self.run_cli('show', found[packed]['id']).stdout)
+        self.assertIn('the compressed prompt', (self.state / 'text' / f"{found[packed]['id']}.md").read_text())
+        self.assertFalse((self.state / 'text' / f"{found[cut]['id']}.md").exists(), 'a damaged file gives no text')
+        # A Codex home with only the rollout files: the compressed file is a session, the damaged file is not.
+        home = self.base / 'rollouts-only'
+        (home / 'sessions').mkdir(parents=True)
+        for name in (f'rollout-a-{packed}.jsonl.zst', f'rollout-a-{cut}.jsonl.zst'):
+            (home / 'sessions' / name).write_bytes((day / name).read_bytes())
+        [record] = adapters.read_codex(home)
+        self.assertEqual((record['native_id'], record['native']['transcript_path']),
+                         (packed, str(home / 'sessions' / f'rollout-a-{packed}.jsonl.zst')))
 
     def test_an_archived_codex_thread_names_the_command_that_makes_it_active(self):
         plan = sessions.resume_plan({'runtime': 'codex', 'owner': 'user', 'native': {'archived': True}})

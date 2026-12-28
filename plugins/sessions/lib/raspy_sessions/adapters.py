@@ -8,6 +8,8 @@ from pathlib import Path
 import sqlite3
 import time
 
+from raspy_sessions.transcript import damaged, open_native
+
 HEADER_LINES = 40
 HEADER_BYTES = 256 * 1024
 # The type of the binding entry in a Pi session file.
@@ -61,9 +63,13 @@ def read_codex(codex_home):
                                   'source', 'thread_source') if c in cols]
             for row in conn.execute(f"SELECT {', '.join(wanted)} FROM threads ORDER BY updated_at DESC"):
                 r = dict(zip(wanted, row))
+                extra = {'archived': bool(r.get('archived')), 'rollout_path': r.get('rollout_path'),
+                         'subagent': _codex_subagent(r.get('source'), r.get('thread_source'))}
+                transcript = _codex_transcript(r.get('rollout_path'))
+                if transcript:
+                    extra['transcript_path'] = transcript
                 yield _rec(r['id'], r.get('cwd'), r.get('title') or r.get('name'), r.get('git_branch'),
-                           r.get('updated_at'), extra={'archived': bool(r.get('archived')), 'rollout_path': r.get('rollout_path'),
-                                  'subagent': _codex_subagent(r.get('source'), r.get('thread_source'))})
+                           r.get('updated_at'), extra=extra)
         finally:
             conn.close()
         return
@@ -98,6 +104,17 @@ def read_codex(codex_home):
 ROLLOUT_LINE = 4 * 1024 * 1024
 
 
+def _codex_transcript(rollout_path):
+    """The rollout file of a thread of the state database, or None. Codex compresses an older rollout file
+    and adds `.zst` to its name, but the database keeps the first name."""
+    if not isinstance(rollout_path, str) or not rollout_path.startswith('/'):
+        return None
+    for path in (Path(rollout_path), Path(rollout_path + '.zst')):
+        if path.is_file() and not path.is_symlink():
+            return str(path)
+    return None
+
+
 def _rollout_rank(record):
     return not record['native']['archived'], record['updated_at']
 
@@ -107,13 +124,17 @@ def _codex_rollouts(codex_home):
     for base, archived in ((codex_home / 'sessions', False), (codex_home / 'archived_sessions', True)):
         if not base.is_dir():
             continue
-        for path in sorted(base.rglob('rollout-*.jsonl')):
+        for path in sorted([*base.rglob('rollout-*.jsonl'), *base.rglob('rollout-*.jsonl.zst')]):
             if path.is_symlink() or not path.is_file():
                 continue
             try:
-                with path.open('rb') as handle:
+                with open_native(path, 'rb') as handle:
                     first = json.loads(handle.readline(ROLLOUT_LINE))
             except (ValueError, OSError):
+                continue
+            except Exception as error:
+                if not damaged(error):
+                    raise
                 continue
             meta = first.get('payload') if isinstance(first, dict) and first.get('type') == 'session_meta' else None
             if not isinstance(meta, dict) or not isinstance(meta.get('id'), str) or meta['id'] not in path.name:

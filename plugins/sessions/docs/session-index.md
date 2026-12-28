@@ -91,7 +91,7 @@ self-naming and supported native capabilities; the index is not a native rename 
 
 | Runtime | Source | Fields kept |
 |---|---|---|
-| Codex | `state_*.sqlite` `threads`, read-only, schema checked; else the first line of each `rollout-*.jsonl` in `sessions/` and `archived_sessions/`, with the titles of `session_index.jsonl` | id, rollout_path, cwd, title/name, git_branch, archived, subagent, updated_at |
+| Codex | `state_*.sqlite` `threads`, read-only, schema checked; else the first line of each `rollout-*.jsonl` or `rollout-*.jsonl.zst` in `sessions/` and `archived_sessions/`, with the titles of `session_index.jsonl`. A compressed rollout file (`.zst`) is read with the zstd module of Python 3.14; an older Python gives no text for it | id, rollout_path, cwd, title/name, git_branch, archived, subagent, updated_at |
 | Claude Code | `projects/*/sessions-index.json`; else the first 40 lines / 256 KiB of each transcript | sessionId, cwd/projectPath, gitBranch, timestamp/modified, customTitle, transcript/index paths, transcript_missing |
 | Pi | `~/.pi/agent/sessions/`, the platform's conversation homes (`~/.local/state/raspy/sessions/conversations/*/native/pi/`), and archived history (`~/memory/old/conversations/*/native/pi/`) | session id, cwd, model, account binding, conversation, archived, file time |
 

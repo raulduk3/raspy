@@ -133,15 +133,40 @@ class _Out:
         return mask('\n'.join(self.lines).strip() + '\n')
 
 
+def open_native(path, mode='rt'):
+    """Open a native transcript file. Codex compresses a rollout file with zstd and adds `.zst` to its name;
+    a Python with no zstd module (older than 3.14) or a damaged file gives an OSError, as an absent file does."""
+    path = Path(path)
+    extra = {'errors': 'replace'} if 't' in mode else {}
+    if path.suffix != '.zst':
+        return path.open('rb') if 'b' in mode else path.open(**extra)
+    try:
+        from compression import zstd
+    except ImportError as error:
+        raise OSError('this Python cannot read a zstd transcript') from error
+    return zstd.open(path, mode, **extra)
+
+
+def damaged(error):
+    """Whether the error is that of a damaged or cut compressed file. The zstd module raises its own error
+    type, which is not an OSError."""
+    return isinstance(error, EOFError) or type(error).__name__ == 'ZstdError'
+
+
 def _lines(path):
-    with Path(path).open(errors='replace') as handle:
-        for line in handle:
-            try:
-                record = json.loads(line)
-            except ValueError:
-                continue
-            if isinstance(record, dict):
-                yield record
+    try:
+        with open_native(path) as handle:
+            for line in handle:
+                try:
+                    record = json.loads(line)
+                except ValueError:
+                    continue
+                if isinstance(record, dict):
+                    yield record
+    except Exception as error:
+        if not damaged(error):
+            raise
+        raise OSError(f'damaged transcript: {error}') from error
 
 
 def _claude(path, out):
