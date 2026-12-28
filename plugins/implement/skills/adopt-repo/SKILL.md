@@ -74,7 +74,7 @@ terminal.
 
 ### 3. Page
 
-Write `~/inbox/<yyyy-mm-dd>-adopt-<project>.html`: one HTML file with no styles, outside the
+Write `~/inbox/<yyyy-mm-dd>-<project>-adopt.html`: one HTML file with no styles, outside the
 repository. It holds:
 
 - one table with a row for each setting of the examination: the value, the source, the reason and

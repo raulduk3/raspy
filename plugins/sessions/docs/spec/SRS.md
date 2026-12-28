@@ -1050,7 +1050,7 @@ The reasons:
 - Behavior: Each entry starts a command of the same platform folder as the menu, or a program of the machine such as `tmux`, `herdr`, `git`, `code`, the role launcher `agent` or a command of the machine layer. The menu keeps no data of its own between two runs.
 - On failure: When a command fails or cannot start, its output stays on the screen until the owner presses a key.
 - Verified by: tests that read the exact command of the entries for clients, sessions, roles, teams, the loop, tasks, accounts and the machine layer.
-- Limits: The menu changes files itself in two cases: it writes the repository record of a team folder, and it moves a taken inbox file to the inbox archive. It also sends the layout of a team space to herdr directly.
+- Limits: The menu changes a file itself in one case: it writes the repository record of a team folder. It also sends the layout of a team space to herdr directly.
 
 **RL-32.** Each list of the menu MUST accept the arrow keys to move, Enter to open and Escape to go back.
 <!-- id: SRS-RL-32 | sdd: SDD-14.11 -->
@@ -1179,25 +1179,19 @@ The reasons:
 **RL-51.** Where the command of a machine entry is not on the command path, the menu MUST NOT show that entry.
 <!-- id: SRS-RL-51 | sdd: SDD-14.42 -->
 
-- Behavior: The machine entries are Write with `note`, Search everything with `recall`, and This machine with `ol-hold` or `dash`. Inside This machine, each part also needs its own command, and the dashboard is the part of `dash`.
-- Behavior: The Inbox entry has no command. The menu shows it only where the inbox folder is present.
+- Behavior: The machine entries are Write with `journal`, Inbox with `inbox`, Search everything with `recall`, and This machine with `ol-hold` or `dash`. Inside This machine, each part also needs its own command, and the dashboard is the part of `dash`.
 - Observable: On a machine with no machine layer, the home screen is the same as the home screen of the platform alone.
-- Verified by: A test that puts each machine command alone on a test path and reads the home screen, a test of the Inbox entry with and with no inbox folder, a test with no machine command, and a test of This machine with two commands present.
+- Verified by: A test that puts each machine command alone on a test path and reads the home screen, a test with no machine command, and a test of This machine with two commands present.
 
-**RL-52.** When the owner opens a page entry of the write menu, the menu MUST start the note command with that day or that line.
+**RL-52.** When the owner opens the entry Write or the entry Inbox, the menu MUST start the journal command or the inbox command.
 <!-- id: SRS-RL-52 | sdd: SDD-14.42 -->
 
-- Behavior: The entries open the page of today, the page of yesterday or an earlier page, or add one line to the page of today. The search of the journal runs `rg` in the pager.
-- Verified by: A test that reads the commands `note`, `note yesterday` and `note` with a line.
+- Behavior: The machine layer holds the menu of the journal and the menu of the inbox. The menu reads no file of the journal or of the inbox.
+- Verified by: A test that reads the commands `journal` and `inbox`, and a test that finds no path of the journal or of the inbox archive in the menu.
 
 <!-- retired: SRS-RL-53 -->
 
-**RL-54.** When the owner takes a proposal of a role from the inbox, the menu MUST add it and move its file to the inbox archive.
-<!-- id: SRS-RL-54 | sdd: SDD-14.42 -->
-
-- Behavior: A journal line goes to the page of the day where the note command is present. A proposal of a different kind is a file that the owner reads, edits or files away.
-- Verified by: A test that takes a proposed journal line, reads the note command and finds the file in the archive folder of the inbox, and a test of a file with the name of the old task kind.
-- Limits: The menu deletes no file of the inbox: the file away action also moves the file to the archive.
+<!-- retired: SRS-RL-54 -->
 
 **RL-55.** When the owner opens the search or dashboard entry, the menu MUST start the recall or dash command.
 <!-- id: SRS-RL-55 | sdd: SDD-14.42 -->

@@ -63,7 +63,7 @@ A second module, `lib/ai_ecosystem/specwrite.py`, holds the commands that explai
 - At tier 4, and where the owner says that the repository is not ours, the record step uses `raspy-project connect --ghost`, and the skill leaves out the instruction file.
 - The skill holds no list of the settings: the output of `raspy-project examine` is the list, so a new setting of the record needs no change of the skill.
 - The instruction file is `AGENTS.md`, and `CLAUDE.md` holds the one line that imports it, as the templates of `new-repo` do. The skill has its own short template, `skills/adopt-repo/AGENTS.template.md`, with the parts for the commands, the boundaries and the facts, and with the line that names `raspy-project brief`.
-- The page is `~/inbox/<date>-adopt-<project>.html`, in the form of the output format rule of the session entry.
+- The page is `~/inbox/<date>-<project>-adopt.html`, in the form of the output format rule of the session entry.
 - `tests/test_adopt_skill.py` reads the skill file: the front matter, the order of the steps, and that each command that the text names is a command of a plugin.
 
 ## 4. Source control

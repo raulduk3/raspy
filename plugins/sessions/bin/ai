@@ -6,10 +6,9 @@ The home screen is short: the journal (write, the inbox and search) where the
 machine layer is installed, the projects, the recent sessions, the roles and teams, the
 machine and the setup. A set of entries is one home entry that opens a list. The menu hands the
 terminal to the command that already does that job (ai-account, ai-session, agent,
-ol-workspace, rig, tmux, herdr, and the machine's note, recall, dash,
-brief, ol-hold) and comes back when it exits. An entry whose command is not on the command
-path is not shown, and the inbox entry is shown where the inbox folder is present. It keeps
-no state of its own. `ai <text>` jumps straight to the project whose name matches.
+ol-workspace, rig, tmux, herdr, and the machine's journal, inbox, recall,
+dash, brief, ol-hold) and comes back when it exits. An entry whose command is not on the command
+path is not shown. It keeps no state of its own. `ai <text>` jumps straight to the project whose name matches.
 AI_MENU_DRY_RUN=1 prints each launch instead of running it.
 """
 import json
@@ -1067,13 +1066,10 @@ def tasks_menu(project):
 
 
 # Machine layer --------------------------------------------------------------------------
-# The server's own commands (host/bin): the journal, the inbox,
-# search and the machine's switches. Each entry is shown only where its command is on the
-# command path (the inbox entry: where the inbox folder is present), so a machine without
-# that layer shows none of them.
+# The server's own commands: the journal, the inbox, search and the machine's switches. Each
+# entry is shown only where its command is on the command path, so a machine without that layer
+# shows none of them. The menus of the journal and of the inbox are in their own commands.
 
-JOURNAL = Path(os.environ.get("OL_JOURNAL", HOME / "journal"))
-INBOX = Path(os.environ.get("OL_INBOX", HOME / "inbox"))
 HOLD = Path(os.environ.get("OL_HOLD") or "/var/lib/raspy/hold")
 
 
@@ -1085,77 +1081,6 @@ def machine(command):
 def page_through(argv, cwd=None):
     """Long output reads like a page in less; short output just shows."""
     return run(["sh", "-c", '"$@" 2>&1 | less -RFX', "sh", *map(str, argv)], cwd=cwd)
-
-
-def pages():
-    return sorted((JOURNAL / "log").glob("*/*/*.txt"), reverse=True)
-
-
-def page_day(page):
-    return "-".join(page.relative_to(JOURNAL / "log").with_suffix("").parts)
-
-
-def write_menu():
-    """The journal is plain text, one page a day; `note` opens a page or adds a line to today's."""
-    def line():
-        if text := ask("A line for today's page: "):
-            run(["note", text])
-
-    def search():
-        if words := ask("Search the journal for: "):
-            page_through(["rg", "-i", "--color=always", "--", words, JOURNAL])
-
-    def earlier():
-        page = choose("Earlier pages", [(page_day(p), p) for p in pages()], "Newest first.")
-        if page:
-            run(["note", page_day(page)])
-    items = [("Today's page", lambda: run(["note"])), ("Yesterday's page", lambda: run(["note", "yesterday"])),
-             ("A line on today's page", line), ("Earlier pages", earlier), ("Search the journal", search)]
-    while (pick := choose("Write", items, "In a page: ,j today · [d ]d the page before and after · ,t a line with the time")) is not None:
-        pick()
-
-
-def inbox_items():
-    if not INBOX.is_dir():
-        return []
-    return sorted((f for f in INBOX.iterdir() if f.is_file() and not f.name.startswith(".")),
-                  key=lambda f: f.stat().st_mtime, reverse=True)
-
-
-def proposal(item):
-    """'journal-line' or 'work' for a role's proposal (<date>-<time>-<role>-<kind>-<id>.txt), else None."""
-    return next((kind for kind in ("journal-line", "work") if f"-{kind}-" in item.name and item.suffix == ".txt"), None)
-
-
-def file_away(item):
-    """Out of the inbox into ~/archive/inbox: nothing is deleted."""
-    shelf = INBOX.parent / "archive/inbox"
-    shelf.mkdir(parents=True, exist_ok=True)
-    shutil.move(str(item), str(shelf / item.name))
-
-
-def take_line(item):
-    line = item.read_text(errors="replace").strip()
-    if line and run(["note", line]) == 0:
-        file_away(item)
-
-
-def inbox_menu():
-    while True:
-        items = [(f"{f.name[:60]} · {proposal(f) or 'file'} · {ago(f.stat().st_mtime)}", f) for f in inbox_items()]
-        item = choose(f"Inbox · {len(items)} waiting", items,
-                      "A proposal from a role is taken in one step; filing away keeps a copy in ~/archive/inbox.")
-        if item is None:
-            return
-        kind, text = proposal(item), item.suffix.lower() in (".txt", ".md", ".sh", ".json", ".csv", ".log", "")
-        actions = [("Read it", lambda: page_through(["cat", item]) if text else run(["file", item], pause=True))]
-        if kind == "journal-line" and machine("note"):
-            actions.append(("Add it to today's page", lambda: take_line(item)))
-        if text:
-            actions.append(("Edit it", lambda: run([os.environ.get("EDITOR", "nvim"), item])))
-        actions.append(("File it away", lambda: file_away(item)))
-        if pick := choose(f"{item.name} · {kind or 'file'}", actions):
-            pick()
 
 
 def search_everything():
@@ -1308,9 +1233,8 @@ def home():
         items = [(f"This project: {name(here)}", lambda: project_menu(here))] if here else []
         # A short home screen: the journal, the projects, the sessions, the roles and teams, the machine, the setup.
         # Each set of entries is one home entry (group); a set of one shows its entry directly.
-        # The inbox has no command of its own: its entry is shown where the inbox folder is present.
         journal = [(label, action) for label, present, action in (
-            ("Write", machine("note"), write_menu), ("Inbox", INBOX.is_dir(), inbox_menu),
+            ("Write", machine("journal"), lambda: run(["journal"])), ("Inbox", machine("inbox"), lambda: run(["inbox"])),
             ("Search everything", machine("recall"), search_everything)) if present]
         roles = [(f"{role_label('assistant')}, personal", lambda: start_role(ROLES["assistant"])),
                  (f"{role_label('ops')}, this machine", lambda: start_role(ROLES["ops"])),
