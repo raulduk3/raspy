@@ -1277,7 +1277,7 @@ The reasons:
 **SK-04.** The equip command MUST write one marked block with the session entry into the global instruction file of each client.
 <!-- id: SRS-SK-04 | sdd: SDD-13.2 -->
 
-- Behavior: The block holds the session entry, the values of the machine where the release has them, the commit attribution rule, the session title rule and the words of the owner. Claude Code gets an include of the session entry; Codex and Pi get one line that tells the agent to read it at session start, on resume and on a change of task.
+- Behavior: The block holds the session entry, the values of the machine where the release has them, the commit attribution rule, the session title rule and the words of the owner. Claude Code gets an include of the session entry; Codex and Pi get one line that tells the agent to read it at session start, on resume and on a change of task, and the text of its part "Output format". A hand-made copy of a part that the block gives, in its own markers, goes.
 - Observable: The instruction file of Claude Code, of each Claude account folder, of Codex and of Pi holds one block between two marker lines.
 - Verified by: Tests that read each instruction file after the install and count the markers after a second install.
 - Limits: Pi gets the block only where the home holds a Pi agent folder. A second run replaces the block in place.

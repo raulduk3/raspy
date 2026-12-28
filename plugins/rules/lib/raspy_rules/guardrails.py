@@ -774,6 +774,25 @@ def owner_words(release, values=None):
     return path.read_text().strip() if path is not None and path.is_file() else ''
 
 
+# A part that an earlier setup wrote by hand in its own markers, with the heading of its text in the block. The copy
+# goes when the block gives the part, so that each part has one source.
+HAND_COPIES = {'output-rule': '## Output format', 'break-the-loop': '## Break the loop'}
+
+
+def output_format(entry):
+    """The part "Output format" of the session entry, for a client that has no include."""
+    match = re.search(r'^## Output format\n.*?(?=^## |\Z)', entry.read_text(), re.M | re.S)
+    return match.group(0).strip() if match else ''
+
+
+def drop_hand_copies(text, given):
+    """The text without each hand-made copy of a part that `given` holds."""
+    for name, heading in HAND_COPIES.items():
+        if re.search(rf'^{re.escape(heading)}$', given, re.M):
+            text = re.sub(rf'<!-- {name}: begin.*?<!-- {name}: end -->\n*', '', text, flags=re.S)
+    return text
+
+
 def block(kind, release, values=None):
     entry = session_entry(release) / 'SKILL.md'
     words = owner_words(release, values)
@@ -789,22 +808,24 @@ def block(kind, release, values=None):
                  '(the shared session entry).')
         values = values.read_text().strip() if values else ''
     # The values of the machine follow the entry at once: they give the names for its general terms.
-    parts = [BEGIN, first] + (['', values] if values else []) + ['', COMMIT_RULE, '', NAMING_RULE]
+    form = '' if kind == 'claude' or not entry.is_file() else output_format(entry)
+    parts = [BEGIN, first] + (['', form] if form else []) + (['', values] if values else []) + ['', COMMIT_RULE, '', NAMING_RULE]
     if words:
         parts += ['', words]
     return '\n'.join(parts + [END])
 
 
-def write_block(path, text):
-    """Put the marked block in the file, replacing an earlier one; everything else stays."""
+def write_block(path, text, given=''):
+    """Put the marked block in the file, replacing an earlier one. A hand-made copy of a part that the block or
+    `given`, the text of its includes, holds goes; everything else stays."""
     old = path.read_text() if path.exists() else ''
-    marked = old
+    marked = drop_hand_copies(old, text + '\n' + given)
     if BEGIN in marked and END in marked:
         head, rest = marked.split(BEGIN, 1)
         tail = rest.split(END, 1)[1]
         new = head + text + tail
     else:
-        new = (old.rstrip('\n') + '\n\n' if old.strip() else '') + text + '\n'
+        new = (marked.rstrip('\n') + '\n\n' if marked.strip() else '') + text + '\n'
     if new != old:
         path.parent.mkdir(parents=True, exist_ok=True)
         tmp = path.with_name(path.name + '.new')
@@ -831,8 +852,10 @@ def install(home, release, role=None, values=None):
     notes += codex_title_hook(home, release)
     notes += codex_guard_hook(home, release)
     notes += pi_title_extension(home, release)
+    sources = (session_entry(release) / 'SKILL.md', machine_values(release, values), words_file(release, values))
+    given = '\n'.join(path.read_text() for path in sources if path and path.is_file())
     for path, kind in prompt_files(home):
-        write_block(path, block(kind, release, values))
+        write_block(path, block(kind, release, values), given)
     notes += pi_guard(home, release)
     if not role:
         notes += antigravity(home, release)      # after the prompt files: the rules of Antigravity are a link to one

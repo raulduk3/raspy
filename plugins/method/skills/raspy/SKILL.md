@@ -1,6 +1,6 @@
 ---
 name: raspy
-description: "The engineering mode of the platform: short detailed replies, deliberate subagents, simple code and verified work, routed through playbooks. Use it for /raspy or for one engineering change that needs rigor."
+description: "The engineering mode of the platform: short detailed replies, deliberate subagents, simple code and verified work, routed through playbooks. Use it for /raspy, for one engineering change that needs rigor, or to find the skill that fits."
 disable-model-invocation: true
 mode: true
 icon: crown
@@ -117,7 +117,19 @@ Use the skill `figure-it-out` when no playbook fits, and for a large or cross-cu
 
 Fold, land, push, merge and watching a pull request belong to the skill `implement` and the owner.
 
-Outside the playbooks: the skill `method-help` answers a question about the method, the skill `ketchup` tells the owner what changed, the skill `correct` makes a repeated mistake impossible, and the skill `formal-verification-skill` checks a race or an invariant that tests do not reach.
+## Other skills
+
+When a request fits a line here and no playbook, read that skill and follow it. The owner does not have to know its name.
+
+- Explain: `teach` (a body of work), `bro` (the last message in plain words), `ketchup` (what changed), `method-help` (the method).
+- Shape the request: `sharpen` (deeper), `reframe` (the expert words), `in-your-own-words` (restate the goal).
+- Risk and proof: `blast-radius` (what a change can break), `verification-skill` (prove that an application works), `formal-verification-skill` (a race or an invariant), `statechart` (a TLA+ model or a Lean 4 proof).
+- Learn: `recall` (earlier sessions), `correct` (a repeated mistake), `no-prose` (a check in place of instruction text), `automate-me` (repeated work).
+- TypeScript: `typescript-best-practices`.
+- Specification: `distill` (a raw record), `spec-lint` (check the text).
+- Projects: `new-repo`, `adopt-repo` (an existing repository), `setup-rig` (a team), `development-workspace` (join existing work).
+
+## The playbooks
 
 - `investigation`: a read-only question (how, why, are we sure, X or Y).
 - `bug-fix`: a reported defect.

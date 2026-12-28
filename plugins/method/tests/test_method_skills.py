@@ -61,6 +61,15 @@ class MethodSkills(unittest.TestCase):
                     self.assertRegex(matter, r'(?m)^disable-model-invocation: true$')
                     self.assertEqual(policy.read_text(), 'policy:\n  allow_implicit_invocation: false\n')
 
+    def test_the_front_door_has_a_route_to_each_skill_of_the_platform(self):
+        text = ''.join(path.read_text() for path in (SKILLS / 'raspy').rglob('*.md'))
+        for path in sorted(HOME.glob('plugins/*/skills/*/SKILL.md')):
+            name = path.parent.name
+            if name in ('raspy', 'develop'):  # The front door itself, and the entry that each session reads.
+                continue
+            with self.subTest(skill=name):
+                self.assertRegex(text, rf'`{re.escape(name)}`|skills/{re.escape(name)}/SKILL\.md')
+
     def test_the_playbooks_are_the_list(self):
         self.assertEqual(sorted(PLAYBOOKS), sorted(path.stem for path in (SKILLS / 'raspy/playbooks').iterdir()))
 

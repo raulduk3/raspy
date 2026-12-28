@@ -202,6 +202,21 @@ class SessionEntry(Tree):
             self.assertEqual(places, sorted(places), kind)
             self.assertNotIn(f'@{values}', text)
 
+    def test_a_hand_made_copy_goes_only_when_the_block_gives_its_part(self):
+        rule = '<!-- output-rule: begin (by hand) -->\nOld rule.\n<!-- output-rule: end -->\n'
+        loop = '<!-- break-the-loop: begin -->\nOld loop.\n<!-- break-the-loop: end -->\n'
+        path = Path(tempfile.mkdtemp()) / 'AGENTS.md'
+        self.addCleanup(shutil.rmtree, path.parent)
+        path.write_text(f'Mine.\n\n{rule}\n{loop}')
+        block = f'{guardrails.BEGIN}\n## Output format\n{guardrails.END}'
+        guardrails.write_block(path, block)
+        text = path.read_text()
+        self.assertNotIn('Old rule.', text)
+        self.assertIn('Old loop.', text)
+        self.assertIn('Mine.', text)
+        guardrails.write_block(path, block, '## Break the loop\n')
+        self.assertEqual(path.read_text(), f'Mine.\n\n{block}\n')
+
     def test_the_status_reports_a_block_whose_values_changed(self):
         (self.release / 'skills/develop').mkdir(parents=True)
         values = self.release / guardrails.MACHINE_VALUES

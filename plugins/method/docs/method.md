@@ -30,6 +30,7 @@ worker has no person: its brief names the playbook file to read (`raspy-implemen
 | Many ready tasks on one goal | `implement` (`raspy-calc tasks` gives the rounds) |
 | One change that needs rigor: a feature, a bug, a refactoring, a review | `/raspy` |
 | A number in an answer | `calc` (`raspy-calc`); a measured number: `benchmark-checklist` |
+| No clear skill | `/raspy`: it has a route to each skill |
 | A question about the method; a task to make deeper; the expert words for it | `method-help`; `sharpen`; `reframe` (`in-your-own-words` restates the goal) |
 | What changed since the last message of the owner | `ketchup` |
 | A mistake that agents repeat; instruction text that a check can replace | `correct`; `no-prose` |

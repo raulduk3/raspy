@@ -59,7 +59,7 @@ Never write a family that you did not confirm.
 
 | Tier | Families |
 | --- | --- |
-| `judgment` | The strongest families for reasoning. Put a family of a different vendor second, so that `.2` gives a panel a second opinion. The roles `advice` and `judgment and prose` read this tier, so `openrouter:anthropic/claude-fable-5.1` goes first. |
+| `judgment` | The strongest families for reasoning. Put a family of a different vendor second, so that `.2` gives a panel a second opinion. The roles `advice` and `judgment and prose` read this tier, so `openrouter:anthropic/claude-fable-5.2` goes first. |
 | `implementation` | Capable, cheaper families for bounded work that has a check. On OpenRouter: the strongest DeepSeek coding model first, a cheaper DeepSeek second. |
 | `mechanical` | The cheapest family, for triage, format and summaries. On OpenRouter: a cheap DeepSeek flash model. |
 | `overseer` | The two overseers of a team on Pi (`rig overseer` is `overseer-max`, `rig second overseer` is `overseer.2-max`). The strongest OpenRouter model first, the strongest of a different maker second. `rig-shape` refuses a `review` team whose two overseers resolve to one maker. |
@@ -104,10 +104,10 @@ Write the machine file (its source, where a machine layer installs it), or `~/.c
 # back to the default. `inherit-parent` or `auto`: the role runs on the parent chat model.
 # OpenRouter first in every tier; the Claude and Codex subscriptions last (owner, 2026-10-12).
 # budget: unlimited (max)
-tier judgment: openrouter:anthropic/claude-fable-5.1, openrouter:openai/gpt-6-astra-pro, claude-opus-5-5, codex:gpt-6.1-sol, claude-fable-5-1
-tier implementation: openrouter:deepseek/deepseek-v4-pro-0813, openrouter:deepseek/deepseek-v4.1-flash, codex:gpt-6.1-sol, claude-opus-5-5
-tier mechanical: openrouter:deepseek/deepseek-v4.1-flash, openrouter:deepseek/deepseek-v4-flash, claude-haiku-4-5, codex:gpt-6-luna
-tier overseer: openrouter:anthropic/claude-fable-5.1, openrouter:openai/gpt-6-astra-pro, codex:gpt-6.1-sol, claude-fable-5-1
+tier judgment: openrouter:anthropic/claude-fable-5.2, openrouter:openai/gpt-6-astra-pro, claude-opus-5-6, codex:gpt-6.1-sol, claude-fable-5-2
+tier implementation: openrouter:deepseek/deepseek-v4-pro-0813, openrouter:deepseek/deepseek-v4.1-flash, codex:gpt-6.1-sol, claude-opus-5-6
+tier mechanical: openrouter:deepseek/deepseek-v4.1-flash, openrouter:deepseek/deepseek-v4-flash, claude-haiku-5-5, codex:gpt-6-luna
+tier overseer: openrouter:anthropic/claude-fable-5.2, openrouter:openai/gpt-6-astra-pro, codex:gpt-6.1-sol, claude-fable-5-2
 feature, refactoring: implementation-xhigh
 bug-fix: implementation-xhigh
 perf-issue: implementation-xhigh
@@ -130,7 +130,7 @@ rig control: implementation-high
 rig overseer: overseer-max
 rig second overseer: overseer.2-max
 rig worker: implementation-high
-rig worker retry: openrouter:anthropic/claude-opus-5.5-high
+rig worker retry: openrouter:anthropic/claude-opus-5.6-high
 assistant start: codex:gpt-6.1-sol
 ops start: codex:gpt-6-luna
 engineer start: codex:gpt-6-sol
