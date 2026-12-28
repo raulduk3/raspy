@@ -13,7 +13,7 @@ The tools need Python 3. They use no package outside the standard library. One s
 | `skills/` | The 33 skills. A person starts a skill with `/<name>` (in Codex `$<name>`, in Pi `/skill:<name>`). Two skills have no flag that stops a start by the model: `unslop` and `typescript-best-practices`. A skill with the flag also has `agents/openai.yaml`, the same setting for Codex, which does not read the flag. |
 | `skills/raspy/playbooks/` | One file for each kind of task: a feature, a bug, a refactoring, an investigation and 14 others. |
 | `skills/principles/` | One skill with the 24 principles, one section each. |
-| `bin/pstack-model` | The model resolver. A skill names a tier of model (`judgment-max`, `implementation-xhigh`) and not a product. The resolver turns a role or a tier into one model and one effort for a runtime. |
+| `bin/raspy-model` | The model resolver. A skill names a tier of model (`judgment-max`, `implementation-xhigh`) and not a product. The resolver turns a role or a tier into one model and one effort for a runtime. |
 | `docs/method.md` | How an agent reaches a skill, a playbook and a principle, which skill takes which work, and which steps stay with the owner. |
 | `docs/skill-map.tsv` | One row for each skill of the two sources, with its home in raspy. |
 
@@ -39,22 +39,22 @@ The tools need Python 3. They use no package outside the standard library. One s
 
 ## The model file
 
-`pstack-model` reads three places, and the later place wins line by line:
+`raspy-model` reads three places, and the later place wins line by line:
 
 | Place | Purpose |
 | --- | --- |
-| The defaults (`pstack-model defaults`) | Each tier and each role has a line. |
-| `/etc/raspy/pstack-models.md` | The file of the machine, for each user. `RASPY_PSTACK_SYSTEM` names a different file. |
-| `~/.config/raspy/pstack-models.md` | The file of one user. `RASPY_PSTACK_MODELS` names a different file. |
+| The defaults (`raspy-model defaults`) | Each tier and each role has a line. |
+| `/etc/raspy/models.md` | The file of the machine, for each user. `RASPY_MODELS_SYSTEM` names a different file. |
+| `~/.config/raspy/models.md` | The file of one user. `RASPY_MODELS` names a different file. |
 
 The defaults hold a start line for each of the three general roles: `assistant start`, `ops start` and `engineer start`. A machine that gives a role its own name adds a `<name> start` line to its file.
 
 ```
-pstack-model resolve 'judgment and prose' --runtime claude
-pstack-model show
+raspy-model resolve 'judgment and prose' --runtime claude
+raspy-model show
 ```
 
-The plugins `loop` and `sessions` start `pstack-model` by its name on the command path. The command and its files keep that name from the time when the skills were a copy of pstack.
+The plugins `implement` and `sessions` start `raspy-model` by its name on the command path.
 
 ## A change to a skill
 

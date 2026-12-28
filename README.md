@@ -9,8 +9,8 @@ Small tools for work with coding agents (Claude Code, Codex and Pi). Each tool i
 | [`spec`](plugins/spec) | A specification tree for a project: requirements, design, code and tests in one chain. The command `raspy-spec` checks the tree and makes each change of a specification file. |
 | [`rules`](plugins/rules) | The rules of each agent session. It gives each repository a source control tier, and its guard and Git hooks apply the rules of that tier. It also holds the project record (`raspy-project`) and a classifier for closed questions (`ai-jev`). |
 | [`sessions`](plugins/sessions) | One title format and one index for the sessions of Claude Code, Codex and Pi. It also holds the account resolver with its usage record, and the menu `ai`. |
-| [`loop`](plugins/loop) | One goal on one branch with a team of workers: task files and their schema, the goal forge (`raspy-loop`, `raspy-forge`), new repositories from templates (`new-repo`), and the adoption of an existing repository (the skill `adopt-repo`). |
-| [`method`](plugins/method) | The engineering method: 33 skills of raspy, adapted from pstack by Lauren Tan and from the skills of Matt Pocock, with `/raspy` as the front door. It also holds the model resolver (`pstack-model`). |
+| [`implement`](plugins/implement) | One goal on one branch with a team of workers: task files and their schema, the goal forge (`raspy-implement`, `raspy-forge`), new repositories from templates (`new-repo`), and the adoption of an existing repository (the skill `adopt-repo`). |
+| [`method`](plugins/method) | The engineering method: 33 skills of raspy, adapted from pstack by Lauren Tan and from the skills of Matt Pocock, with `/raspy` as the front door. It also holds the model resolver (`raspy-model`). |
 | [`calc`](plugins/calc) | A calculator for agents: exact arithmetic, an exact solver for integer programs and signed receipts (`raspy-calc`). It also plans the ready tasks of a repository as rounds of work. |
 
 ## Install
@@ -27,28 +27,28 @@ Then install each plugin that you use:
 /plugin install spec@raspy
 /plugin install rules@raspy
 /plugin install sessions@raspy
-/plugin install loop@raspy
+/plugin install implement@raspy
 /plugin install method@raspy
 /plugin install calc@raspy
 ```
 
 A plugin puts its commands on the command path of the session, and it adds its skills and its hooks.
 
-The skills of the plugins are the working method: the session entry `develop` (plugin `rules`), the engineering mode `/raspy` with its playbooks and principles (plugin `method`), `intake`, `grill`, `distill` and `spec-lint` (plugin `spec`), `loop`, `new-repo`, `adopt-repo` and `setup-rig` (plugin `loop`), `development-workspace` (plugin `sessions`), and `calc` (plugin `calc`). The names of one machine are not in this repository: the session entry names the owner and the roles by general terms, and a machine gives its own names in one values file. See [plugins/rules/README.md](plugins/rules/README.md) and [plugins/rules/docs/roles.md](plugins/rules/docs/roles.md).
+The skills of the plugins are the working method: the session entry `develop` (plugin `rules`), the engineering mode `/raspy` with its playbooks and principles (plugin `method`), `intake`, `grill`, `distill` and `spec-lint` (plugin `spec`), `implement`, `new-repo`, `adopt-repo` and `setup-rig` (plugin `implement`), `development-workspace` (plugin `sessions`), and `calc` (plugin `calc`). The names of one machine are not in this repository: the session entry names the owner and the roles by general terms, and a machine gives its own names in one values file. See [plugins/rules/README.md](plugins/rules/README.md) and [plugins/rules/docs/roles.md](plugins/rules/docs/roles.md).
 
 ## How the plugins use each other
 
 A plugin can use the code of a plugin below it, in this direction only:
 
 ```
-loop  ->  sessions  ->  rules  ->  spec
+implement  ->  sessions  ->  rules  ->  spec
 ```
 
-Install the plugins that a plugin uses with it. `rules` needs `spec`; `sessions` needs `rules`; `loop` needs `sessions`, `rules` and `spec`. The plugin `loop` also starts `ai-account` and `ai-title` of `sessions` by name, so these commands must be on the command path.
+Install the plugins that a plugin uses with it. `rules` needs `spec`; `sessions` needs `rules`; `implement` needs `sessions`, `rules` and `spec`. The plugin `implement` also starts `ai-account` and `ai-title` of `sessions` by name, so these commands must be on the command path.
 
-The plugin `method` uses the code of no other plugin. The plugins `loop` and `sessions` start its command `pstack-model` by name, to get the model of a worker and of a session.
+The plugin `method` uses the code of no other plugin. The plugins `implement` and `sessions` start its command `raspy-model` by name, to get the model of a worker and of a session.
 
-The plugin `calc` uses the code of no other plugin. Its command `raspy-calc tasks` starts the task reader of the plugin `loop`, so that command needs `loop` beside it.
+The plugin `calc` uses the code of no other plugin. Its command `raspy-calc tasks` starts the task reader of the plugin `implement`, so that command needs `implement` beside it.
 
 A command finds a plugin X that it uses in `<home>/plugins/X/lib`. `<home>` is the value of `RASPY_HOME` when it is set. Else it is the folder two levels above the plugin of the command, which is the root of this repository in a clone.
 

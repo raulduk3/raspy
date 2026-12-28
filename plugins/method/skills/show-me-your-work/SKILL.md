@@ -74,7 +74,7 @@ Do not audit rows outside the stretches of this run. If the work of this run sho
 
 ## Review by a different model family
 
-Before you return the work, start a subagent on a model family different from the family that did the work. Your own review is not sufficient. `pstack-model resolve '<role>' --all` prints the families.
+Before you return the work, start a subagent on a model family different from the family that did the work. Your own review is not sufficient. `raspy-model resolve '<role>' --all` prints the families.
 
 The subagent reads the log and the session record. It does not do the work again. It flags:
 

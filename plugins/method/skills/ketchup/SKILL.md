@@ -14,7 +14,7 @@ With the word `video` after the command, also follow [references/video.md](refer
 
 ## Collect what changed
 
-Keep this turn read-only. Make pictures only from what you have: change no code, start no application or job, and post nothing. Collect your own work since that message, the reports of subagents and the messages of other sessions. Read the current state of each branch, pull request, loop goal or agent that this conversation touched (`raspy-loop status` for a goal). Check each number that you show against its source, and say so when you correct one.
+Keep this turn read-only. Make pictures only from what you have: change no code, start no application or job, and post nothing. Collect your own work since that message, the reports of subagents and the messages of other sessions. Read the current state of each branch, pull request, loop goal or agent that this conversation touched (`raspy-implement status` for a goal). Check each number that you show against its source, and say so when you correct one.
 
 An action item is a decision or a step that only the owner can take: a product choice, an approval, a fold, a landing, a push, an action that cannot be undone, or access that you do not have. Include each one that still waits, also from before their last message. Work that you can do is not an action item. Never invent a decision. A step that the owner did not ask for and the work does not need is not an action item, unless it cannot be undone and it waits for the owner: give it one line and no picture.
 

@@ -15,7 +15,7 @@ platform repository runs on the server over SSH, the Claude Code PreToolUse guar
 home has a folder ~/.gemini, Antigravity gets the same guard: the named hook raspy-guard in
 ~/.gemini/config/hooks.json (hooks/antigravity-hooks.json, with the wrapper hooks/antigravity-guard.py) and the
 deny entries of hooks/antigravity-deny.json in ~/.gemini/antigravity-cli/settings.json, for the command agy. It
-leaves out what needs the server: raspy-loop, the /opt release, the platform skills and the accounts.
+leaves out what needs the server: raspy-implement, the /opt release, the platform skills and the accounts.
 It does not change Codex sandbox or approval settings, or any credential.
 
 The installer carries the title formatter, the Claude Code hook and the Codex hook. It puts

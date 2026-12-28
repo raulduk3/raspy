@@ -10,12 +10,12 @@ In this form, a PR is one task of `docs/tasks/` that folds into the goal branch 
 4. Copy the skeleton below and fill each placeholder. Unless the owner names a path, write the file in the work folder of the session. Keep each heading and block in sequence. One section is one PR: one change with its own evidence (the principle **Sequence Verifiable Units**).
 5. Write with the skill `technical-writing`, then the skill `unslop`. Each heading states the task or the finding. Use no long dash, no curly quote and no colon in the middle of a sentence.
 6. Run `node scripts/check-plan.mjs <plan.md>` from the folder of the skill `raspy`. Correct each line that it prints (the principle **Encode Lessons in Structure**).
-7. Give the plan path and the script output to the owner, then stop. The work starts on the explicit go of the owner, with the playbook `orchestrate`. The skill `loop` and the owner fold and land.
+7. Give the plan path and the script output to the owner, then stop. The work starts on the explicit go of the owner, with the playbook `orchestrate`. The skill `implement` and the owner fold and land.
 
 Rules for the blocks of each PR section (the principle **Prove It Works**):
 
 - Each verification block starts with the rule sentence of the skeleton, verbatim.
-- The live block is mandatory. Its ten lanes drive the real surface as the skill `swarm` says, on the model of `pstack-model resolve 'swarm workers'` (default `implementation-xhigh`).
+- The live block is mandatory. Its ten lanes drive the real surface as the skill `swarm` says, on the model of `raspy-model resolve 'swarm workers'` (default `implementation-xhigh`).
 - If the base does not have the feature, do not invent a base result and claim no ratio between unlike scenarios.
 - A PR that changes an interaction is review-gated. A PR that changes none writes `**Review gate.** None. <PR id> is not review-gated.` and no boxes.
 - Select the control skill by surface. Browser, Electron and web UI: the browser tools of the client or the skill `run`. CLI and TUI: the real terminal or the skill `run`. Native mobile: the simulator skill of the repository. A PR on two surfaces gets lanes on both. A surface with no control skill is a risk in Appendix C, and its live block still says how each lane drives it.
@@ -29,7 +29,7 @@ Rules for the blocks of each PR section (the principle **Prove It Works**):
 
 One box is one unit of work. Each box names the evidence that checks it. A nested box is a sub-step of the box above it. Check a box only when its evidence exists, a file, a log line, a screenshot, a test run, or a SHA. A PR is one task of `docs/tasks/` that folds into the goal branch as one commit.
 
-The program runs `skills/raspy/playbooks/orchestrate.md` with the skill `loop`. The owner is the operator and lands the goal branch. <Which PR ids wait for the review of the operator.>
+The program runs `skills/raspy/playbooks/orchestrate.md` with the skill `implement`. The owner is the operator and lands the goal branch. <Which PR ids wait for the review of the operator.>
 
 Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
@@ -60,7 +60,7 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 
 ### PR mechanics, for every PR
 
-- [ ] Find the tier with `raspy-loop tier <path>`. Use `gh` only when the tier requires it.
+- [ ] Find the tier with `raspy-implement tier <path>`. Use `gh` only when the tier requires it.
 - [ ] Open no ready pull request and make no stack. At tier 3 the goal gets one draft pull request. In each other case the worker writes `.worker-pr.md`.
 - [ ] Run the lint and the typecheck of the repository one time before the report. Keep the hooks on.
 - [ ] Run the skill `simplify` on the diff before each commit and the skill `no-comments` before review.
@@ -71,7 +71,7 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 
 - [ ] At the code-ready head SHA, and at each later commit that changes the patch, run the swarm as `skills/swarm/SKILL.md` says. One gates lane. The ten live lanes of the **Verify, live** block. The perf lane of the **Verify, perf** block. Two or more audit lanes, each with its own focus, that read the diff and the receipts and distrust the description. The coordinator audits the receipts before the verdict.
 - [ ] Clean only when each lane is `PASS`. Findings go back to the worker, also a defect that a lane filed as a note. A new head gets a new swarm and a new verdict, unless `git patch-id --stable` of the base-to-head diff did not change.
-- [ ] Fold only a PR with a clean verdict at its exact head, with `raspy-loop fold <owner/repo> <N>`. The operator lands the goal with `raspy-loop land <owner/repo>`.
+- [ ] Fold only a PR with a clean verdict at its exact head, with `raspy-implement fold <owner/repo> <N>`. The operator lands the goal with `raspy-implement land <owner/repo>`.
 
 ### Boot recipe, for every live lane
 

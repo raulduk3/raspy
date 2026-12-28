@@ -5,7 +5,7 @@
 1. Capture a baseline trace on the real surface (the skill `run` or the tools of the client). Examine the baseline and each later number with the skill `benchmark-checklist`.
 2. Run the skill `how` to ground each hypothesis. Claim no performance ceiling before you run the code. Use the families below to make hypotheses. Try a family only when the trace shows its signal.
 3. Plan the fix from the trace. If it crosses a function boundary, run the skill `architect` first.
-4. Delegate the implementation to a subagent on the model of `pstack-model resolve 'perf-issue'` (default `implementation-xhigh`). Review the diff.
+4. Delegate the implementation to a subagent on the model of `raspy-model resolve 'perf-issue'` (default `implementation-xhigh`). Review the diff.
 5. Capture a trace after the fix. Verify each attempt before the next (the principle **Sequence Verifiable Units**).
 6. Parse and compare the artifacts (JSON to sqlite, then a diff). Flag an inconclusive result or a wrong surface. It is not a pass.
 7. Cite the measurement in the description. Run the playbook `opening-a-pr`.

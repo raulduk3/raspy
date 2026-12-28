@@ -109,7 +109,7 @@ After each solve with a solution, the tool makes the exact check: each bound, ea
 
 ## The plan of tasks
 
-`raspy-calc tasks PATH` reads the task files of a repository and gives the rounds of work. The tasks of one round can run at the same time. The command is the first use of the solver for the tasks of the plugin `loop`, and it needs that plugin beside it: it starts the task reader of `loop`.
+`raspy-calc tasks PATH` reads the task files of a repository and gives the rounds of work. The tasks of one round can run at the same time. The command is the first use of the solver for the tasks of the plugin `implement`, and it needs that plugin beside it: it starts the task reader of `implement`.
 
 The data come from the task files only: the state, the scope and the dependencies of each task. The command estimates no time and no cost.
 
@@ -142,7 +142,7 @@ Round 1:
 ...
 ```
 
-The plan says "as early as possible" only when the solver finished that search. When the solver stops at its node limit, the plan says so, and the plan is then valid but not proven best. The command does not read the tasks that are in work, and it starts no worker. `raspy-forge ready` of the plugin `loop` gives the tasks that are free now.
+The plan says "as early as possible" only when the solver finished that search. When the solver stops at its node limit, the plan says so, and the plan is then valid but not proven best. The command does not read the tasks that are in work, and it starts no worker. `raspy-forge ready` of the plugin `implement` gives the tasks that are free now.
 
 ## Receipts
 

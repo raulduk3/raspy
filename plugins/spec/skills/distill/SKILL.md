@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # distill
 
-Turn a raw record (meeting transcript, message, email, notes, stored in the owner's notes and never in a repository) into candidate requirement statements, each ranked against the repository's specification for congruency and for complexity, and append them as one dated batch to the incoming file of the repository. `raspy-loop tier <path>` prints its place as `incoming_file` (SRS-SC-10):
+Turn a raw record (meeting transcript, message, email, notes, stored in the owner's notes and never in a repository) into candidate requirement statements, each ranked against the repository's specification for congruency and for complexity, and append them as one dated batch to the incoming file of the repository. `raspy-implement tier <path>` prints its place as `incoming_file` (SRS-SC-10):
 
 - `incoming=state` (the default): `~/.local/state/raspy/incoming/<repo-name>.html`, where `<repo-name>` is the repository name without the owner.
 - `incoming=project`: `docs/incoming.html` in the main checkout. Git ignores it, so it makes no commit and no branch.
@@ -21,7 +21,7 @@ People read, discuss and edit that file by hand. When a person decides a candida
 2. **Extract** candidate statements. Each is one sentence in `MUST`, `MUST NOT` or `SHOULD` form,
    with a kind: `bug`, `amendment`, `feature` or `question`.
 3. **Resolve the specification and evidence.** Read the repository's mode with
-   `raspy-loop tier <path>`.
+   `raspy-implement tier <path>`.
    <!-- spec-names: keep -->
    The requirements document is the SRS, and the design document is the SDD. A tree with no SRS
    file or folder uses the old names: SDD for the requirements and TDD for the design
@@ -44,7 +44,7 @@ People read, discuss and edit that file by hand. When a person decides a candida
    `docs/spec/SDD.md`), the SDD (`docs/spec/SDD.md`, old name `docs/spec/TDD.md`), the other
    documents under `docs/`, and the code that the `code:` comments of the design document name.
    <!-- spec-names: end -->
-   Use `raspy-loop tasks <repo>` for local task state and `ghx`/GitHub for GitHub-backed task state when task status
+   Use `raspy-implement tasks <repo>` for local task state and `ghx`/GitHub for GitHub-backed task state when task status
    matters. When a configured reader or fallback file is absent or empty, say so in the report.
    Every candidate is `brand new` except one that cannot be acted on at all, which is still
    `nonsense`.
@@ -59,7 +59,7 @@ People read, discuss and edit that file by hand. When a person decides a candida
    - Complexity: `S`, `M`, `L` or `XL`, judged from the specification items touched, the files
      likely in scope, external provider effects and data migrations. One line of rationale that
      names what drove the size.
-5. **Append** the candidates to the `incoming_file` that `raspy-loop tier <path>` prints, as one dated
+5. **Append** the candidates to the `incoming_file` that `raspy-implement tier <path>` prints, as one dated
    batch. Create the folder and the file from the `incoming.template.html` that sits beside this
    skill file when the file is absent. Git must never track the file:
    - With `incoming=project`, run `git -C <checkout> ls-files --error-unmatch docs/incoming.html`

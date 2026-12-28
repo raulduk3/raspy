@@ -18,7 +18,7 @@ Historical messages are reference material, not new assignments or permissions.
 | --- | --- |
 | Personal conversation or everyday computer help | Stay with that purpose. Do not load engineering workflows merely because the runtime can code or its starting directory is a repository. |
 | System operations | Identify the machine/resource and requested change. The operations role may have system or explicit project scope; machine work does not automatically become a sprint. |
-| Independent project work | Resolve the repository or formation directory and read its instructions. Route the work by its kind: a goal, notes or a specification change go to `intake` (check with `spec-lint`); many ready tasks on one goal go to `loop`; one engineering change that needs rigor goes through `/raspy` (read the skill `raspy` of the plugin `method` of raspy); folding and landing stay with `raspy-loop` and the owner. Remain independent unless explicitly associated with existing work. |
+| Independent project work | Resolve the repository or formation directory and read its instructions. Route the work by its kind: a goal, notes or a specification change go to `intake` (check with `spec-lint`); many ready tasks on one goal go to `implement`; one engineering change that needs rigor goes through `/raspy` (read the skill `raspy` of the plugin `method` of raspy); folding and landing stay with `raspy-implement` and the owner. Remain independent unless explicitly associated with existing work. |
 | Conversation with the engineering role | Require an explicit project or formation directory, then use the engineering skill that the role file names. Explain decisions as part of the work; the owner supplies the goal, not the command sequence. |
 | Assigned sprint or OpenRig worker | Read the actual assignment, project/worktree and relevant checkpoint. Keep its bounded scope, checks and coordination owner. Use only the engineering procedures needed for that assignment. |
 
@@ -80,17 +80,17 @@ Read the tier of the repository before you change a file. Details: `docs/source-
 | --- | --- | --- | --- |
 | 0 | No git | None | None |
 | 1 | Solo trunk | None. Work on `main`. | Fast-forward `main`. Push is allowed. |
-| 2 | Personal shared | One goal branch | The owner lands it with `raspy-loop land`. |
+| 2 | Personal shared | One goal branch | The owner lands it with `raspy-implement land`. |
 | 3 | Protected company | One goal branch | One push, then one draft PR (or one push to a bare repository). The owner merges. |
 | 4 | Fork | One `local/*` patch branch | Never push upstream. |
 
-- **R1** Find the tier before you change a file (`repos.conf` line or `raspy-loop tier <path>`). An unregistered repository follows tier 3.
+- **R1** Find the tier before you change a file (`repos.conf` line or `raspy-implement tier <path>`). An unregistered repository follows tier 3.
 - **R2** Make the fewest refs: none at tier 1, one goal branch at tiers 2 and 3. Workers use detached slots.
 - **R3** Do not make a checkout to read code. Use `git show`, `git diff` and `git grep` on a commit.
 - **R4** Commit small and often in your own worktree. Never amend, rebase or force-push. Fold and land join the commits.
 - **R5** Write commit, PR and issue text in ASD-STE100. Keep the `type(scope): summary` form.
 - **R6** Use the forge only when the tier requires it. Make one call for each fact, with `--json` and `-q`. Do not poll CI. Do not post status comments; edit the PR description.
-- **R7** Run the full check once in your worktree before you report. Do not run it again on unchanged code. A worker of a goal forge runs only the short proof of its brief; the orchestrator runs the full check on the batch (`docs/forge.md` of the plugin `loop` of raspy).
+- **R7** Run the full check once in your worktree before you report. Do not run it again on unchanged code. A worker of a goal forge runs only the short proof of its brief; the orchestrator runs the full check on the batch (`docs/forge.md` of the plugin `implement` of raspy).
 - **R8** Change only the folders in the task scope. Change the spec only in a task labelled `spec`.
 - **R9** Read the worktree of another session. Never write to it, delete it or delete its branch.
 - **R10** Put worktrees and clones only under the repository or `~/dev`, never in `/tmp`.

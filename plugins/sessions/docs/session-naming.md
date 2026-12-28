@@ -94,7 +94,7 @@ an index update, message send, terminal title or instruction alone.
 Every launcher builds its title with `bin/ai-title format` and exports `RASPY_SESSION_WHO`,
 `RASPY_SESSION_ACCOUNT`, `RASPY_SESSION_PROVIDER`, `RASPY_SESSION_MODEL` and `RASPY_SESSION_TYPE`.
 
-- **Loop headless worker** (`skills/loop/scripts/loop.sh`): purpose from the branch kind, area from
+- **Loop headless worker** (`skills/implement/scripts/implement.sh`): purpose from the branch kind, area from
   the first issue scope path (then an `area:` label, then `repo`), who `loop#<issue>`, type `loop`.
   The title is one argv for `claude --name`, never shell code. `worker-run.py` passes the
   `RASPY_SESSION_*` names to the worker. `resume` starts a new attempt; it does not rename or resume an
@@ -182,7 +182,7 @@ reads the server's homes. Use the client installer in place of `naming-install.p
 - the Claude Code PreToolUse guard (`hooks/pre-tool-use-guard.sh`) in each Claude Code home;
 - the global git hooks (`hooks/git`) through `git config --global core.hooksPath`.
 
-It leaves out the parts that need the server: `raspy-loop`, the `/opt` release, the platform skills and
+It leaves out the parts that need the server: `raspy-implement`, the `/opt` release, the platform skills and
 the accounts. It does not change the Codex sandbox or approval settings, or any credential.
 
 1. On the server, write the installer: `bin/ai-title-bundle --client > ~/.local/share/raspy-naming/client-install.py`.

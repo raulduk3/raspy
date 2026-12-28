@@ -9,7 +9,7 @@ Core rule: one change, one measurement, keep or revert. Never claim a win from a
 3. Open `decision.tsv` with the skill `show-me-your-work`. One row for each attempt: id, hypothesis, change, before, after, delta, tests, verdict (kept or reverted), note. Read it before each attempt. Keep it out of the tree (gitignored).
 4. Each hypothesis names a specific mechanism from the architecture of step 1 ("defer X off the boot path because it blocks first paint").
 5. Loop, one hypothesis in each iteration:
-   - Give the change to a subagent with a tight scope (model: `pstack-model resolve 'hillclimb'`, default `implementation-xhigh`). Review the diff; do not type it (the principle **Guard the Context Window**). Give independent hypotheses to parallel subagents, each in its own worktree.
+   - Give the change to a subagent with a tight scope (model: `raspy-model resolve 'hillclimb'`, default `implementation-xhigh`). Review the diff; do not type it (the principle **Guard the Context Window**). Give independent hypotheses to parallel subagents, each in its own worktree.
    - Measure before and after with the frozen harness. Run the regression gate.
    - Accept only when the metric moves more than the noise and the gate stays green. Otherwise revert the full change.
    - Make one commit for each accepted fix. Stage only the files that you changed (`git add <files>`, never `-A`). Write the row for kept and for reverted.

@@ -20,10 +20,10 @@ PLAYBOOKS = ('authoring-a-skill autonomous-run bug-fix eval feature hillclimb in
              'orchestrate pause-safely perf-issue prototype refactoring runtime-forensics session-pickup trace-forensics '
              'visual-parity').split()
 # Skills of other plugins and of the clients that a method skill can name.
-OTHER = {'loop', 'intake', 'distill', 'spec-lint', 'grill', 'calc', 'new-repo', 'adopt-repo', 'development-workspace',
+OTHER = {'implement', 'intake', 'distill', 'spec-lint', 'grill', 'calc', 'new-repo', 'adopt-repo', 'development-workspace',
          'simplify', 'run', 'skill-creator'}
 # Terms of the platform that the two sources were written for, and names that this plugin no longer has.
-FOREIGN = [r'cursor', r'bugbot', r'poteto', r'pstack(?!-model)', r'\bAskQuestion\b', r'comment sicko', r'deslop',
+FOREIGN = [r'cursor', r'bugbot', r'poteto', r'pstack', r'\bAskQuestion\b', r'comment sicko', r'deslop',
            r'graphite', r'\bgt (create|submit|sync|restack|log)\b', r'origin pr\b', r'\bbun\b', r'watch-pr', r'\bvendor/',
            r'principle-[a-z]', r'setup-pstack', r'(create|maintain)-verification-skill', r'On this platform\.\*\*',
            r'playbooks/(shipping|babysit|autopilot-full|autopilot-stack|worktree-cleanup)\b']
@@ -109,43 +109,43 @@ class MethodSkills(unittest.TestCase):
                 self.assertIsNone(PRODUCT.search(path.read_text()))
 
     def test_every_tier_slug_a_skill_names_resolves(self):
-        env = dict(os.environ, RASPY_PSTACK_MODELS=os.devnull)
+        env = dict(os.environ, RASPY_MODELS=os.devnull)
         slugs = set()
         for path in MARKDOWN:
             slugs |= set(re.findall(r'`((?:judgment|implementation|mechanical)(?:\.\d+)?(?:-[a-z]+)?)`', path.read_text()))
         self.assertIn('judgment.2-max', slugs)
         for slug in sorted(slugs):
             with self.subTest(slug=slug):
-                subprocess.run([str(ROOT / 'bin/pstack-model'), 'resolve', slug], check=True,
+                subprocess.run([str(ROOT / 'bin/raspy-model'), 'resolve', slug], check=True,
                                capture_output=True, env=env)
 
     def test_every_role_a_skill_gives_to_the_resolver_is_a_role_of_the_defaults(self):
-        env = dict(os.environ, RASPY_PSTACK_MODELS=os.devnull, RASPY_PSTACK_SYSTEM=os.devnull)
+        env = dict(os.environ, RASPY_MODELS=os.devnull, RASPY_MODELS_SYSTEM=os.devnull)
         roles = set()
         for path in MARKDOWN:
-            roles |= set(re.findall(r"pstack-model resolve '([^'<]+)'", path.read_text()))
+            roles |= set(re.findall(r"raspy-model resolve '([^'<]+)'", path.read_text()))
         self.assertIn('feature, refactoring', roles)
         for role in sorted(roles):
             if re.fullmatch(r'(judgment|implementation|mechanical|overseer)(\.\d+)?(-[a-z]+)?', role):
                 continue  # A tier slug, which a different test resolves.
             with self.subTest(role=role):
-                done = subprocess.run([str(ROOT / 'bin/pstack-model'), 'source', role], capture_output=True, text=True, env=env)
+                done = subprocess.run([str(ROOT / 'bin/raspy-model'), 'source', role], capture_output=True, text=True, env=env)
                 self.assertEqual((done.returncode, done.stdout.strip()), (0, 'default'), 'a name that is no role passes through as a model')
 
     def test_the_skill_models_writes_the_one_file_every_user_reads(self):
         text = (SKILLS / 'models/SKILL.md').read_text()
-        self.assertIn('/etc/raspy/pstack-models.md', text)
-        self.assertIn('~/.config/raspy/pstack-models.md', text)  # the personal override
-        defaults = subprocess.run([str(ROOT / 'bin/pstack-model'), 'defaults'], capture_output=True,
+        self.assertIn('/etc/raspy/models.md', text)
+        self.assertIn('~/.config/raspy/models.md', text)  # the personal override
+        defaults = subprocess.run([str(ROOT / 'bin/raspy-model'), 'defaults'], capture_output=True,
                                   text=True, check=True).stdout
         self.assertIn('```\n' + defaults + '```', text)
-        # The loop resolves through pstack-model, so it sees the system file and any override.
-        script = HOME / 'plugins/loop/skills/loop/scripts/loop.sh'
+        # The loop resolves through raspy-model, so it sees the system file and any override.
+        script = HOME / 'plugins/implement/skills/implement/scripts/implement.sh'
         if not script.is_file():
-            self.skipTest('the plugin loop is not beside this plugin')
+            self.skipTest('the plugin implement is not beside this plugin')
         loop = script.read_text()
-        self.assertIn('"$PSTACK_MODEL" resolve', loop)
-        self.assertNotIn('RASPY_PSTACK_MODELS=', loop)
+        self.assertIn('"$RASPY_MODEL" resolve', loop)
+        self.assertNotIn('RASPY_MODELS=', loop)
 
     def test_the_notice_states_the_two_sources(self):
         notice = (ROOT / 'NOTICE').read_text()

@@ -23,8 +23,8 @@
       "description": "Session titles, one session index, the account resolver with its usage record, and the menu ai that starts the commands of the other tools."
     },
     {
-      "name": "loop",
-      "source": "./plugins/loop",
+      "name": "implement",
+      "source": "./plugins/implement",
       "description": "One goal on one branch with workers: task files and their schema, the goal forge, and new repositories from templates."
     },
     {

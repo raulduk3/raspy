@@ -11,7 +11,7 @@ Start N parallel attempts at the same task. Select the strongest as the base. Gr
 A runner is a subagent on this machine. Its result comes back to the parent in this session.
 
 - Claude Code: `Agent` with `subagent_type: general-purpose`, `run_in_background: true`, and `isolation: "worktree"` for a runner that writes in the repository. Codex: `codex exec` in the background.
-- Get the models of a panel with `pstack-model resolve '<role>' --all` (`--runtime claude` inside Claude Code): one line with model and effort for each seat. `Agent` takes only the family part of the model name. For `inherit`, omit `model`.
+- Get the models of a panel with `raspy-model resolve '<role>' --all` (`--runtime claude` inside Claude Code): one line with model and effort for each seat. `Agent` takes only the family part of the model name. For `inherit`, omit `model`.
 - If the client refuses a model, run that seat on `judgment-max` and say so.
 
 Make a task list with one entry for each phase before you start a runner: Frame, Fan out, Cross-judge, Pick, Graft, Verify.

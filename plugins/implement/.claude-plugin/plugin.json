@@ -1,0 +1,10 @@
+{
+  "name": "implement",
+  "version": "0.1.0",
+  "description": "One goal on one branch with workers: task files and their schema, the goal forge, and new repositories from templates.",
+  "author": {
+    "name": "raspy contributors"
+  },
+  "license": "MIT",
+  "keywords": ["implement", "workers", "tasks", "git", "forge"]
+}

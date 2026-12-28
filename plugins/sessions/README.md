@@ -12,7 +12,7 @@ The tool needs Python 3. It uses no package outside the standard library. The Pi
 | `bin/ai-title` | Formats and checks a session title. See [docs/session-naming.md](docs/session-naming.md). |
 | `bin/ai-title-bundle` | Writes one installer of the session titles for a machine without the tools. It needs the plugin `rules`. |
 | `bin/ai-session` | The session index: scan, list, show, resume and the handoff of a session. See [docs/session-index.md](docs/session-index.md). |
-| `bin/ai-work` | The catalog of the projects, and the loop controls of a project through `raspy-loop` of the plugin `loop`. |
+| `bin/ai-work` | The catalog of the projects, and the loop controls of a project through `raspy-implement` of the plugin `implement`. |
 | `bin/ai-account` | The account registry and the resolver: which account a new session gets. |
 | `bin/ai-usage` | What each account has left, from the one usage record. |
 | `bin/ai-prompt-verbs` | Counts the verbs in the prompts of the owner. |
@@ -43,7 +43,7 @@ The plugin uses the base modules of the plugin `rules` (`raspy_rules`). A comman
 
 `ai-title-bundle` adds the words of the owner and, with `--client`, the STE writing standard. These are personal files of the session entry, `owner-words.md` and `ste100.md`, and are not in a plugin. `RASPY_SESSION_ENTRY` names the folder that holds them. Without the variable or a file, the bundle has no owner words (or no writing standard) and writes a note to stderr.
 
-The menu finds the commands of the other plugins and of the machine by their names on the command path: `raspy-loop` and `new-repo` (plugin `loop`), `rig`, `rig-shape` and `ol-workspace` (the teams), `ai-env`, `ai-jev`, `ol-login`, `agent` and the commands of the journal. A machine that does not have a command does not show its entries.
+The menu finds the commands of the other plugins and of the machine by their names on the command path: `raspy-implement` and `new-repo` (plugin `implement`), `rig`, `rig-shape` and `ol-workspace` (the teams), `ai-env`, `ai-jev`, `ol-login`, `agent` and the commands of the journal. A machine that does not have a command does not show its entries.
 
 These parts are not in the plugin and stay with the machine:
 
@@ -85,4 +85,4 @@ plugins/spec/bin/raspy-spec check --no-fetch --layout single --root plugins/sess
 python3 -m unittest discover -s tests -p 'test_*.py'
 ```
 
-The tests are offline. Tests that need the plugin `rules` or the plugin `loop` skip when that plugin is not in the tree.
+The tests are offline. Tests that need the plugin `rules` or the plugin `implement` skip when that plugin is not in the tree.

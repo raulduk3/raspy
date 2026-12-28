@@ -1,6 +1,6 @@
 """Plan the ready tasks of a repository as rounds: the tasks of one round can run at the same time.
 
-The data come from the task files only (the reader of the plugin loop): the state, the scope and the tasks that a task
+The data come from the task files only (the reader of the plugin implement): the state, the scope and the tasks that a task
 depends on. A round holds at most `slots` tasks. Two tasks with scopes that overlap are not in one round, and a task
 runs in a later round than each task that it depends on. The planner gives the plan with the fewest rounds; among
 those, the plan in which the tasks start as early as possible. Each answer of the solver has a receipt.
@@ -22,11 +22,11 @@ class Refused(Exception):
 
 
 def reader():
-    """The task reader of the plugin loop, which is beside this plugin or under RASPY_HOME."""
+    """The task reader of the plugin implement, which is beside this plugin or under RASPY_HOME."""
     home = Path(os.environ.get('RASPY_HOME') or Path(__file__).resolve().parents[4])
-    script = home / 'plugins/loop/skills/loop/scripts/loop-tasks.py'
+    script = home / 'plugins/implement/skills/implement/scripts/implement-tasks.py'
     if not script.is_file():
-        raise Refused('tasks: the plugin loop is not beside this plugin; its task reader is necessary')
+        raise Refused('tasks: the plugin implement is not beside this plugin; its task reader is necessary')
     return script
 
 

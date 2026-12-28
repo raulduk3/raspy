@@ -19,7 +19,7 @@ The paths of this page that start with no `/` and no `~` are paths of the plugin
 A person starts a skill with `/<name>` (Codex: `$<name>`, Pi: `/skill:<name>`). Most skills have the flag
 `disable-model-invocation: true`, so the model does not start them from its list. An agent reaches such a
 skill when it reads the file. The model starts `unslop` and `typescript-best-practices` itself. A loop
-worker has no person: its brief names the playbook file to read (`raspy-loop method <labels>`).
+worker has no person: its brief names the playbook file to read (`raspy-implement method <labels>`).
 
 ## Which skill takes which work
 
@@ -27,14 +27,14 @@ worker has no person: its brief names the playbook file to read (`raspy-loop met
 | --- | --- |
 | A plan with open decisions | `grill`, then `intake` |
 | A goal, notes, a transcript, a specification change | `intake` (`distill` first for a raw record; `spec-lint` checks) |
-| Many ready tasks on one goal | `loop` (`raspy-calc tasks` gives the rounds) |
+| Many ready tasks on one goal | `implement` (`raspy-calc tasks` gives the rounds) |
 | One change that needs rigor: a feature, a bug, a refactoring, a review | `/raspy` |
 | A number in an answer | `calc` (`raspy-calc`); a measured number: `benchmark-checklist` |
 | A question about the method; a task to make deeper; the expert words for it | `method-help`; `sharpen`; `reframe` (`in-your-own-words` restates the goal) |
 | What changed since the last message of the owner | `ketchup` |
 | A mistake that agents repeat; instruction text that a check can replace | `correct`; `no-prose` |
 | A race, an invariant or a state machine that tests do not reach | `formal-verification-skill`, then `statechart` for a TLA+ model or a Lean 4 proof |
-| A fold, a landing, a push, a merge, a watch on a pull request | `loop` and the owner |
+| A fold, a landing, a push, a merge, a watch on a pull request | `implement` and the owner |
 | A task that a different skill set names | the row of `docs/skill-map.tsv` |
 
 `docs/skill-map.tsv` has one row for each skill of the two sources. The status says how raspy does that
@@ -46,7 +46,7 @@ home. Do not install the upstream skill.
 ## Models
 
 A skill names a tier slug (`judgment-max`, `judgment.2-max`, `implementation-xhigh`), never a product.
-`pstack-model resolve '<role or slug>' --runtime <claude|codex|pi|openrouter>` prints the model, a tab and
+`raspy-model resolve '<role or slug>' --runtime <claude|codex|pi|openrouter>` prints the model, a tab and
 the effort; `--all` prints one line for each member of a panel. The `Agent` tool of Claude Code takes the
 family name (`opus`, `sonnet`, `haiku`, `fable`). When two members of a panel get the same family, run it
 once and say that the panel had fewer families. The skill `models` changes the model file of the machine.
@@ -60,7 +60,7 @@ land" and give the owner the exact command. The tier of the repository decides t
 (`docs/source-control.md` of the plugin `rules`).
 
 A repository with no forge has no pull request: the branch is ready, its description is in
-`.worker-pr.md`, and the owner lands the goal with `raspy-loop land`. Tasks are files in `docs/tasks/`.
+`.worker-pr.md`, and the owner lands the goal with `raspy-implement land`. Tasks are files in `docs/tasks/`.
 
 ## A team
 

@@ -10,7 +10,7 @@ reminder: New task? Playbook match or rigor needed -> apply /raspy. Casual turn 
 
 # Raspy mode
 
-Route first. A goal or notes go to the skill `intake` (the skill `grill` first for open decisions). Many ready tasks go to the skill `loop`. One change that needs rigor stays here.
+Route first. A goal or notes go to the skill `intake` (the skill `grill` first for open decisions). Many ready tasks go to the skill `implement`. One change that needs rigor stays here.
 
 Each number that the reply states comes from `raspy-calc` (the skill `calc`).
 
@@ -81,7 +81,7 @@ All principles are sections of the one file `skills/principles/SKILL.md`. Read t
 - The first line of the brief of each subagent that you start in a playbook step: read `skills/raspy/SKILL.md` in full. The skills `how`, `why`, `interrogate`, `reflect` and `swarm` set their own subagents. Do not override them.
 - Claude Code: the `Agent` tool (`subagent_type: general-purpose`, `run_in_background: true`). Codex: its own subagents, or `codex exec` in the background.
 - Give file pointers, not inlined context. Give each role an explicit model.
-- Get the model with `pstack-model resolve '<role>'` (`--all` for a panel, `--runtime claude` inside Claude Code). It prints model, tab, effort. `Agent` takes only the family part of the model name. For `inherit`, omit the model.
+- Get the model with `raspy-model resolve '<role>'` (`--all` for a panel, `--runtime claude` inside Claude Code). It prints model, tab, effort. `Agent` takes only the family part of the model name. For `inherit`, omit the model.
 - Roles: `feature, refactoring`, `bug-fix`, `perf-issue` and `hillclimb` (default `implementation-xhigh`); `hardest tasks`; `judgment and prose` (default `judgment-max`). The skill `models` changes the role lines. A role line also overrides the model choice of a routed skill.
 - The hardest changes (cross-cutting design, concurrency, subtle algorithms) go to `hardest tasks`. Trivial mechanical edits go to the tier `mechanical`.
 - You own the work of each subagent. Review the diff. Write your own summary.
@@ -115,7 +115,7 @@ Keep a comment only for a "why" that the code cannot show. A test script gets no
 
 Use the skill `figure-it-out` when no playbook fits, and for a large or cross-cutting effort or work that the owner will trust later, even when a narrow playbook fits. A standing program (many days, many tasks, one coordinator) goes to the playbook `orchestrate`.
 
-Fold, land, push, merge and watching a pull request belong to the skill `loop` and the owner.
+Fold, land, push, merge and watching a pull request belong to the skill `implement` and the owner.
 
 Outside the playbooks: the skill `method-help` answers a question about the method, the skill `ketchup` tells the owner what changed, the skill `correct` makes a repeated mistake impossible, and the skill `formal-verification-skill` checks a race or an invariant that tests do not reach.
 

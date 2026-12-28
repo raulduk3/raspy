@@ -1,6 +1,6 @@
 # The home in raspy of each skill of the two upstream skill sets. Read by tests/test_skill_map.py.
 # pstack: 3f7f415a493a0d5d42c8a178469f0146e8e7f6a1 (github.com/cursor/plugins, path pstack, 2026-12-24)
-# pocock: 688f28b1fffc493a91d0d92f4a41ec1a8a853194 (github.com/mattpocock/skills)
+# pocock: a4351dd7ce7ab86cc94a183efb05abaccbae2470 (github.com/mattpocock/skills)
 # status: adapted, covered, partly, new, later or not-taken. home: skill:<name>, playbook:<name> of the skill raspy,
 #   command:<plugin>/<path> or doc:<plugin>/<path>, with spaces between them. See docs/method.md.
 source	upstream	status	home	note
@@ -73,8 +73,8 @@ pocock	engineering/codebase-design	partly	skill:architect skill:principles	The w
 pocock	engineering/diagnosing-bugs	partly	playbook:bug-fix playbook:perf-issue playbook:runtime-forensics skill:principles	The bug playbook has no step that makes the failing case smaller and no rule for tagged logs.
 pocock	engineering/domain-modeling	partly	skill:intake skill:grill	A project has a word list in its instruction file and decision records only with decisions=open. There is no glossary file form.
 pocock	engineering/grill-with-docs	new	skill:grill skill:intake	
-pocock	engineering/implement-spec	covered	skill:loop playbook:feature	
-pocock	engineering/implement	covered	skill:loop playbook:feature	
+pocock	engineering/implement-spec	covered	skill:implement playbook:feature	
+pocock	engineering/implement	covered	skill:implement playbook:feature	
 pocock	engineering/improve-codebase-architecture	partly	skill:architect playbook:refactoring	No skill scans a repository for modules to make deeper and reports them.
 pocock	engineering/pr	covered	playbook:opening-a-pr	The tier of the repository decides what a pull request is.
 pocock	engineering/prototype	covered	playbook:prototype skill:principles skill:arena	
@@ -83,16 +83,16 @@ pocock	engineering/retro	covered	skill:reflect
 pocock	engineering/setup-matt-pocock-skills	covered	skill:adopt-repo skill:new-repo	The project record holds the tracker and the layout of the specification.
 pocock	engineering/tdd	covered	skill:tdd skill:principles	The skill of raspy does not ask the owner to confirm the test seams.
 pocock	engineering/to-spec	covered	skill:intake	
-pocock	engineering/to-tickets	covered	skill:intake skill:loop	A task file has its scope and the tasks that it depends on.
+pocock	engineering/to-tickets	covered	skill:intake skill:implement	A task file has its scope and the tasks that it depends on.
 pocock	engineering/triage	partly	skill:distill skill:intake	There is no state machine for issues and pull requests from other persons.
-pocock	engineering/wayfinder	partly	skill:intake skill:loop playbook:multi-phase-plan skill:figure-it-out	A goal has task files, not a map of decision tickets.
+pocock	engineering/wayfinder	partly	skill:intake skill:implement playbook:multi-phase-plan skill:figure-it-out	A goal has task files, not a map of decision tickets.
 pocock	engineering/wizard	not-taken		It writes a script that takes secrets and writes them to files. On this platform a credential does not go through an agent session.
-pocock	in-progress/claude-handoff	covered	playbook:pause-safely playbook:session-pickup skill:loop	
+pocock	in-progress/claude-handoff	covered	playbook:pause-safely playbook:session-pickup skill:implement	
 pocock	in-progress/ea	not-taken		A personal assistant belongs to the personal role of a machine, not to this repository.
 pocock	in-progress/loop-me	new	skill:grill skill:intake	
 pocock	in-progress/perfect-docs	partly	skill:technical-writing	The writing skill sets the structure and the sentences of one document, not the target state of a documentation site.
 pocock	in-progress/setup-ts-deep-modules	not-taken	skill:typescript-best-practices	It installs one tool for one language.
-pocock	in-progress/software-factory	covered	skill:loop doc:loop/docs/forge.md	
+pocock	in-progress/software-factory	covered	skill:implement doc:implement/docs/forge.md	
 pocock	in-progress/writing-beats	not-taken	skill:technical-writing skill:unslop	It is a method for the articles of one author.
 pocock	in-progress/writing-fragments	not-taken	skill:technical-writing skill:unslop	It is a method for the articles of one author.
 pocock	in-progress/writing-shape	not-taken	skill:technical-writing skill:unslop	It is a method for the articles of one author.

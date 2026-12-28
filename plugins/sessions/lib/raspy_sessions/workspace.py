@@ -174,8 +174,8 @@ def loop_argv(project, verb, selectors):
     elif selectors and (verb != 'go' or selectors[0] not in ('only', 'skip') or len(selectors) < 2
                         or any(not re.fullmatch(r'[1-9][0-9]*', n) for n in selectors[1:])):
         raise ValueError('only go accepts selectors: only|skip followed by positive issue numbers')
-    # The loop is a command of the plugin loop, called by its name on the command path.
-    return ['raspy-loop', verb, project['repo'], *selectors]
+    # The loop is a command of the plugin implement, called by its name on the command path.
+    return ['raspy-implement', verb, project['repo'], *selectors]
 
 
 def digest(data):

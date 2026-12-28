@@ -157,7 +157,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - `resolve` takes a path or a repository name, finds the line by the common Git folder (`identity`), and `complete` fills the defaults: the tier (3 where the line states none), the forge from the mode and the remote `origin`, and 2 slots.
 - A path with no common Git folder gets the line whose resolved path is the path or a folder above it, the nearest one first.
 - A path with no line gets tier 3, or tier 0 where it is no Git checkout.
-- `main` prints the record as lines of key and value, as one field or as JSON; the `tier` verb of `loop.sh` starts it before the loop reads its other arguments.
+- `main` prints the record as lines of key and value, as one field or as JSON; the `tier` verb of `implement.sh` starts it before the loop reads its other arguments.
 - The file `tests/test_stability.py` also holds `CheckTests` and `GuardTests`, which prove the check and the guard of area GD.
 
 #### SDD-4.3 The GitHub wrapper
@@ -301,7 +301,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
   3. an update whose old commit is not in the repository or is not an ancestor of the new commit
   4. a push to main, master or develop
   5. at tier 3, a branch that starts with `claude/`, `codex/` or `copilot/`
-- The push to a protected ref passes at tier 1 for main and master, and at tiers 1 and 2 when `RASPY_LOOP_LAND` is 1, which the land verb of `skills/loop/scripts/loop.sh` sets for its push.
+- The push to a protected ref passes at tier 1 for main and master, and at tiers 1 and 2 when `RASPY_LOOP_LAND` is 1, which the land verb of `skills/implement/scripts/implement.sh` sets for its push.
 - `chain` then starts the `pre-push` hook of the repository with the same arguments and the same input.
 - `hooks_setting` of `guardrails.py` points the global `core.hooksPath` of a home at `hooks/git` of the release when the home sets none or sets an older release.
 
@@ -403,7 +403,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 #### SDD-6.6 The worker brief and the check step
 <!-- id: SDD-6.6 | implements: SRS-SC-08, SRS-LP-22, SRS-LP-41, SRS-LP-42, SRS-SC-24 | code: hooks/check-once.sh | tests: none -->
 
-- `dispatch` in `loop.sh` writes `.worker-brief.md` in the slot and the number of the task in `.worker-issue`.
+- `dispatch` in `implement.sh` writes `.worker-brief.md` in the slot and the number of the task in `.worker-issue`.
 - The brief names the repository, the goal branch, the task, the scope line and the limits, and it says where the task is: the task file in the slot, the task file in the side folder, or the GitHub issue.
 - With `decisions=none` or `decisions=frozen` it adds the rule that no file of the decisions folder changes and no `SPEC-AMENDMENTS.md` is added, and with `spec=domains` the rules of that layout.
 - Step 4 is the check: with no `LOOP_PROOF` the worker runs `hooks/check-once.sh`, which records the tree that passed; with `LOOP_PROOF`, which `raspy-forge loop` sets, the brief names that proof and forbids the full check and the build.
@@ -427,17 +427,17 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - `tiers.py` accepts the registry field `incoming` with `state` and `project` (`KEYS`).
 - `with_incoming` adds `incoming_file` to each tier record: with `project` and a checkout it is `docs/incoming.html` of that checkout, else a file with the name of the repository in the incoming folder of the state folder.
 - `projectrecord.registry_line` writes the field from `work.incoming`.
-- `raspy-loop tier` prints both fields.
+- `raspy-implement tier` prints both fields.
 
 #### SDD-6.17 The loop door and the task brief
 <!-- id: SDD-6.17 | implements: SRS-SC-24, SRS-LP-18, SRS-LP-28, SRS-LP-29, SRS-LP-41, SRS-LP-42, SRS-LP-43, SRS-LP-52, SRS-LP-53 | code: hooks/stop-check.sh | tests: none -->
 
-- `cmd_loop` runs `loop.sh` with the values of the profile in the environment: `LOOP_CAP` from `workers.limit`, `LOOP_PROOF` from `proof_line`, `LOOP_MODEL` from `workers.model`, and `LOOP_RUNTIME` or the seat variables from the worker runtime.
+- `cmd_loop` runs `implement.sh` with the values of the profile in the environment: `LOOP_CAP` from `workers.limit`, `LOOP_PROOF` from `proof_line`, `LOOP_MODEL` from `workers.model`, and `LOOP_RUNTIME` or the seat variables from the worker runtime.
 - `proof_line` joins the cheap command and the proof command through `raspy-forge run light`.
-- `loop.sh` starts the worker of that runtime: one headless run, one seat through `ol-workspace add-worker`, or nothing for the runtime `hand`.
+- `implement.sh` starts the worker of that runtime: one headless run, one seat through `ol-workspace add-worker`, or nothing for the runtime `hand`.
 - On a passed `start`, `go` or `resume`, `cmd_loop` writes the file that `marker` names in the common Git folder, which `hooks/stop-check.sh` reads; on a passed `land`, `finish` or `close` it removes the file, and so does `cmd_end`.
 - `cmd_brief` prints a brief for one open task with its scope, the `workers.rules` of the profile (default `RULES`), the proof and the post command.
-- `end_rig` in `loop.sh` removes the check folder and the marker when a goal ends on the local base.
+- `end_rig` in `implement.sh` removes the check folder and the marker when a goal ends on the local base.
 
 #### SDD-6.18 The batch and its full check
 <!-- id: SDD-6.18 | implements: SRS-LP-01, SRS-SC-22, SRS-SC-23, SRS-LP-44, SRS-LP-45, SRS-LP-46, SRS-LP-47, SRS-LP-48, SRS-LP-49 | code: hooks/check-once.sh | tests: none -->
@@ -468,7 +468,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 #### SDD-8.2 Model and agent folder of a Pi seat
 <!-- id: SDD-8.2 | implements: SRS-TM-04, SRS-TM-05, SRS-TM-25 | code: pi/seat-guard.mjs | tests: none -->
 
-- `model` runs `pstack-model resolve <role> --runtime openrouter --no-inherit` and returns the model with its effort; an empty answer raises an error.
+- `model` runs `raspy-model resolve <role> --runtime openrouter --no-inherit` and returns the model with its effort; an empty answer raises an error.
 - `seat_model` maps the seat names of `SEAT_ROLES` to their roles and each other seat to the worker role, and `maker` gives the maker part of a model name, which `rigshape.render` compares for the two overseers.
 - `prepare_dir` makes the agent folder with mode 0700, copies an optional Pi model list, and writes `settings.json` so that the extension list ends with the paths of `EXTENSIONS` and of the extra names; it keeps each other setting.
 - `prepare` does this for the agent folder of one seat below the OpenRig home, and `main` gives the loop script the verbs `prepare-dir` and `model`.
@@ -580,7 +580,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 
 - `bin/ai-guardrails` starts `guardrails.main`, which takes the command `install` or `status` and the options `--home`, `--release`, `--values` and `--role`.
 - The one choice of `--role` is the name of the role assistant on this machine: `roles.role_names` reads `~/.config/raspy/roles.json`, keeps each entry of a known role whose name is a lowercase slug, and keeps the generic name for each other role.
-- `roles.role_of` gives the role of a name; the menu, the title hook, the session index and the conversations of the plugin sessions use the same module; a shell command such as `new-repo` of the plugin loop runs `roles.py ROLE`, which prints the name of the role.
+- `roles.role_of` gives the role of a name; the menu, the title hook, the session index and the conversations of the plugin sessions use the same module; a shell command such as `new-repo` of the plugin implement runs `roles.py ROLE`, which prints the name of the role.
 - The release is the activated one (`paths.install`) unless the option names one, and a release with no `skills` folder ends the command with 1. With `--release none` the release is `None`: `wanted_skills` and `wanted_agents` take nothing from a release, `session_entry` is the base of the plugin rules, and a role ends the command with 1.
 - `values_folder` gives the folder of `machine.md` and `owner-words.md`: the one that `--values` names, else `skills/develop` of the release; `machine_values`, `words_file` and `owner_words` read it, and `block` takes it as an argument.
 - `install` calls the link step, the Codex steps, the Pi steps, the block step and the Git step in a fixed sequence, and `main` prints each note on the error stream.
@@ -698,7 +698,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - The step "guardrails" writes the name of the owner to `/etc/raspy/owner` with mode 644.
 - When the release has `hooks/claude-settings.hooks.json` and `bin/ai-guardrails`, it replaces each `${RASPY_HOME:-...}` default with the fixed path of `current` with `jq`, and installs the result as one file of the machine layer in the managed settings folder of Claude Code only when the first pre-tool hook then names that fixed path.
 - It runs `ai-guardrails install` as the owner for his home and as each agent user with `--role`.
-- The step "models" installs `etc/pstack-models.md` as the model file of the machine, owned by root with mode 644.
+- The step "models" installs `etc/models.md` as the model file of the machine, owned by root with mode 644.
 - No code of the platform renders the managed settings; `lib/raspy_rules/guardrails.py` leaves the hooks to this step.
 
 #### SDD-14.28 Role agent files in the owner home

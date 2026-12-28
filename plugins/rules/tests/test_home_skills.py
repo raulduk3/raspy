@@ -38,7 +38,7 @@ class Tree(unittest.TestCase):
         self.base = skill(self.raspy / 'plugins/rules/skills/develop')
         skill(self.raspy / 'plugins/method/skills/raspy', flag=True)
         skill(self.raspy / 'plugins/method/skills/how', flag=True)
-        skill(self.raspy / 'plugins/loop/skills/setup-rig', flag=True)
+        skill(self.raspy / 'plugins/implement/skills/setup-rig', flag=True)
         # The release of the machine: one skill of its own, one skill of a role, and the role table.
         skill(self.release / 'skills/local')
         skill(self.release / 'agents/engineer/skills/engineering')
@@ -141,7 +141,7 @@ class Template(unittest.TestCase):
     def test_each_entry_of_the_example_table_names_a_skill_of_a_plugin_of_this_tree(self):
         plugins = ROOT.parent
         if not (plugins / 'method/skills').is_dir():
-            self.skipTest('the plugins method and loop are not beside this plugin')
+            self.skipTest('the plugins method and implement are not beside this plugin')
         table = json.loads((ROOT / 'templates/agents/skills.json').read_text())
         with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {'RASPY_HOME': str(plugins.parent)}):
             release = Path(tmp)

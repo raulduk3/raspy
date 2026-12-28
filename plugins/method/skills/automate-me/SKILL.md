@@ -85,7 +85,7 @@ Write the skill with the playbook `authoring-a-skill`.
 
 ## 6. Make it ready to land
 
-Follow the tier of the repository (`raspy-loop tier <path>`). Commit on the goal branch. Do not push to `main`. The owner lands the branch.
+Follow the tier of the repository (`raspy-implement tier <path>`). Commit on the goal branch. Do not push to `main`. The owner lands the branch.
 
 ## Rules for the content
 

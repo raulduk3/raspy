@@ -374,7 +374,7 @@ PROJECT = re.compile(r'[A-Za-z0-9_][A-Za-z0-9._-]*')
 LANDING = {
     0: 'no Git: no refs and no landing',
     1: 'solo trunk: work on the base branch and fast-forward it; push is allowed',
-    2: 'personal shared: one goal branch; the owner lands it with raspy-loop land',
+    2: 'personal shared: one goal branch; the owner lands it with raspy-implement land',
     3: 'protected company: one goal branch; one push, then one draft pull request; the owner merges',
     4: 'fork: one local/* patch branch; never push upstream',
 }

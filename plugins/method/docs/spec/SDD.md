@@ -35,16 +35,16 @@ How the method plugin is built to meet each requirement of [SRS.md](SRS.md), ite
 - The test reads the front matter of each `SKILL.md` for the name and the flag, looks for `agents/openai.yaml` beside a skill with the flag, and compares the names with the skill folders of the other plugins of the tree.
 
 #### SDD-13.8 The model file and its lines
-<!-- id: SDD-13.8 | implements: SRS-SK-21, SRS-SK-22, SRS-SK-24, SRS-SK-25 | code: bin/pstack-model#DEFAULTS, bin/pstack-model#SYSTEM, bin/pstack-model#files, bin/pstack-model#parse, bin/pstack-model#load, bin/pstack-model#main | tests: tests/test_pstack_model.py, tests/test_method_skills.py -->
+<!-- id: SDD-13.8 | implements: SRS-SK-21, SRS-SK-22, SRS-SK-24, SRS-SK-25 | code: bin/raspy-model#DEFAULTS, bin/raspy-model#SYSTEM, bin/raspy-model#files, bin/raspy-model#parse, bin/raspy-model#load, bin/raspy-model#main | tests: tests/test_raspy_model.py, tests/test_method_skills.py -->
 
 - `DEFAULTS` is the default model file as text: four `tier` lines and one line for each role. The start lines name the three general roles (`assistant start`, `ops start`, `engineer start`); a machine that gives a role its own name states the line of that name in its file.
-- `files` gives the two files in force, lowest first: the machine file `/etc/raspy/pstack-models.md` (`SYSTEM`) and the user file `~/.config/raspy/pstack-models.md`; the variables `RASPY_PSTACK_SYSTEM` and `RASPY_PSTACK_MODELS` replace the two paths for a test.
+- `files` gives the two files in force, lowest first: the machine file `/etc/raspy/models.md` (`SYSTEM`) and the user file `~/.config/raspy/models.md`; the variables `RASPY_MODELS_SYSTEM` and `RASPY_MODELS` replace the two paths for a test.
 - `parse` reads `key: value` lines into tiers and roles, skips empty lines and comments, and prints each other line with its file and number on the error stream.
 - `load` starts from the defaults, updates the tiers and the roles from each file, and keeps the origin of each line.
 - `main` prints the defaults for `defaults`, each line with its origin for `show`, and one origin for `source`.
 
 #### SDD-13.9 The resolution of a role to a model
-<!-- id: SDD-13.9 | implements: SRS-SK-18, SRS-SK-19, SRS-SK-20, SRS-SK-23, SRS-SK-26 | code: bin/pstack-model#resolve, bin/pstack-model#expand, bin/pstack-model#split_effort, bin/pstack-model#runnable, bin/pstack-model#pick, bin/pstack-model#EFFORTS, bin/pstack-model#ALIASES, bin/pstack-model#RUNTIMES | tests: tests/test_pstack_model.py, tests/test_method_skills.py -->
+<!-- id: SDD-13.9 | implements: SRS-SK-18, SRS-SK-19, SRS-SK-20, SRS-SK-23, SRS-SK-26 | code: bin/raspy-model#resolve, bin/raspy-model#expand, bin/raspy-model#split_effort, bin/raspy-model#runnable, bin/raspy-model#pick, bin/raspy-model#EFFORTS, bin/raspy-model#ALIASES, bin/raspy-model#RUNTIMES | tests: tests/test_raspy_model.py, tests/test_method_skills.py -->
 
 - `resolve` takes the slugs of the role line, or the given text as one slug.
 - `expand` turns a slug into the families of its tier, the family number and the effort: `split_effort` cuts the last hyphen part when it is in `EFFORTS`, the part after a dot is the number, and a word of `ALIASES` gives the one family `inherit`.

@@ -31,7 +31,7 @@ Start three subagents in one message (Claude Code: `Agent`, `subagent_type: gene
 | Tooling | `reflect tooling` | `judgment.2-max` | [tooling-reviewer.md](references/tooling-reviewer.md) |
 | Divergent | `reflect judgment, divergent, synthesizer` | `judgment-max` | [divergent-reviewer.md](references/divergent-reviewer.md) |
 
-Get the model of each role with `pstack-model resolve '<role line>'` (`--runtime claude` inside Claude Code). Claude Code's `Agent` takes only the family part of the model name. Omit `model` when the result is `inherit`. If the client refuses a model, use the default tier and say so.
+Get the model of each role with `raspy-model resolve '<role line>'` (`--runtime claude` inside Claude Code). Claude Code's `Agent` takes only the family part of the model name. Omit `model` when the result is `inherit`. If the client refuses a model, use the default tier and say so.
 
 Send each prompt file word for word, with the record path or the digest in its slot.
 
@@ -47,7 +47,7 @@ Examine the Accepted list. Move to Backlog each item that a lint rule, a script,
 
 Show the full Accepted, Rejected and Backlog output to the owner. Wait for explicit approval before you apply an Accepted edit: a skill change affects each later agent. The owner selects the items and can change a routing.
 
-Backlog items need no approval. Write each as a task file in `docs/tasks/` (the skill `loop`).
+Backlog items need no approval. Write each as a task file in `docs/tasks/` (the skill `implement`).
 
 For each approved item, obey its Routing field exactly:
 

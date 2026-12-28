@@ -56,7 +56,7 @@ The reasons:
 
 - Behavior: The skills are files of the plugin that a person edits. No tool builds them. A skill names a subagent, a worker in a worktree, the owner, a tier slug, the forge of the tier and the commands of the plugins.
 - Verified by: A test that reads each Markdown file of each method skill for the terms of a different platform.
-- Limits: The model resolver and its files keep the names `pstack-model` and `pstack-models.md`.
+- Limits: The model resolver and its files keep the names `raspy-model` and `models.md`.
 
 **SK-13.** If a method skill names a skill, a playbook, a principle or a file that does not exist, then the check of the plugin MUST fail and name the place.
 <!-- id: SRS-SK-13 | sdd: SDD-13.6 -->
@@ -87,7 +87,7 @@ The reasons:
 <!-- id: SRS-SK-18 | sdd: SDD-13.9 -->
 
 - Actor: A skill, the loop, the role launcher, a Pi seat and the advice tool.
-- Behavior: `pstack-model resolve '<role>' --runtime <name>` prints the model, a tab and the effort: the first family of the tier that the runtime can run. The effort is the last part of the slug (max, xhigh, high, medium, low) or empty.
+- Behavior: `raspy-model resolve '<role>' --runtime <name>` prints the model, a tab and the effort: the first family of the tier that the runtime can run. The effort is the last part of the slug (max, xhigh, high, medium, low) or empty.
 - Verified by: Tests of the roles and the slugs for each runtime, of a panel role with `--all`, and of the two words for the parent model.
 - Limits: A concrete model name passes through with no tier. With `--all` the resolver prints one line for each slug of the role line, and `inherit` stands for the model of the parent chat unless `--no-inherit` is given.
 
@@ -109,7 +109,7 @@ The reasons:
 <!-- id: SRS-SK-21 | sdd: SDD-13.8 -->
 
 - Behavior: A line of the user's file replaces only the same tier line or role line. Each user of the machine reads the same machine file.
-- Observable: `pstack-model source '<role>'` prints the file that states the line, or `default`.
+- Observable: `raspy-model source '<role>'` prints the file that states the line, or `default`.
 - Verified by: Tests with a machine file, with a user file that replaces one line, with no file, and with a second user.
 
 **SK-22.** If a line of a model file has a wrong form, then the model resolver MUST report it and ignore it.
@@ -129,13 +129,13 @@ The reasons:
 **SK-24.** When the owner asks to show the model lines, the model resolver MUST print each line in force with its source file.
 <!-- id: SRS-SK-24 | sdd: SDD-13.8 -->
 
-- Behavior: `pstack-model show` prints each tier line and each role line, a tab, and the path of the file or `default`.
+- Behavior: `raspy-model show` prints each tier line and each role line, a tab, and the path of the file or `default`.
 - Verified by: A test with one line in the machine file and one default line.
 
 **SK-25.** Each tier of the default model file MUST list its OpenRouter families before the subscription families.
 <!-- id: SRS-SK-25 | sdd: SDD-13.8 -->
 
-- Behavior: Each role of the default file resolves for the Pi runtime and for the OpenRouter runtime. The model setup skill shows the same default file as `pstack-model defaults` prints.
+- Behavior: Each role of the default file resolves for the Pi runtime and for the OpenRouter runtime. The model setup skill shows the same default file as `raspy-model defaults` prints.
 - Verified by: Tests of the default tiers with no file, a test of each default role for the two runtimes, and a test that compares the setup skill with the defaults.
 - Limits: The start lines of the three general roles name the OpenAI subscription and do not resolve for the OpenRouter runtime.
 

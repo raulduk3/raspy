@@ -43,7 +43,7 @@ Two rules refuse more than they must:
 
 A guard is a gate before a command. It does not limit what a permitted command does. A list of allowed tools is the same kind of gate.
 
-The headless worker of the plugin `loop` gets a list of allowed tools that holds interpreters and package runners: `python3`, `node`, `npm`, `npx` and `uv`. A worker can thus run each program that its user can run. Its limits are the number of turns, the time and, in a Pi seat, the cost. These limits stop a worker that runs too long. They do not contain it.
+The headless worker of the plugin `implement` gets a list of allowed tools that holds interpreters and package runners: `python3`, `node`, `npm`, `npx` and `uv`. A worker can thus run each program that its user can run. Its limits are the number of turns, the time and, in a Pi seat, the cost. These limits stop a worker that runs too long. They do not contain it.
 
 Before an unattended job starts, find which of these three it has:
 

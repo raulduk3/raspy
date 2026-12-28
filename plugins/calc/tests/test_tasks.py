@@ -15,7 +15,7 @@ os.environ['RASPY_CALC_HOME'] = STORE  # Before the import: this file has its ow
 sys.path.insert(0, str(ROOT / 'lib'))
 from raspy_calc import api, receipts, tasks  # noqa: E402
 
-READER = Path(os.environ.get('RASPY_HOME') or ROOT.parents[1]) / 'plugins/loop/skills/loop/scripts/loop-tasks.py'
+READER = Path(os.environ.get('RASPY_HOME') or ROOT.parents[1]) / 'plugins/implement/skills/implement/scripts/implement-tasks.py'
 
 
 def tearDownModule():
@@ -165,7 +165,7 @@ class Plan(unittest.TestCase):
         self.assertIn('An earlier start of some tasks is possible', tasks.text(result, found))
 
 
-@unittest.skipUnless(READER.is_file(), 'the plugin loop is not beside this plugin')
+@unittest.skipUnless(READER.is_file(), 'the plugin implement is not beside this plugin')
 class Command(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp(prefix='raspy-calc-repo-'))

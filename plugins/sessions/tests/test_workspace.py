@@ -9,8 +9,8 @@ import unittest
 
 PLATFORM = Path(__file__).resolve().parents[1]
 CLI = PLATFORM / 'bin/ai-work'
-# The loop is the command raspy-loop of the plugin loop. The test of the real loop runs only where that plugin is.
-LOOP = Path(os.environ.get('RASPY_HOME') or PLATFORM.parents[1]) / 'plugins/loop/bin/raspy-loop'
+# The loop is the command raspy-implement of the plugin implement. The test of the real loop runs only where that plugin is.
+LOOP = Path(os.environ.get('RASPY_HOME') or PLATFORM.parents[1]) / 'plugins/implement/bin/raspy-implement'
 sys.path[:0] = [str(PLATFORM / 'lib'), str(Path(os.environ.get('RASPY_HOME') or PLATFORM.parents[1]) / 'plugins/rules/lib')]
 from raspy_sessions import workspace
 from raspy_sessions.store import Store, session_id
@@ -193,7 +193,7 @@ class Workspace(unittest.TestCase):
         result = self.cli('loop', 'unregistered/project', 'pause', check=False)
         self.assertEqual(result.returncode, 2)
 
-    @unittest.skipUnless(LOOP.is_file(), 'needs the plugin loop')
+    @unittest.skipUnless(LOOP.is_file(), 'needs the plugin implement')
     def test_real_loop_status_pause_and_dispatch_lock_shared_across_entrypoints(self):
         self.env['PATH'] = os.pathsep.join([str(LOOP.parent), self.env.get('PATH', '')])
         before = self.run_command(['git', '-C', self.repo, 'status', '--porcelain']).stdout
@@ -220,7 +220,7 @@ class Workspace(unittest.TestCase):
 
     def test_loop_arguments_are_exact_and_cannot_inject_shell_or_release_actions(self):
         plan = json.loads(self.cli('loop', 'owner/project', 'go', 'only', '2', '7', '--dry-run').stdout)
-        self.assertEqual(plan['argv'], ['raspy-loop', 'go', 'owner/project', 'only', '2', '7'])
+        self.assertEqual(plan['argv'], ['raspy-implement', 'go', 'owner/project', 'only', '2', '7'])
         self.assertEqual(plan['config'], str(self.config))
         self.assertFalse((self.base / 'loop').exists())
         for args in [('go', 'only', '2;touch injected'), ('pause', 'only', '2'), ('go', 'only'), ('fold',)]:

@@ -25,7 +25,7 @@ How the plugin sessions is built to meet each requirement of [SRS.md](SRS.md), i
 #### SDD-4.5 The start of a goal
 <!-- id: SDD-4.5 | implements: SRS-SC-03, SRS-SC-30, SRS-SC-44, SRS-SC-45 | code: lib/raspy_sessions/workspace.py#loop_argv | tests: tests/test_workspace.py -->
 
-- The verb `start` of `loop.sh` refuses when the ledger has an open goal (the file `rig-branch`), when the name does not match the pattern of type and slug, and when a local branch has the name.
+- The verb `start` of `implement.sh` refuses when the ledger has an open goal (the file `rig-branch`), when the name does not match the pattern of type and slug, and when a local branch has the name.
 - It fetches the base where the tasks are issues, and runs `git worktree add -b` to cut the goal branch from `base_tip` into the folder `rig-<type>-<slug>` below `.claude/worktrees`.
 - It writes `rig-branch` and `rig-base`, writes the steer `pause` where no steer exists, and prints the plan.
 - A closed ledger of the same name moves to a numbered folder.
@@ -54,10 +54,10 @@ How the plugin sessions is built to meet each requirement of [SRS.md](SRS.md), i
 #### SDD-4.23 The loop bridge of the workspace command
 <!-- id: SDD-4.23 | implements: SRS-SC-95 | code: lib/raspy_sessions/workspace.py#loop_argv, lib/raspy_sessions/workspace.py#VERBS, lib/raspy_sessions/workspace.py#main, bin/ai-work | tests: tests/test_workspace.py -->
 
-- `loop_argv` builds the argument list for `loop.sh` (the command `raspy-loop`) from a project of the catalog.
+- `loop_argv` builds the argument list for `implement.sh` (the command `raspy-implement`) from a project of the catalog.
 - It refuses a project with `loop_enabled` false or with no checkout, a verb outside `VERBS`, a start with no valid goal branch name, and each selector that is not `only` or `skip` with positive numbers after the go verb.
 - `main` runs the list with `subprocess.run` and no shell, and it sets the registry variable to the registry that the catalog read; with `--dry-run` it prints the list.
-- The menu (`bin/ai`) and the goal forge start the same `loop.sh`, so the ledger, the lock and the steer are shared.
+- The menu (`bin/ai`) and the goal forge start the same `implement.sh`, so the ledger, the lock and the steer are shared.
 
 #### SDD-4.24 The projection for the team tool
 <!-- id: SDD-4.24 | implements: SRS-SC-96 | code: lib/raspy_sessions/workspace.py#sync_openrig, lib/raspy_sessions/workspace.py#safe_path, lib/raspy_sessions/workspace.py#atomic, lib/raspy_sessions/workspace.py#digest | tests: tests/test_workspace.py -->
@@ -136,7 +136,7 @@ How the plugin sessions is built to meet each requirement of [SRS.md](SRS.md), i
 - `ai-account run` accepts only the clients `claude` and `codex`.
 - `default_address` is true for a variable of `DEFAULT_ADDRESSES` whose value, without a last `/`, is the default address of its provider; `run` gives the launcher no such variable.
 - `conflicts` lists the variables of the environment that are in `CONFLICTS` or start with a provider prefix, except a default address, and `configuration_check` reads the client settings files of the work folder and of each folder above it for a word of `FORBIDDEN_OVERRIDES`; each finding raises `Refused`.
-- `default_model` asks `pstack-model`, by its name on the command path, for the model of the line `judgment and prose`.
+- `default_model` asks `raspy-model`, by its name on the command path, for the model of the line `judgment and prose`.
 - `launch_user` gives the user for the launcher: `RASPY_LAUNCH_USER`, else the user that runs the command.
 - `main` then replaces the process with the launcher command `agent USER CWD --` and gives it `OL_MODEL`, the named `OL_ACCOUNT` and the `RASPY_SESSION_` variables; it does not resolve and holds no credential.
 - `resolve_account_plan` of `bin/ol-workspace` runs the same `configuration_check` before it asks `registry.resolve` for a seat.
@@ -467,7 +467,7 @@ How the plugin sessions is built to meet each requirement of [SRS.md](SRS.md), i
 <!-- id: SDD-14.17 | implements: SRS-RL-31, SRS-RL-47, SRS-RL-48 | code: bin/ai#loop_menu, bin/ai#loop_state, bin/ai#dev_loop, bin/ai#team_running, bin/ai#worker_menu, bin/ai#worker_seat, bin/ai#worktrees, bin/ai#tasks_menu | tests: tests/test_menu.py -->
 
 - `loop_menu` reads the state of the goal with `loop_state` and builds the entries: each worker, the dispatch, the pause, the diff, the editor, the land, and the entries for status, plan, report, tasks and tidy.
-- `dev_loop` returns the command of the loop script (`raspy-loop` of the plugin loop, by its name on the command path) for the verbs of the owner; the other verbs go through `ai-work`.
+- `dev_loop` returns the command of the loop script (`raspy-implement` of the plugin implement, by its name on the command path) for the verbs of the owner; the other verbs go through `ai-work`.
 - `team_running` gates the dispatch as seats, and `confirm` gates the land, the tidy with `--apply` and the drop of a worker.
 - `worker_menu` shows the diff and the report of one worker and runs the fold, the drop, the resume or the seat commands; `worker_seat` and `worktrees` seat a worker folder in the team, and `tasks_menu` runs the task verbs in the project folder.
 

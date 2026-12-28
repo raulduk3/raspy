@@ -340,5 +340,5 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - `change_add` takes the level `system`: it puts the line and its comment `<!-- id: SYS-XX-nn -->` at the end of the first chapter, with a number from `numbers_used`.
 - `change_add` with `--section` and `--new` makes a section. For the requirements it writes the heading `## XX. Title` and the comment `<!-- section: SRS-XX | sys: SYS-ID -->`; `--owner` gives the system requirement. For the design it writes the heading `## N. Title` with the next chapter number.
 - The two changes go through `propose` and `confirm`; the related items are the last items of the document and the owner of the section.
-- A test of the plugin loop compares the empty documents of its templates with the two files of this plugin, so that a new repository and a started specification have one text.
+- A test of the plugin implement compares the empty documents of its templates with the two files of this plugin, so that a new repository and a started specification have one text.
 - `EMPTY_CHAPTER` is the line of the empty first chapter of `templates/SRS.md`. `add_system` takes it out when it adds the first system requirement of the chapter.

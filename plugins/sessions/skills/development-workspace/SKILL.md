@@ -19,7 +19,7 @@ general orientation; this skill handles project attachment and continuity.
    Do not invent a repository association from a window title.
 2. **Reconcile ownership.** Inspect the existing assignment, checkpoint and live
    workers through their owning surfaces (`ai-session` for handoffs/sessions,
-   `raspy-loop`/`ai-work loop` for loop work, `rig`/`herdr` for seats) before editing
+   `raspy-implement`/`ai-work loop` for loop work, `rig`/`herdr` for seats) before editing
    shared files. A direct Claude/Codex window is independent
    unless explicitly associated with existing work. For assigned work, retain its
    coordinator and isolated worktree. A Rig seat or new terminal does not create
@@ -30,7 +30,7 @@ general orientation; this skill handles project attachment and continuity.
    workflow without assuming Engineer's identity. Independent work follows repository
    instructions and `/raspy`, the engineering front door of the platform; do not load
    the Engineer framework automatically. `new-repo` starts a project; `distill`/`intake` turn a goal
-   or source into decisions, specification and tasks; `loop` applies only when operating
+   or source into decisions, specification and tasks; `implement` applies only when operating
    the development loop. A `local` repository (third column of `repos.conf`) keeps its
    tasks in `docs/tasks/` and merges on this machine; only the others use GitHub.
 4. **Act and explain.** State the outcome, useful completion check and next action
@@ -46,7 +46,7 @@ general orientation; this skill handles project attachment and continuity.
 
 ## Review and merge a branch outside the loop
 
-Loop workers are reviewed and folded with `raspy-loop fold`. Any other branch (an offshoot
+Loop workers are reviewed and folded with `raspy-implement fold`. Any other branch (an offshoot
 worktree, a Codex or Claude session's branch) is reviewed the same way: confirm the branch head,
 read `git diff <base>...<branch>` and the branch's own notes, resolve requirements through the
 project's spec/task reader, run the repository's declared check on that head in its worktree, and
@@ -65,7 +65,7 @@ change active credentials as part of project attachment. OpenRig owns supported
 worker terminals and messaging. A running loop retains ownership until an explicit
 handover. Follow repository publication rules and the user's authorization.
 
-The fuller adapted pstack workflow and principles live with Engineer. This shared
+The fuller workflow and principles live with Engineer. This shared
 entry point deliberately contains no separate copy of them and no OpenClaw-only
 tooling or scheduled morning-brief procedure. Any session may still use one:
 when a concrete choice turns on an engineering principle, read its one-line index

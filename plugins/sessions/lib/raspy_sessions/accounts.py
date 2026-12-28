@@ -39,20 +39,20 @@ def launch_user(env=None):
 
 
 # The model file belongs to the method, which is not in this plugin: its command is called by name.
-PSTACK_MODEL = 'pstack-model'
+RASPY_MODEL = 'raspy-model'
 
 
 def default_model(client):
     """An interactive session's model when none is named: the `judgment and prose` line of the
-    one model file, through pstack-model, for this client's runtime."""
+    one model file, through raspy-model, for this client's runtime."""
     try:
-        found = subprocess.run([PSTACK_MODEL, 'resolve', 'judgment and prose',
+        found = subprocess.run([RASPY_MODEL, 'resolve', 'judgment and prose',
                                 '--runtime', client, '--no-inherit'], capture_output=True, text=True)
     except OSError:
-        raise registry.Refused(f'no {PSTACK_MODEL} command on the command path; name the model with --model') from None
+        raise registry.Refused(f'no {RASPY_MODEL} command on the command path; name the model with --model') from None
     model = found.stdout.split('\t', 1)[0].strip()
     if found.returncode or not model:
-        raise registry.Refused(f'no model for {client} in the model file (pstack-model show)')
+        raise registry.Refused(f'no model for {client} in the model file (raspy-model show)')
     return model
 
 CONFLICTS = ('OPENAI_API_KEY', 'OPENAI_BASE_URL', 'CODEX_API_KEY', 'CODEX_ACCESS_TOKEN',

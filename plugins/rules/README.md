@@ -68,7 +68,7 @@ The settings of a project are in its record, `~/.config/raspy/projects/<name>.js
 
 | Setting | Default | What it gives |
 | --- | --- | --- |
-| `~/.config/raspy/roles.json` | the generic names `assistant`, `engineer`, `ops` | The name of each role on this machine, for example `{"assistant": "NAME", "engineer": "NAME", "ops": "NAME"}`. A name is a lowercase slug; a bad entry keeps the generic name. `lib/raspy_rules/roles.py` is the one reader: the choice of `ai-guardrails --role`, the plugin `sessions` and `new-repo` of the plugin `loop` use it. A shell command runs `python3 roles.py ROLE`. |
+| `~/.config/raspy/roles.json` | the generic names `assistant`, `engineer`, `ops` | The name of each role on this machine, for example `{"assistant": "NAME", "engineer": "NAME", "ops": "NAME"}`. A name is a lowercase slug; a bad entry keeps the generic name. `lib/raspy_rules/roles.py` is the one reader: the choice of `ai-guardrails --role`, the plugin `sessions` and `new-repo` of the plugin `implement` use it. A shell command runs `python3 roles.py ROLE`. |
 | `RASPY_MACHINE_SHARE`, `RASPY_MACHINE_HOME`, `RASPY_MACHINE_CHECKOUT` | none | The places of a machine layer: its shared folder, its active release (default: the link `current` of the shared folder) and the checkout of the owner. A line `NAME=VALUE` in `/etc/raspy/machine` gives the same value; a variable wins over the file. With neither, the machine has no machine layer, and `paths.share()`, `paths.install()` and `paths.checkout()` give `None`. |
 | `RASPY_SERVER_HOST` | `server` | The host name of the server, as a client machine reaches it. The error of `ai-jev` when the proxy cannot be reached and the remote rule of `ai-title-bundle` (plugin `sessions`) name it. `paths.server_host()` reads it. |
 

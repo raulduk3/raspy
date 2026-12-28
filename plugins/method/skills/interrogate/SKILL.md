@@ -33,7 +33,7 @@ Start all reviewers in one message, one for each entry of the role `interrogate 
 | Reviewer C | `implementation-xhigh` |
 
 - Claude Code: `Agent` with `subagent_type: general-purpose`, `run_in_background: true`. Codex: its own subagents, or `codex exec` in the background.
-- Get the models with `pstack-model resolve 'interrogate reviewers' --all` (`--runtime claude` inside Claude Code): one line with model and effort for each reviewer. `Agent` takes only the family part of the model name. For `inherit`, omit `model`; this is not a refused model.
+- Get the models with `raspy-model resolve 'interrogate reviewers' --all` (`--runtime claude` inside Claude Code): one line with model and effort for each reviewer. `Agent` takes only the family part of the model name. For `inherit`, omit `model`; this is not a refused model.
 - If the client refuses a model, run that reviewer on the default of Reviewer A. Name the refused model in the report. Do not stop the review for it.
 - Each reviewer only reads. Tell it to change no file.
 

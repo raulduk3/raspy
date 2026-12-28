@@ -11,7 +11,7 @@ The scripts of the skill statechart are a copy. Two local variables of one file 
 
   The skills of Matt Pocock
     Source:  https://github.com/mattpocock/skills
-    Commit:  688f28b1fffc493a91d0d92f4a41ec1a8a853194
+    Commit:  a4351dd7ce7ab86cc94a183efb05abaccbae2470
     Copyright (c) 2026 Matt Pocock
     Used for: the skill grill of the plugin spec, and the comparison in docs/skill-map.tsv
 

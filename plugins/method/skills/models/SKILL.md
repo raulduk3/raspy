@@ -8,9 +8,9 @@ disable-model-invocation: true
 
 Write the model file of the machine. It sets the model of each role for each user of the machine, in Claude Code, Codex and Pi.
 
-- Machine file: `/etc/raspy/pstack-models.md`. Each user reads it. Where a machine layer installs it, edit the source file in the repository of that layer.
-- Personal override, line by line: `~/.config/raspy/pstack-models.md`. Write it only when the owner asks for a change for one user.
-- Each skill and the loop read the file through `pstack-model`.
+- Machine file: `/etc/raspy/models.md`. Each user reads it. Where a machine layer installs it, edit the source file in the repository of that layer.
+- Personal override, line by line: `~/.config/raspy/models.md`. Write it only when the owner asks for a change for one user.
+- Each skill and the loop read the file through `raspy-model`.
 
 ## Terms
 
@@ -30,10 +30,10 @@ Each tier lists its OpenRouter families first. The Claude and Codex families com
 
 | Command | Output |
 | --- | --- |
-| `pstack-model defaults` | The default file (step 5). |
-| `pstack-model show` | Each line in force and the file that it comes from. |
-| `pstack-model source '<role>'` | The file that sets the line of the role, or `default`. |
-| `pstack-model resolve '<role>'` | Model and effort for a role or a slug. `--all` prints each entry of a list. `--runtime claude`, `codex`, `pi` or `openrouter` selects the runtime. |
+| `raspy-model defaults` | The default file (step 5). |
+| `raspy-model show` | Each line in force and the file that it comes from. |
+| `raspy-model source '<role>'` | The file that sets the line of the role, or `default`. |
+| `raspy-model resolve '<role>'` | Model and effort for a role or a slug. `--all` prints each entry of a list. `--runtime claude`, `codex`, `pi` or `openrouter` selects the runtime. |
 
 ## Steps
 
@@ -48,7 +48,7 @@ Never write a family that you did not confirm.
 
 ### 2. Read the current state
 
-1. Run `pstack-model defaults` and `pstack-model show`.
+1. Run `raspy-model defaults` and `raspy-model show`.
 2. Read the machine file (its source, where a machine layer installs it) and the personal override, if there is one. Their `# budget` line, `tier` lines and role lines are the current selections. A missing line takes the default.
 3. Drop each role line whose role is not in the defaults. It is from a retired role.
 4. A file with concrete role values and no `tier` lines is from before tiers. It operates. In step 3, offer to change it to tier slugs.
@@ -80,7 +80,7 @@ Drop each default family that you did not confirm. An empty tier needs a decisio
 3. A slug with no effort token keeps none. The aliases do not change.
 4. If the result of a concrete slug is not confirmed, use the confirmed slug of the same family with the highest effort at or below the target. If there is none, ask.
 
-**(d) Show the roles.** Show each role with its slug and its result (`pstack-model resolve '<role>' --all`). List each line that step 2 dropped. Ask the owner to accept the table or to change specific roles. Offer the tier slugs, the confirmed families and the aliases.
+**(d) Show the roles.** Show each role with its slug and its result (`raspy-model resolve '<role>' --all`). List each line that step 2 dropped. Ask the owner to accept the table or to change specific roles. Offer the tier slugs, the confirmed families and the aliases.
 
 - Panel roles (`arena runners`, `architect runners`, `interrogate reviewers`) have a list. One subagent runs for each entry, alias entries included.
 - `arena cross-judge pool` is a list from which the skill `arena` selects one value, of a family different from the parent where possible.
@@ -89,14 +89,14 @@ Drop each default family that you did not confirm. An empty tier needs a decisio
 ### 4. Validate
 
 - Each family on a `tier` line and each concrete slug is confirmed.
-- After the write, `pstack-model resolve '<role>' --all` prints a model for each role.
+- After the write, `raspy-model resolve '<role>' --all` prints a model for each role.
 - For Pi: each `rig ...` role and `advice` resolves with `--runtime openrouter`, and each role resolves with `--runtime pi`.
 
 If a check fails, stop and ask again.
 
 ### 5. Write the file
 
-Write the machine file (its source, where a machine layer installs it), or `~/.config/raspy/pstack-models.md` for a personal override. Write the `# budget` line with the label and its effort, the `tier` lines, and one line for each role with the labels of the defaults. Replace the full file, so that a second run gives the same result. The defaults:
+Write the machine file (its source, where a machine layer installs it), or `~/.config/raspy/models.md` for a personal override. Write the `# budget` line with the label and its effort, the `tier` lines, and one line for each role with the labels of the defaults. Replace the full file, so that a second run gives the same result. The defaults:
 
 ```
 # Model configuration of raspy. Tier lines map each tier to its model families, in order;

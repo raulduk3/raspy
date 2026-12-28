@@ -115,7 +115,7 @@ The reasons:
 <!-- id: SRS-SC-01 | sdd: SDD-4.1 -->
 
 - Behavior: The tier names the kind of the repository: 0 no Git, 1 solo trunk, 2 personal shared, 3 protected company, 4 fork. The registry line states it in the setting `tier`.
-- Observable: `raspy-loop tier` with a path or a repository name prints the tier and each other setting with its value.
+- Observable: `raspy-implement tier` with a path or a repository name prints the tier and each other setting with its value.
 - Verified by: A loop test that reads the tier of a registered line, and the tests of the loop, the hooks and the wrapper at each tier.
 - Limits: A registered line with no tier gets tier 3.
 
@@ -130,7 +130,7 @@ The reasons:
 <!-- id: SRS-SC-10 | sdd: SDD-6.9 -->
 
 - Behavior: The skill adds each batch of candidates to one HTML file for each repository. Where the file is in the project folder, the skill makes sure that Git ignores it and stops when Git tracks it.
-- Observable: `raspy-loop tier` prints the place of the file.
+- Observable: `raspy-implement tier` prints the place of the file.
 - Verified by: The test of the tier record for the place of the file; the text of the distill skill for the write.
 
 **SC-19.** Where a repository has `decisions=none` or `decisions=frozen`, an agent or a terminal MUST NOT change a decision record.
@@ -160,14 +160,14 @@ The reasons:
 
 - Behavior: Tier 0 is the kind with no Git: it has no ref, no fold and no land. The land refuses a repository of tier 0.
 - Behavior: A folder with no Git has no common Git folder. The platform finds its registry line by the resolved path of the line: the folder of the line or a folder in it.
-- Observable: `raspy-loop tier` prints tier 0 for the folder. For a registered folder it also prints the repository and the settings of the line.
+- Observable: `raspy-implement tier` prints tier 0 for the folder. For a registered folder it also prints the repository and the settings of the line.
 - Verified by: A loop test that reads the tier of a folder outside each repository, and a test that reads the tier of a registered folder with no Git.
 
 **SC-36.** If a registry line breaks its form, then each reader of the registry MUST stop and name the file and the line.
 <!-- id: SRS-SC-36 | sdd: SDD-4.1 -->
 
 - Behavior: A line has the repository name, the checkout folder, the mode, an optional base, and then the settings as pairs of key and value. An unknown key, and a value outside the list of its key, break the form.
-- Observable: `raspy-loop tier` and each other loop verb exit with code 2.
+- Observable: `raspy-implement tier` and each other loop verb exit with code 2.
 - Verified by: A test with a wrong value of one setting, and a tidy test with a wrong list of kept branches.
 - Limits: The project catalog reads the registry with the same reader, so a line that breaks its form also stops the catalog.
 
@@ -204,7 +204,7 @@ The reasons:
 <!-- id: SRS-SC-43 | sdd: SDD-4.1 -->
 
 - Behavior: The forge is the kind of the remote host: `github`, `bare` or `none`. The modes `owner` and `bot` give `github`; the mode `local` gives `bare` where the checkout has the remote `origin`, else `none`.
-- Observable: `raspy-loop tier` prints the forge.
+- Observable: `raspy-implement tier` prints the forge.
 - Verified by: A test that reads the forge of a line of each mode, with a remote and with no remote. No test does this today.
 
 **SC-91.** The catalog MUST list each repository of the registry as one project with a stable identifier.
@@ -534,7 +534,7 @@ The reasons:
 **GD-25.** When the land verb pushes, the Git hooks MUST allow a fast-forward of a protected ref at tier 1 and tier 2.
 <!-- id: SRS-GD-25 | sdd: SDD-5.12 -->
 
-- Actor: A person or an agent that runs `raspy-loop land`.
+- Actor: A person or an agent that runs `raspy-implement land`.
 - Behavior: The land verb sets the land variable for its own push. At tier 3 and tier 4 the variable changes nothing.
 - Verified by: The pre-push tests of the land variable at tiers 1 and 2, with a force update and at tier 3.
 - Limits: A force update stays refused with the variable set. The command guard refuses an agent command that sets the variable.
@@ -648,12 +648,12 @@ The reasons:
 - LP-02: Git records that a JSON task is done, so the task needs no done field (decision 0002).
 - LP-04: Each repository keeps its tracker as it is: task files, GitHub issues or none (decision 0002).
 - LP-06: The history of a task is the file and the merge that closed it (docs/tasks/README.md).
-- LP-07: The number joins the task with its slot, its ledger line and its closing trailer (skills/loop/scripts/loop-tasks.py).
+- LP-07: The number joins the task with its slot, its ledger line and its closing trailer (skills/implement/scripts/implement-tasks.py).
 - LP-09: Intake writes the tasks on the goal branch, not in the main checkout (skills/intake/SKILL.md).
 - LP-12: The acceptance of the owner is the gate: intake drafts a decision as proposed and stops (skills/intake/SKILL.md).
 - LP-14: An old decision does not override the present specification (skills/intake/SKILL.md).
-- LP-15: No new decision can be written in this mode, so the word of the owner is the gate (skills/loop/scripts/loop-tasks.py).
-- LP-19: The steer is the gate of the loop (skills/loop/SKILL.md).
+- LP-15: No new decision can be written in this mode, so the word of the owner is the gate (skills/implement/scripts/implement-tasks.py).
+- LP-19: The steer is the gate of the loop (skills/implement/SKILL.md).
 - LP-22: A task is the whole request: the worker reads it and the specification that it cites, and nothing else (docs/tasks/README.md).
 - LP-23: The specification is decided before it is built, so a change of it never rides inside a build task (skills/intake/SKILL.md).
 - LP-25: One profile holds each value of the project, so that a rig of each runtime uses the same tools (docs/forge.md).
@@ -847,7 +847,7 @@ The reasons:
 - Behavior: With `decisions=none` the repository keeps no decision record and no amendment log. The specification is the one record of a requirement, and Git records each change of it.
 - Behavior: A repository that the registry does not name gets `decisions=open`. The platform sets no rule for the decision files of a repository that it does not know.
 - Behavior: A new repository from the platform template holds no decision template and no amendment log.
-- Observable: `raspy-loop tier` prints the value.
+- Observable: `raspy-implement tier` prints the value.
 - On failure: A value that is not `none`, `frozen` or `open` makes the registry line invalid, and the command exits with a failure.
 - Verified by: A test that reads the tier record of a line with no field, of a line with each value and of a path that no line names.
 
@@ -860,7 +860,7 @@ Decision: 0002.
 <!-- id: SRS-TK-01 | sdd: SDD-7.4 -->
 
 - Behavior: The task form is Markdown or JSON, and Markdown is the default. The file has the number of the task as its name, in the task folder of the repository.
-- Observable: `raspy-loop tier` prints the task form.
+- Observable: `raspy-implement tier` prints the task form.
 - Verified by: The tests that read the tier record of a personal repository, of a company repository and of a folder with no registry line.
 
 **TK-10.** When the owner makes a personal repository, the platform MUST register the repository with the JSON task form.

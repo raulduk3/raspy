@@ -9,7 +9,7 @@
    - **Independent workstreams.** Disjoint files, services or layers run in parallel. Shared writes run in sequence.
    - **Shared mutable state.** Split the target by default (the principle **Separate Before Serializing Shared State**). Serialize only for a real invariant.
    - **Smallest safe decomposition.** If one worker is best, say why.
-4. Delegate the code to a subagent (model: `pstack-model resolve 'feature, refactoring'`, default `implementation-xhigh`).
+4. Delegate the code to a subagent (model: `raspy-model resolve 'feature, refactoring'`, default `implementation-xhigh`).
    - The scope names the file paths, the success criteria, and the data shape with its structure (the principle **Model the Domain**): a state machine, not scattered booleans; a table or registry, not branches; a typed model, not repeated shape assumptions.
    - If the implementation has many valid shapes (error handling, abstraction layer, test structure), delegate with the skill `arena`. This is mandatory: no `skip: <reason>`, and the principle **Laziness Protocol** does not override it.
    - A subagent that cannot start subagents owns the diff itself, with the same separate review. It does not wait for a nested agent.

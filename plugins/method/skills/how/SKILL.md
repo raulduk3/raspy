@@ -11,7 +11,7 @@ Answer "how does X work?" from the code. Write for a senior engineer who is new 
 ## Subagents and models
 
 - Claude Code: `Agent` with `subagent_type: general-purpose`, `run_in_background: true`. Codex: its own subagents, or `codex exec` in the background.
-- Get the model of a role with `pstack-model resolve '<role>'` (`--runtime claude` inside Claude Code). It prints model and effort. `Agent` takes only the family part of the model name. For `inherit`, omit `model`.
+- Get the model of a role with `raspy-model resolve '<role>'` (`--runtime claude` inside Claude Code). It prints model and effort. `Agent` takes only the family part of the model name. For `inherit`, omit `model`.
 - If the client refuses a model, use the default tier and say so.
 - Each subagent only reads. Tell it to change no file.
 

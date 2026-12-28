@@ -1,6 +1,6 @@
 ### Opening a PR
 
-Run this at the end of each other playbook. A pull request exists only where the tier asks for one. Run `raspy-loop tier <path>` first.
+Run this at the end of each other playbook. A pull request exists only where the tier asks for one. Run `raspy-implement tier <path>` first.
 
 | Tier | What you do |
 | --- | --- |
