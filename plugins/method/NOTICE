@@ -1,16 +1,26 @@
-This plugin holds pstack, a set of engineering skills by Lauren Tan.
+The skills of this plugin are the skills of raspy. They are adapted from two public sets of skills.
+Both sets have the MIT license. The text of each skill was written again for this platform.
+The scripts of the skill statechart are a copy. Two local variables of one file have new names and the package file is shorter; their tests are not in this plugin.
 
-  Source:  https://github.com/cursor/plugins/tree/main/pstack
-  Copy:    vendor/pstack/, unmodified, at the commit that vendor/pstack/UPSTREAM names
-  License: MIT (vendor/pstack/LICENSE)
+  pstack, by Lauren Tan
+    Source:  https://github.com/cursor/plugins/tree/main/pstack
+    Commits: fadd23794c0075468eb8964b0fd93e06e09486ad (the base of 23 skills, the playbooks and the scripts) and
+             3f7f415a493a0d5d42c8a178469f0146e8e7f6a1 (the base of 10 more skills, one more principle and the scripts of
+             the skill statechart, and the newest commit that docs/skill-map.tsv compares)
+    Copyright (c) 2026 Lauren Tan
 
-The folder skills/ is built from that copy by bin/pstack-port, with the declared changes that
-docs/pstack-platform.md lists and the files of overlays/. The license of pstack applies to the copy and
-to the skills that are built from it. Its text follows.
+  The skills of Matt Pocock
+    Source:  https://github.com/mattpocock/skills
+    Commit:  688f28b1fffc493a91d0d92f4a41ec1a8a853194
+    Copyright (c) 2026 Matt Pocock
+    Used for: the skill grill of the plugin spec, and the comparison in docs/skill-map.tsv
+
+The license text of both sets follows. It applies to the parts that come from them.
 
 MIT License
 
 Copyright (c) 2026 Lauren Tan
+Copyright (c) 2026 Matt Pocock
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

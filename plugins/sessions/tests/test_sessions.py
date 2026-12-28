@@ -14,7 +14,7 @@ from unittest import mock
 PLATFORM = Path(__file__).resolve().parents[1]
 CLI = PLATFORM / 'bin/ai-session'
 sys.path[:0] = [str(PLATFORM / 'lib'), str(Path(os.environ.get('RASPY_HOME') or PLATFORM.parents[1]) / 'plugins/rules/lib')]
-from raspy_sessions import sessions, store  # noqa: E402
+from raspy_sessions import adapters, sessions, store  # noqa: E402
 
 UUID = '0b6f1c2e-1111-4222-8333-444455556666'
 
@@ -414,6 +414,38 @@ class SessionIndex(unittest.TestCase):
         self.assertEqual(store.iso('2026-12-20T03:33:20.500Z'), '2026-12-20T03:33:20Z')
         self.assertEqual(store.stamp(newest * 1000), newest)
         self.assertEqual(store.stamp('t'), 0)
+
+    def test_one_codex_session_with_two_rollout_files_is_one_active_record_with_its_title(self):
+        home = self.base / 'two-files'
+        for folder, name in (('sessions', 'a'), ('archived_sessions', 'b')):
+            (home / folder).mkdir(parents=True)
+            (home / folder / f'rollout-{name}-{UUID}.jsonl').write_text(
+                json.dumps({'type': 'session_meta', 'payload': {'id': UUID, 'cwd': '/x'}}) + '\n')
+        os.utime(home / 'archived_sessions' / f'rollout-b-{UUID}.jsonl', (4102444800, 4102444800))
+        (home / 'session_index.jsonl').write_text(json.dumps({'id': UUID, 'thread_name': 'My title'}) + '\n')
+        [record] = adapters.read_codex(home)
+        self.assertEqual((record['title'], record['native']['archived'], record['native']['subagent']), ('My title', False, False))
+
+    def test_a_codex_subagent_thread_is_marked_from_the_database_and_from_the_rollout_file(self):
+        source = {'subagent': {'thread_spawn': {'depth': 1}}}
+        conn = sqlite3.connect(self.home / '.codex/state_5.sqlite')
+        conn.execute('ALTER TABLE threads ADD COLUMN source TEXT')
+        conn.execute('INSERT INTO threads (id, cwd, updated_at, source) VALUES ("child", "/x", 2, ?)', (json.dumps(source),))
+        conn.commit()
+        conn.close()
+        marks = {r['native_id']: r['native']['subagent'] for r in adapters.read_codex(self.home / '.codex')}
+        self.assertEqual(marks, {UUID: False, 'child': True})
+        home = self.base / 'rollouts-only'
+        (home / 'sessions').mkdir(parents=True)
+        (home / 'sessions/rollout-child.jsonl').write_text(
+            json.dumps({'type': 'session_meta', 'payload': {'id': 'child', 'cwd': '/x', 'source': source}}) + '\n')
+        self.assertEqual([r['native']['subagent'] for r in adapters.read_codex(home)], [True])
+
+    def test_an_archived_codex_thread_names_the_command_that_makes_it_active(self):
+        plan = sessions.resume_plan({'runtime': 'codex', 'owner': 'user', 'native': {'archived': True}})
+        self.assertFalse(plan['supported'])
+        self.assertIn('codex unarchive', plan['reason'])
+        self.assertNotIn('old machine', plan['reason'])
 
     def test_crafted_metadata_cannot_inject_shell(self):
         evil = sessions.resume_plan({'runtime': 'claude', 'owner': 'user', 'status': 'unknown',

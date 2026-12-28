@@ -1,41 +1,30 @@
 ---
 name: interrogate
-description: "Use for \"interrogate\", \"adversarial review\", \"multi-model review\", \"challenge this\", \"stress test this code\", \"find blind spots\", or \"tear this apart\". Multiple LLM reviewers challenge changes from independent angles."
+description: "Starts reviewers on different models that challenge a diff or a branch on this machine, then gives one verdict. Use for 'interrogate', 'adversarial review', 'challenge this', 'stress test this code' or 'find blind spots'."
 disable-model-invocation: true
 ---
 
-> **On this platform.** This is pstack's `interrogate` skill (MIT, Lauren Tan; the unmodified source is in `vendor/pstack` of the plugin `method` of raspy). Read [the platform map](../../docs/pstack-platform.md) (installed: `/opt/raspy/current/plugins/method/docs/pstack-platform.md`) once per session: it says what the Cursor tools named here are on this machine, and which steps the guard hook leaves to the owner.
-
 # Interrogate
 
-Spawn one reviewer per configured model to adversarially review code changes. Each model gets the same prompt and rubric. The adversarial signal comes from model diversity, not assigned personas.
+Start one reviewer for each configured model. Each gets the same prompt and rubric. The adversarial signal comes from the different models, not from assigned personas.
 
-The deliverable is a synthesized verdict. Do NOT auto-apply changes.
+The result is one synthesized verdict. Do not apply changes. Do not push. Do not open a pull request.
 
-## Step 1, Determine Scope
+## Step 1. Find the scope
 
-Identify what to review from context:
+- The owner names files or a diff: use that.
+- A feature branch: `git diff main...HEAD` (or the correct base branch).
+- The owner refers to recent work: collect the relevant files.
 
-- If the user points at specific files or a diff, use that
-- If on a feature branch, run `git diff main...HEAD` (or the appropriate base branch) for the full changeset
-- If the user's message references recent work, gather the relevant files
+Package the diff or the file contents with the context files that the reviewers need.
 
-Package the diff (or file contents) plus any surrounding context files the reviewers need to understand the code.
+## Step 2. State the intent
 
-## Step 2, State the Intent
+Write one clear paragraph of intent before you start reviewers. Take it from the message of the owner, the commit messages, the description of the branch (`.worker-pr.md` or a pull request, where one exists) and the code. If you are not sure of the intent, ask the owner.
 
-Before spawning reviewers, state the intent explicitly. Derive this from:
+## Step 3. Start the reviewers
 
-- The user's message
-- Commit messages
-- PR description if one exists
-- The code itself
-
-Write one clear paragraph. If you're unsure about the intent, ask the user before proceeding.
-
-## Step 3, Spawn Reviewers
-
-Launch all reviewers in a single message using the Task tool. Use the `interrogate reviewers` line in `~/.cursor/rules/pstack-models.mdc`, one reviewer per entry, extending or shrinking the Reviewer A/B/C labels below to the configured entry count. If the rule or that line is missing, use the table defaults.
+Start all reviewers in one message, one for each entry of the role `interrogate reviewers`. Add or remove labels to fit the entry count.
 
 | Subagent | Default model |
 |----------|---------------|
@@ -43,70 +32,60 @@ Launch all reviewers in a single message using the Task tool. Use the `interroga
 | Reviewer B | `judgment.2-max` |
 | Reviewer C | `implementation-xhigh` |
 
-For each reviewer:
-- `subagent_type`: `generalPurpose`
-- `model`: the configured `interrogate reviewers` entry, or the table default with no configured line. For an `auto` or `inherit-parent` entry, omit `model` so that reviewer runs on the parent model.
-- `readonly`: `true`
+- Claude Code: `Agent` with `subagent_type: general-purpose`, `run_in_background: true`. Codex: its own subagents, or `codex exec` in the background.
+- Get the models with `pstack-model resolve 'interrogate reviewers' --all` (`--runtime claude` inside Claude Code): one line with model and effort for each reviewer. `Agent` takes only the family part of the model name. For `inherit`, omit `model`; this is not a refused model.
+- If the client refuses a model, run that reviewer on the default of Reviewer A. Name the refused model in the report. Do not stop the review for it.
+- Each reviewer only reads. Tell it to change no file.
 
-If the Task tool rejects a configured entry, run that reviewer on the table default of its family and say so. Families are the entries of the model file's `tier` lines; `pstack-model resolve` walks them. With no family match, use Reviewer A's default. If it rejects a table default, check the valid slugs in the Task tool's error message, pick the closest equivalent (prefer the highest-reasoning tier of the same family), spawn with it, and open a separate PR to update the default table. Do not block the review on the slug issue. Never treat an alias entry as a rejected slug or apply either fallback to it.
+Fill the template in [references/reviewer-prompt.md](references/reviewer-prompt.md) with:
 
-Read `references/reviewer-prompt.md` and fill in the template with:
-1. The stated intent
-2. The diff or file contents
-3. The review rubric from `references/rubric.md`
-4. The code-quality lens from `references/code-quality-review.md`
+1. the intent;
+2. the diff or the file contents;
+3. the rubric, [references/rubric.md](references/rubric.md);
+4. the code-quality lens, [references/code-quality-review.md](references/code-quality-review.md).
 
-The same filled template goes to all reviewers, so every model applies the code-quality lens.
+Send the same filled template to each reviewer.
 
-## Step 4, Synthesize
+## Step 4. Synthesize
 
-As results come back, build a unified picture:
+1. Parse the findings of each reviewer.
+2. Mark consensus: a finding from 2 or more models independently is the strongest signal.
+3. Mark findings from one model only. Read them, with less weight.
+4. Merge duplicates and record which models raised each.
+5. Record disagreements: one model flags a thing and a different model says the opposite.
 
-1. **Parse all findings** from the reviewers
-2. **Identify consensus**. Findings raised by 2+ models independently are highest signal.
-3. **Identify lone-model findings**. Still worth reading, but weight accordingly.
-4. **Deduplicate**. Different models may describe the same issue differently. Merge these and note which models raised it.
-5. **Note disagreements**. If one model flags something and another explicitly says the opposite, that's useful context for the verdict.
+## Step 5. Lead judgment
 
-## Step 5, Lead Judgment
+You are the lead reviewer: a pragmatic senior engineer, not a neutral aggregator. Read [references/lead-judgment.md](references/lead-judgment.md) and apply it.
 
-You are the lead reviewer, a pragmatic senior engineer, not a neutral aggregator.
+Put each finding in one category:
 
-Read `references/lead-judgment.md` for the full framework.
+- **Act on**. A real issue for correctness, security or maintainability, given the actual goals. It blocks a landing.
+- **Consider**. A legitimate point, but the cost to correct it now can be larger than the gain. The owner decides.
+- **Noted**. Valid but not actionable: depends on context, premature optimization, or low impact at this stage.
+- **Dismissed**. Wrong, a nitpick, or made without context. Give a short reason.
 
-Categorize every finding using these buckets:
+For each finding give: the models that raised it, the category, one line of rationale.
 
-- **Act on**. Real issues affecting correctness, security, or maintainability given the actual goals. These would block a real PR.
-- **Consider**. Legitimate points, but you're not sure they outweigh the cost of addressing them right now. Worth the user's attention.
-- **Noted**. Technically valid but not actionable. Context-dependent, premature optimization, or low-impact given the current stage.
-- **Dismissed**. Wrong, nitpicky, or missing context. Brief explanation why.
-
-For each finding, include:
-- Which model(s) raised it
-- The category (act on / consider / noted / dismissed)
-- A one-line rationale for the categorization
-
-## Output Format
-
-Present the verdict in this structure:
+## Output format
 
 ### Intent
-> [The stated intent paragraph from Step 2]
+> [The intent paragraph from Step 2]
 
 ### Reviewers
-- Reviewer [label]: [model name], [N findings] (one bullet per reviewer)
+- Reviewer [label]: [model name], [N findings] (one bullet for each reviewer)
 
 ### Act On
-[Findings that should be addressed. For each: description, which models raised it, why it matters.]
+[For each finding: description, which models raised it, why it matters.]
 
 ### Consider
-[Findings worth thinking about. For each: description, which models raised it, tradeoff involved.]
+[For each finding: description, which models raised it, the tradeoff.]
 
 ### Noted
-[Valid but low-priority. Brief list.]
+[Valid but low priority. Short list.]
 
 ### Dismissed
-[Rejected findings with brief rationale.]
+[Rejected findings with a short rationale.]
 
 ### Agreement Map
-[Where did models agree, where did they diverge, and what does the pattern of agreement/disagreement tell us?]
+[Where the models agreed, where they diverged, and what that pattern shows.]

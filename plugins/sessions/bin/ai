@@ -527,10 +527,12 @@ def sign_in(client=None):
 
 def sessions_menu(project, pi=False):
     """The Claude Code, Codex and Pi sessions of the owner and of each agent, newest first; with pi,
-    only the roles' earlier conversations in Pi. A row of an agent names the agent."""
+    only the roles' earlier conversations in Pi. A row of an agent names the agent. The threads of
+    Codex subagents are not in the list."""
     projects = catalog()
     names = {p["id"]: name(p) for p in projects}
-    rows = workspace.session_rows(projects, Store().root, project["id"] if project else None, 200)["sessions"]
+    rows = workspace.session_rows(projects, Store().root, project["id"] if project else None, 200,
+                                  subagents=False)["sessions"]
     items = []
     for row in rows:
         if (row["runtime"] != "pi" or row["owner"] == "user") if pi else row["runtime"] not in ("claude", "codex", "pi"):

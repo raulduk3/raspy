@@ -1,15 +1,15 @@
-# Incident & Postmortem Context
+# Incident and postmortem context
 
-Not a separate source, a **cross-cutting angle**. Incidents often motivate defensive code ("we added this check after the X outage"), so if the target looks defensive (null checks, retry logic, timeout handling, rate limiting, feature flags), specifically hunt for incident history across every available source:
+This is an angle across sources, not a source. Incidents frequently cause defensive code. If the target looks defensive (null checks, retry logic, timeouts, rate limits, feature flags), search for incident history inside your assigned source. Skip this for code that does not look defensive.
 
-- **Notion**: search for postmortems mentioning the target file, feature, or error string
-- **Linear**: look for tickets labeled `incident`, `sev-*`, `postmortem-action-item`, `reliability`
-- **Slack**: search `#sev-*` and `#incident-*` channels around the dates the target code was added
-- **Git**: commits with messages like "fix for incident", "add defensive check", "revert" followed by "re-apply with..." are strong signals
-- **Datadog**: `search_datadog_incidents` for formal incident records with timelines, dashboards and monitors created as postmortem action items
-- **Sentry**: issues whose first-seen/last-seen window aligns with the target's PR ship date, stack traces through the target
-- **Databricks**: product-analytics events that classify an error condition (client-reported failures, user-visible retry events, etc.) often spike during an incident window. A drop in that event count after the target PR ships is circumstantial support that the target code resolved the user-visible symptom, even when Datadog/Sentry signal is noisy.
+- **Git**: commit messages such as "fix for incident" or "add defensive check", and a "revert" followed by "re-apply with...".
+- **Ticket tracker** (Linear): tickets with the labels `incident`, `sev-*`, `postmortem-action-item`, `reliability`.
+- **Documents** (Notion): postmortems that name the target file, the feature or the error string.
+- **Chat** (Slack): the `#sev-*` and `#incident-*` channels near the dates when the target code was added.
+- **Observability** (Datadog): `search_datadog_incidents` for incident records with timelines; dashboards and monitors made as postmortem action items.
+- **Error tracking** (Sentry): issues whose first-seen and last-seen dates fit the ship date of the target; stack traces through the target.
+- **Warehouse** (Databricks): events that classify an error condition. A fall in that count after the target shipped is circumstantial support.
 
-If you find an incident link, fetch the full postmortem. Postmortems typically have an "Action Items" section that ties directly to code changes. When multiple sources corroborate (a Datadog incident ID appears in a Linear ticket, which appears in a Notion postmortem, which appears in a Slack thread that links to the target PR, and the Databricks error-event count drops after the fix), the evidence is especially strong.
+If you find an incident link, read the full postmortem. Its "Action Items" section usually ties to code changes.
 
-Worth spending time on when the code's defensive character makes an incident-driven origin plausible. Skip it for code that doesn't look defensive.
+The evidence is strongest when sources corroborate each other: one incident ID appears in a ticket, a postmortem and a chat thread that links to the target pull request.

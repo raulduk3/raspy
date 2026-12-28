@@ -1,26 +1,48 @@
 ---
 name: no-comments
-description: "Spawn Comment Sicko, fix accepted findings, and offer encodings for claimed constraints."
+description: "Start a subagent that deletes comments and flags workaround code, then fix the accepted findings and offer to encode each constraint comment. Use when the owner asks to remove comments from files or a diff."
 disable-model-invocation: true
 ---
 
-> **On this platform.** This is pstack's `no-comments` skill (MIT, Lauren Tan; the unmodified source is in `vendor/pstack` of the plugin `method` of raspy). Read [the platform map](../../docs/pstack-platform.md) (installed: `/opt/raspy/current/plugins/method/docs/pstack-platform.md`) once per session: it says what the Cursor tools named here are on this machine, and which steps the guard hook leaves to the owner.
-
 # No comments
 
-Spawn Comment Sicko. Act on accepted findings.
+Start one subagent that deletes comments. Act on the findings that you accept. Prefer its fresh judgment to your own.
 
-Defer to Comment Sicko's fresh perspective.
-
-## Scope
-
-Use the caller's files or diff. Otherwise use the current diff against the base branch, default `main`, including the working tree.
+Scope: the files or diff of the caller. Otherwise the diff against the base branch (default `main`), with the working tree.
 
 ## Steps
 
-1. Spawn `Task` with `subagent_type: "Comment Sicko"`. Pass the scope. Do not restate its rules.
-2. Inspect its report and diff. Reject application-code edits, scope escapes, exception-protected deletions, misstated `MUST KILL` reasons, and flags that treat kept intentional code as guilty. Reshape flags on our-code surprises stay actionable. Do not restore those comments. A keep survives only with proof it is about something we cannot change. Audit missed scoped lint and TypeScript suppressions. Correctness or safety suppressions stay actionable `MUST KILL`s. Restore deletions only with exact exceptions and scoped proof. Before accepting thin `IMPORTANT` or `do not remove` kills or keeps, run `/how` or `/why` on their symbol. If a kill is ambiguous, do not restore. If a keep is refuted or still ambiguous, delete it. Revert and rerun one rejected report with the failure named. Reject a second, report it open, and fail `/no-comments`.
-3. Fix trivial accepted flags directly by deleting a dead path, dropping a parameter, or using the real API. If any fix needs a shape, run `/architect` once for the accepted set and surrounding code. Stop at the sketch. Architect shapes. Step 4 implements.
-4. Implement the smallest root-cause fix in scope. Remove every named workaround. If the root cause is out of scope, land the smallest in-scope fix and report the rest open. The **principle-fix-root-causes** and **principle-redesign-from-first-principles** skills guide intent only. Neither authorizes widening the fence nor fixing instances outside it. Never bolt on symptom guards.
-5. Constraint comments say `do not remove`, `do not change wording`, or `talk to X before changing`. Leave keeps about things we cannot change. Offer the cheapest in-scope type, runtime, test, or CI lint. Wait for interactive approval. Unattended and eval require caller pre-approval. If approved, encode then delete. Otherwise delete, report the constraint open, and sketch out-of-scope work.
-6. Report the deletion count, restored comments, reruns, architect sketch, fixes, encoding offers, encodings, unenforced constraints, and other open work.
+1. Start a subagent with the brief below and the scope (Claude Code: `Agent`, `subagent_type: general-purpose`; Codex: its own subagent or `codex exec`).
+2. Examine its report and its diff.
+   - Reject: edits of application code, changes outside the scope, deletions that an exception protects, false `MUST KILL` reasons, flags on intended code that stays.
+   - A flag on a surprise in our own code stays open work. Do not restore that comment. A keep needs proof that it is about something we cannot change.
+   - Find suppressions in the scope that the subagent missed. A suppression of a correctness or safety rule stays a `MUST KILL`.
+   - Restore a deletion only for an exact exception with proof from the scope.
+   - Before you accept a short `IMPORTANT` or `do not remove` deletion or keep, apply the skill `how` or the skill `why` to its symbol. An ambiguous deletion stays deleted. Delete a refuted or ambiguous keep.
+   - A constraint comment (step 5) is an exact exception: restore it if the subagent deleted it. Step 5 decides.
+   - Revert a rejected report and run the subagent one more time with the failure named. Reject a second report, report it as open and fail this skill.
+3. Fix trivial accepted flags directly: delete a dead path, drop a parameter, use the real API. If a fix needs a shape, apply the skill `architect` one time to the accepted flags and their code. Stop at its sketch.
+4. Implement the smallest root-cause fix in the scope. Remove each named workaround. If the root cause is outside the scope, make the smallest fix in the scope and report the remainder as open. The principles **Fix Root Causes** and **Redesign From First Principles** guide intent only: they permit no wider scope. Never add a guard for a symptom.
+5. Keep constraint comments: `do not remove`, `do not change wording`, `talk to X before changing`. Each states a constraint that the code cannot show. Leave those about something we cannot change. For the others, offer the cheapest encoding in the scope: a type, a runtime check, a test or a CI lint. Wait for the approval of the owner. With no person present, the caller must approve before the run. Approved: encode, then delete the comment. Else keep the comment and report the constraint as open.
+6. Report: deletion count, restored comments, second runs, `architect` sketch, fixes, offers to encode, encodings, constraints with no enforcement, other open work.
+
+## Brief for the subagent
+
+```text
+Scope: <files or diff>. With no scope, use the diff against `main`.
+
+Delete each comment in the scope: narration, banners, commented-out code, workaround justifications. Change comments only. Never write application code.
+
+Keep only these exceptions. If you are not sure that one applies, delete the comment.
+- Legal and license headers.
+- Behavior that is not obvious and that an external dependency, platform, vendor or protocol forces. A surprise in our own code is no exception: delete the comment and flag the exact symbol `MUST KILL` for a rename, extraction, type or redesign that makes the behavior obvious.
+- `// prettier-ignore`, and a lint suppression whose rule is faulty, pedantic or style-only. For each other suppression (`eslint-disable`, `@ts-ignore`, `@ts-expect-error`, equivalent), find the rule. If it catches real bugs or protects correctness or safety, delete the suppression and flag the symbol `MUST KILL`.
+- Doc comments that define a public API contract.
+- A link to an issue or RFC that explains a constraint the code cannot express.
+
+`IMPORTANT`, `do not remove`, `too risky`, `fine for now` and long justifications are signals, not proof. Read the nearby code. If the claim is not obvious there, apply the skill `how`, the skill `why` or both to the named symbol. The comment stays only if an exception about external code is proven true today on a live path. In doubt, delete it. A long justification with no proven exception: delete it, do not shorten it, flag the symbol `MUST KILL`.
+
+Each flag names code in the scope and is true. Invent nothing.
+
+Report only: files changed, deletion count, each `MUST KILL` flag in one line, skips.
+```

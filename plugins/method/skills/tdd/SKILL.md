@@ -1,44 +1,38 @@
 ---
 name: tdd
-description: "Use only when the user explicitly asks for TDD, a failing test, or a regression test, OR when the bug has an obvious cheap local test target. Skip when the test path is unclear, expensive, integration-heavy, or not requested."
+description: "Fix a bug test-first: write a regression test that fails, then make it pass. Use only when the owner asks for TDD, a failing test or a regression test, or when the bug has an obvious, low-cost local test."
 disable-model-invocation: true
 ---
 
-> **On this platform.** This is pstack's `tdd` skill (MIT, Lauren Tan; the unmodified source is in `vendor/pstack` of the plugin `method` of raspy). Read [the platform map](../../docs/pstack-platform.md) (installed: `/opt/raspy/current/plugins/method/docs/pstack-platform.md`) once per session: it says what the Cursor tools named here are on this machine, and which steps the guard hook leaves to the owner.
+# TDD bug fix
 
-# TDD Bug Fix
+Make the bug executable before you change production code: one focused regression test that fails before the fix and passes after it.
 
-When fixing a bug with a clear, cheap test path, make the broken behavior executable before changing production code. The goal is a focused regression test that fails before the fix and passes after it.
+## Steps
 
-Do not force a test when it would be impractical. If the available test would require broad harness setup, brittle mocks, slow end-to-end infrastructure, production-only state, vague reproduction steps, or large unrelated fixture churn, skip adding a new test and use the closest useful verification instead.
+1. **Understand the bug.** Find the intended behavior, the current behavior, the affected path and the smallest reproduction.
+2. **Select the narrowest check.** Prefer the nearest test type that the code path already uses. If no practical test path is obvious, do not build one.
+3. **Red.** Write the smallest test that catches the bug. It states the intended behavior, not the current implementation (the principle **Test Behavior Not Implementation**).
+4. **Red gate.** Run the test before the fix. It must fail for the intended reason. If not, correct the test or the reproduction before you edit the implementation.
+5. **Green.** Make the smallest production change that gives the intended behavior. Keep the contracts of nearby code.
+6. **Green gate.** Run the test again. It must pass.
 
-## Workflow
+## When a failing test is not practical
 
-1. **Understand the bug.** Identify the intended behavior, current behavior, affected path, and smallest observable reproduction.
-2. **Choose the narrowest executable check.** Prefer the closest unit, component, integration, or regression test already used for that codepath. If no practical test path is obvious, do not create one from scratch just to satisfy the workflow.
-3. **Write the failing test first.** Add the smallest focused test that would have caught the bug. The test should encode intended behavior, not mirror the current implementation.
-4. **Run the new test before fixing.** Confirm it fails for the intended reason. If it passes or fails for an unrelated reason, correct the test or reproduction before editing the implementation.
-5. **Fix the bug.** Make the smallest production change that satisfies the intended behavior while preserving nearby contracts.
-6. **Rerun the regression test.** Confirm the test now passes.
+Do not force a test that needs a broad harness, brittle mocks, slow end-to-end infrastructure, production-only state, unclear reproduction steps or large changes to unrelated fixtures. Use the nearest executable check: a targeted script, a reproduction command, browser automation, a snapshot comparison, a log assertion or a focused integration check.
 
-## If a Failing Test Is Impractical
+No new test is better than a bad test. A bad test tests mostly mocks, states implementation details, depends on timing or unrelated global state, needs expensive infrastructure for a small fix, or has no use after it proves the fix.
 
-Use the closest executable regression check instead: a targeted script, manual reproduction command, browser automation, snapshot comparison, log assertion, or focused integration check.
+## Rules
 
-Prefer no new test over a bad test. A bad test is one that mostly tests mocks, encodes current implementation details, depends on timing or unrelated global state, needs expensive infrastructure for a small fix, or would be deleted immediately after proving the fix.
+- Do not change a test to agree with a wrong implementation.
+- Weaken an assertion only if the expected behavior changed and the reason is clear.
+- Keep the test on the bug: no broad fixture changes, no unrelated coverage.
+- Make a test for a flaky bug deterministic where possible. Record the signal that it holds.
+- If the bug shows a class of failures, finish the focused test first. Then consider the sibling cases.
 
-## Guardrails
+## Reply
 
-- Do not change tests merely to match a wrong implementation.
-- Do not weaken existing assertions unless the expected behavior has genuinely changed and the reason is clear.
-- Keep the regression test focused on the bug. Avoid broad fixture churn or unrelated coverage expansion.
-- If the bug is flaky, make the test deterministic where possible and document the signal being locked down.
-- If the bug exposes a broader class of failures, first land the focused regression path, then consider additional sibling coverage.
-
-## Final Response
-
-Report the evidence, not just the outcome:
-
-- Name the failing-before test or executable check and the failure it produced.
-- Name the passing-after test run and any nearby validation performed.
-- If failing-before evidence could not be demonstrated, state why and describe the closest regression check used instead.
+- The check that failed before the fix, and its failure.
+- The run that passed after the fix, and each nearby check.
+- If you showed no failure before the fix: the reason and the check that you used.

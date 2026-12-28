@@ -66,7 +66,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - `sync` shows the difference between the files and the records; with `--write` it writes them and keeps one copy of a file that a person wrote, and with `--check` it exits with 1 on a difference.
 - It refuses when a line of the registry has no record.
 - `imported` is the one-time step: it makes a record for each line of the registry with the completed values of `tiers.py` (tier 3 for a line that states no tier), and it reads a check environment file that holds only `export` lines.
-- A record that exists keeps each field that it has.
+- A record that exists keeps each field that it has. A line that states a `spec=` different from the layout of the record gives a note; a line with no `spec=` gives none.
 - `hooks/check-once.sh` runs `RASPY_CHECK` of the environment file before it looks for a check in the repository; a variable of the session does not count.
 - The readers of the registry are not changed: `tiers.py`, the loop and the menu read the file that `sync` makes.
 

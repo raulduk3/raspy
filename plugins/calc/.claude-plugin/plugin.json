@@ -1,0 +1,10 @@
+{
+  "name": "calc",
+  "version": "0.1.0",
+  "description": "An exact calculator for agents: arithmetic with fractions, an integer program solver and signed receipts, so that the language model does no arithmetic itself.",
+  "author": {
+    "name": "raspy contributors"
+  },
+  "license": "MIT",
+  "keywords": ["calculator", "arithmetic", "optimization", "milp", "receipts", "mcp"]
+}

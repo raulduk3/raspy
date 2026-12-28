@@ -1,21 +1,41 @@
 # method
 
-The engineering method of the platform. The plugin holds 46 skills that are ports of pstack, the set of engineering skills by Lauren Tan (MIT). The skill `/raspy` is the front door: it routes an engineering task to a playbook, and the playbooks use the other skills and the 23 principle skills.
+The engineering method of the platform: 33 skills that raspy owns. The skill `/raspy` is the front door. It routes an engineering task to a playbook, and the playbooks use the other skills and the skill `principles`.
 
-The text of the vendor stays as she wrote it. A port makes a small set of declared changes, so that a newer vendor copy needs one new port and one read of the difference. The page [docs/pstack-platform.md](docs/pstack-platform.md) says what her Cursor names mean on this platform.
+The skills are adapted from pstack by Lauren Tan and from the skills of Matt Pocock. Each skill is written for the tools, the commands and the source control tiers of this platform, so an agent acts on a skill with no page that translates it. The page [docs/method.md](docs/method.md) says how the parts connect.
 
-The tools need Python 3. They use no package outside the standard library. Some scripts of the skill `raspy` need `bun` or `node`.
+The tools need Python 3. They use no package outside the standard library. One script of the skill `raspy` and the script of the skill `statechart` need `node`.
 
-## What the plugin adds
+## What the plugin holds
 
 | Part | What it does |
 | --- | --- |
-| `skills/` | The 46 ported skills. `ported.txt` lists them. A person starts a skill with `/<name>` (in Codex `$<name>`, in Pi `/skill:<name>`); two ports have no flag that stops a start by the model: `unslop` and `typescript-best-practices`. A skill with the flag also has `agents/openai.yaml`, the same setting for Codex, which does not read the flag. |
-| `bin/pstack-port` | Builds `skills/` from the vendor copy and the overlays. `pstack-port --check` exits with 1 when `skills/` differs from a new port. |
+| `skills/` | The 33 skills. A person starts a skill with `/<name>` (in Codex `$<name>`, in Pi `/skill:<name>`). Two skills have no flag that stops a start by the model: `unslop` and `typescript-best-practices`. A skill with the flag also has `agents/openai.yaml`, the same setting for Codex, which does not read the flag. |
+| `skills/raspy/playbooks/` | One file for each kind of task: a feature, a bug, a refactoring, an investigation and 14 others. |
+| `skills/principles/` | One skill with the 24 principles, one section each. |
 | `bin/pstack-model` | The model resolver. A skill names a tier of model (`judgment-max`, `implementation-xhigh`) and not a product. The resolver turns a role or a tier into one model and one effort for a runtime. |
-| `overlays/` | The files that replace a vendor file: the skill `setup-pstack`, the skills `unslop` and `typescript-best-practices` with no invocation flag, and for `/raspy` seven playbooks, the worktree audit and the package file of its scripts. |
-| `vendor/pstack/` | The unmodified copy of pstack, with its license and the record `UPSTREAM` (source, commit, date). |
-| `docs/pstack-platform.md` | The map from the Cursor names of the vendor text to the tools of this platform. |
+| `docs/method.md` | How an agent reaches a skill, a playbook and a principle, which skill takes which work, and which steps stay with the owner. |
+| `docs/skill-map.tsv` | One row for each skill of the two sources, with its home in raspy. |
+
+## The skills
+
+| Skill | Use |
+| --- | --- |
+| `raspy` | The front door: one engineering change that needs rigor. |
+| `principles` | The principles that the other skills cite. |
+| `how`, `why` | Explain how code works; find why it is as it is. |
+| `architect`, `arena`, `swarm` | Compare designs before code; compare solutions; give one job to many workers. |
+| `interrogate`, `blast-radius`, `no-comments` | Review a change with more than one model family; find what a change can break; remove comments that the code makes unnecessary. |
+| `tdd`, `verification-skill` | Write the test first; make and keep a skill that proves an application works. |
+| `figure-it-out`, `automate-me`, `show-me-your-work` | Find a fact by a test, not a question; turn repeated work into a tool; keep a log of decisions. |
+| `recall`, `reflect`, `teach`, `bro` | Search earlier sessions; learn from a finished task; explain a body of work; give a short plain answer. |
+| `unslop`, `technical-writing`, `typescript-best-practices` | Rules for prose, for documents and for TypeScript. |
+| `models` | Set the model file of the machine. |
+| `sharpen`, `reframe`, `in-your-own-words` | Make a task deeper; give the expert words for it; restate the goal. |
+| `benchmark-checklist` | Examine a measured performance number before a report. |
+| `correct`, `no-prose` | Make a repeated mistake impossible; replace instruction text with checks. |
+| `formal-verification-skill`, `statechart` | Make and keep a skill that formally verifies code; check a TLA+ model or a Lean 4 proof and draw it. |
+| `ketchup`, `method-help` | Tell the owner what changed and what waits for them; answer a question about the method. |
 
 ## The model file
 
@@ -34,16 +54,13 @@ pstack-model resolve 'judgment and prose' --runtime claude
 pstack-model show
 ```
 
-The plugins `loop` and `sessions` start `pstack-model` by its name on the command path.
+The plugins `loop` and `sessions` start `pstack-model` by its name on the command path. The command and its files keep that name from the time when the skills were a copy of pstack.
 
-## A newer vendor copy
+## A change to a skill
 
-1. Replace `vendor/pstack/` with the new copy of the upstream path.
-2. Update `vendor/pstack/UPSTREAM`.
-3. Run `bin/pstack-port`.
-4. Read `git diff skills/`, and correct each overlay that the upstream change touched.
+Edit the file of the skill. Then run the tests: they refuse a term of a different platform, a name that leads to no file, a product name of a model, and a text above the word limits.
 
-Do not edit `vendor/pstack/` or `skills/` by hand.
+A new skill of one of the two sources comes in by hand: write it for this platform, and give its row in `docs/skill-map.tsv` the new status.
 
 ## Skills and homes
 
@@ -51,7 +68,7 @@ Claude Code loads the skills of an installed plugin. On a machine that equips ea
 
 ## License
 
-The plugin is MIT, as the repository. pstack is MIT, Copyright (c) 2026 Lauren Tan. The file [NOTICE](NOTICE) holds its license text, and `vendor/pstack/LICENSE` is her file.
+The plugin is MIT, as the repository. The two sources are MIT: pstack, Copyright (c) 2026 Lauren Tan, and the skills of Matt Pocock, Copyright (c) 2026 Matt Pocock. The file [NOTICE](NOTICE) holds the sources, the commits and the license text.
 
 ## Tests
 

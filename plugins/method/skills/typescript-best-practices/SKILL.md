@@ -1,32 +1,30 @@
 ---
 name: typescript-best-practices
-description: TypeScript best practices. Use when reading or editing any .ts or .tsx file.
+description: "Rules for types, casts, narrowing, boundary validation and tests in TypeScript. Apply them each time you write, read or edit a .ts or .tsx file."
 paths: ["**/*.ts", "**/*.tsx"]
 ---
 
-> **On this platform.** This is pstack's `typescript-best-practices` skill (MIT, Lauren Tan; the unmodified source is in `vendor/pstack` of the plugin `method` of raspy). This copy is adapted; `overlays/typescript-best-practices/` of the plugin holds every change. Read [the platform map](../../docs/pstack-platform.md) (installed: `/opt/raspy/current/plugins/method/docs/pstack-platform.md`) once per session: it says what the Cursor tools named here are on this machine, and which steps the guard hook leaves to the owner.
-
 # TypeScript best practices
 
-Apply the **type-system-discipline** principle skill first.
+Apply the principle **Type System Discipline** first.
 
-| Rule | Summary |
-|------|---------|
-| Discriminated unions | Model variants with a `kind` literal discriminant so impossible states can't be represented. No optional-field bags. |
-| Branded types | Brand primitives with `& { readonly __brand: "X" }` so they can't be mixed up. Validate once at the boundary. |
-| Constructive modeling | Build the shape so the illegal value can't be constructed. `[T, ...T[]]` for non-empty, `[T, T][]` for even length, `start` plus `duration` for a range. Not a runtime guard, not a wish for refinement types. |
-| Simplest total type | Keep `T[]` while every operation on it stays total. Strengthen to `NonEmpty<T>` only where the loose type forces `!`, a cast, or a "should never happen" throw. |
-| `unknown` over `any` | External data is `unknown`. |
-| Schemas before guards | Before hand-writing a property-by-property type guard, use the repository's runtime schema library and infer the type from the schema, such as `z.infer`. |
-| No `as` casts | Every `as` is a runtime crash waiting. Cast only after validation. |
-| Narrowing hierarchy | Discriminant switch > `in` operator > `typeof`/`instanceof` > user-defined type guard > `as`. |
-| Type guards | Must verify the claim. A lying guard is worse than `as` because the bug hides behind a name that says it's safe. Name them `isX` or `hasX`. |
-| Exhaustiveness | Inline `const _exhaustive: never = x;` in default arms so the compiler errors when a new variant is added. |
-| `satisfies` over `as` | Validates the value without widening literal types. |
-| Boundary validation | Parse where data crosses in, into a named domain type. `Record<string, unknown>` (however spelled) stops at that parse. Trust types inside. See the **boundary-discipline** principle skill. |
-| Schema-derived types | Reach for `Pick`/`Omit`/`Parameters`/`ReturnType`/`Awaited`/`typeof` before declaring a new interface. |
-| Object args | Pass objects, not positional, so argument order is self-documenting. Skip on hot paths (per-frame render, tokenizers, parsers). |
-| Real tests | Don't mock what you can run. Prefer the framework's real test primitives with leak/disposable checks, and verify UI in a running build. Mock only what you can't run locally. |
-| Structured telemetry | Prefer structured logger diagnostics with enough context to debug from an id. No `console.log` in shipped code. |
+| Rule | Do this |
+| --- | --- |
+| Discriminated unions | Give each variant a `kind` literal, so that impossible states cannot exist. Do not use a bag of optional fields. |
+| Branded types | Brand a primitive with `& { readonly __brand: "X" }`. Validate once at the boundary. |
+| Constructive modeling | Build the shape so that the illegal value cannot be made: `[T, ...T[]]` for non-empty, `[T, T][]` for even length, `start` plus `duration` for a range. Do not use a runtime guard for this. |
+| Simplest total type | Keep `T[]` while each operation on it is total. Use `NonEmpty<T>` only where the loose type forces `!`, a cast or a "should never happen" throw. |
+| `unknown`, not `any` | External data is `unknown`. |
+| Schemas before guards | Do not write a guard property by property. Use the runtime schema library of the repository and infer the type from the schema (`z.infer`). |
+| No `as` casts | Cast only after validation. |
+| Narrowing order | Discriminant switch, then `in`, then `typeof`/`instanceof`, then a type guard, then `as`. |
+| Type guards | A guard must verify its claim. Name it `isX` or `hasX`. |
+| Exhaustiveness | Write `const _exhaustive: never = x;` in each default arm. |
+| `satisfies`, not `as` | It validates the value and keeps the literal types. |
+| Boundary validation | Parse data where it enters, into a named domain type. `Record<string, unknown>` stops at that parse. Trust the types inside. See the principle **Boundary Discipline**. |
+| Derived types | Use `Pick`, `Omit`, `Parameters`, `ReturnType`, `Awaited` or `typeof` before you declare a new interface. |
+| Object arguments | Pass one object, not positional arguments. Exception: hot paths (render for each frame, tokenizers, parsers). |
+| Real tests | Do not mock what you can run. Use the real test primitives of the framework, with leak and disposal checks. Verify UI in a build that runs. |
+| Structured telemetry | Use the structured logger, with sufficient context to debug from an id. No `console.log` in shipped code. |
 
-Examples: `references/patterns.md`.
+Examples: [references/patterns.md](references/patterns.md).

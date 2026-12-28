@@ -1,24 +1,26 @@
 ### Perf issue
 
-**You own the measurement story. Plan, review, verify the numbers.** Tie every fix to a measurement, don't read source instead of measuring.
+**You own the measurement story.** Tie each fix to a measurement. Do not read source in place of a measurement.
 
-1. Capture a baseline trace via the matching control skill.
-2. `how` to ground hypotheses. Don't claim a perf ceiling without running it first.
-   Most fixes come from eight strategy families. Use them as hypothesis generators, not a checklist. A family earns an attempt only when the trace shows the signal it names.
-   - **Elimination.** Before optimizing the hot path, ask whether it needs to exist: a computation nobody consumes, a feature gate that's always off for this user, a sync that redundantly mirrors state, a legacy path kept "just in case". The trace shows what's slow, never that it's deletable, so this family needs the `how` pass, not the profiler.
-   - **Divide and conquer.** The dominant cost scales with input size. Split the work so each piece touches less (chunk, shard, prune the search space) or so independent pieces run in parallel.
-   - **Caching.** The same computation or fetch repeats on identical inputs. Store and reuse the result. Name what invalidates it before claiming the win.
-   - **Indirection.** The hot path does expensive work a cheaper intermediate could absorb: an index instead of a scan, a queue that shifts work off the interactive thread, a handle that lets a cheaper implementation swap in. Add the hop only when it removes more from the critical path than it adds.
-   - **Batching.** Many small operations each pay a fixed overhead (RPC, query, syscall, draw call). Coalesce them to pay the overhead once per batch.
-   - **Redundancy.** The wait hangs on one slow instance or attempt. Duplicate the work (replicas, hedged requests, speculative execution) and take the fastest result. The trace has to show the wait dominates and the system has headroom.
-   - **Lazy evaluation.** Cost lands on results that are never used or not needed yet (eager init on the boot path, rendering offscreen items). Defer the work until first use.
-   - **Scheduling.** The work must happen, but not during the interactive moment. Move it to where nobody is waiting: idle callbacks, a background warmup after boot, precompute before the user arrives, cleanup after the frame commits. The win is perceived latency, so measure the interactive path, not total work done.
-3. Plan the fix from the trace. If it crosses a function boundary, `architect` first. Delegate implementation to a subagent using your configured perf-issue model (default `implementation-xhigh`). Review the diff. Capture a post-fix trace.
-   Apply the **sequence-verifiable-units** principle skill, verifying each attempt before trying the next.
-4. Parse and compare the artifacts (JSON to sqlite, diff). "Inconclusive" or wrong-surface is not a pass. Flag it.
-5. Cite the measurement in the PR.
-6. Run **Opening a PR**.
+1. Capture a baseline trace on the real surface (the skill `run` or the tools of the client). Examine the baseline and each later number with the skill `benchmark-checklist`.
+2. Run the skill `how` to ground each hypothesis. Claim no performance ceiling before you run the code. Use the families below to make hypotheses. Try a family only when the trace shows its signal.
+3. Plan the fix from the trace. If it crosses a function boundary, run the skill `architect` first.
+4. Delegate the implementation to a subagent on the model of `pstack-model resolve 'perf-issue'` (default `implementation-xhigh`). Review the diff.
+5. Capture a trace after the fix. Verify each attempt before the next (the principle **Sequence Verifiable Units**).
+6. Parse and compare the artifacts (JSON to sqlite, then a diff). Flag an inconclusive result or a wrong surface. It is not a pass.
+7. Cite the measurement in the description. Run the playbook `opening-a-pr`.
 
-For sustained improvement against a metric rather than a one-off fix, use the Hillclimb playbook (`playbooks/hillclimb.md`).
+| Family | Signal | Fix |
+| --- | --- | --- |
+| Elimination | None in the trace. Ask first, with the skill `how`. | Delete work that nothing uses: a dead result, a gate that is always off, a redundant sync, a legacy path. |
+| Divide and conquer | Cost grows with input size. | Chunk, shard, prune, or run independent parts in parallel. |
+| Caching | The same work repeats on the same inputs. | Store the result. Name what invalidates it before you claim the gain. |
+| Indirection | The hot path does work that a cheaper intermediate can absorb. | An index, a queue off the interactive thread. Add it only when it removes more than it adds. |
+| Batching | Many small operations each pay a fixed overhead. | Pay the overhead one time for each batch. |
+| Redundancy | One slow instance controls the wait, and capacity is spare. | Replicas, hedged requests, speculation. Take the fastest result. |
+| Lazy evaluation | Cost goes to results that nothing uses yet. | Defer the work until first use. |
+| Scheduling | Necessary work runs while the user waits. | Move it to idle time, a warmup or a precompute. Measure the interactive path. |
 
-**Reply:** baseline number, post-fix number, delta, artifact path.
+For continued improvement against a metric, use the playbook `hillclimb`.
+
+**Reply:** baseline number, number after the fix, delta, artifact path.

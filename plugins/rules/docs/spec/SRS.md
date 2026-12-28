@@ -1228,8 +1228,7 @@ The reasons:
 - SK-05: Each short word of the owner has one meaning for each agent on each machine.
 - SK-08: The hooks of Claude Code come from the managed settings of the machine; each other client loads its guards from the home.
 - SK-11: Some clients refuse a front matter that other clients accept, and the description is the only text that a client reads when it decides to load a skill.
-- SK-12: The text of the vendor stays as written, so the owner takes a newer vendor copy with one new port and one read of the difference.
-- SK-14: The vendor copy is never edited, and some vendor playbooks conflict with the source control tiers.
+- SK-12: A skill that names the tools of a different platform needs a page that translates it, and each session pays for that page.
 - SK-16: A skill keeps its own choice of strength and effort for each role, and the model file of the machine names the products.
 - SK-18: One model file serves the owner and each agent in each client, so a caller names a role and not a product.
 - SK-21: One file serves each user and each client of the machine, and a user changes one line with no copy of the file.
@@ -1242,7 +1241,6 @@ The reasons:
 - SK-33: A desktop client on a second machine asks the same schemas through one remote command.
 - SK-34: The count measures the words of the owner, so that the owner can give each frequent word one meaning.
 - SK-39: The removal of a worktree stays a step that a person approves.
-- SK-41: Copied code that nothing calls is not kept in the platform; the vendor copy and the Git history hold it.
 - SK-42: A public repository keeps each commit, so a private text must stop before the commit.
 - SK-43: No pattern knows the names of one machine, and the list of these names is itself private.
 - SK-44: The output of a check goes into logs and reports, which other people can read.

@@ -1,11 +1,11 @@
 ### Visual parity
 
-**You own pixel-exact equivalence. The baseline is the spec. You do not touch it.** Equivalence is verified by image diff, not by eye.
+**You own pixel-exact equivalence. The baseline is the specification. Do not change it.** Verify with an image diff, not by eye.
 
-1. Establish the baseline first, before any migration: a visual regression harness that screenshots the current component across its states, plus the target when matching two implementations. No baseline, no parity claim. A blocking prerequisite, not a follow-up.
-2. Anti-shortcut clauses, stated and held: no harness modifications, no baseline tampering, no component restructuring to make a diff pass. If the baseline looks wrong, stop and ask, don't edit it.
-3. Migrate one component at a time. Parallelize across worktrees, one owner per component (the **separate-before-serializing-shared-state** principle skill). Shared primitives migrate first as a blocking phase.
-4. Verify each component against its baseline via image diff on the matching surface via the control skill. A nonzero diff is a fail. Investigate the pixel delta. `/loop` per component until the diff is zero.
-5. Run **Opening a PR** per component or per safe batch.
+1. Make the baseline before any migration: a harness that takes screenshots of the component in each state, and of the target when you match two implementations. With no baseline, make no parity claim.
+2. Do not change the harness or the baseline. Do not restructure a component to make a diff pass. If the baseline looks wrong, stop and ask the owner.
+3. Migrate shared primitives first. Then migrate one component at a time, each in its own worktree with one worker (the principle **Separate Before Serializing Shared State**).
+4. Diff each component against its baseline on the real surface (the skill `run` or the browser tools of the client). A diff that is not zero fails. Examine the pixel delta and repeat until the diff is zero.
+5. Run the playbook `opening-a-pr` for each component or safe batch.
 
-**Reply:** components migrated, the diff result for each, the baseline harness location, what's left.
+**Reply:** the components migrated, the diff result for each, the baseline harness location, what remains.

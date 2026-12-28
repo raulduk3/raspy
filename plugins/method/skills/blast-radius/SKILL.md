@@ -1,52 +1,41 @@
 ---
 name: blast-radius
-description: "Find what a change could break somewhere else before it ships, beyond the diff, and prove the one fact it's safe because of by running real code instead of writing it up. Use for 'blast radius of X', 'what could this break', or reviewing a small diff you don't trust."
+description: "Find what a change can break outside its diff and prove by a run of real code the one fact that makes it safe. Use for 'blast radius of X', 'what could this break' or an untrusted diff."
 disable-model-invocation: true
 ---
 
-> **On this platform.** This is pstack's `blast-radius` skill (MIT, Lauren Tan; the unmodified source is in `vendor/pstack` of the plugin `method` of raspy). Read [the platform map](../../docs/pstack-platform.md) (installed: `/opt/raspy/current/plugins/method/docs/pstack-platform.md`) once per session: it says what the Cursor tools named here are on this machine, and which steps the guard hook leaves to the owner.
-
 # Blast radius
 
-Find what a change breaks somewhere else, before it ships. Use for "blast radius of X", "what could this break", or reviewing a small diff you don't trust yet.
+Find what a change breaks in other places before it lands. The skill `how` says what the code does, the skill `why` says why. A list of callers is not the result: a search gives that. The result is the breakage that a search does not show.
 
-Companion to `how` and `why`. `how` tells you what the code does. `why` tells you why it's shaped that way. Blast radius tells you what it breaks somewhere else.
+## Proof levels
 
-Listing the callers is not the job. The agent can grep those in a second. The job is the breakage grep won't show you.
+A writeup that sounds correct proves nothing. Move each fact that the safety of the change depends on as far down this list as is cheap. Say where it stopped.
 
-## Don't trust your own writeup
-
-A blast-radius writeup that sounds right is worthless. It reads as convincing whether or not it's true. So don't hand back the writeup. Find the one or two facts the whole thing depends on and prove them by running code.
-
-### How sure are you
-
-For each fact the change's safety depends on, get it as far down this list as is cheap, and say where it stopped.
-
-1. You said so. Worthless on its own.
-2. You pointed at the line. A real `file:line`, or the library's own source.
-3. You showed the bad case can't happen. You walked the failure step by step and it doesn't reach.
-4. You ran it. A script or test that calls the real code and fails loud if you're wrong.
-5. You reproduced it in the running app.
-
-Step 4 is usually one small script that imports the same library the app ships and calls the exact function you're worried about.
+1. Stated only. No value alone.
+2. Cited: a real `file:line`, or the source of the library.
+3. Traced: you followed the failure step by step, and it cannot occur.
+4. Run: a script or test calls the real code and fails loudly if you are wrong. Usually one small script that imports the library the app ships and calls the exact function in doubt.
+5. Reproduced in the app while it runs.
 
 ## Steps
 
-1. Read the change. The diff, the symbols it adds, changes, and deletes, and what it now does differently, including the part the diff doesn't spell out. Use `why` step 2 to pull the PR and commits.
-2. Find the one fact it's safe because of. Most changes that look risky are safe because of a single fact, like "this call only drops already-dead cache entries and does nothing else". Find that fact. If it holds, most risky cases are cleared at once. Spend your time here, not on a long list of maybes.
-3. Look where grep stops. Read the source of the library you call, and check its pinned version and any local patch. Work out when things run: microtasks, unmount and teardown, Solid versus React. Follow what a symbol search misses: the JSON an API returns, a DB column, a wire format, another language reading the same bytes, a feature flag, code three hops downstream.
-4. Be honest about each risk. Give it a real chance of happening and a real cost if it does. Keep the risks you confirmed. List the ones you checked and cleared separately. Same rules as `why`. Cite a real `file:line`, a search that finds nothing is still an answer, and never make up a caller or an API.
-5. Prove the one fact. Write a script or test that runs the real code, run it, and paste what happened.
-6. For a big or wide change, run it as an `arena`. Ask several models the same question and merge the answers. Different models catch different real bugs.
+1. Read the change: the diff, the symbols added, changed and deleted, and the changed behavior that the diff does not show. Get the commits and the pull request as the code anchor step of the skill `why` says.
+2. Find the one fact that makes the change safe. Example: "this call drops only cache entries that are already dead". If it holds, it clears most risks. Use your time here, not on a long list of possible risks.
+3. Look where a search stops.
+   - Read the source of each library that you call, its pinned version and each local patch.
+   - Find when code runs: microtasks, unmount, teardown, differences between frameworks.
+   - Follow what a symbol search does not find: the JSON of an API, a database column, a wire format, a second language that reads the same bytes, a feature flag, code three calls downstream.
+4. Give each risk an honest probability and cost. Keep confirmed risks. List cleared risks separately. Cite a real `file:line`. A search with no result is a result. Never invent a caller or an API.
+5. Prove the one fact. Write a script or test that runs the real code, run it and paste the output.
+6. For a large or wide change, use the skill `arena`: several models answer the same question, then you merge the answers.
 
-## What to hand back
+## Reply
 
-- **What it does.** What changed, including the part that isn't obvious.
-- **The one fact it's safe because of.** State it, say which step you got it to, and show the proof. If you couldn't prove it, write unproven.
-- **Risks.** Each names how it breaks, the `file:line`, how likely and how bad, and how to check. Paste the proof for the ones that matter.
-- **Cleared.** What you checked and why it's fine.
-- **Before you merge.** The cheapest test or repro that catches the real bug, including the script you wrote.
+- **What it does.** The change, with the part that is not obvious.
+- **The one fact that makes it safe.** The fact, its proof level and the proof, or "unproven".
+- **Risks.** For each: how it breaks, `file:line`, probability, cost, how to check. Paste the proof for the important risks.
+- **Cleared.** What you examined and why it is safe.
+- **Before the change lands.** The cheapest test or reproduction that catches the real bug, with your script.
 
-Write it through `unslop`, cite real code, and strip anything private before it goes anywhere public.
-
-**Reply:** the writeup above, with the one safety fact either proven or marked unproven.
+Apply the skill `unslop` to the text. Remove private data before the text goes to a public place.

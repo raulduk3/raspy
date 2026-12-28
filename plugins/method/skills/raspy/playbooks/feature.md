@@ -1,21 +1,25 @@
 ### Feature
 
-**You own the design. Plan, review, verify.** Delegate implementation. Stay in the lead.
+**You own the design. Plan, review, verify.** Delegate the implementation.
 
-1. `how` over the affected subsystem.
-2. `architect` for parallel design exploration.
-3. Write the throughput checkpoint as four todo items. A dimension that genuinely does not apply (single file, no fan-out) keeps its item with `n/a: <reason>` rather than being dropped:
+1. Use the skill `how` on the affected subsystem.
+2. Use the skill `architect` for parallel design exploration.
+3. Write the throughput checkpoint as four todo items. An item that does not apply stays, with `n/a: <reason>`.
    - **Blocking first steps.** Gates run before fan-out.
-   - **Independent workstreams.** Disjoint files, services, or layers parallelize. Shared writes serialize.
-   - **Shared mutable state.** Default to splitting the target (the **separate-before-serializing-shared-state** principle skill). Serialize only for real invariants.
-   - **Smallest safe decomposition.** If one worker is best, name why.
-4. Delegate code-writing to a subagent using your configured feature model (default `implementation-xhigh`) with a specific scope (file paths, named data shape and its organizing structure per **principle-model-the-domain**, a state machine over scattered booleans, a table/registry over branching, a typed model over repeated shape assumptions, chosen before the delegate writes logic, and success criteria). When the implementation admits multiple valid shapes (error handling, abstraction layer, test structure), delegate via the **arena** skill instead so the runners surface the alternatives and the cross-judge guards the pick. Mandatory: no skip-with-reason escape, and Laziness Protocol does not override it (the gain is review separation, not lines saved). A subagent forbidden to spawn satisfies this by owning the diff directly with the same review separation. No "standing by" reply that waits on a nested agent. Comments per **Comments**. Surgical edits, re-ground against the source for upstream-derived files. Port shared-primitive improvements to all consumers and verify each. Commit liberally.
-5. Verify on the matching surface. "Inconclusive" or wrong-surface is not a pass. Flag it.
-6. Rebase into small, ordered commits. Stack follow-ups.
-   Use the **sequence-verifiable-units** principle skill, building, verifying, and committing each small unit before the next.
-7. If the design is contested, `interrogate` before shipping.
-8. Run **Opening a PR**.
+   - **Independent workstreams.** Disjoint files, services or layers run in parallel. Shared writes run in sequence.
+   - **Shared mutable state.** Split the target by default (the principle **Separate Before Serializing Shared State**). Serialize only for a real invariant.
+   - **Smallest safe decomposition.** If one worker is best, say why.
+4. Delegate the code to a subagent (model: `pstack-model resolve 'feature, refactoring'`, default `implementation-xhigh`).
+   - The scope names the file paths, the success criteria, and the data shape with its structure (the principle **Model the Domain**): a state machine, not scattered booleans; a table or registry, not branches; a typed model, not repeated shape assumptions.
+   - If the implementation has many valid shapes (error handling, abstraction layer, test structure), delegate with the skill `arena`. This is mandatory: no `skip: <reason>`, and the principle **Laziness Protocol** does not override it.
+   - A subagent that cannot start subagents owns the diff itself, with the same separate review. It does not wait for a nested agent.
+   - Comments follow "Comments" of `/raspy`. Make surgical edits. Compare a file derived from an upstream source with that source again.
+   - Port an improvement of a shared primitive to all its consumers. Verify each.
+5. Verify on the matching surface. "Inconclusive" or a different surface is not a pass; flag it.
+6. Build, verify and commit each small unit before the next (the principle **Sequence Verifiable Units**). Never rebase, amend or stack.
+7. If the design is contested, use the skill `interrogate` before the work is ready to land.
+8. Run the playbook `opening-a-pr`.
 
-Code-coupled work (one feature, one migration) goes to a single owner with the checkpoint inline. That owner fans out internally after the blocking phase. Parent-level fan-out is for slices that produce independent artifacts (audits, cross-subsystem investigations, competing experiments). Rewrite the checkpoint at phase boundaries. Spawn a fresh owner rather than chaining interrupts.
+Code-coupled work (one feature, one migration) has one owner, who fans out after the blocking phase. Fan out at the parent level only for slices with independent artifacts (audits, investigations, competing experiments). Write the checkpoint again at each phase boundary. Start a new owner; do not chain interrupts.
 
-**Reply:** what you built, what you chose and why, the throughput checkpoint, open decisions. Tables for design alternatives.
+**Reply:** what you built, what you chose and why, the throughput checkpoint, open decisions. Use tables for design alternatives.
