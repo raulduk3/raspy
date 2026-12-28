@@ -86,6 +86,12 @@ class Record(Fixture):
         self.assertIn('equal to the records', self.run_cli('sync').stdout)
         self.assertIn('Each line of the registry has a record', self.run_cli('import').stdout)
 
+    def test_import_notes_only_a_layout_that_the_line_states(self):
+        done = self.run_cli('import')   # me/own and Org/company state no spec= and have no specification
+        self.assertNotIn('the registry says spec=', done.stdout)
+        self.conf.write_text(self.conf.read_text().replace('local main tier=2\n', 'local main tier=2 spec=single\n'))
+        self.assertIn('me/own: the registry says spec=single and the record says layout none', self.run_cli('import').stdout)
+
     def test_import_of_a_sections_line_gives_the_two_folders_or_no_layout(self):
         # The registry field spec= has the layout of the record, also sections. A record with that layout needs
         # the two folders; a record without them does not load (review of 2026-12-21).

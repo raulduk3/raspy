@@ -47,7 +47,7 @@ How the plugin sessions is built to meet each requirement of [SRS.md](SRS.md), i
 
 - `session_rows` reads each manifest file of the session index that has a valid identifier and the present version.
 - It takes `identity` of the working folder of the session, with a cache for each folder, and finds the project with that identity; a folder that is gone or relative gives no project.
-- It keeps six fields and the title of each row, sorts by the update time and cuts the list at the limit.
+- It keeps six fields and the title of each row: the title of the owner, the native title or the title from the transcript. With `subagents=False` it leaves out the threads of Codex subagents before it cuts the list. It sorts by the update time and cuts the list at the limit.
 - `main` refuses a limit outside 1 to 200.
 - The function opens no native transcript and makes no folder.
 
@@ -192,11 +192,11 @@ How the plugin sessions is built to meet each requirement of [SRS.md](SRS.md), i
 - `lib/raspy_sessions/__init__.py` holds only the description line of the package.
 
 #### SDD-10.2 The adapters of the native stores
-<!-- id: SDD-10.2 | implements: SRS-SE-01, SRS-SE-02, SRS-SE-03, SRS-SE-06 | code: lib/raspy_sessions/adapters.py#discover, lib/raspy_sessions/adapters.py#Source, lib/raspy_sessions/adapters.py#_rec, lib/raspy_sessions/adapters.py#read_codex, lib/raspy_sessions/adapters.py#read_claude, lib/raspy_sessions/adapters.py#read_pi, lib/raspy_sessions/adapters.py#pi_roots | tests: tests/test_sessions.py, tests/test_session_text.py -->
+<!-- id: SDD-10.2 | implements: SRS-SE-01, SRS-SE-02, SRS-SE-03, SRS-SE-06 | code: lib/raspy_sessions/adapters.py#discover, lib/raspy_sessions/adapters.py#Source, lib/raspy_sessions/adapters.py#_rec, lib/raspy_sessions/adapters.py#read_codex, lib/raspy_sessions/adapters.py#_codex_rollouts, lib/raspy_sessions/adapters.py#_codex_subagent, lib/raspy_sessions/adapters.py#read_claude, lib/raspy_sessions/adapters.py#read_pi, lib/raspy_sessions/adapters.py#pi_roots | tests: tests/test_sessions.py, tests/test_session_text.py -->
 
 - `discover` returns one `Source` for each native store of a home: the Codex home, the Pi roots of `pi_roots`, the Claude Code home and the account homes that the older account file of the home names.
 - Each reader yields records through `_rec`, which keeps single values only.
-- `read_codex` opens the newest state database read-only and examines its columns, with the index file as the second choice; `read_claude` reads the session index of each project and then the first 40 lines or 256 KiB of each transcript that the index does not name; `read_pi` reads the head of each session file.
+- `read_codex` opens the newest state database read-only and examines its columns, with the rollout files and the index file as the second choice; `_codex_rollouts` reads the first line of each rollout file, and `_codex_subagent` finds the thread of a subagent from its source; `read_claude` reads the session index of each project and then the first 40 lines or 256 KiB of each transcript that the index does not name; `read_pi` reads the head of each session file.
 - A store that an earlier scan found and that is absent now becomes a source that raises `FileNotFoundError`.
 - No reader opens a credential file.
 
@@ -243,7 +243,7 @@ How the plugin sessions is built to meet each requirement of [SRS.md](SRS.md), i
 
 - `resume_plan` returns a dictionary with the key `supported`.
 - It refuses, in this sequence:
-  1. a record with the archived flag
+  1. a record with the archived flag, with its own reason for a Codex thread
   2. a record whose owner is not the owner and no agent
   3. a Pi session in the own store of the owner
   4. a stale record
@@ -415,7 +415,7 @@ How the plugin sessions is built to meet each requirement of [SRS.md](SRS.md), i
 - `Quit` ends the menu from each depth.
 
 #### SDD-14.12 The start, the home screen and the hand-off
-<!-- id: SDD-14.12 | implements: SRS-RL-30, SRS-RL-31, SRS-RL-35, SRS-RL-36, SRS-RL-38 | code: bin/ai#main, bin/ai#home, bin/ai#group, bin/ai#clean_environment, bin/ai#projects_menu, bin/ai#project_menu, bin/ai#touched, bin/ai#run, bin/ai#tool, bin/ai#DRY, bin/ai#accounts_menu, bin/ai#sessions_menu, bin/ai#role_launcher, bin/ai#machine | tests: tests/test_menu.py -->
+<!-- id: SDD-14.12 | implements: SRS-RL-30, SRS-RL-31, SRS-RL-35, SRS-RL-36, SRS-RL-38 | code: bin/ai#main, bin/ai#home, bin/ai#group, bin/ai#clean_environment, bin/ai#projects_menu, bin/ai#project_menu, bin/ai#touched, bin/ai#run, bin/ai#tool, bin/ai#DRY, bin/ai#accounts_menu, bin/ai#sessions_menu, bin/ai#open_session, bin/ai#resumable, bin/ai#role_launcher, bin/ai#machine | tests: tests/test_menu.py -->
 
 - `main` prints the help text for `-h`, calls `clean_environment` and opens `projects_menu` with the given text or `home`.
 - `home` builds the home screen from sets of entries: the journal, the projects, the sessions, the roles and teams, the machine and the setup.
@@ -424,6 +424,7 @@ How the plugin sessions is built to meet each requirement of [SRS.md](SRS.md), i
 - `projects_menu` sorts the catalog by `touched`, puts the entry for a new project first when no text is given, and opens `project_menu` directly for one match; `project_menu` builds its entries from the fields of the project.
 - `run` is the one way to start a command: with `DRY` it prints the `RUN` line, else it clears the screen, runs the command with the terminal and waits for a key after a failure.
 - `tool` returns the path of a command of the same platform folder; `accounts_menu` and `sessions_menu` are lists of such commands.
+- `open_session` resumes a session, or shows its text when `resumable` finds that `resume_plan` refuses it.
 
 #### SDD-14.13 The restart of an open menu
 <!-- id: SDD-14.13 | implements: SRS-RL-37, SRS-PJ-08 | code: bin/ai#upgrade_if_released, bin/ai#CURRENT, bin/ai#ROOT | tests: tests/test_menu.py -->

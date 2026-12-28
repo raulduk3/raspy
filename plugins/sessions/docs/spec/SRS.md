@@ -523,7 +523,7 @@ The reasons:
 <!-- id: SRS-SE-01 | sdd: SDD-10.2, SDD-10.3 -->
 
 - Actor: The owner, with the scan command of the index.
-- Behavior: The supported clients are Claude Code, Codex and Pi. A record holds the native identifier, the working directory, the title, the branch, the time of the last change and the locators of the native files.
+- Behavior: The supported clients are Claude Code, Codex and Pi. A record holds the native identifier, the working directory, the title, the branch, the time of the last change and the locators of the native files. A record of a Codex thread also says if a subagent made the thread. A Codex home with no state database gives one record for each identifier of its rollout files; an active file wins over an archived file.
 - Observable: `ai-session list --json` shows the records and the last state of each source.
 - Verified by: A scan of temporary native stores of each client, and a second scan after the owner deleted the records.
 - Limits: One scan reads at most 100000 records from one source; the limit option changes this number.
@@ -713,8 +713,9 @@ The reasons:
 <!-- id: SRS-SE-28 | sdd: SDD-10.7, SDD-10.26 -->
 
 - Behavior: This applies to a stale record, archived history, an archived Codex thread, a record with no absolute working directory, a Pi session in the own store of the owner, a Pi session of a role with no conversation and an old session of the removed users engineer and ops. A native identifier that is not a plain identifier is also refused.
+- Observable: For an archived Codex thread, the reason names the command of Codex that makes the thread active again.
 - Observable: For an old session of the users engineer and ops, the reason says that its transcript is in the home of that user and names the show command of the session, which prints its text.
-- Verified by: A resume of a stale record and of two Pi sessions in the own store of the owner, one of them in a conversation home; a resume of an old Claude Code session of each removed user and the show of its text; a show of an archived record and of a role Pi session with no conversation; a plan for a native identifier with shell text. No test covers an archived Codex thread.
+- Verified by: A resume of a stale record and of two Pi sessions in the own store of the owner, one of them in a conversation home; a resume of an old Claude Code session of each removed user and the show of its text; a show of an archived record and of a role Pi session with no conversation; a plan for a native identifier with shell text; a plan for an archived Codex thread.
 - Limits: A record whose owner is not the owner and no agent is also refused; no adapter makes such a record today.
 
 **SE-29.** When the owner creates a conversation, the session index MUST give it a stable identifier, a name and one scope.
@@ -1032,6 +1033,7 @@ The reasons:
 - Actor: The owner at a terminal.
 - Behavior: The home screen of `ai` shows one entry for each set, in this sequence: the journal, the projects, the recent sessions, the roles and teams, the machine, and the accounts and setup. The journal entry opens write, inbox and search. The project list holds the entry for a new project, and the machine list holds the dashboard. A set that holds one entry shows that entry on the home screen, and an empty set shows no entry.
 - Behavior: The project of the current folder comes first where the folder is a project. The project menu shows the specification and loop entries only where the loop is on, and the role entry only for a registered project. The role entry and the team entry of the project menu are one set.
+- Behavior: The recent sessions show the Claude Code, Codex and Pi sessions of the owner and of each agent, newest first. A row of an agent names the agent. The list does not show the threads of Codex subagents. A session that cannot resume opens as its readable text.
 - Verified by: Tests that give scripted answers to each menu and read the command that the entry starts, and a test that compares the full list of home entries.
 
 **RL-31.** When the owner opens an entry, the menu MUST give the terminal to its command and return when the command exits.

@@ -263,8 +263,8 @@ def imported():
             by_folder[folder] = (file, repo)
             if not Path(folder).is_dir():
                 notes.append(f'{entry["repo"]}: the folder {folder} does not exist')
-        if full['spec'] != repo.get('layout'):
-            notes.append(f'{entry["repo"]}: the registry says spec={full["spec"]} and the record says layout {repo.get("layout")}; the record wins')
+        if 'spec' in entry and entry['spec'] != repo.get('layout'):   # a line that states no spec= says nothing of the layout
+            notes.append(f'{entry["repo"]}: the registry says spec={entry["spec"]} and the record says layout {repo.get("layout")}; the record wins')
         repo.setdefault('remote', entry['repo'])
         git = repo.setdefault('git', {})
         for key, value in (('tier', int(full['tier'])), ('mode', full['mode']), ('base', full['base']), ('forge', full['forge']),
