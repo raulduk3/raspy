@@ -117,6 +117,8 @@ Use the skill `figure-it-out` when no playbook fits, and for a large or cross-cu
 
 Fold, land, push, merge and watching a pull request belong to the skill `loop` and the owner.
 
+Outside the playbooks: the skill `method-help` answers a question about the method, the skill `ketchup` tells the owner what changed, the skill `correct` makes a repeated mistake impossible, and the skill `formal-verification-skill` checks a race or an invariant that tests do not reach.
+
 - `investigation`: a read-only question (how, why, are we sure, X or Y).
 - `bug-fix`: a reported defect.
 - `perf-issue`: one measured slowness, improved against a baseline.

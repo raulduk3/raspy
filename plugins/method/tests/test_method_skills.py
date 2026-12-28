@@ -10,8 +10,9 @@ sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
 HOME = Path(os.environ.get('RASPY_HOME') or ROOT.parents[1])
 SKILLS = ROOT / 'skills'
-NAMES = ('architect arena automate-me blast-radius bro figure-it-out how interrogate models no-comments principles raspy '
-         'recall reflect show-me-your-work swarm tdd teach technical-writing typescript-best-practices unslop '
+NAMES = ('architect arena automate-me benchmark-checklist blast-radius bro correct figure-it-out formal-verification-skill '
+         'how in-your-own-words interrogate ketchup method-help models no-comments no-prose principles raspy recall reflect '
+         'reframe sharpen show-me-your-work statechart swarm tdd teach technical-writing typescript-best-practices unslop '
          'verification-skill why').split()
 # The model starts these two when they fit (decision of the owner, 2026-12-13). A person starts each other skill.
 NO_FLAG = {'unslop', 'typescript-best-practices'}
@@ -28,7 +29,7 @@ FOREIGN = [r'cursor', r'bugbot', r'poteto', r'pstack(?!-model)', r'\bAskQuestion
            r'playbooks/(shipping|babysit|autopilot-full|autopilot-stack|worktree-cleanup)\b']
 PRODUCT = re.compile(r'claude-opus|gpt-5|grok|\b(fable|opus|sonnet|haiku)\b|codex:')
 # Words. A person raises a limit here in the same change as the text (SRS SK-52).
-LIMITS = {'front door': 2000, 'principles': 4500, 'method page': 800, 'all skills': 42000}
+LIMITS = {'front door': 2000, 'principles': 4500, 'method page': 900, 'all skills': 50000}
 MARKDOWN = sorted(SKILLS.rglob('*.md'))
 
 
@@ -43,7 +44,7 @@ def front(path):
 
 class MethodSkills(unittest.TestCase):
     def test_the_skill_folders_are_the_list_and_each_keeps_its_name_and_its_flag(self):
-        self.assertEqual(len(NAMES), 23)
+        self.assertEqual(len(NAMES), 33)
         self.assertEqual(sorted(NAMES), sorted(path.name for path in SKILLS.iterdir()))
         for name in NAMES:
             with self.subTest(skill=name):
@@ -75,7 +76,7 @@ class MethodSkills(unittest.TestCase):
 
     def test_each_name_in_a_skill_leads_to_a_file(self):
         titles = set(re.findall(r'(?m)^## (.+)$', (SKILLS / 'principles/SKILL.md').read_text()))
-        self.assertEqual(len(titles), 23)
+        self.assertEqual(len(titles), 24)
         beside = {path.parent.name for path in HOME.glob('plugins/*/skills/*/SKILL.md')} | OTHER
         for path in MARKDOWN:
             text = path.read_text()

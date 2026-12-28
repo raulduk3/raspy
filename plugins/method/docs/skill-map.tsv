@@ -54,19 +54,19 @@ pstack	make-bot-ui	not-taken		It drives webhooks of Cursor Automations, which th
 pstack	automations/benny/reproduce-and-fix-issues	not-taken		A Slack bot of Cursor Automations. The loop takes tasks from task files.
 pstack	automations/benny/setup-benny	not-taken		A Slack bot of Cursor Automations.
 pstack	automations/benny/triage-issue-reports	not-taken	skill:distill	A Slack bot of Cursor Automations. The skill distill ranks a raw record.
-pstack	benchmark-checklist	later	playbook:perf-issue playbook:hillclimb skill:calc	It is in a newer pstack and is not adapted. The two playbooks measure, and the skill calc gives each number.
-pstack	correct	later	skill:reflect skill:principles	It is in a newer pstack and is not adapted. The skill reflect finds the repeated mistake and the principle says where to encode it.
-pstack	create-formal-verification-skill	later	skill:verification-skill	It is in a newer pstack and is not adapted. The skill of raspy makes a skill that drives the application, not a formal proof.
-pstack	in-your-own-words	later	skill:grill	It is in a newer pstack and is not adapted. Step 1 of the skill grill restates the goal.
-pstack	ketchup	later	skill:recall playbook:session-pickup	It is in a newer pstack and is not adapted.
-pstack	ketchup-video	later		It is in a newer pstack and is not adapted. It needs a tool that makes a video.
-pstack	maintain-formal-verification-skill	later	skill:verification-skill	It is in a newer pstack and is not adapted.
-pstack	no-prose	later	skill:principles playbook:authoring-a-skill	It is in a newer pstack and is not adapted.
-pstack	poteto-help	later	skill:raspy doc:method/docs/skill-map.tsv	It is in a newer pstack and is not adapted. This map gives the skill for a task.
-pstack	principle-explain-the-number	later	skill:calc skill:principles	It is in a newer pstack and is not adapted. The skill calc proves the arithmetic of a number. It does not say what limits a measurement.
-pstack	reframe	later		It is in a newer pstack and is not adapted.
-pstack	sharpen	later	skill:grill	It is in a newer pstack and is not adapted.
-pstack	statechart	later		It is in a newer pstack and is not adapted. It needs TLC or Lean 4.
+pstack	benchmark-checklist	adapted	skill:benchmark-checklist	
+pstack	correct	adapted	skill:correct	
+pstack	create-formal-verification-skill	adapted	skill:formal-verification-skill	The part Create of the skill.
+pstack	in-your-own-words	adapted	skill:in-your-own-words	
+pstack	ketchup	adapted	skill:ketchup	
+pstack	ketchup-video	adapted	skill:ketchup	The reference file video of the skill. It needs ffmpeg.
+pstack	maintain-formal-verification-skill	adapted	skill:formal-verification-skill	The part Maintain of the skill.
+pstack	no-prose	adapted	skill:no-prose	
+pstack	poteto-help	adapted	skill:method-help	The skill points to docs/method.md and to this map. It has no setup part and no prompt recipes.
+pstack	principle-explain-the-number	adapted	skill:principles	One section of the skill.
+pstack	reframe	adapted	skill:reframe	
+pstack	sharpen	adapted	skill:sharpen	
+pstack	statechart	adapted	skill:statechart	The scripts are a copy without their tests. The owner installs TLC or Lean 4; the script does not. The render reference is not taken.
 pocock	engineering/ask-matt	covered	skill:raspy doc:method/docs/skill-map.tsv	
 pocock	engineering/code-review	partly	skill:interrogate skill:spec-lint skill:development-workspace	No one review has both an axis for the standards of the repository and an axis for the specification.
 pocock	engineering/codebase-design	partly	skill:architect skill:principles	The words for a deep module and a seam are not in the method.

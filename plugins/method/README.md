@@ -1,18 +1,18 @@
 # method
 
-The engineering method of the platform: 23 skills that raspy owns. The skill `/raspy` is the front door. It routes an engineering task to a playbook, and the playbooks use the other skills and the skill `principles`.
+The engineering method of the platform: 33 skills that raspy owns. The skill `/raspy` is the front door. It routes an engineering task to a playbook, and the playbooks use the other skills and the skill `principles`.
 
 The skills are adapted from pstack by Lauren Tan and from the skills of Matt Pocock. Each skill is written for the tools, the commands and the source control tiers of this platform, so an agent acts on a skill with no page that translates it. The page [docs/method.md](docs/method.md) says how the parts connect.
 
-The tools need Python 3. They use no package outside the standard library. One script of the skill `raspy` needs `node`.
+The tools need Python 3. They use no package outside the standard library. One script of the skill `raspy` and the script of the skill `statechart` need `node`.
 
 ## What the plugin holds
 
 | Part | What it does |
 | --- | --- |
-| `skills/` | The 23 skills. A person starts a skill with `/<name>` (in Codex `$<name>`, in Pi `/skill:<name>`). Two skills have no flag that stops a start by the model: `unslop` and `typescript-best-practices`. A skill with the flag also has `agents/openai.yaml`, the same setting for Codex, which does not read the flag. |
+| `skills/` | The 33 skills. A person starts a skill with `/<name>` (in Codex `$<name>`, in Pi `/skill:<name>`). Two skills have no flag that stops a start by the model: `unslop` and `typescript-best-practices`. A skill with the flag also has `agents/openai.yaml`, the same setting for Codex, which does not read the flag. |
 | `skills/raspy/playbooks/` | One file for each kind of task: a feature, a bug, a refactoring, an investigation and 14 others. |
-| `skills/principles/` | One skill with the 23 principles, one section each. |
+| `skills/principles/` | One skill with the 24 principles, one section each. |
 | `bin/pstack-model` | The model resolver. A skill names a tier of model (`judgment-max`, `implementation-xhigh`) and not a product. The resolver turns a role or a tier into one model and one effort for a runtime. |
 | `docs/method.md` | How an agent reaches a skill, a playbook and a principle, which skill takes which work, and which steps stay with the owner. |
 | `docs/skill-map.tsv` | One row for each skill of the two sources, with its home in raspy. |
@@ -31,6 +31,11 @@ The tools need Python 3. They use no package outside the standard library. One s
 | `recall`, `reflect`, `teach`, `bro` | Search earlier sessions; learn from a finished task; explain a body of work; give a short plain answer. |
 | `unslop`, `technical-writing`, `typescript-best-practices` | Rules for prose, for documents and for TypeScript. |
 | `models` | Set the model file of the machine. |
+| `sharpen`, `reframe`, `in-your-own-words` | Make a task deeper; give the expert words for it; restate the goal. |
+| `benchmark-checklist` | Examine a measured performance number before a report. |
+| `correct`, `no-prose` | Make a repeated mistake impossible; replace instruction text with checks. |
+| `formal-verification-skill`, `statechart` | Make and keep a skill that formally verifies code; check a TLA+ model or a Lean 4 proof and draw it. |
+| `ketchup`, `method-help` | Tell the owner what changed and what waits for them; answer a question about the method. |
 
 ## The model file
 

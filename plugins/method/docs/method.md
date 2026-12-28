@@ -1,6 +1,6 @@
 # The method of raspy
 
-The plugin `method` holds the engineering method of the platform: 23 skills. `/raspy` is the front door
+The plugin `method` holds the engineering method of the platform: 33 skills. `/raspy` is the front door
 for one engineering change that needs rigor. Its playbooks, the principles and the other skills are the
 same for each client, each agent and each seat. The skills are adapted from pstack by Lauren Tan and from
 the skills of Matt Pocock (both MIT, see `NOTICE`) and are written for this platform.
@@ -29,7 +29,11 @@ worker has no person: its brief names the playbook file to read (`raspy-loop met
 | A goal, notes, a transcript, a specification change | `intake` (`distill` first for a raw record; `spec-lint` checks) |
 | Many ready tasks on one goal | `loop` (`raspy-calc tasks` gives the rounds) |
 | One change that needs rigor: a feature, a bug, a refactoring, a review | `/raspy` |
-| A number in an answer | `calc` (`raspy-calc`) |
+| A number in an answer | `calc` (`raspy-calc`); a measured number: `benchmark-checklist` |
+| A question about the method; a task to make deeper; the expert words for it | `method-help`; `sharpen`; `reframe` (`in-your-own-words` restates the goal) |
+| What changed since the last message of the owner | `ketchup` |
+| A mistake that agents repeat; instruction text that a check can replace | `correct`; `no-prose` |
+| A race, an invariant or a state machine that tests do not reach | `formal-verification-skill`, then `statechart` for a TLA+ model or a Lean 4 proof |
 | A fold, a landing, a push, a merge, a watch on a pull request | `loop` and the owner |
 | A task that a different skill set names | the row of `docs/skill-map.tsv` |
 
@@ -71,3 +75,4 @@ finished unit. A seat sees the skills of its home.
 | `skills/raspy/scripts/check-plan.mjs <plan.md>` | Checks the form of a plan of the playbook `multi-phase-plan` (needs `node`). |
 | `skills/raspy/scripts/worktree-audit.sh [repo]` | Prints one row for each worktree with a proposed bucket. It deletes nothing; the owner removes a worktree. |
 | `skills/show-me-your-work/scripts/log.sh` | Appends one decision to a tab-separated log. |
+| `skills/statechart/scripts/statechart` | Checks a TLA+ model or a Lean 4 proof and writes Mermaid charts (needs `node`, and Java with `tla2tools.jar` or Lean 4). |

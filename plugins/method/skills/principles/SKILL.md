@@ -13,7 +13,7 @@ Read the full section before you apply or cite a principle.
 
 - **Core:** Laziness Protocol, Foundational Thinking, Redesign From First Principles, Attack the Premise, Subtract Before You Add, Minimize Reader Load, Outcome-Oriented Execution, Experience First, Exhaust the Design Space, Build the Lever
 - **Architecture:** Model the Domain, Boundary Discipline, Type System Discipline, Make Operations Idempotent, Migrate Callers Then Delete Legacy APIs, Separate Before Serializing Shared State
-- **Verification:** Prove It Works, Fix Root Causes, Sequence Verifiable Units, Test Behavior Not Implementation
+- **Verification:** Prove It Works, Fix Root Causes, Sequence Verifiable Units, Test Behavior Not Implementation, Explain the Number
 - **Delegation:** Guard the Context Window, Never Block on the Human
 - **Meta:** Encode Lessons in Structure
 
@@ -352,6 +352,17 @@ A test calls the code as its users do. It asserts the result that they observe a
 - When no such assertion exists, delete the test.
 
 **Keep:** a test of a relation across the rows of a table (a key present in two tables, a parent that exists), and a compile-time check in a `*.test-d.ts` file.
+
+## Explain the Number
+
+Apply when: you are about to measure, or to trust, report or act on a number that you measured: a speedup, a regression, a throughput, a latency or an eval result.
+
+- **Write the decision before the run.** Name the result that changes it and the noise floor. Stop when the spread between runs is larger than the effect.
+- **Ask "why not double?"** Name the resource or code path that limits the result, from a profile or from counters of a run. A guess from a code read is not a limiter.
+- **List what else the number can measure**: errors, skipped or cached work, code that never ran, a side with no tuning, noise, a piece too small to matter. Rule out each one with evidence.
+- **Keep the run count, the spread and the limiter with the number.** The skill `calc` proves the arithmetic. It does not say what limits a measurement.
+
+For a performance number, apply the skill `benchmark-checklist`. For an eval result, ask if each run did the task, if the gap holds across trials and models, and if the scenario matters.
 
 ## Guard the Context Window
 

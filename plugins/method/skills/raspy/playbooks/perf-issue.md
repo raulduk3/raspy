@@ -2,7 +2,7 @@
 
 **You own the measurement story.** Tie each fix to a measurement. Do not read source in place of a measurement.
 
-1. Capture a baseline trace on the real surface (the skill `run` or the tools of the client).
+1. Capture a baseline trace on the real surface (the skill `run` or the tools of the client). Examine the baseline and each later number with the skill `benchmark-checklist`.
 2. Run the skill `how` to ground each hypothesis. Claim no performance ceiling before you run the code. Use the families below to make hypotheses. Try a family only when the trace shows its signal.
 3. Plan the fix from the trace. If it crosses a function boundary, run the skill `architect` first.
 4. Delegate the implementation to a subagent on the model of `pstack-model resolve 'perf-issue'` (default `implementation-xhigh`). Review the diff.
