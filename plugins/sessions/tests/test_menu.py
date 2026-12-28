@@ -6,6 +6,7 @@ import io
 import os
 from pathlib import Path
 import pty
+import re
 import shutil
 import time
 import tty
@@ -116,8 +117,8 @@ class Menu(unittest.TestCase):
         with mock.patch.object(self.menu, 'catalog', return_value=[self.project]), \
                 mock.patch.object(self.menu.workspace, 'session_rows', return_value=rows):
             output = self.drive(self.menu.sessions_menu, '1', project=None)
-        self.assertIn('[claude] · Research Agent · loop-4-fix', output)
-        self.assertIn('[pi] · x', output)
+        self.assertRegex(output, r'\[claude\] \d+d ago · Research Agent · loop-4-fix')
+        self.assertIn('[pi] never · x', output)
         self.assertTrue(self.runs(output)[0].endswith('bin/ai-session resume claude-abc --execute'))
 
     def test_recent_sessions_list_each_harness_of_the_owner_and_of_each_agent(self):
@@ -130,8 +131,8 @@ class Menu(unittest.TestCase):
                 mock.patch.object(self.menu.workspace, 'session_rows', return_value=rows):
             output = self.drive(self.menu.sessions_menu, '6', project=None)
         for runtime in ('claude', 'codex', 'pi'):
-            self.assertIn(f'[{runtime}] · {runtime}-work', output)
-            self.assertIn(f'[{runtime} assistant] · {runtime}-work', output)
+            self.assertRegex(output, rf'\[{runtime}\] [^·]+ · {runtime}-work')
+            self.assertRegex(output, rf'\[{runtime} assistant\] [^·]+ · {runtime}-work')
         self.assertTrue(self.runs(output)[0].endswith('bin/ai-session resume pi-assistant --execute'))
 
     def test_a_session_that_cannot_resume_opens_as_text(self):
@@ -747,7 +748,7 @@ class Menu(unittest.TestCase):
         with mock.patch.object(self.menu, 'catalog', return_value=[]), \
                 mock.patch.object(self.menu.workspace, 'session_rows', return_value=rows):
             output = self.drive(self.menu.sessions_menu, '1', project=None, pi=True)
-        self.assertIn('[assistant] · assistant · groceries', output)
+        self.assertIn('[assistant] never · assistant · groceries', output)
         self.assertNotIn('[claude]', output)
         self.assertTrue(self.runs(output)[0].endswith('bin/ai-session resume pi-x --execute'))
 
@@ -766,6 +767,38 @@ class Menu(unittest.TestCase):
         self.assertEqual(pick('z', 'esc', 'enter'), 'a')  # Esc clears the filter first
         self.assertIsNone(pick('esc'))
         self.assertIsNone(pick('left'))
+
+    def test_a_session_row_shows_the_description_of_a_standard_title(self):
+        title = '[host/work] fix(menu): Keep each row on one line · user · claude-cli · anthropic/opus-5-6 · interactive · 2026-12-28'
+        rows = {'sessions': [{'id': 'claude-abc', 'runtime': 'claude', 'owner': 'user', 'title': title, 'cwd': '/x/work',
+                              'project': None, 'updated_at': None}]}
+        with mock.patch.object(self.menu, 'catalog', return_value=[]), \
+                mock.patch.object(self.menu.workspace, 'session_rows', return_value=rows):
+            output = self.drive(self.menu.sessions_menu, project=None)
+        self.assertIn('[claude] never · work · fix(menu): Keep each row on one line\n', output)
+
+    def test_a_long_entry_stays_on_one_line_and_the_list_fits_the_screen(self):
+        # 2026-12-28: long session titles wrapped, and the title and the selected row went off the screen.
+        items = [(f'{n} ' + 'long title ' * 30 + '\n\nsecond \x1b[31m paragraph 漢字', n) for n in range(200)]
+        for columns, lines in ((40, 20), (100, 40), (200, 50)):
+            for presses in (['esc'], ['down'] * 60 + ['esc'], ['up', 'esc']):
+                screen, keys = io.StringIO(), iter(presses)
+                with mock.patch.object(self.menu, 'keyboard', return_value=True), \
+                        mock.patch.object(self.menu, 'read_key', lambda: next(keys)), \
+                        mock.patch.object(self.menu.shutil, 'get_terminal_size',
+                                          return_value=os.terminal_size((columns, lines))), redirect_stdout(screen):
+                    self.menu.choose('T', items, 'A hint that is longer than a narrow screen. ' * 3)
+                last = screen.getvalue().split(self.menu.CLEAR)[-2]
+                self.assertIn(self.menu.INVERT, last)
+                plain = re.sub(r'\x1b\[[?0-9;]*[a-zA-Z]', '', last).split('\n')
+                self.assertLessEqual(len(plain), lines)
+                self.assertLessEqual(max(map(len, plain)), columns)
+
+    def test_one_line_cuts_at_the_width_of_the_screen(self):
+        self.assertEqual(self.menu.one_line('abcd', 4), 'abcd')
+        self.assertEqual(self.menu.one_line('abcde', 4), 'abc…')
+        self.assertEqual(self.menu.one_line('漢字漢字', 5), '漢字…')  # a wide character uses two columns
+        self.assertEqual(self.menu.one_line('a\n\n b\x1b', 9), 'a b')
 
 
 if __name__ == '__main__':
