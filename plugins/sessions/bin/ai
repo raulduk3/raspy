@@ -234,18 +234,27 @@ def read_key():
     return KEYS.get(key, key)
 
 
+COLOR = re.compile(r"(\x1b\[[0-9;]*m)")
+
+
 def one_line(text, width):
     """The text on one screen line: no line breaks or control characters, and cut with … at the width.
-    A list counts one line for each entry, so an entry that wraps moves the selection off the screen."""
-    text = "".join(c for c in " ".join(text.split()) if c.isprintable())
-    used, cut = 0, 0
-    for number, char in enumerate(text):
-        used += 0 if unicodedata.combining(char) else 2 if unicodedata.east_asian_width(char) in "WF" else 1
-        if used <= width - 1:
-            cut = number + 1
-        if used > width:
-            return text[:cut] + "…"
-    return text
+    A list counts one line for each entry, so an entry that wraps moves the selection off the screen.
+    A color code of a label stays and uses no width."""
+    parts, used, cut, colored = [], 0, 0, False
+    for part in COLOR.split(" ".join(text.split())):
+        if COLOR.fullmatch(part):
+            parts.append(part)
+            colored = True
+            cut = len(parts) if used <= width - 1 else cut
+            continue
+        for char in filter(str.isprintable, part):
+            used += 0 if unicodedata.combining(char) else 2 if unicodedata.east_asian_width(char) in "WF" else 1
+            if used > width:
+                return "".join(parts[:cut]) + "…" + (RESET if colored else "")
+            parts.append(char)
+            cut = len(parts) if used <= width - 1 else cut
+    return "".join(parts)
 
 
 def choose(title, items, hint=None):
