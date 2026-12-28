@@ -799,6 +799,10 @@ class Menu(unittest.TestCase):
         self.assertEqual(self.menu.one_line('abcde', 4), 'abc…')
         self.assertEqual(self.menu.one_line('漢字漢字', 5), '漢字…')  # a wide character uses two columns
         self.assertEqual(self.menu.one_line('a\n\n b\x1b', 9), 'a b')
+        # The project list gives a dim label: the color code stays, uses no width and ends at the cut.
+        dim, reset = self.menu.DIM, self.menu.RESET
+        self.assertEqual(self.menu.one_line(f'ab {dim}cd{reset}', 5), f'ab {dim}cd{reset}')
+        self.assertEqual(self.menu.one_line(f'ab {dim}cdef{reset}', 5), f'ab {dim}c…{reset}')
 
 
 if __name__ == '__main__':
