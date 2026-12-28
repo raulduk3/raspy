@@ -54,7 +54,7 @@ This rule sets the format of what you give to the owner. It wins over the output
 3. Charts: when a chart shows the data more clearly than a table (values over time, across categories, a distribution), make a PNG or SVG image with an existing tool, for example matplotlib or Vega-Lite. Link the image from the HTML file and put the numbers in a table next to it.
 4. Writing: when the owner asks for writing, write prose in the form of the place where it goes: an email, a commit message, a customer page, a legal text, a chat post. Use Markdown only where the destination renders Markdown and expects it, for example a GitHub pull request or issue body.
 5. Machine-read files keep their contract: task files, decision records, specification files, `.worker-pr.md`, `.worker-blocked.md`, `pr.md`, handoff files that agents read, AGENTS.md, CLAUDE.md, SKILL.md and files that a check parses. Do not convert them. For new structured data that a program reads, use JSON, TSV or SQLite, not Markdown.
-6. Location: save HTML files and images for the owner outside the repository unless the task asks you to commit them. Use `~/inbox/` when there is no better place. Name each file `<yyyy-mm-dd>-<slug>.html` (or `.png`, `.svg`).
+6. Location: save HTML files and images for the owner outside the repository unless the task asks you to commit them. Use `~/inbox/` when there is no better place. Name each file `<yyyy-mm-dd>-<project>-<slug>.html` (or `.png`, `.svg`). The project is the folder name of the repository, or `general` when the file belongs to none.
 
 ## Jev for small decisions
 
