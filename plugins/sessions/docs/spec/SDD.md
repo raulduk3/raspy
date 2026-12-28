@@ -192,11 +192,12 @@ How the plugin sessions is built to meet each requirement of [SRS.md](SRS.md), i
 - `lib/raspy_sessions/__init__.py` holds only the description line of the package.
 
 #### SDD-10.2 The adapters of the native stores
-<!-- id: SDD-10.2 | implements: SRS-SE-01, SRS-SE-02, SRS-SE-03, SRS-SE-06 | code: lib/raspy_sessions/adapters.py#discover, lib/raspy_sessions/adapters.py#Source, lib/raspy_sessions/adapters.py#_rec, lib/raspy_sessions/adapters.py#read_codex, lib/raspy_sessions/adapters.py#_codex_rollouts, lib/raspy_sessions/adapters.py#_codex_subagent, lib/raspy_sessions/adapters.py#read_claude, lib/raspy_sessions/adapters.py#read_pi, lib/raspy_sessions/adapters.py#pi_roots | tests: tests/test_sessions.py, tests/test_session_text.py -->
+<!-- id: SDD-10.2 | implements: SRS-SE-01, SRS-SE-02, SRS-SE-03, SRS-SE-06 | code: lib/raspy_sessions/adapters.py#discover, lib/raspy_sessions/adapters.py#Source, lib/raspy_sessions/adapters.py#_rec, lib/raspy_sessions/adapters.py#read_codex, lib/raspy_sessions/adapters.py#_codex_rollouts, lib/raspy_sessions/adapters.py#_codex_transcript, lib/raspy_sessions/adapters.py#_codex_subagent, lib/raspy_sessions/adapters.py#read_claude, lib/raspy_sessions/adapters.py#read_pi, lib/raspy_sessions/adapters.py#pi_roots | tests: tests/test_sessions.py, tests/test_session_text.py -->
 
 - `discover` returns one `Source` for each native store of a home: the Codex home, the Pi roots of `pi_roots`, the Claude Code home and the account homes that the older account file of the home names.
 - Each reader yields records through `_rec`, which keeps single values only.
 - `read_codex` opens the newest state database read-only and examines its columns, with the rollout files and the index file as the second choice; `_codex_rollouts` reads the first line of each rollout file, and `_codex_subagent` finds the thread of a subagent from its source; `read_claude` reads the session index of each project and then the first 40 lines or 256 KiB of each transcript that the index does not name; `read_pi` reads the head of each session file.
+- Codex compresses an older rollout file and adds `.zst` to its name, but the state database keeps the first name. For a thread of the state database, `_codex_transcript` gives the transcript path: the rollout path of the database, or the same path with `.zst`. A thread with neither file gets no transcript path. `_codex_rollouts` reads each `rollout-*.jsonl` file and each `rollout-*.jsonl.zst` file.
 - A store that an earlier scan found and that is absent now becomes a source that raises `FileNotFoundError`.
 - No reader opens a credential file.
 
@@ -229,11 +230,12 @@ How the plugin sessions is built to meet each requirement of [SRS.md](SRS.md), i
 - The `scan` command removes the sources of agents from the list of earlier sources, so a scan of the home of the owner does not call them absent.
 
 #### SDD-10.6 The readable transcript and the mask
-<!-- id: SDD-10.6 | implements: SRS-SE-20, SRS-SE-21, SRS-SE-22 | code: lib/raspy_sessions/transcript.py#render, lib/raspy_sessions/transcript.py#mask, lib/raspy_sessions/transcript.py#has_secret, lib/raspy_sessions/transcript.py#SECRETS, lib/raspy_sessions/transcript.py#READERS, lib/raspy_sessions/sessions.py#show_text, lib/raspy_sessions/sessions.py#_attach_text, lib/raspy_sessions/sessions.py#readable | tests: tests/test_session_text.py -->
+<!-- id: SDD-10.6 | implements: SRS-SE-20, SRS-SE-21, SRS-SE-22 | code: lib/raspy_sessions/transcript.py#render, lib/raspy_sessions/transcript.py#mask, lib/raspy_sessions/transcript.py#has_secret, lib/raspy_sessions/transcript.py#SECRETS, lib/raspy_sessions/transcript.py#READERS, lib/raspy_sessions/transcript.py#open_native, lib/raspy_sessions/transcript.py#damaged, lib/raspy_sessions/sessions.py#show_text, lib/raspy_sessions/sessions.py#_attach_text, lib/raspy_sessions/sessions.py#readable | tests: tests/test_session_text.py -->
 
 - `transcript.render` takes a client and a path and returns the text and the facts that the transcript states: the title, the working directory, the model, the account, the first time and the last time.
 - One reader for each client (`READERS`) writes the turns through `_Out`: a heading for each change of role, one arrow line for a tool call with its main argument, and a clipped result.
 - The readers leave out thinking blocks, meta lines and injected context, and a Pi compaction shows its summary.
+- `open_native` opens a transcript file, and a file with the suffix `.zst` through the zstd module of Python 3.14. With an older Python, or with a file that `damaged` finds cut or damaged, the reader raises `OSError` and the session gets no text.
 - `mask` replaces each match of `SECRETS` with `[secret hidden]`, and `has_secret` answers with one joined pattern if `mask` changes a text.
 - `_attach_text` in the scan renders a local transcript only when its change time differs from the kept one, and writes the text to `text/<id>.md`.
 - `show_text` prints the title, the facts line, the resume line, the handoff and the text; `show --json` prints the record with the handoff and the count of events.
