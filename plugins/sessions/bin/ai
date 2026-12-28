@@ -23,15 +23,17 @@ import socket
 import subprocess
 import sys
 import termios
+import textwrap
 import time
 import tty
+import unicodedata
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.dont_write_bytecode = True
 RASPY = Path(os.environ.get("RASPY_HOME") or ROOT.parents[1])
 sys.path[:0] = [str(ROOT / "lib"), str(RASPY / "plugins" / "rules" / "lib")]
 from raspy_rules import paths, roles  # noqa: E402
-from raspy_sessions import accounts, sessions, usage, workspace  # noqa: E402
+from raspy_sessions import accounts, naming, sessions, usage, workspace  # noqa: E402
 from raspy_sessions.store import Store, stamp  # noqa: E402
 
 HOME = Path.home()
@@ -232,6 +234,20 @@ def read_key():
     return KEYS.get(key, key)
 
 
+def one_line(text, width):
+    """The text on one screen line: no line breaks or control characters, and cut with … at the width.
+    A list counts one line for each entry, so an entry that wraps moves the selection off the screen."""
+    text = "".join(c for c in " ".join(text.split()) if c.isprintable())
+    used, cut = 0, 0
+    for number, char in enumerate(text):
+        used += 0 if unicodedata.combining(char) else 2 if unicodedata.east_asian_width(char) in "WF" else 1
+        if used <= width - 1:
+            cut = number + 1
+        if used > width:
+            return text[:cut] + "…"
+    return text
+
+
 def choose(title, items, hint=None):
     """Arrow keys move, typing filters, Enter picks, Esc or Left goes back. Without a
     terminal (a pipe, a test) it reads numbers instead."""
@@ -242,18 +258,22 @@ def choose(title, items, hint=None):
         while True:
             shown = [item for item in items if query.lower() in item[0].lower()]
             index = max(0, min(index, len(shown) - 1))
-            height = max(3, shutil.get_terminal_size().lines - 7)
+            size = shutil.get_terminal_size()
+            width = max(10, size.columns)
+            hints = textwrap.wrap(hint or "", width) or [""]
+            height = max(3, size.lines - 6 - len(hints))
             top = min(max(top, index - height + 1), index)
-            lines = [CLEAR + HIDE + f"{BOLD}{title}{RESET}"]
-            lines.append(f"{DIM}{hint}{RESET}" if hint else "")
-            lines.append(f"Filter: {query}" if query else f"{DIM}Type to filter{RESET}")
+            lines = [CLEAR + HIDE + f"{BOLD}{one_line(title, width)}{RESET}"]
+            lines += [f"{DIM}{line}{RESET}" if line else "" for line in hints]
+            lines.append(one_line(f"Filter: {query}", width) if query else f"{DIM}Type to filter{RESET}")
             for number, (label, _) in enumerate(shown[top:top + height], top):
+                label = one_line(label, width - 2)
                 lines.append(f"{INVERT} {label} {RESET}" if number == index else f"  {label}")
             if not shown:
                 lines.append(f"{DIM}  nothing matches{RESET}")
             if len(shown) > height:
                 lines.append(f"{DIM}  {index + 1} of {len(shown)}{RESET}")
-            lines.append(f"\n{DIM}↑↓ move · Enter open · Esc back · Ctrl+C quit{RESET}")
+            lines.append(f"\n{DIM}{one_line('↑↓ move · Enter open · Esc back · Ctrl+C quit', width)}{RESET}")
             sys.stdout.write("\n".join(lines))
             sys.stdout.flush()
             key = read_key()
@@ -539,8 +559,11 @@ def sessions_menu(project, pi=False):
         where = Path(row["cwd"] or "?").name
         owner = names.get(row["project"], "")
         tag = row["owner"] if pi else row["runtime"] + ("" if row["owner"] in (None, "user") else f" {row['owner']}")
-        parts = [f"[{tag}]", *([owner] if owner and owner != where else []), where,
-                 *([row["title"]] if row["title"] else []), ago(row["updated_at"])]
+        # Of a standard title only the description: the row has the client and the folder, and a long row is cut.
+        parsed = naming.parse(row["title"])
+        title = parsed["what"] if parsed else row["title"]
+        parts = [f"[{tag}] {ago(row['updated_at'])}", *([owner] if owner and owner != where else []), where,
+                 *([title] if title else [])]
         items.append((" · ".join(parts), row))
     title = "Role conversations in Pi" if pi else "Resume a session"
     pick = choose(title + (f" in {name(project)}" if project else ""), items,
