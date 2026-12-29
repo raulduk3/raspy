@@ -213,8 +213,6 @@ def prompt_files():
     files = [home / 'CLAUDE.md' for home in claude_homes()]
     if (HOME / '.codex').is_dir():
         files.append(HOME / '.codex/AGENTS.md')
-    if (HOME / '.copilot').is_dir():
-        files.append(HOME / '.copilot/copilot-instructions.md')
     if (HOME / '.pi/agent').is_dir():
         files.append(HOME / '.pi/agent/APPEND_SYSTEM.md')
     return files
@@ -317,8 +315,6 @@ def install():
                                'codex-session-title.py'))
         add_rule(HOME / '.codex/AGENTS.md')
         notes.append(trust_codex())
-    if (HOME / '.copilot').is_dir():
-        add_rule(HOME / '.copilot/copilot-instructions.md')
     if (HOME / '.pi/agent').is_dir():
         add_rule(HOME / '.pi/agent/APPEND_SYSTEM.md')
         write(HOME / '.pi/agent/extensions/session-title.ts', (PREFIX / 'pi/session-title.mjs').read_text())
