@@ -44,7 +44,7 @@ People read, discuss and edit that file by hand. When a person decides a candida
    `docs/spec/SDD.md`), the SDD (`docs/spec/SDD.md`, old name `docs/spec/TDD.md`), the other
    documents under `docs/`, and the code that the `code:` comments of the design document name.
    <!-- spec-names: end -->
-   Use `raspy-implement tasks <repo>` for local task state and `ghx`/GitHub for GitHub-backed task state when task status
+   Use `raspy-implement tasks <owner/repo>` for local task state and `ghx`/GitHub for GitHub-backed task state when task status
    matters. When a configured reader or fallback file is absent or empty, say so in the report.
    Every candidate is `brand new` except one that cannot be acted on at all, which is still
    `nonsense`.

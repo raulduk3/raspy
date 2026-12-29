@@ -57,11 +57,11 @@ single requirements file (`SRS.md`, old name `SDD.md`); there is none.
 2. A trace comment in the standard form has no status, and an item with a known gap has `gap: #N`.
    A document that still has a status field uses `implemented`, `pending:#N` or `deviation:#N`.
    In the two forms `#N` resolves: in a local
-   repository (`repos.conf` posture `local`) to a file in `docs/tasks/` or `docs/tasks/done/`; in a
+   repository (`tracker=files` on its `repos.conf` line) to a file in `docs/tasks/` or `docs/tasks/done/`; in a
    GitHub-backed one to an issue (`gh issue view N`). A `gap` or a `pending` item whose task is done, or whose
    issue is closed, is a finding.
 3. Where the specification already uses spec-lock markers, every subsection carries one. A
    specification with none is not a finding.
 4. No section names a person, agent, model, session or process history.
 5. Every `Describes release:` header matches the current tag or candidate.
-6. In a local repository, `raspy-implement tasks <repo> check` reports ok.
+6. In a local repository, `raspy-implement tasks <owner/repo> check` reports ok.

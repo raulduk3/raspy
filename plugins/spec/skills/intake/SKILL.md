@@ -27,14 +27,17 @@ Read the tier with `raspy-implement tier <path>`. Read the tracker from the line
 - **tracker=files** (the default for `local` mode): tasks are files under `docs/tasks/`, and
   nothing leaves the machine. `#N` means task N.
 - **tracker=github**: tasks are GitHub issues written through
-  `<loop skill>/scripts/ghx <owner/repo> issue create ...`, which picks the identity. `#N` means
+  `ghx <owner/repo> issue create ...` (a command of the plugin `implement`), which picks the identity. `#N` means
   issue N. Use GitHub issues only for this tracker.
-- Not listed: the `raspy-implement` commands will refuse it. Propose the line
-  (`<owner>/<name> <checkout> local <base> tier=2 tracker=files`) for the owner to add, or work with the files by hand
+- Not listed: the `raspy-implement` commands will refuse it. Propose the project record to the owner:
+  `raspy-project connect <path>` shows the record of the folder (`~/.config/raspy/projects/<name>.json`) and writes
+  it after the owner confirms each value. Then `raspy-project sync --write` makes the `repos.conf` line from the
+  record. Do not edit `repos.conf`: `raspy-project sync` makes it from the records. Or work with the files by hand
   in the same format.
 
 Read the mode from the same record: `spec=single|domains|sections|none` and `decisions=none|frozen|open`
-(defaults `single` and `none`).
+(defaults `single` and `none`). A field of the line changes only through the project record:
+`raspy-project set <name> KEY=VALUE --reason TEXT`, which the owner confirms, then `raspy-project sync --write`.
 
 <!-- spec-names: keep -->
 Spec names: the requirements document is the SRS, and the design document is the SDD. A tree
@@ -105,7 +108,7 @@ This is the procedure for `decisions=none`, the default.
    the SDD (`docs/spec/SDD.md`, old name `docs/spec/TDD.md`). The files of the tree show which
    names the repository uses.
    <!-- spec-names: end -->
-   Read open tasks with `raspy-implement tasks <repo>` when the tracker is files and `ghx`/GitHub when the tracker is github.
+   Read open tasks with `raspy-implement tasks <owner/repo>` when the tracker is files and `ghx`/GitHub when the tracker is github.
    Then inspect only the code that the design document or the spec reader names.
 3. **Map** each takeaway. Already satisfied: nothing. Contradicted or left open: one question
    for the owner. An empty specification (a new repository) leaves everything open; the first
@@ -120,7 +123,7 @@ This is the procedure for `decisions=none`, the default.
    a `kind: decision` task where the line has `tasks=json`, or an issue on the owner's word
    where the tracker is github.
 5. **Specification change**, after acceptance, as the first commit on the goal's branch. At
-   tier 2 or 3, run `raspy-implement start <repo> <type/slug>` first, then commit the spec and the tasks
+   tier 2 or 3, run `raspy-implement start <owner/repo> <type/slug>` first, then commit the spec and the tasks
    in the rig worktree. At tier 1, commit on `main`. Make no separate `docs/<slug>` branch and no
    separate spec merge. Edit the exact requirement and design lines and give each touched item
    the field `gap: #<task>` (in a document that still has a status field: the status `pending:#<task>`). Where the project has a specification tree with the control on, make each
@@ -136,15 +139,15 @@ This is the procedure for `decisions=none`, the default.
    - One mechanical change with many callers is the exception. Cut it as add, move and remove: one
      task adds the new form beside the old, tasks for one folder or package each move the callers,
      and the last task removes the old form. The check passes after each task.
-   - files: `raspy-implement tasks <repo> new "<title>" --scope <prefixes> --depends "#N"|none
+   - files: `raspy-implement tasks <owner/repo> new "<title>" --scope <prefixes> --depends "#N"|none
      [--labels spec|enhancement|documentation] [--ready]`, run inside the rig worktree; it
      picks the number and writes the file in `docs/tasks/README.md` format.
      <!-- spec-names: keep -->
      Replace the body with what to build, the acceptance criteria and the SRS/SDD items or, in a
      tree with the old names, the SDD/TDD items that govern it.
      <!-- spec-names: end -->
-     Then `raspy-implement tasks <repo> check` must report ok.
-   - files with `tasks=json` on the `repos.conf` line (decision 0002 of the platform): add
+     Then `raspy-implement tasks <owner/repo> check` must report ok.
+   - files with `tasks=json` on the `repos.conf` line: add
      `--goal G-n`; the command writes `docs/tasks/<N>.json`. Write the `brief` as you would
      write the body of a Markdown task (what is true now, the change and why, in the
      repository's language for tasks), then the `work` scope and the `acceptance` checks, in
@@ -185,8 +188,8 @@ goal's branch, and the build tasks follow it on the same branch. A spec change n
 a build task, and the loop's fold refuses a build branch that edits spec text.
 
 - **From zero:** `new-repo --register --personal`, then intake in the new repository with the
-  goal as the source: Engineer in its project, or Claude Code or Codex opened there (the `ai` menu
-  opens any of them in the project). The owner accepts each change. Then `raspy-implement start <repo>
+  goal as the source: the engineering role in its project, or Claude Code or Codex opened there (the `ai` menu
+  opens any of them in the project). The owner accepts each change. Then `raspy-implement start <owner/repo>
   <type/slug>` makes the goal branch, and the spec commit comes first on it.
 - **During a goal:** a worker that finds the spec wrong blocks. The control seat, a policy or
   review seat, or the owner runs intake for that one change and writes it as a task labeled

@@ -26,7 +26,7 @@ the facts. The owner starts this skill by name, so it can ask more than one ques
 ## Facts and words
 
 - Do not ask the owner for a fact that a file, a command or a source can give. Find it. Use a
-  subagent for a search that reads many files (the **guard-the-context-window** principle skill).
+  subagent for a search that reads many files (the section **Guard the Context Window** of the skill `principles`).
 - Compare each statement about the behavior of the code with the code. Tell the owner when they
   differ.
 - When a word has two possible meanings in the plan, ask which meaning is correct. Use the word
