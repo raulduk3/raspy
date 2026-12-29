@@ -669,7 +669,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - `antigravity_status` gives one line for each part that is absent or different, and `status` adds these lines for a home with no role.
 
 #### SDD-13.22 The names in a skill file
-<!-- id: SDD-13.22 | implements: SRS-SK-53 | gap: #53 -->
+<!-- id: SDD-13.22 | implements: SRS-SK-53 | code: tests/test_skill_names.py#markdown_files, tests/test_skill_names.py#lines, tests/test_skill_names.py#faults, tests/test_skill_names.py#all_faults, tests/test_skill_names.py#OUTSIDE, tests/test_skill_names.py#RETIRED, tests/test_skill_names.py#KNOWN | tests: tests/test_skill_names.py -->
 
 - No command holds this rule; the test `tests/test_skill_names.py` of the plugin rules is the check.
 - The test reads each `.md` file below the `skills` folder of this plugin and of each plugin beside it. It does not read the lines of a fenced code block.

@@ -1460,7 +1460,7 @@ The reasons:
 - Limits: A file or a link of the owner in these places stays, and the status command names it. A home with a role gets no file of Antigravity. The app, the editor and the command of Antigravity read the same two places.
 
 **SK-53.** If a skill of a plugin names a skill, a command of the platform or a file of the repository that does not exist, then the check of the repository MUST fail and name the place.
-<!-- id: SRS-SK-53 | sdd: SDD-13.22 | gap: #53 -->
+<!-- id: SRS-SK-53 | sdd: SDD-13.22 -->
 
 - Behavior: The rule applies to each Markdown file in the skill folders of each plugin. A skill is a skill folder of a plugin. A command of the platform is a file in the `bin` folder of a plugin. A file is the target of a relative link.
 - Behavior: A term of the retired list also fails the check. The list holds each name that the platform had and does not have now, for example the old name of a plugin or of a role.
