@@ -14,7 +14,7 @@ description: >-
 not the command `/loop` of Claude Code, which repeats a prompt.
 
 One goal is one branch and one logical change. The repository's tier in `repos.conf`
-(`raspy-implement tier <path>`) sets how the goal lands. See `docs/source-control.md`.
+(`raspy-implement tier <path>`) sets how the goal lands. See `docs/source-control.md` of the plugin `rules`.
 
 1. **The goal gets a branch.** `raspy-implement start <owner/repo> <type/slug>` cuts an ordinary branch
    from the base, for example `feat/snake-game`. This is the rig branch. Its worktree is
@@ -59,7 +59,11 @@ tasks and tidy. The menu is the owner's terminal, so it runs the owner verbs aft
 ## Setup, once per machine
 
 `~/.config/raspy/repos.conf`: one line per repository, `owner/repo checkout-path
-local|owner|bot [base-branch]`, separated by spaces or tabs. `new-repo --register` writes it.
+local|owner|bot [base-branch]`, separated by spaces or tabs. `raspy-project sync --write` makes the file from
+the project records (`~/.config/raspy/projects/<name>.json`): do not edit it. `raspy-project connect <path>` writes
+the record of a repository, and `raspy-project set <name> KEY=VALUE --reason TEXT` changes a setting; the owner
+confirms each. `new-repo --register` appends the line of a new repository, and `raspy-project import --write` makes
+the record of that line.
 `local` never touches GitHub. `owner` makes the two GitHub writes (`pr create` at close, `issue
 close` at finish) with the owner's own `gh` login; `bot` uses the machine user's token.
 `~/.config/raspy/brief.conf` sets `LOOP_STATE_DIR` (default
@@ -71,7 +75,7 @@ close` at finish) with the owner's own `gh` login; `bot` uses the machine user's
 The steps above are the same for both. The differences:
 
 - Tasks: `docs/tasks/<N>-<slug>.md` files on the base (local), or GitHub issues labeled
-  `sprint-ready` (GitHub). `raspy-implement tasks <repo> [list|next|new|check]` writes and checks local
+  `sprint-ready` (GitHub). `raspy-implement tasks <owner/repo> [list|next|new|check]` writes and checks local
   task files; the `intake` skill decides what they are.
 - `start` fetches the base first only for GitHub.
 - Landing: `close --merge` merges locally and moves the folded task files to `docs/tasks/done/`;
@@ -82,10 +86,10 @@ The steps above are the same for both. The differences:
 ## Task conventions
 
 A repository with `tasks=json` on its `repos.conf` line keeps each task as `docs/tasks/<N>.json`,
-checked against the platform schema `schemas/task/v1.schema.json` (decision 0002). The loop reads
+checked against the platform schema `schemas/task/v1.schema.json`. The loop reads
 both formats in one shape. A JSON task has no done field: fold ends its squash commit with the
 trailers `Task: #<N>` and `Closes: #<N>`; `Closes` closes it, and the file stays. Only a ready code or spec task whose
-assignee is not a person goes to a worker. `raspy-implement tasks <repo> view` prints the open tasks as
+assignee is not a person goes to a worker. `raspy-implement tasks <owner/repo> view` prints the open tasks as
 an HTML table with no styles.
 
 Every task carries `Scope: <comma-separated path prefixes>` and `Depends on: #N, #M` or `Depends
@@ -105,7 +109,7 @@ record. With `none`, `frozen` or `spec=domains` the fold runs `scripts/spec-guar
 
 - `decisions=none` and `decisions=frozen`: every task is refused, a spec task too, when it adds,
   changes or deletes a file under `docs/decisions/` or adds a `SPEC-AMENDMENTS.md`. The global git
-  pre-commit hook (`hooks/git/pre-commit`) refuses the same commit for every agent and every
+  pre-commit hook (`hooks/git/pre-commit` of the plugin `rules`) refuses the same commit for every agent and every
   terminal. With `none`, a deletion of an old decision file is allowed. With `frozen`, intake
   also changes no specification. With `decisions=open` the
   repository keeps decision records, and a task that cites one waits until it is accepted.
@@ -139,7 +143,7 @@ A profile with no full check folds nothing. Heavy commands go through `raspy-for
 
 ## Workers
 
-A worker has one task and one slot, and no branch. It commits, runs `hooks/check-once.sh` (which
+A worker has one task and one slot, and no branch. It commits, runs `hooks/check-once.sh` of the plugin `rules` (which
 records the passing tree), writes `.worker-pr.md` with the four template sections and `Closes
 #N`, and stops. It never pushes, opens a pull request or comments. A worker that finds the fix
 outside its scope, or the task already done, writes `.worker-blocked.md` and stops.
@@ -154,7 +158,7 @@ without it), the model is the model file's line for the task resolved for openro
 platform guard, the advice tool and the turn and billed-token caps (`LOOP_WORKER_TOKEN_LIMIT`)
 load as Pi extensions. A
 blocked worker is never folded, so its seat stays until the owner or control seat releases it with
-`ol-workspace remove-worker --rig <rig> --cwd <worktree>`. See `docs/rig-working-branches.md`.
+`ol-workspace remove-worker --rig <rig> --cwd <worktree>`. See `docs/rig-working-branches.md` of the machine layer.
 
 ## Other verbs
 
@@ -166,7 +170,8 @@ blocked worker is never folded, so its seat stays until the owner or control sea
   `pause`.
 - `raspy-implement tidy <owner/repo>`: read-only list of merged branches and clean, unused worktrees;
   `--apply` bundles every ref first, then deletes. It never lists the base or a trunk in the
-  `keep=a,b` field of the `repos.conf` line. Put each trunk that the host protects or checks there.
+  `keep=a,b` field of the `repos.conf` line. Put each trunk that the host protects or checks there with
+  `raspy-project set <name> keep=a,b`.
   A local repository with `forge=bare` has a real origin: tidy also lists the origin branches that
   are merged into the base, and `--apply` bundles them, then deletes them on origin.
 
@@ -180,5 +185,5 @@ default branch; a professional repository uses `develop`. An open rig branch kee
 base. One rig branch is open per repository at a time. `LOOP_WORKER_MAX_TURNS`,
 `LOOP_WORKER_MAX_SECONDS` and `LOOP_WORKER_TOKEN_CEILING` bound workers; the token ceiling is a
 prompt budget, not a spending cap. A quota failure stops the lane rather than switching accounts.
-`LOOP_MODEL` may name a model, a tier slug (`implementation-high`) or a role. Worker models come from `bin/raspy-model`, which reads `/etc/raspy/models.md` (a user's `~/.config/raspy/models.md` overrides single lines)
-when the skill `models` wrote it and its own tier defaults otherwise (see `MODELS.md`).
+`LOOP_MODEL` may name a model, a tier slug (`implementation-high`) or a role. Worker models come from `raspy-model` (plugin `method`), which reads `/etc/raspy/models.md` (a user's `~/.config/raspy/models.md` overrides single lines)
+when the skill `models` wrote it and its own tier defaults otherwise (`raspy-model defaults` prints them).
