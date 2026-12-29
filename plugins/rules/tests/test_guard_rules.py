@@ -65,6 +65,40 @@ class GuardFixture(unittest.TestCase):
                 self.assertEqual(self.guard(command, cwd), 0)
 
 
+class GuardTerminalTool(GuardFixture):
+    """The terminal tool of the desktop application runs a command line as the Bash tool does (SRS-GD-08)."""
+    TOOLS = 'Bash|mcp__terminal__run_in_terminal'
+
+    def terminal(self, command, own, session):
+        payload = json.dumps({'tool_name': 'mcp__terminal__run_in_terminal', 'cwd': str(session),
+                              'tool_input': {'command': command, 'cwd': own}})
+        return subprocess.run(['bash', str(GUARD)], input=payload, env=self.env, capture_output=True,
+                              text=True, timeout=60).returncode
+
+    def test_the_two_hook_files_name_the_guard_for_the_two_tools(self):
+        for name in ('hooks/claude-settings.hooks.json', 'hooks/hooks.json'):
+            with self.subTest(file=name):
+                groups = json.loads((ROOT / name).read_text())['hooks']['PreToolUse']
+                found = [group['matcher'] for group in groups
+                         if any('pre-tool-use-guard.sh' in hook['command'] for hook in group['hooks'])]
+                self.assertEqual(found, [self.TOOLS])
+
+    def test_a_command_of_the_terminal_tool_is_refused(self):
+        self.assertEqual(self.terminal('git push origin main', str(self.mine), self.mine), 2)
+        self.assertEqual(self.terminal('git status', str(self.mine), self.mine), 0)
+
+    def test_the_tier_comes_from_the_folder_of_the_terminal_tab(self):
+        # The session is in a folder with no tier (the rules of tier 3); the tab is in a repository of tier 1.
+        self.set_tier(1)
+        self.assertEqual(self.terminal('git push origin main', str(self.repo), self.tmp), 0)
+        self.assertEqual(self.guard('git push origin main', self.tmp), 2)
+
+    def test_a_folder_that_is_no_full_path_gives_the_folder_of_the_session(self):
+        self.set_tier(1)
+        self.assertEqual(self.terminal('git push origin main', '~', self.repo), 0)
+        self.assertEqual(self.terminal('git push origin main', '~', self.tmp), 2)
+
+
 class GuardPush(GuardFixture):
     def test_protected_refs_in_every_spelling_at_tiers_2_to_4(self):
         for tier in (2, 3, 4):
