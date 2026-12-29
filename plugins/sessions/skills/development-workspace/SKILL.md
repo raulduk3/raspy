@@ -24,14 +24,14 @@ general orientation; this skill handles project attachment and continuity.
    unless explicitly associated with existing work. For assigned work, retain its
    coordinator and isolated worktree. A Rig seat or new terminal does not create
    a sprint or authorize another writer.
-3. **Choose the procedure.** For an Engineer conversation, use
+3. **Choose the procedure.** For a conversation with the engineering role, use
    the engineering skill of that role (a file of the machine, not of this plugin).
    An assigned engineering worker uses the relevant portion of its supplied
-   workflow without assuming Engineer's identity. Independent work follows repository
+   workflow without assuming the identity of the engineering role. Independent work follows repository
    instructions and `/raspy`, the engineering front door of the platform; do not load
-   the Engineer framework automatically. `new-repo` starts a project; `distill`/`intake` turn a goal
+   the framework of the engineering role automatically. `new-repo` starts a project; `distill`/`intake` turn a goal
    or source into decisions, specification and tasks; `implement` applies only when operating
-   the development loop. A `local` repository (third column of `repos.conf`) keeps its
+   the development loop. A local repository (`tracker=files` on its `repos.conf` line) keeps its
    tasks in `docs/tasks/` and merges on this machine; only the others use GitHub.
 4. **Act and explain.** State the outcome, useful completion check and next action
    briefly for substantial work. Use native tools, explain decisions in terms of
@@ -65,10 +65,10 @@ change active credentials as part of project attachment. OpenRig owns supported
 worker terminals and messaging. A running loop retains ownership until an explicit
 handover. Follow repository publication rules and the user's authorization.
 
-The fuller workflow and principles live with Engineer. This shared
+The fuller workflow and principles live with the engineering role. This shared
 entry point deliberately contains no separate copy of them and no OpenClaw-only
 tooling or scheduled morning-brief procedure. Any session may still use one:
 when a concrete choice turns on an engineering principle, read its one-line index
 in the engineering skill of that role
-and then only that principle's file. Reading a rule adopts neither Engineer's
-identity nor his workflow.
+and then only that principle's file. Reading a rule adopts neither the identity of
+the engineering role nor its workflow.
