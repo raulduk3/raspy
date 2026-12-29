@@ -394,6 +394,31 @@ class Relations(Write):
                                                           'repositories': [repository]}))
         self.env['RASPY_PROJECTS'] = str(projects)
 
+    def test_the_commit_hook_of_a_worktree_matches_no_record_of_a_different_repository(self):   # SDD-PJ-09
+        # Git gives GIT_DIR to a hook of a linked worktree. With it, Git answers for that repository in each folder,
+        # so the first record in sorted order looked like the record of the commit.
+        other = self.tmp / 'other'
+        sh(self.tmp, 'git', 'clone', '-q', str(self.repo), str(other))
+        projects = self.tmp / 'projects'
+        projects.mkdir(exist_ok=True)
+        (projects / 'a.json').write_text(json.dumps({'schema': 'raspy.spec-tree@1', 'name': 'a', 'top': None, 'control': True,
+                                                    'repositories': [{'name': 'o', 'path': str(other), 'layout': 'single'}]}))
+        work = self.tmp / 'work'
+        sh(self.repo, 'git', 'worktree', 'add', '-q', '-b', 'work', str(work))
+        with (work / 'docs/spec/SDD.md').open('a') as f:
+            f.write('\nA line by hand.\n')
+        sh(work, 'git', 'add', 'docs/spec/SDD.md')
+        place = sh(work, 'git', 'rev-parse', '--path-format=absolute', '--git-dir')
+        env = {**self.env, 'RASPY_PROJECTS': str(projects), 'GIT_DIR': place}
+        done = subprocess.run([sys.executable, '-I', str(CLI), 'staged'], env=env, capture_output=True, text=True, cwd=work)
+        self.assertEqual((done.returncode, done.stderr), (0, ''))   # no record names the repository of this worktree
+        # The record of the repository itself still applies in the worktree: the content by hand is refused.
+        (projects / 'a.json').write_text(json.dumps({'schema': 'raspy.spec-tree@1', 'name': 'a', 'top': None, 'control': True,
+                                                    'repositories': [{'name': 'r', 'path': str(self.repo), 'layout': 'single'}]}))
+        done = subprocess.run([sys.executable, '-I', str(CLI), 'staged'], env=env, capture_output=True, text=True, cwd=work)
+        self.assertEqual(done.returncode, 1, done.stderr)
+        self.assertIn('docs/spec/SDD.md: this content was not written by a raspy-spec command', done.stderr)
+
     def test_a_command_works_in_a_worktree_of_the_registered_repository(self):   # SDD-PJ-09
         self.project_record({'name': 'r', 'path': str(self.repo), 'layout': 'single'})
         sh(self.repo, 'git', 'worktree', 'add', '-q', '-b', 'work', str(self.tmp / 'work'))

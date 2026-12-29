@@ -123,8 +123,15 @@ def read(path):
         return f.read()
 
 
+# Git gives these variables to a hook of a linked worktree. With them, Git answers for the repository of the hook and
+# not for the folder of the question, so each folder looks like that repository. The index variable stays: the commit
+# hook reads the index of its commit.
+GIT_PLACE = ('GIT_DIR', 'GIT_WORK_TREE', 'GIT_COMMON_DIR', 'GIT_PREFIX')
+
+
 def git(root, *args):
-    r = subprocess.run(['git', '-C', str(root), *args], capture_output=True, text=True)
+    env = {name: value for name, value in os.environ.items() if name not in GIT_PLACE}
+    r = subprocess.run(['git', '-C', str(root), *args], capture_output=True, text=True, env=env)
     return r.stdout.strip() if r.returncode == 0 else ''
 
 
