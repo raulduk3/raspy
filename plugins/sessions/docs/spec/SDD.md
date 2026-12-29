@@ -220,14 +220,14 @@ How the plugin sessions is built to meet each requirement of [SRS.md](SRS.md), i
 - `handoff` prints the kept text, or reads at most `MAX_HANDOFF` plus one byte and calls `write_handoff`.
 - `main` gives exit status 3 for `RevisionConflict` and exit status 1 for each other error.
 
-#### SDD-10.5 Export and ingest of agent homes
-<!-- id: SDD-10.5 | implements: SRS-SE-15, SRS-SE-16, SRS-SE-17 | code: lib/raspy_sessions/sessions.py#export, lib/raspy_sessions/sessions.py#ingest, lib/raspy_sessions/sessions.py#agents, lib/raspy_sessions/sessions.py#readable | tests: tests/test_session_text.py -->
+#### SDD-10.5 Export and ingest of agent homes and of a second machine
+<!-- id: SDD-10.5 | implements: SRS-SE-15, SRS-SE-16, SRS-SE-17, SRS-SE-72 | code: lib/raspy_sessions/sessions.py#export, lib/raspy_sessions/sessions.py#ingest, lib/raspy_sessions/sessions.py#agents, lib/raspy_sessions/sessions.py#readable, lib/raspy_sessions/sessions.py#MACHINE_RE | tests: tests/test_session_text.py -->
 
 - `export` runs `adapters.discover` on one home and prints one JSON line for each record, an error line for a source that fails and a `done` line for a source that is complete; `readable` adds the text when the transcript changed at or after `--since`.
 - `agents` gives the names of the roles assistant, ops and engineer on this machine, from `raspy_rules.roles.role_names` (the file `roles.json`; the generic names are the default).
-- `ingest` accepts only a name of `agents`, groups the lines by source, makes one `Source` with the key `AGENT:SOURCE` for each and gives them to `scan`; a source with no `done` line raises, so its records stay.
+- `ingest` accepts only a name of `agents`; with `--machine` it accepts a name that matches `MACHINE_RE` and is no agent and not `user`, and it writes that name into `native.machine` of each record. It groups the lines by source, makes one `Source` with the key `AGENT:SOURCE` for each and gives them to `scan`; a source with no `done` line raises, so its records stay.
 - It sets `launch` on a record whose derived change time is at or after `--launch-since`.
-- The `scan` command removes the sources of agents from the list of earlier sources, so a scan of the home of the owner does not call them absent.
+- The `scan` command keeps only the sources of the owner in the list of earlier sources, so a scan of the home of the owner does not call a source of an agent or of a second machine absent.
 
 #### SDD-10.6 The readable transcript and the mask
 <!-- id: SDD-10.6 | implements: SRS-SE-20, SRS-SE-21, SRS-SE-22 | code: lib/raspy_sessions/transcript.py#render, lib/raspy_sessions/transcript.py#mask, lib/raspy_sessions/transcript.py#has_secret, lib/raspy_sessions/transcript.py#SECRETS, lib/raspy_sessions/transcript.py#READERS, lib/raspy_sessions/transcript.py#open_native, lib/raspy_sessions/transcript.py#damaged, lib/raspy_sessions/sessions.py#show_text, lib/raspy_sessions/sessions.py#_attach_text, lib/raspy_sessions/sessions.py#readable | tests: tests/test_session_text.py -->
@@ -241,16 +241,17 @@ How the plugin sessions is built to meet each requirement of [SRS.md](SRS.md), i
 - `show_text` prints the title, the facts line, the resume line, the handoff and the text; `show --json` prints the record with the handoff and the count of events.
 
 #### SDD-10.7 The resume plan
-<!-- id: SDD-10.7 | implements: SRS-SE-23, SRS-SE-24, SRS-SE-25, SRS-SE-26, SRS-SE-27, SRS-SE-28 | code: lib/raspy_sessions/sessions.py#resume_plan, lib/raspy_sessions/sessions.py#agent_resume_plan, lib/raspy_sessions/sessions.py#metered_through_pi, lib/raspy_sessions/sessions.py#resume_environment, lib/raspy_sessions/sessions.py#NATIVE_ID_RE, lib/raspy_sessions/accounts.py#conflicts, lib/raspy_sessions/sessions.py#agents, lib/raspy_sessions/sessions.py#old_users | tests: tests/test_sessions.py, tests/test_session_text.py -->
+<!-- id: SDD-10.7 | implements: SRS-SE-23, SRS-SE-24, SRS-SE-25, SRS-SE-26, SRS-SE-27, SRS-SE-28, SRS-SE-72 | code: lib/raspy_sessions/sessions.py#resume_plan, lib/raspy_sessions/sessions.py#agent_resume_plan, lib/raspy_sessions/sessions.py#metered_through_pi, lib/raspy_sessions/sessions.py#resume_environment, lib/raspy_sessions/sessions.py#NATIVE_ID_RE, lib/raspy_sessions/accounts.py#conflicts, lib/raspy_sessions/sessions.py#agents, lib/raspy_sessions/sessions.py#old_users | tests: tests/test_sessions.py, tests/test_session_text.py -->
 
 - `resume_plan` returns a dictionary with the key `supported`.
 - It refuses, in this sequence:
   1. a record with the archived flag, with its own reason for a Codex thread
-  2. a record whose owner is not the owner and no agent
-  3. a Pi session in the own store of the owner
-  4. a stale record
-  5. a native identifier that does not match `NATIVE_ID_RE`
-  6. a record with no absolute working directory
+  2. a record with `native.machine`, with a reason that names the machine and `ai-session show`
+  3. a record whose owner is not the owner and no agent
+  4. a Pi session in the own store of the owner
+  5. a stale record
+  6. a native identifier that does not match `NATIVE_ID_RE`
+  7. a record with no absolute working directory
 - `accounts.conflicts` lists the provider and routing variables of the environment, and one hit refuses the plan with a reason that names no value.
 - For a Claude Code or Codex session of the owner the plan has the argument list, the working directory, the home variable of the record and a shell command made with `shlex.quote` and `env -u` for the two home variables.
 - A record whose owner is in `agents` goes to `agent_resume_plan`.
