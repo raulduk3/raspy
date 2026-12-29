@@ -34,7 +34,7 @@ Then install each plugin that you use:
 
 A plugin puts its commands on the command path of the session, and it adds its skills and its hooks.
 
-The skills of the plugins are the working method: the session entry `develop` (plugin `rules`), the engineering mode `/raspy` with its playbooks and principles (plugin `method`), `intake`, `grill`, `distill` and `spec-lint` (plugin `spec`), `implement`, `new-repo`, `adopt-repo` and `setup-rig` (plugin `implement`), `development-workspace` (plugin `sessions`), and `calc` (plugin `calc`). The names of one machine are not in this repository: the session entry names the owner and the roles by general terms, and a machine gives its own names in one values file. See [plugins/rules/README.md](plugins/rules/README.md) and [plugins/rules/docs/roles.md](plugins/rules/docs/roles.md).
+The skills of the plugins are the working method: the session entry `develop` (plugin `rules`), the engineering mode `/raspy` with its playbooks and principles (plugin `method`), `intake`, `grill`, `distill` and `spec-lint` (plugin `spec`), `implement`, `new-repo` and `adopt-repo` (plugin `implement`), `development-workspace` (plugin `sessions`), and `calc` (plugin `calc`). The names of one machine are not in this repository: the session entry names the owner and the roles by general terms, and a machine gives its own names in one values file. See [plugins/rules/README.md](plugins/rules/README.md) and [plugins/rules/docs/roles.md](plugins/rules/docs/roles.md).
 
 ## How the plugins use each other
 

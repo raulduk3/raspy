@@ -37,7 +37,7 @@ The role table has one row for each name. A row lists the skills that a home of 
 {
   "max": [],
   "kit": [],
-  "ada": ["agents/ada/skills/engineering", "raspy", "setup-rig"]
+  "ada": ["agents/ada/skills/engineering", "raspy", "implement"]
 }
 ```
 
