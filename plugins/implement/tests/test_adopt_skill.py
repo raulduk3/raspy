@@ -127,8 +127,8 @@ class Skill(unittest.TestCase):
                 self.assertEqual(len(files), 1, f'{name} is no command of a plugin')
                 if verb is None:
                     continue
-                if name == 'raspy-implement':   # a shell command with no help text: its verbs are the labels of one case
-                    self.assertRegex(loop_verbs, rf'(?m)^  (?:[a-z|]+\|)?{verb}(?:\|[a-z|]+)?\)|\|{verb}\) ;;', verb)
+                if name == 'raspy-implement':   # a shell command with no help text: its verbs are the labels of one case, or a test of the first argument
+                    self.assertRegex(loop_verbs, rf'(?m)^  (?:[a-z|]+\|)?{verb}(?:\|[a-z|]+)?\)|^if \[ "\$\{{1:-\}}" = {verb} \]; then', verb)
                     continue
                 done = subprocess.run([str(files[0]), verb, '--help'], capture_output=True, text=True,
                                       env={'PATH': f'{Path(sys.executable).parent}:/usr/bin:/bin', 'HOME': '/nonexistent'})
