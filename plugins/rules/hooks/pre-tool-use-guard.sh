@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # <!-- spec-names: keep-file -->
-# Claude Code PreToolUse hook for the Bash tool: refuse the commands an agent must never run.
+# Claude Code PreToolUse hook for the tools that run a shell command (the Bash tool, and the terminal tool
+# of the desktop application, mcp__terminal__run_in_terminal): refuse the commands an agent must never run.
 #
-# Reads the hook input on stdin (JSON with tool_name and tool_input.command), exits 2 with the
-# reason on stderr to block, exits 0 to allow. Blocked, regardless of repository:
+# Reads the hook input on stdin (JSON with tool_name, tool_input.command and, for the terminal tool, the
+# folder tool_input.cwd), exits 2 with the reason on stderr to block, exits 0 to allow. Blocked, regardless of repository:
 #   - git push to develop, main or master, in any spelling (`git push origin develop`, refspecs
 #     such as HEAD:refs/heads/main, x:main, +ref, `git -C dir push`), except at tier 1, where a
 #     non-force push of main or master is allowed (the git pre-push hook checks fast-forward);
@@ -35,7 +36,9 @@ input="$(cat)"
 command="$(printf '%s' "$input" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d.get("tool_input",{}).get("command",""))' 2>/dev/null || true)"
 [ -n "$command" ] || exit 0
 
-cwd="$(printf '%s' "$input" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d.get("cwd",""))' 2>/dev/null || true)"
+# The folder of the command: the terminal tool gives its own folder (tool_input.cwd, when it is a full path);
+# each other tool runs in the folder of the session.
+cwd="$(printf '%s' "$input" | python3 -c 'import json,sys; d=json.load(sys.stdin); own=d.get("tool_input",{}).get("cwd"); print(own if isinstance(own,str) and own.startswith("/") else d.get("cwd",""))' 2>/dev/null || true)"
 
 # The tier of the repository. Tier 3 gets the professional rules. A path with no tier, and a
 # lookup that fails, count as tier 3.

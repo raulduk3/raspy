@@ -50,7 +50,7 @@ An agent session starts in Claude Code, in Codex or in Pi. Each of them must sen
 
 | Entry | Control | How it gets there |
 | --- | --- | --- |
-| Claude Code: each call of the Bash tool | The guard script, as a `PreToolUse` hook. | The managed settings of the machine, made from `hooks/claude-settings.hooks.json`. Without them, `hooks/hooks.json` of the enabled plugin. |
+| Claude Code: each call of the Bash tool and of the terminal tool of the desktop application | The guard script, as a `PreToolUse` hook. | The managed settings of the machine, made from `hooks/claude-settings.hooks.json`. Without them, `hooks/hooks.json` of the enabled plugin. |
 | Claude Code: each call of an edit tool | `hooks/guard_files.py`, as a `PreToolUse` hook: it refuses a change of an existing file with a secret name. The specification guard of the plugin `spec` runs at the same entry. | The same settings as the guard script. Codex and Pi have no control at this entry. |
 | Codex: each call of a shell tool | The guard script, as the `PreToolUse` entry of `~/.codex/hooks.json`. The command rules `hooks/codex.rules` are a second layer. | `ai-guardrails install` adds the entry and the rules link, and corrects an entry that names a different path. Codex runs the entry only after the owner approves it in the hook review of Codex. |
 | Pi: each call of the `bash` tool or the `powershell` tool | The extension `pi/seat-guard.mjs`. It sends the command to the guard script and refuses the call when the script refuses it or cannot run. | `ai-guardrails install` puts the extension into the `extensions` list of `~/.pi/agent/settings.json`. The launcher of a seat writes it into the Pi agent folder of the seat. |

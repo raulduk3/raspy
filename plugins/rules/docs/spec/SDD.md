@@ -199,7 +199,7 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - It asks `tiers.py` for the tier and the off parts of that folder, gives the command to `guard_git.py` and the input to `spec_guard.py` (SDD-3.4), and then applies its own text rules.
 - `refuse` prints one line with the prefix `raspy guard:` to standard error and exits with 2; exit 0 permits the command.
 - A status of `guard_git.py` that is not 0 or 2 is refused as a helper that could not run.
-- `hooks/claude-settings.hooks.json` names the script for the Bash tool of Claude Code, and `main` of `guard_git.py` is the entry of the helper.
+- `hooks/claude-settings.hooks.json` names the script for the Bash tool of Claude Code and for the terminal tool of the desktop application (`mcp__terminal__run_in_terminal`), and `main` of `guard_git.py` is the entry of the helper.
 - `tests/guard_corpus.tsv` is the corpus of the guard: each line holds a tier, the expected decision and one command. `tests/test_guard_corpus.py` runs each line through the script and compares the decision.
 - The decisions `limit-allow` and `limit-refuse` mark a known miss and a known false refusal, so the corpus also records the limits of the guard.
 
