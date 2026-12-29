@@ -260,6 +260,9 @@ The reasons:
 - GD-39: A delete of a home folder or of a system folder has no undo, and one wrong folder or one empty variable causes it.
 - GD-40: A secret that enters the history stays readable there after a revert.
 - GD-41: A secret file is not in the history, so a write to it destroys the only copy.
+- GD-44: The owner approves an owner act in the window of the client, so the act needs no terminal.
+- GD-45: A question that the client cannot show, or that does not show the whole command, proves no approval.
+- GD-46: A record that an agent writes is no approval of the owner.
 - GD-23: The rules are the second layer for Codex, which cannot state a rule for one repository; the hook entry covers the forms that a prefix cannot match.
 - GD-24: No tool or model attribution reaches the record of a professional repository.
 - GD-25: Tier 2 lands only through the owner, and the Git hooks cover each local push.
@@ -515,6 +518,34 @@ The reasons:
 - On failure: A settings file that is not valid JSON stays as it is, and the command prints one note.
 - Verified by: Tests that read the file after an install, with a setting and an entry of the owner, after a second run and with a file that cannot be read.
 - Limits: The list applies to the command only. The app keeps its rules in its own settings, and no file sets a deny list for the editor. An entry matches literal words from the start of a command, so a folder option and an unlisted form do not match. The list is the same in each repository, so the command cannot push main at tier 1.
+
+**GD-44.** When an agent starts an owner act of the loop command in a Claude Code session that can ask, the command guard MUST make the client ask the owner and write one approval record.
+<!-- id: SRS-GD-44 | sdd: SDD-5.24 -->
+
+- Actor: An agent in Claude Code, through the Bash tool or the terminal tool of the desktop application.
+- Behavior: The owner acts are the verbs `land` and `finish` of `raspy-implement`, and `close` with the option `--merge` or `--ready`. A session can ask when its permission mode is `default`, `acceptEdits` or `auto`.
+- Behavior: The question names the act, the goal branch, the base, the number of commits and the tip commit. The record names the verb, the repository and the tip commit. It is good for one use and for 10 minutes.
+- Observable: The guard prints one JSON line with the permission decision `ask` and exits with 0. The command of the act takes the record (SC-67 of the plugin implement).
+- Verified by: The owner act tests run the guard in the three modes and for each owner verb, read the decision and the record, and test the record: one use, a match of the verb, the repository and the tip, and the end time.
+- Limits: The land of a tier 1 repository and an act with no open goal get no question. The record is a file of the user, so the rule stops a mistake of an agent and not an agent that writes a record itself. No test starts a real client: that Claude Code shows the question in each mode, with an allow rule and on a phone, is not proved.
+
+**GD-45.** If an agent starts an owner act where the client cannot ask the owner, or not as one plain command, then the command guard MUST refuse the command.
+<!-- id: SRS-GD-45 | sdd: SDD-5.24 -->
+
+- Behavior: The client cannot ask in the permission modes `bypassPermissions`, `dontAsk` and `plan`, with no permission mode in the hook input, with a tool that is not a shell tool of Claude Code, and with no project folder variable of Claude Code. Codex, Pi and Antigravity are such clients.
+- Behavior: One plain command is the loop command with its verb and its arguments and nothing more. The guard refuses a pipe, a second command, an output redirect, a wrapper, a changed variable, a shell that runs the text, and a program that gives the command a pseudo terminal or runs a text as a program.
+- Behavior: The guard also refuses an agent that sets the variable `RASPY_LOOP_APPROVED`.
+- Observable: The command does not run, no record is written, and the agent gets one line that starts with `raspy guard:`.
+- On failure: When the guard cannot read the state of the goal, it refuses the act.
+- Verified by: The owner act tests of six cases that cannot ask and of eleven commands that are not plain.
+- Limits: The rule reads command words. A program that this rule does not name can still give the command a pseudo terminal.
+
+**GD-46.** If an agent command or an edit tool of an agent names the folder of the approval records, then the guard MUST refuse it.
+<!-- id: SRS-GD-46 | sdd: SDD-5.24 -->
+
+- Behavior: The folder is `approvals` in the state folder of the tools of the user. The command guard refuses a command whose text names it, and the file guard refuses an edit of a file in it.
+- Verified by: The owner act test of one shell command and of one Write call.
+- Limits: A command that builds the name of the folder from parts passes.
 
 **GD-23.** The Codex rules MUST forbid each listed literal form of a command that the command guard refuses.
 <!-- id: SRS-GD-23 | sdd: SDD-5.11 -->

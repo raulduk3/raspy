@@ -22,7 +22,7 @@ Tiers 1 and 2 use `main` and release tags. They have no `develop` branch. Acme r
 2. `raspy-implement go <repo>` gives each ready task to a worker in a detached slot. A slot has no branch.
 3. Each worker commits small and often, runs the full check once, and reports.
 4. `raspy-implement fold <repo> <N>` adds one squash commit for the task to the goal branch.
-5. `raspy-implement land <repo>` lands the goal. The owner runs it. The full check runs once at the land.
+5. `raspy-implement land <repo>` lands the goal. The owner runs it in a terminal, or an agent runs it in Claude Code and the client asks the owner first (the skill `land`). The full check runs once at the land.
 6. `raspy-implement tidy <repo>` removes merged refs and old worktrees. A daily timer also runs it. Tidy never removes the base or a trunk in the `keep=` field of the `repos.conf` line. Put each trunk that the host protects or checks in `keep=`, for example `keep=feat/example`.
 
 A goal can run as a forge: workers run a short proof, and one orchestrator runs the full check one time for each batch of results, then folds the batch (`raspy-forge`, `docs/forge.md`).

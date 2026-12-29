@@ -398,6 +398,17 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - `hooks/antigravity-deny.json` lists the deny entries in the form `command(words)`. `antigravity_deny` adds each absent entry to `permissions.deny` of `~/.gemini/antigravity-cli/settings.json`; `antigravity_deny_list` refuses a file with a different shape.
 - A file that is not a JSON object stays, and the function gives one note.
 
+#### SDD-5.24 The owner acts and the approval record
+<!-- id: SDD-5.24 | implements: SRS-GD-44, SRS-GD-45, SRS-GD-46 | code: hooks/guard_owner.py#find, hooks/guard_owner.py#act_of, hooks/guard_owner.py#facts, hooks/guard_owner.py#claude_code, hooks/guard_owner.py#decide, hooks/guard_owner.py#main, lib/raspy_rules/approval.py#write, lib/raspy_rules/approval.py#take, lib/raspy_rules/approval.py#records, hooks/pre-tool-use-guard.sh, hooks/guard_files.py#APPROVALS, hooks/guard_git.py#APPROVED_VARIABLE | tests: tests/test_guard_owner.py -->
+
+- `hooks/pre-tool-use-guard.sh` starts `hooks/guard_owner.py` as its last rule, only for a command whose text names the loop command or the folder of the records. It prints the answer of the helper, refuses with its reason for exit code 2, and refuses the command when the helper fails.
+- `find` reads the command with `parse` and `expand` of `hooks/guard_git.py`. `act_of` finds the loop command with an owner verb in the words of one command. `find` refuses an act that is not the one plain command of the text, a runner program whose words hold the act, and a text that names the folder of the records.
+- `facts` gets the tier of the repository from `lib/raspy_rules/tiers.py`, the state of the goal from the verb `state` of the loop command, and the tip commit of the goal branch from Git. It returns nothing for the land of a tier 1 repository and for a repository with no open goal.
+- `claude_code` accepts a hook input of the event `PreToolUse` with a shell tool, a permission mode that can ask, and the project folder variable of Claude Code in the environment.
+- `decide` refuses where `claude_code` fails. Else it calls `write` of `lib/raspy_rules/approval.py` and returns the text of the question, and `main` prints the decision `ask` as one JSON line.
+- `write` makes the folder with mode 0700 and one file with mode 0600 that holds the verb, the repository, the tip and the end time. `take` deletes the first record that matches and returns true; `records` deletes each record that is expired or broken.
+- `main` of `hooks/guard_files.py` refuses an edit of a path in `APPROVALS`, and `command_words` of `hooks/guard_git.py` refuses a command that sets `APPROVED_VARIABLE`.
+
 ## 6. Loop and forge
 
 #### SDD-6.6 The worker brief and the check step
