@@ -64,6 +64,7 @@ Intake reads a candidate by its ID from that file and removes it when it promote
 | Claude Code (desktop and CLI) | Full guard. Reads and writes. |
 | Codex | Partial guard. Reads and writes. |
 | Pi | Partial guard. Reads and writes. |
+| Antigravity (the app, the editor and the command `agy`) | Partial guard. Reads and writes. |
 | Zed | Remote editor. Writes go through Claude Code or Codex over ACP. The built-in agent reads only. See `docs/zed.md`. |
 | ChatGPT chat | Text only. Use it for `distill` and `intake` text. It has no checkout. |
 | Codex cloud, Claude Code web | Workers on tier 2 and tier 3 GitHub repositories only. Fold takes the result by commit ID. |
@@ -72,7 +73,7 @@ Intake reads a candidate by its ID from that file and removes it when it promote
 
 1. **Global git hooks.** They refuse a push of a protected ref, a force push, a push of a `wip/*` ref, and a commit with an AI attribution trailer. In a repository with `decisions=none` or `decisions=frozen` they also refuse a commit that touches `docs/decisions/` or adds a `SPEC-AMENDMENTS.md`. They work for every local interface.
 2. **Server rules.** Branch rules on the forge or the bare repository refuse the same pushes for cloud agents and for Zed.
-3. **Harness guards.** The Claude, Codex and Pi guards refuse a merge into a protected ref, a `gh api` merge, and the deletion of the branch or worktree of another session. In a worktree where another live Claude Code or Codex process works (a shared bench), they also refuse a command that moves HEAD or the index: `checkout`, `switch`, `merge`, `reset`, `pull`, `cherry-pick`, `revert`, `stash pop` and `stash apply`. Commit on the bench where it is, under the lock. Read other refs with `git show` and `git diff`.
+3. **Harness guards.** The Claude, Codex, Pi and Antigravity guards refuse a merge into a protected ref, a `gh api` merge, and the deletion of the branch or worktree of another session. In a worktree where another live Claude Code or Codex process works (a shared bench), they also refuse a command that moves HEAD or the index: `checkout`, `switch`, `merge`, `reset`, `pull`, `cherry-pick`, `revert`, `stash pop` and `stash apply`. Commit on the bench where it is, under the lock. Read other refs with `git show` and `git diff`.
 
 ## The full check at a stop
 

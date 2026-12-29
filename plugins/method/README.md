@@ -64,7 +64,7 @@ A new skill of one of the two sources comes in by hand: write it for this platfo
 
 ## Skills and homes
 
-Claude Code loads the skills of an installed plugin. On a machine that equips each home with `ai-guardrails` of the plugin `rules`, the installer links each skill of each plugin into the skill folders of the home, for Claude Code, Codex and Pi.
+Claude Code loads the skills of an installed plugin. On a machine that equips each home with `ai-guardrails` of the plugin `rules`, the installer links each skill of each plugin into the skill folders of the home, for Claude Code, Codex, Pi and Antigravity.
 
 ## License
 

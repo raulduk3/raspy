@@ -6,10 +6,11 @@ The guards stop a mistake of an agent before it causes damage. They are not a sa
 
 | Guard | Reads | Does not read |
 | --- | --- | --- |
-| The command guard (`hooks/pre-tool-use-guard.sh`) | Each shell command of an agent in Claude Code (the Bash tool, and the terminal tool of the desktop application), in Codex and in a Pi seat. | A command that the user types. A command of a different tool that starts a shell. The edit tools. A command of Codex before the owner approves the hook entry. |
-| The file guard (`hooks/guard_files.py`) | The edit tools of Claude Code: Edit, Write, MultiEdit and NotebookEdit. | The edit tools of Codex and of Pi. A shell command that writes a file. A machine that got its guard from the client installer of the plugin `sessions`: that installer adds the command guard only. |
+| The command guard (`hooks/pre-tool-use-guard.sh`) | Each shell command of an agent in Claude Code (the Bash tool, and the terminal tool of the desktop application), in Codex, in a Pi seat and in Antigravity (the tool `run_command`). | A command that the user types. A command of a different tool that starts a shell. The edit tools. A command of Codex before the owner approves the hook entry. A command of Antigravity when the wrapper of the guard cannot start or exceeds its time, and input into its open terminal. |
+| The file guard (`hooks/guard_files.py`) | The edit tools of Claude Code: Edit, Write, MultiEdit and NotebookEdit. | The edit tools of Codex, of Pi and of Antigravity. A shell command that writes a file. A machine that got its guard from the client installer of the plugin `sessions`: that installer adds the command guard only. |
 | The Git hooks (`hooks/git/`) | Each commit and each push on the machine, from an agent and from a terminal. | An operation that is no commit and no push. A repository that sets a hooks path of its own. |
 | The Codex rules (`hooks/codex.rules`) | The first words of a command of Codex, as literal text. | An option before the subcommand, a folder option and a ref with a `+` sign. The hook entry covers these forms. |
+| The Antigravity deny list (`hooks/antigravity-deny.json`) | The first words of a command of `agy`, word by word. | The app and the editor of Antigravity. A folder option and a form that is not in the list. The guard hook covers these forms. |
 
 ## What a rule cannot see
 

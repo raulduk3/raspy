@@ -1,6 +1,6 @@
 # sessions
 
-The sessions of coding agents on one machine: a title in one format for each session, one index of the Claude Code, Codex and Pi sessions, an account resolver with its usage record, and the menu `ai`, which starts the commands of the other tools.
+The sessions of coding agents on one machine: a title in one format for each session, one index of the Claude Code, Codex and Pi sessions (Antigravity sessions get no title and are not in the index), an account resolver with its usage record, and the menu `ai`, which starts the commands of the other tools.
 
 The tool needs Python 3. It uses no package outside the standard library. The Pi extension needs Node.
 

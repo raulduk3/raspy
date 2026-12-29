@@ -1,6 +1,6 @@
 # raspy
 
-Small tools for work with coding agents (Claude Code, Codex and Pi). Each tool is a plugin in its own folder, with its commands, hooks, skills, tests and specification.
+Small tools for work with coding agents (Claude Code, Codex, Pi and Antigravity). Each tool is a plugin in its own folder, with its commands, hooks, skills, tests and specification.
 
 ## Plugins
 
@@ -8,7 +8,7 @@ Small tools for work with coding agents (Claude Code, Codex and Pi). Each tool i
 | --- | --- |
 | [`spec`](plugins/spec) | A specification tree for a project: requirements, design, code and tests in one chain. The command `raspy-spec` checks the tree and makes each change of a specification file. |
 | [`rules`](plugins/rules) | The rules of each agent session. It gives each repository a source control tier, and its guard and Git hooks apply the rules of that tier. It also holds the project record (`raspy-project`) and a classifier for closed questions (`ai-jev`). |
-| [`sessions`](plugins/sessions) | One title format and one index for the sessions of Claude Code, Codex and Pi. It also holds the account resolver with its usage record, and the menu `ai`. |
+| [`sessions`](plugins/sessions) | One title format and one index for the sessions of Claude Code, Codex and Pi (it has no part for the sessions of Antigravity). It also holds the account resolver with its usage record, and the menu `ai`. |
 | [`implement`](plugins/implement) | One goal on one branch with a team of workers: task files and their schema, the goal forge (`raspy-implement`, `raspy-forge`), new repositories from templates (`new-repo`), and the adoption of an existing repository (the skill `adopt-repo`). |
 | [`method`](plugins/method) | The engineering method: 34 skills of raspy, adapted from pstack by Lauren Tan and from the skills of Matt Pocock, with `/raspy` as the front door. It also holds the model resolver (`raspy-model`). |
 | [`calc`](plugins/calc) | A calculator for agents: exact arithmetic, an exact solver for integer programs and signed receipts (`raspy-calc`). It also plans the ready tasks of a repository as rounds of work. |

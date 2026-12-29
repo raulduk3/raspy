@@ -16,7 +16,7 @@ The paths of this page that start with no `/` and no `~` are paths of the plugin
 | the playbook `bug-fix` | `skills/raspy/playbooks/bug-fix.md` |
 | the principle **Prove It Works** | the section with that title in `skills/principles/SKILL.md` |
 
-A person starts a skill with `/<name>` (Codex: `$<name>`, Pi: `/skill:<name>`). Most skills have the flag
+A person starts a skill with `/<name>` (Codex: `$<name>`, Pi: `/skill:<name>`). Antigravity reads the same skills. Most skills have the flag
 `disable-model-invocation: true`, so the model does not start them from its list. An agent reaches such a
 skill when it reads the file. The model starts `unslop` and `typescript-best-practices` itself. A loop
 worker has no person: its brief names the playbook file to read (`raspy-implement method <labels>`).

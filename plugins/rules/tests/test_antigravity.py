@@ -4,6 +4,7 @@ a setting of the owner."""
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -224,6 +225,22 @@ class DenyList(Home):
             notes = guardrails.antigravity_deny(self.home, self.release)
             self.assertEqual(self.settings.read_text(), text)
             self.assertIn('left alone', notes[0])
+
+
+class Documents(unittest.TestCase):
+    def test_a_document_that_names_codex_and_pi_names_antigravity(self):
+        """The clients are Claude Code, Codex, Pi and Antigravity: a document that lists the others says what
+        Antigravity has or lacks. The documents left it out until 2026-12-29."""
+        top = ROOT.parents[1]
+        pages = [top / 'README.md', *top.glob('plugins/*/README.md'), *top.glob('plugins/*/docs/*.md')]
+        pages = [page for page in pages if page.is_file()]
+        self.assertTrue(pages)
+        missing = []
+        for page in pages:
+            text = page.read_text()
+            if re.search(r'\bCodex\b', text) and re.search(r'\bPi\b', text) and 'Antigravity' not in text:
+                missing.append(str(page.relative_to(top)))
+        self.assertEqual(missing, [])
 
 
 if __name__ == '__main__':

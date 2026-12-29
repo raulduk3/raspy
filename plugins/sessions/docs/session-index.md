@@ -1,6 +1,6 @@
 # Session index and environment doctor
 
-`bin/ai-session` keeps the machine's one session index: Claude Code, Codex and Pi sessions in
+`bin/ai-session` keeps the machine's one session index (Antigravity sessions are not in it): Claude Code, Codex and Pi sessions in
 the owner's home (with the sessions of his roles Engineer and Ops) and in the home of the agent
 user assistant. The old sessions of the removed users engineer and ops stay in the index, readable.
 `ai-env doctor`, a command of the machine that is not in this plugin, reports on the local toolchain. Both are local only:

@@ -8,10 +8,11 @@ On the server, the bootstrap of the machine layer installs raspy and equips each
 
 | Part | Place | Readers |
 | --- | --- | --- |
-| A link for each skill of each plugin | `~/.claude/skills`, `~/.agents/skills` | Claude Code; Codex and Pi read `~/.agents/skills` |
-| The session entry, the values of the owner and the two rules | A marked block in `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.pi/agent/APPEND_SYSTEM.md` | Claude Code, Codex, Pi |
+| A link for each skill of each plugin | `~/.claude/skills`, `~/.agents/skills` | Claude Code; Codex and Pi read `~/.agents/skills`; Antigravity reads it through the link `~/.gemini/config/skills` |
+| The session entry, the values of the owner and the two rules | A marked block in `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.pi/agent/APPEND_SYSTEM.md`; the link `~/.gemini/AGENTS.md` to the file of Codex | Claude Code, Codex, Pi, Antigravity |
 | The hooks of Claude Code, with `RASPY_HOOKS=settings` | `~/.claude/settings.json` | Claude Code |
 | The command rules and the guard entry of Codex | `~/.codex/rules/default.rules`, `~/.codex/hooks.json` | Codex |
+| The guard hook of Antigravity and the deny list of `agy` | `~/.gemini/config/hooks.json`, `~/.gemini/antigravity-cli/settings.json` | Antigravity |
 | The Git hooks | The global `core.hooksPath` | Git |
 
 A skill starts by its bare name: `/raspy` in Claude Code, `$raspy` in Codex, `/skill:raspy` in Pi.

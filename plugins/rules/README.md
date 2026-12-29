@@ -9,7 +9,7 @@ The tool needs Python 3, Bash and Git. It uses no package outside the standard l
 | Part | What it does |
 | --- | --- |
 | `bin/raspy-project` | The project record: show, examine, connect, set, sync and import the settings of a project, and the brief at the start of a session. `set` changes settings of a record after the owner confirms them, and each new value needs a reason (`--reason`). The record keeps the reason of each setting. `examine` only reads: it gives each setting of a folder with its value and its reason, and the facts of the repository. |
-| `bin/ai-guardrails` | Equip one home with the skills of the plugins and of a platform release, the session entry, the Codex rules, the guard entry of Codex, the Git hooks and the Pi guard. With `--release none` it equips a home from raspy alone, and `--values DIR` gives the values of the owner. Where no managed settings hold the hooks of Claude Code, it writes them into `~/.claude/settings.json`. |
+| `bin/ai-guardrails` | Equip one home with the skills of the plugins and of a platform release, the session entry, the Codex rules, the guard entry of Codex, the Git hooks, the Pi guard, and the rules, the skills, the guard hook and the deny list of Antigravity. With `--release none` it equips a home from raspy alone, and `--values DIR` gives the values of the owner. Where no managed settings hold the hooks of Claude Code, it writes them into `~/.claude/settings.json`. |
 | `bin/ai-jev` | A classifier for closed questions (rank, verify, route, complete) with a monthly limit. |
 | `bin/raspy-private` | The private check of a public repository: it fails on a home path of a person, a private network address, an account address or a word of the word list of the owner. It prints only the place of a hit. |
 | `lib/raspy_rules/tiers.py` | The source control tier of a repository, from its line in `repos.conf`. The hooks call it. |
@@ -23,6 +23,7 @@ The tool needs Python 3, Bash and Git. It uses no package outside the standard l
 | `hooks/notify.sh` | Send a notice when a session waits or fails. |
 | `hooks/hooks.json` | The hooks of the plugin for Claude Code. |
 | `hooks/claude-settings.hooks.json` | The same hooks for a machine that installs the tree at `/opt/raspy/current`, for the managed settings of Claude Code. |
+| `hooks/antigravity-hooks.json`, `hooks/antigravity-guard.py`, `hooks/antigravity-deny.json` | The guard hook of Antigravity, its wrapper around the command guard, and the deny list of its command `agy`. `ai-guardrails install` puts the hook and the list into a home. |
 | `hooks/codex-hooks.json`, `hooks/codex.rules` | The guard entry for the hooks file of Codex, and the command rules for Codex. `ai-guardrails install` puts the two into a home. |
 | `pi/` | The guard extension (`seat-guard.mjs`) and the session length limit for Pi, with their offline checks (`check-*.mjs`). |
 | `schemas/jev/` | The schemas of the classifier questions. |
@@ -42,21 +43,22 @@ The tool needs Python 3, Bash and Git. It uses no package outside the standard l
 3. The commit rule and the session title rule.
 4. The words of the owner: `skills/develop/owner-words.md` of the release, when the release holds it.
 
-Claude Code gets an include for each file. Codex and Pi get the text.
+Claude Code gets an include for each file. Codex and Pi get the text. Antigravity reads the file of Codex through the link `~/.gemini/AGENTS.md`.
 
 ## The controls at each entry
 
-An agent session starts in Claude Code, in Codex or in Pi. Each of them must send each shell command to the same guard script, `hooks/pre-tool-use-guard.sh`. The script also holds the delete rule and the staging rule of `hooks/guard_files.py`, so the three clients get these two rules. The Git hooks apply to each commit and each push, from an agent and from a terminal.
+An agent session starts in Claude Code, in Codex, in Pi or in Antigravity (the app, the editor and the command `agy`). Each of them must send each shell command to the same guard script, `hooks/pre-tool-use-guard.sh`. The script also holds the delete rule and the staging rule of `hooks/guard_files.py`, so the four clients get these two rules. The Git hooks apply to each commit and each push, from an agent and from a terminal.
 
 | Entry | Control | How it gets there |
 | --- | --- | --- |
 | Claude Code: each call of the Bash tool and of the terminal tool of the desktop application | The guard script, as a `PreToolUse` hook. | The managed settings of the machine, made from `hooks/claude-settings.hooks.json`. Without them, `hooks/hooks.json` of the enabled plugin. |
-| Claude Code: each call of an edit tool | `hooks/guard_files.py`, as a `PreToolUse` hook: it refuses a change of an existing file with a secret name. The specification guard of the plugin `spec` runs at the same entry. | The same settings as the guard script. Codex and Pi have no control at this entry. |
+| Claude Code: each call of an edit tool | `hooks/guard_files.py`, as a `PreToolUse` hook: it refuses a change of an existing file with a secret name. The specification guard of the plugin `spec` runs at the same entry. | The same settings as the guard script. Codex, Pi and Antigravity have no control at this entry. |
 | Codex: each call of a shell tool | The guard script, as the `PreToolUse` entry of `~/.codex/hooks.json`. The command rules `hooks/codex.rules` are a second layer. | `ai-guardrails install` adds the entry and the rules link, and corrects an entry that names a different path. Codex runs the entry only after the owner approves it in the hook review of Codex. |
 | Pi: each call of the `bash` tool or the `powershell` tool | The extension `pi/seat-guard.mjs`. It sends the command to the guard script and refuses the call when the script refuses it or cannot run. | `ai-guardrails install` puts the extension into the `extensions` list of `~/.pi/agent/settings.json`. The launcher of a seat writes it into the Pi agent folder of the seat. |
+| Antigravity: each call of the tool `run_command` | The wrapper `hooks/antigravity-guard.py`, as the `PreToolUse` hook `raspy-guard` of `~/.gemini/config/hooks.json`. It gives the command to the guard script. For `agy`, the deny list is a second layer. Antigravity runs the command when the wrapper cannot start or exceeds its time. | `ai-guardrails install` adds the hook and the deny entries, in a home with no role. |
 | Git: each commit and each push | `hooks/git/` (`pre-commit`, `commit-msg`, `pre-push`). | `ai-guardrails install` sets the global `core.hooksPath`, when the home sets no path of its own. |
 
-`ai-guardrails status` prints one line for each control of Codex, Pi and Git that a home does not have, and exits with 1.
+`ai-guardrails status` prints one line for each control of Codex, Pi, Antigravity and Git that a home does not have, and exits with 1.
 
 The command guard reads shell commands only, and the file guard reads the edit tools of Claude Code only. [docs/guard-limits.md](docs/guard-limits.md) gives the limits of each guard. A command that the user types (a terminal, or a `!` command of Pi) does not go to the guard; the Git hooks still apply to it.
 
