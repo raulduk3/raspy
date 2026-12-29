@@ -234,6 +234,15 @@ class ClientBundle(unittest.TestCase):
         self.assertFalse((self.home / '.gemini').exists())
         self.assertEqual(self.run_installer('status').returncode, 0)
 
+    def test_a_home_with_a_folder_of_copilot_gets_no_file_there(self):
+        folder = self.home / '.copilot'
+        folder.mkdir()
+        (folder / 'copilot-instructions.md').write_text('the text of the owner\n')
+        for command in ('install', 'status', 'install'):
+            self.assertEqual(self.run_installer(command).returncode, 0, command)
+        self.assertEqual([path.name for path in folder.iterdir()], ['copilot-instructions.md'])
+        self.assertEqual((folder / 'copilot-instructions.md').read_text(), 'the text of the owner\n')
+
     def test_the_older_names_of_the_two_variables_are_not_read(self):
         made = bundle(self, '--client', entry=False, DEV_PLATFORM_SERVER_HOST='older-host',
                       DEV_PLATFORM_SESSION_ENTRY=str(entry_folder(self)))
