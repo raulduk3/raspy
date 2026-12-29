@@ -106,7 +106,7 @@ REPO_FIELDS = {
 }
 TOP_FIELDS = {'schema': str, 'name': str, 'top': (str, dict, type(None)), 'repositories': list, 'note': str,
               'control': bool, 'page': str, 'parts': list, 'config': str, 'reasons': dict}
-PLATFORM_PARTS = ('git', 'check', 'tree', 'control', 'loop', 'team')
+PLATFORM_PARTS = ('git', 'check', 'tree', 'control')
 PAGE, DATA = 'tree.html', 'tree.data.json'
 
 

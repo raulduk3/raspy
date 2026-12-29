@@ -38,7 +38,7 @@ A repos.conf line is `owner/repo checkout local|owner|bot [base] [key=value ...]
                     the main checkout, which git must ignore. The record gives the path as incoming_file.
 
   off=a,b           the parts of the platform that are off for this repository: git (the Git rules of the
-                    hooks and the guard), check (the stop check), tree, loop, team. The project record
+                    hooks and the guard), check (the stop check), tree. The project record
                     states the parts that are on; raspy-project sync writes this field.
 
 A line without `tier=` gets tier 3. A folder with no Git gets the line of its path, or of the
@@ -65,7 +65,7 @@ KEYS = {'tier': re.compile(r'[0-4]'), 'forge': re.compile(r'github|bare|none'),
         'spec': re.compile(r'single|domains|sections|none'), 'decisions': re.compile(r'none|frozen|open'),
         'incoming': re.compile(r'state|project'),
         # off=<part>,<part>: the parts of the platform that are off for the project (SDD-PJ-03, SDD-PJ-04).
-        'off': re.compile(r'(git|check|tree|loop|team)(,(git|check|tree|loop|team))*'),
+        'off': re.compile(r'(git|check|tree)(,(git|check|tree))*'),
         # side=<folder>: the side folder of a ghost project (the rig folder). With tracker=side, the tasks are files
         # in docs/tasks/ of that folder, and the repository holds no task file (SDD-PJ-10).
         'side': re.compile(r'/[A-Za-z0-9._/-]+')}

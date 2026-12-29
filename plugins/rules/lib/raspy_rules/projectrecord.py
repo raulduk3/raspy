@@ -24,7 +24,7 @@ the examination, or the reason of the owner for a value that the owner gave.
 A record is ~/.config/raspy/projects/<name>.json. Beside the fields of the specification tree, a repository
 of a record has:
 
-    "remote": "owner/name",          and the record itself:  "parts": ["git", "check", "tree", "control", "loop", "team"]
+    "remote": "owner/name",          and the record itself:  "parts": ["git", "check", "tree", "control"]
     "git":  {"tier": 3, "mode": "owner", "base": "develop", "forge": "github", "keep": ["main"], "slots": 2, "large": false},
     "work": {"tracker": "github", "tasks": "md", "decisions": "none", "incoming": "state",
              "check": "bun run check", "check_path": ["~/.bun/bin"], "env": {"NAME": "value"}}
@@ -64,7 +64,7 @@ WORK = {'tracker': str, 'tasks': str, 'decisions': str, 'incoming': str, 'check'
 NAME = re.compile(r'[A-Za-z_][A-Za-z0-9_]*')
 # The parts of the platform that a record can turn on (SDD-PJ-03). A record with no list has each part on, and the
 # control of the specification as its field `control` says. The registry carries each other part that is off.
-PARTS = ('git', 'check', 'tree', 'control', 'loop', 'team')
+PARTS = ('git', 'check', 'tree', 'control')
 
 
 def parts_off(record_file, data):
@@ -383,8 +383,6 @@ RULES = {
     'check': 'a stop runs the full check (hooks/check-once.sh) on a changed tree',
     'tree': 'raspy-spec compiles the specification tree',
     'control': 'change the specification only with the raspy-spec write commands; the guard refuses an edit',
-    'loop': 'the loop starts, dispatches, folds and lands the work of a goal',
-    'team': 'the seats of a team can start in the project',
 }
 
 

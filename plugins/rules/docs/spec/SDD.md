@@ -80,8 +80,6 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
   - `guard_git.py` asks `Context.git_off` for the repository that a command names and then skips the rules of push, merge, commit, history rewrite, branch and the forge command, and keeps the rules for a second session, for a worktree and for the hooks path
   - `pre-tool-use-guard.sh` does not apply the rules of a professional repository
   - `stop-check.sh` exits with a line and runs no check
-  - the loop refuses each verb that is no read verb
-  - `ol-workspace` refuses to plan or start a seat
 - The compiler reads the record directly: `load_config` keeps the list, sets `control` from it, and `main` refuses a project that does not list the tree.
 - The check of the commit hook for a controlled specification belongs to the control, so it still runs when the Git rules are off.
 
@@ -496,13 +494,12 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - `bin/rig` then replaces itself with the OpenRig command, with the arguments unchanged.
 
 #### SDD-8.6 Seat start: plan, reuse and placement
-<!-- id: SDD-8.6 | implements: SRS-TM-12, SRS-TM-13, SRS-TM-14, SRS-TM-15, SRS-TM-16, SRS-TM-17, SRS-TM-19, SRS-TM-08, SRS-PJ-04, SRS-SC-05 | code: lib/raspy_rules/tiers.py#resolve | tests: tests/test_project_record.py -->
+<!-- id: SDD-8.6 | implements: SRS-TM-12, SRS-TM-13, SRS-TM-14, SRS-TM-15, SRS-TM-16, SRS-TM-17, SRS-TM-19, SRS-TM-08, SRS-SC-05 | code: lib/raspy_rules/tiers.py#resolve | tests: tests/test_project_record.py -->
 
 - For `plan` and `start`, `main` reads the rig inventory and looks for the rig name: `development-<runtime>`, `development-<runtime>-<account>`, or the `--rig` name of a control rig.
 - One match gives `up <name> --existing`; an archived match, two matches and a cut inventory end the command.
 - With no match it chooses the spec: the `rig.yaml` of the team folder when `--rig` names it, the template `engineer.yaml` under the project name written to the state folder (`write_state_file`), a generated spec (`render_openrig_spec`, `render_member`, `write_generated_spec`) for an account or a personal checkout, or the fixed `claude.yaml` or `codex.yaml`.
 - `professional` and `personal` read the tier of the folder through `tiers.resolve` and `git_common_dir`; `permissive_seat` adds the policy line and prints the notice.
-- `tiers.resolve` also gives the field `off`, and `main` refuses each seat action where that field lists `team`.
 - The command runs one time with `--plan`; `start` then calls `rigapproval.approve` and runs the same command with no `--yes`.
 
 ## 9. Accounts

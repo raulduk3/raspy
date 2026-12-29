@@ -162,19 +162,15 @@ ZONE="${RASPY_TIME_ZONE:-Etc/UTC}"
 today="$(TZ="$ZONE" date +%Y-%m-%d)"
 # The repository's tier record (SDD-SC-01): one reader for the loop, the guard and ghx.
 t_tier=3; t_forge=none; t_tracker=github; t_tasks=md; t_slots=2; t_large=0; t_base=""; t_keep=""; t_spec=single; t_decisions=none
-t_off=""; t_side=""
+t_side=""
 tier_rec="$(python3 -I "$TIERS" --conf "$CONF" "$repo")" || { echo "implement: $CONF is malformed" >&2; exit 2; }
 while IFS='=' read -r key value; do
   case "$key" in
     tier) t_tier="$value" ;; forge) t_forge="$value" ;; tracker) t_tracker="$value" ;; tasks) t_tasks="$value" ;;
     slots) t_slots="$value" ;; large) t_large="$value" ;; base) t_base="$value" ;; keep) t_keep="$value" ;;
-    spec) t_spec="$value" ;; decisions) t_decisions="$value" ;; off) t_off="$value" ;; side) t_side="$value" ;;
+    spec) t_spec="$value" ;; decisions) t_decisions="$value" ;; side) t_side="$value" ;;
   esac
 done <<<"$tier_rec"
-# Where the project record turns the loop off, only the read verbs work (SDD-PJ-04).
-case ",$t_off," in *,loop,*)
-  case "$verb" in status|state|plan|tasks|tier) ;; *) echo "implement: the loop is off for $repo (the parts of its project record)" >&2; exit 2 ;; esac ;;
-esac
 export LOOP_DECISIONS="$t_decisions"   # implement-tasks.py: with none or frozen, a cited decision does not gate a task
 SLOTS="${LOOP_SLOTS:-$t_slots}"
 case "$SLOTS" in ''|*[!0-9]*|0) echo "implement: slots must be a positive integer" >&2; exit 2 ;; esac

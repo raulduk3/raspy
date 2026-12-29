@@ -1538,14 +1538,14 @@ A repository does not depend on the platform, and the platform needs no file ins
 **PJ-03.** A project record MUST state which parts of the platform are on for the project.
 <!-- id: SRS-PJ-03 | sdd: SDD-3.8 -->
 
-- Behavior: the parts are: the Git rules, the full check, the tree, the control of the specification, the loop, the team. The record lists the parts that are on in the field `parts`. A record with no list has each part on; the control is then on only where the field `control` says so.
+- Behavior: the parts are: the Git rules, the full check, the tree, the control of the specification. The record lists the parts that are on in the field `parts`. A record with no list has each part on; the control is then on only where the field `control` says so.
 - Behavior: a person or an agent can change the list. The sync command shows the change before it writes the registry.
 - Verified by: a test with a record with no list, and a test with a list.
 
 **PJ-04.** Where a part is off for a project, the platform MUST NOT act on that project through that part.
-<!-- id: SRS-PJ-04 | sdd: SDD-3.8, SDD-8.6 -->
+<!-- id: SRS-PJ-04 | sdd: SDD-3.8 -->
 
-- Behavior: with the Git rules off, the Git hooks and the guard apply no rule of the project to that repository. With the full check off, a stop runs no check. With the tree off, the compiler refuses the project. With the loop off, only the read verbs of the loop work. With the team off, no seat starts in the project.
+- Behavior: with the Git rules off, the Git hooks and the guard apply no rule of the project to that repository. With the full check off, a stop runs no check. With the tree off, the compiler refuses the project.
 - Limits: the rules that protect the worktree of a second session and the hooks of the platform are rules of the machine. No part turns them off.
 - Verified by: a test where the Git rules are off and a hook refuses nothing, and a test of each other part.
 

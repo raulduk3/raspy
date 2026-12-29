@@ -242,7 +242,7 @@ class Parts(Fixture):
         self.assertEqual(done.returncode, 1)
         self.assertIn('no tool or model attribution', done.stderr)
         self.assertEqual(self.guard('company', 'git push --no-verify origin main')[0], 2)
-        self.parts('company', 'check', 'tree', 'loop', 'team')
+        self.parts('company', 'check', 'tree')
         self.assertEqual(self.tier('company')['off'], 'git')
         self.assertEqual(self.commit('company', attributed).returncode, 0)
         self.assertEqual(self.guard('company', 'git push --no-verify origin main'), (0, ''))
@@ -259,18 +259,17 @@ class Parts(Fixture):
         (repo / 'a.txt').write_text('a change that is not committed\n')   # a clean tree with nothing to push runs no check
         stop = lambda: subprocess.run(['bash', str(ROOT / 'hooks/stop-check.sh')], cwd=repo, env=self.env, input='', capture_output=True, text=True)
         self.assertEqual(stop().returncode, 2)   # the check fails and blocks the stop
-        self.parts('own', 'git', 'tree', 'loop', 'team')
+        self.parts('own', 'git', 'tree')
         done = stop()
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn('the full check is off for this project', done.stdout)
 
-    def test_the_tree_the_loop_and_the_team_that_are_off_do_not_act(self):   # SDD-PJ-04
+    def test_the_tree_that_is_off_does_not_compile(self):   # SDD-PJ-04
         self.parts('own', 'git', 'check')
-        self.assertEqual(self.tier('own')['off'], 'tree,loop,team')
+        self.assertEqual(self.tier('own')['off'], 'tree')
         done = subprocess.run([sys.executable, '-I', str(SPEC), 'compile', 'own'], env=self.env, capture_output=True, text=True)
         self.assertEqual(done.returncode, 2)
         self.assertIn('the tree is off for the project own', done.stderr)
-        # The loop and the team are not parts of this plugin: their commands test their own part that is off.
 
     def test_the_list_of_parts_turns_the_control_of_the_specification_on(self):   # SDD-PJ-03
         sys.path.insert(0, str(RASPY_SPEC / 'lib'))
@@ -284,9 +283,10 @@ class Parts(Fixture):
         self.parts('own', 'git', 'check', 'tree')
         self.assertFalse(load()['control'])
         data = self.record('own')
-        data['parts'] = ['git', 'colour']
-        (self.projects / 'own.json').write_text(json.dumps(data))
-        self.assertIn('parts is a list of: git, check, tree, control, loop, team', self.run_cli('sync', expected=1).stderr)
+        for unknown in ('colour', 'loop', 'team'):
+            data['parts'] = ['git', unknown]
+            (self.projects / 'own.json').write_text(json.dumps(data))
+            self.assertIn('parts is a list of: git, check, tree, control\n', self.run_cli('sync', expected=1).stderr)
 
 
 SDD = ('# SDD\n\n## AB. Area\n<!-- section: SDD-AB -->\n\n**AB-01.** The tool MUST read the input.\n'
@@ -425,7 +425,7 @@ class Connect(Fixture):
         self.assertEqual(out['hookEventName'], 'SessionStart')
         text = out['additionalContext']
         for words in ('the project foreign', 'Tier 3, protected company', 'Base branch: main', 'Parts that are on: git (',
-                      'Parts that are off: control, loop, team', 'Specification: layout single', 'Tasks: GitHub issues of Other/foreign-tool',
+                      'Parts that are off: control.', 'Specification: layout single', 'Tasks: GitHub issues of Other/foreign-tool',
                       'Check: bin/check'):
             self.assertIn(words, text)
         self.assertNotIn('marigold', text)   # the instructions of the repository do not give the text
@@ -794,7 +794,7 @@ class Change(Fixture):
 
     def test_set_changes_the_parts_the_check_and_the_name_of_a_record(self):   # SRS-PJ-14
         done = self.run_cli('set', 'first', 'parts=git,check', 'check=bin/check', 'keep=main,release', 'large=true', '--reason', 'a test of the change', '--yes')
-        self.assertIn('off=tree,loop,team', done.stdout)
+        self.assertIn('off=tree', done.stdout)
         data = self.record('first')
         self.assertEqual((data['parts'], data['repositories'][0]['work']['check'], data['repositories'][0]['git']['keep'],
                           data['repositories'][0]['git']['large']), (['git', 'check'], 'bin/check', ['main', 'release'], True))
