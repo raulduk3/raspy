@@ -186,6 +186,44 @@ class SessionText(unittest.TestCase):
         claude = next(m for m in self.listed() if m['runtime'] == 'claude')
         self.assertTrue(claude['missing'])
 
+    def ingest_machine(self, name='laptop-2'):
+        exported = self.cli('export', '--home', str(self.agent))        # the owner reads a copy of that home
+        return self.cli('ingest', '--owner', name, '--machine', stdin=exported)
+
+    def test_sessions_of_a_second_machine_are_listed_and_resume_only_there(self):
+        self.ingest_machine()
+        rows = self.listed()
+        self.assertEqual({(m['runtime'], m['owner']) for m in rows}, {('claude', 'laptop-2'), ('pi', 'laptop-2')})
+        for m in rows:
+            self.assertEqual(m['native']['machine'], 'laptop-2')
+            shown = self.cli('show', m['id'])
+            self.assertIn('## user', shown)
+            self.assertIn('Not resumable: a session of the machine laptop-2: resume it on that machine', shown)
+            plan = subprocess.run([str(CLI), '--state-root', str(self.state), 'resume', m['id']],
+                                  capture_output=True, text=True, env=self.env)
+            self.assertFalse(json.loads(plan.stdout)['supported'])
+        self.cli('scan')                                               # the owner's scan keeps the source
+        self.assertEqual({m['status'] for m in self.listed()}, {'unknown'})
+        sources = json.loads((self.state / 'sources.json').read_text())
+        self.assertEqual({v['state'] for k, v in sources.items() if k.startswith('laptop-2:')}, {'ok'})
+
+    def test_a_vanished_session_of_a_second_machine_goes_stale(self):
+        self.ingest_machine()
+        next((self.agent / '.claude/projects/-home-assistant').glob('*.jsonl')).unlink()
+        self.ingest_machine()
+        self.assertEqual({m['runtime']: m['status'] for m in self.listed()}, {'claude': 'stale', 'pi': 'unknown'})
+
+    def test_the_name_of_a_machine_is_no_agent_and_has_the_form(self):
+        exported = self.cli('export', '--home', str(self.agent))
+        for name in ('assistant', 'user', 'Laptop', '../x', ''):
+            run = subprocess.run([str(CLI), '--state-root', str(self.state), 'ingest', '--owner', name, '--machine'],
+                                 capture_output=True, text=True, env=self.env, input=exported)
+            self.assertNotEqual(run.returncode, 0, name)
+        run = subprocess.run([str(CLI), '--state-root', str(self.state), 'ingest', '--owner', 'laptop-2'],
+                             capture_output=True, text=True, env=self.env, input=exported)
+        self.assertIn('invalid choice', run.stderr)
+        self.assertEqual(self.listed(), [])
+
     def test_old_conversations_split_by_agent_and_read_as_archived(self):
         old = self.agent.parent / 'old'
         for cid, agent in (('conversation-' + 'a' * 20, 'engineer'), ('conversation-' + 'b' * 20, 'assistant')):

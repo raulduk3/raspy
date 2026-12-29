@@ -633,7 +633,7 @@ The reasons:
 
 - Actor: The owner, with `ai-session ingest --owner`.
 - Behavior: A complete export that no longer lists a session marks that session as stale. A scan of the home of the owner does not report a source of an agent as absent.
-- On failure: An ingest for a name that is no agent is refused, and an export that is not complete leaves the records as they are.
+- On failure: An ingest for a name that is no agent is refused unless the caller gives `--machine`, and an export that is not complete leaves the records as they are.
 - Verified by: An ingest of a temporary agent home with a Claude Code session and a Pi session, then a scan of the owner, then a second ingest with a deleted transcript.
 
 **SE-17.** Where an ingest gives launch facts, the session index MUST put them on the sessions that changed since the launch time.
@@ -925,6 +925,14 @@ The reasons:
 - Observable: The status command of the installer names an absent part.
 - Verified by: A client install in a home with a hook and a setting of the owner, a refused force push through the installed wrapper, a second run, and a home with no Antigravity.
 - Limits: A home with no folder of Antigravity gets no file of it.
+
+**SE-72.** When the owner ingests the export of a second machine, the session index MUST record those sessions with that machine as the owner.
+<!-- id: SRS-SE-72 | sdd: SDD-10.5, SDD-10.7 -->
+
+- Actor: The owner, with `ai-session ingest --owner NAME --machine`, on the export of a copy of a home of that machine.
+- Behavior: The index lists and shows those sessions. The resume plan refuses each of them and names the machine. A scan of the home of the owner does not report a source of a second machine as absent.
+- On failure: A name that is an agent or `user`, or that has other characters than small letters, digits and hyphens, is refused.
+- Verified by: An ingest of a temporary home under a machine name, then a scan of the owner, then a second ingest with a deleted transcript.
 
 ## RO. Roles
 <!-- section: SRS-RO | sys: SYS-PL-07 -->

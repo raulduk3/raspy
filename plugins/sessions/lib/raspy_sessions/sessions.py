@@ -135,6 +135,9 @@ def resume_plan(m):
         if m['runtime'] == 'codex':
             return dict(handoff, reason='archived in Codex: make it active with `codex unarchive` and scan again, then resume it')
         return dict(handoff, reason='history from the old machine: read it here, it cannot be resumed')
+    if m.get('native', {}).get('machine'):
+        return dict(handoff, reason=f"a session of the machine {m['native']['machine']}: resume it on that machine; "
+                                    f"read its text with `ai-session show {m['id']}`")
     if m.get('owner') in agents():
         return agent_resume_plan(m)
     if m.get('owner') != 'user':
@@ -269,10 +272,18 @@ def export(home, since, out):
         out.write(json.dumps({'source': info, 'done': True}) + '\n')
 
 
-def ingest(store, owner, stream, launch=None, launch_since=None, limit=100000):
+MACHINE_RE = re.compile(r'[a-z0-9][a-z0-9-]{0,62}')
+
+
+def ingest(store, owner, stream, launch=None, launch_since=None, limit=100000, machine=False):
     """File an agent's exported sessions under owner AGENT. `launch` fields (kind, portal,
-    model, account, place) go on the sessions whose transcript changed at or after launch_since."""
-    if owner not in agents():
+    model, account, place) go on the sessions whose transcript changed at or after launch_since.
+    With machine, the export is that of a home of a second machine, and its name is the owner:
+    the index shows those sessions, and the resume plan sends the owner to that machine."""
+    if machine:
+        if not MACHINE_RE.fullmatch(owner) or owner == 'user' or owner in agents():
+            raise ValueError('the name of a machine has small letters, digits and hyphens, and is no agent and not user')
+    elif owner not in agents():
         raise ValueError('ingest is for an agent home: ' + ', '.join(agents()))
     found = {}
     for line in stream:
@@ -286,6 +297,8 @@ def ingest(store, owner, stream, launch=None, launch_since=None, limit=100000):
         entry = found.setdefault(info['key'], dict(info, records=[], error=None, done=False))
         if 'record' in item and isinstance(item['record'], dict):
             rec = item['record']
+            if machine:
+                rec['native'] = dict(rec.get('native') or {}, machine=owner)
             if launch and launch_since is not None and (rec.get('derived') or {}).get('mtime', 0) >= launch_since:
                 rec['launch'] = launch
             entry['records'].append(rec)
@@ -374,7 +387,8 @@ def main(argv=None):
     s = sub.add_parser('export', help="run as an agent: print its home's sessions for ingest")
     s.add_argument('--home'); s.add_argument('--since', type=int, default=0, help='render text only for transcripts changed since (epoch)')
     s = sub.add_parser('ingest', help="run as the owner: file an agent's export (stdin) in this index")
-    s.add_argument('--owner', required=True, choices=agents())
+    s.add_argument('--owner', required=True, help='an agent (' + ', '.join(agents()) + '), or with --machine the name of the machine')
+    s.add_argument('--machine', action='store_true', help='the export is that of a home of a second machine: list its sessions, resume none here')
     s.add_argument('--launch', action='append', default=[], metavar='KEY=VALUE', help='launch facts for this run (kind, portal, model, account, place)')
     s.add_argument('--launch-since', type=int, help='epoch; sessions changed since then get the --launch facts')
     s = sub.add_parser('import-old', help="split the old machine's conversation homes by agent")
@@ -417,11 +431,15 @@ def main(argv=None):
             print(json.dumps(result, indent=2, sort_keys=True))
         elif a.cmd == 'scan':
             # Agents' sources arrive through ingest; a scan of this home must not call them vanished.
-            previous = {k: v for k, v in store.sources().items() if v.get('owner') not in agents()}
+            # So do the sources of a second machine: only a source of this home can vanish from it.
+            previous = {k: v for k, v in store.sources().items() if v.get('owner') == 'user'}
             print(json.dumps(scan(store, adapters.discover(a.home, previous), a.limit), indent=2, sort_keys=True))
         elif a.cmd == 'ingest':
             launch = dict(item.split('=', 1) for item in a.launch if '=' in item)
-            print(json.dumps(ingest(store, a.owner, sys.stdin, launch or None, a.launch_since), indent=2, sort_keys=True))
+            if not a.machine and a.owner not in agents():
+                p.error(f"argument --owner: invalid choice: {a.owner!r} (choose from {', '.join(agents())})")
+            print(json.dumps(ingest(store, a.owner, sys.stdin, launch or None, a.launch_since, machine=a.machine),
+                             indent=2, sort_keys=True))
         elif a.cmd == 'list':
             items = [m for m in store.all() if (not a.runtime or m['runtime'] == a.runtime)
                      and (not a.owner or m.get('owner') == a.owner)]
