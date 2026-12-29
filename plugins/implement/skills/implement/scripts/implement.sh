@@ -265,6 +265,9 @@ side_done() {  # <issue>: move its task file to done/ in the side folder, and co
 # for the verb, the repository and the tip of the goal (raspy_rules/approval.py). A record is good for one use.
 owner_approved() {
   [ "${RASPY_LOOP_APPROVED:-}" = 1 ] && return 0   # the same act, after its record was taken (land runs close)
+  # Only Claude Code can ask the owner, so only a command that Claude Code started takes a record. A record
+  # that the owner refused must not pass in a client whose guard does not run before the command.
+  [ "${CLAUDECODE:-}" = 1 ] || return 1
   local b t; b="$(rig_branch)"; [ -n "$b" ] || return 1
   t="$(git -C "$(repo_dir)" rev-parse -q --verify "refs/heads/$b" 2>/dev/null)" || return 1
   python3 -I "$APPROVAL" take "$verb" "$repo" "$t" 2>/dev/null || return 1

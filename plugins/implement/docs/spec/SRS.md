@@ -456,8 +456,8 @@ The reasons:
 
 - Behavior: The owner acts are: the land at tier 2, 3 and 4, a push or a local merge of the close, the ready option, the finish, and the tidy with the apply option.
 - On failure: The loop exits with code 4 and calls no forge.
-- Behavior: An approval record is the record that the command guard writes when the owner says yes in the window of the client (GD-44 of the plugin rules). The act takes one record that names its verb, its repository and the tip commit of the goal. A land that runs the close takes one record for the two.
-- Verified by: A loop test of the finish, of the tidy with the apply option, and of the close with a push, with no terminal. A loop test of the finish and of the land at tier 2 with no terminal: refused with no record, with a record of a different verb and with a record of a different tip, and done with the record of the act.
+- Behavior: An approval record is the record that the command guard writes when the owner says yes in the window of the client (GD-44 of the plugin rules). The act takes one record that names its verb, its repository and the tip commit of the goal. A land that runs the close takes one record for the two. The act takes a record only when Claude Code started the command (the variable `CLAUDECODE` is 1): no other client can ask the owner, so a record that the owner refused does not pass there.
+- Verified by: A loop test of the finish, of the tidy with the apply option, and of the close with a push, with no terminal. A loop test of the finish and of the land at tier 2 with no terminal: refused with no record, with a record of a different verb and with a record of a different tip, and done with the record of the act. The land test also proves the refusal with a record and with no variable of Claude Code.
 - Limits: Two cases need no terminal: a draft push of the close at tier 1 or tier 2, and the tidy of the daily timer.
 
 **SC-68.** Where a repository has tier 1, the loop MUST permit an agent to land the goal on the base and push the base.

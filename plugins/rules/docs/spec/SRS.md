@@ -524,7 +524,7 @@ The reasons:
 
 - Actor: An agent in Claude Code, through the Bash tool or the terminal tool of the desktop application.
 - Behavior: The owner acts are the verbs `land` and `finish` of `raspy-implement`, and `close` with the option `--merge` or `--ready`. A session can ask when its permission mode is `default`, `acceptEdits` or `auto`.
-- Behavior: The question names the act, the goal branch, the base, the number of commits and the tip commit. The record names the verb, the repository and the tip commit. It is good for one use and for 10 minutes.
+- Behavior: The question names the act, the goal branch, the base, the number of commits and the tip commit. The record names the verb, the repository and the tip commit. It is good for one use and for 2 minutes.
 - Observable: The guard prints one JSON line with the permission decision `ask` and exits with 0. The command of the act takes the record (SC-67 of the plugin implement).
 - Verified by: The owner act tests run the guard in the three modes and for each owner verb, read the decision and the record, and test the record: one use, a match of the verb, the repository and the tip, and the end time.
 - Limits: The land of a tier 1 repository and an act with no open goal get no question. The record is a file of the user, so the rule stops a mistake of an agent and not an agent that writes a record itself. No test starts a real client: that Claude Code shows the question in each mode, with an allow rule and on a phone, is not proved.

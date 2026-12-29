@@ -23,6 +23,7 @@ class GoalWithoutFold(unittest.TestCase):
         self.home = self.tmp / 'home'
         (self.home / '.config/raspy').mkdir(parents=True)
         self.env = {k: v for k, v in os.environ.items() if not k.startswith(('RASPY_', 'LOOP_', 'GIT_'))}
+        self.env.pop('CLAUDECODE', None)   # a test sets the variable of Claude Code itself
         self.env.update(HOME=str(self.home), GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM='1',
                         GIT_AUTHOR_NAME='t', GIT_AUTHOR_EMAIL='t@example.invalid',
                         GIT_COMMITTER_NAME='t', GIT_COMMITTER_EMAIL='t@example.invalid',
@@ -110,10 +111,16 @@ class GoalWithoutFold(unittest.TestCase):
         self.project('files')
         self.start_with_a_commit()
         tip = self.git('rev-parse', 'feat/one-change')
+        self.env['CLAUDECODE'] = '1'
         refused = self.loop('land', 'acme/proj')
         self.assertEqual(refused.returncode, 4, refused.stdout + refused.stderr)
         self.assertNotEqual(self.git('rev-parse', 'main'), tip)
         self.approve('land', tip)
+        # A command that Claude Code did not start takes no record: its client cannot ask the owner.
+        del self.env['CLAUDECODE']
+        self.assertEqual(self.loop('land', 'acme/proj').returncode, 4)
+        self.assertNotEqual(self.git('rev-parse', 'main'), tip)
+        self.env['CLAUDECODE'] = '1'
         landed = self.loop('land', 'acme/proj')
         self.assertEqual(landed.returncode, 0, landed.stdout + landed.stderr)
         self.assertEqual(self.git('rev-parse', 'main'), tip)
@@ -127,6 +134,7 @@ class GoalWithoutFold(unittest.TestCase):
         conf.write_text(conf.read_text().replace('tracker=files', 'tracker=github'))
         self.git('merge', '-q', '--ff-only', 'feat/one-change')
         tip = self.git('rev-parse', 'feat/one-change')
+        self.env['CLAUDECODE'] = '1'
         refused = self.loop('finish', 'acme/proj')
         self.assertEqual(refused.returncode, 4)
         self.assertIn('the yes of the owner in the client window', refused.stderr)

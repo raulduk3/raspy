@@ -20,7 +20,7 @@ import sys
 import time
 from pathlib import Path
 
-LIFETIME = 600
+LIFETIME = 120
 
 
 def folder(home=None):
