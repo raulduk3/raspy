@@ -29,12 +29,9 @@ RETIRED = {
     r'\braspy-loop\b': 'raspy-implement',
     r'\bEngineer\b': 'the engineering role',
 }
-# The faults of the day of task #53, each as the file and the name. Task #54 corrects the texts and empties the list.
-KNOWN = {
-    ('sessions/skills/development-workspace/SKILL.md', 'Engineer'),
-    ('spec/skills/intake/SKILL.md', '<loop skill>'),
-    ('spec/skills/intake/SKILL.md', 'Engineer'),
-}
+# The faults that are known and not corrected, each as the file and the name. The list is empty: task #54 corrected
+# the texts. A new row must be a fault now, or the test fails.
+KNOWN = set()
 
 FENCE = re.compile(r'\s*(`{3,}|~{3,})')
 SPAN = re.compile(r'`([^`\n]+)`')
@@ -103,6 +100,11 @@ def all_faults(plugins=PLUGINS):
     skills, commands = skill_names(plugins), command_names(plugins)
     return [(path.relative_to(plugins).as_posix(), *fault)
             for path in markdown_files(plugins) for fault in faults(path, skills, commands)]
+
+
+def rows_not_found(known, found):
+    """The rows of a known list, each as the file and the name, that are no fault now. Such a row fails the test."""
+    return sorted(set(known) - {(fault[0], fault[3]) for fault in found})
 
 
 def message(fault):
@@ -187,9 +189,16 @@ class SkillNames(unittest.TestCase):
         self.assertEqual(new, [], '\n' + '\n'.join(new))
 
     def test_each_known_fault_is_a_fault_now(self):
-        now = {(fault[0], fault[3]) for fault in all_faults()}
-        old = sorted(KNOWN - now)
+        old = rows_not_found(KNOWN, all_faults())
         self.assertEqual(old, [], f'remove these rows from KNOWN: {old}')
+
+    def test_a_known_row_that_is_no_fault_now_is_found(self):
+        plugins = Fixture.tree(self, 'Use the skill `third`.\n')
+        known = {('one/skills/first/SKILL.md', 'third'), ('one/skills/first/SKILL.md', 'fourth'),
+                 ('two/skills/second/SKILL.md', 'third')}
+        self.assertEqual(rows_not_found(known, all_faults(plugins)),
+                         [('one/skills/first/SKILL.md', 'fourth'), ('two/skills/second/SKILL.md', 'third')])
+        self.assertEqual(rows_not_found({('one/skills/first/SKILL.md', 'third')}, all_faults(plugins)), [])
 
 
 if __name__ == '__main__':
