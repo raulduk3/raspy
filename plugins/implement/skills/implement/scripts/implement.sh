@@ -106,6 +106,7 @@ if [ -z "${RASPY_HOME:-}" ] && [ "$(basename "$(dirname "$home")")" = releases ]
 fi
 HOOKS="$home/plugins/rules/hooks"
 TIERS="$home/plugins/rules/lib/raspy_rules/tiers.py"
+APPROVAL="$home/plugins/rules/lib/raspy_rules/approval.py"
 settings_dir="$HOME/.config/raspy"
 state_dir="$HOME/.local/state/raspy"
 CONF="${RASPY_REPOS:-$settings_dir/repos.conf}"
@@ -264,12 +265,22 @@ side_done() {  # <issue>: move its task file to done/ in the side folder, and co
   git -C "$t_side" mv "$f" "docs/tasks/done/$(basename "$f")" &&
     git -C "$t_side" commit -q -m "chore(tasks): mark #$1 done" -- "$f" "docs/tasks/done/$(basename "$f")"
 }
+# The owner said yes to this act in the window of the client: the command guard wrote one approval record
+# for the verb, the repository and the tip of the goal (raspy_rules/approval.py). A record is good for one use.
+owner_approved() {
+  [ "${RASPY_LOOP_APPROVED:-}" = 1 ] && return 0   # the same act, after its record was taken (land runs close)
+  local b t; b="$(rig_branch)"; [ -n "$b" ] || return 1
+  t="$(git -C "$(repo_dir)" rev-parse -q --verify "refs/heads/$b" 2>/dev/null)" || return 1
+  python3 -I "$APPROVAL" take "$verb" "$repo" "$t" 2>/dev/null || return 1
+  export RASPY_LOOP_APPROVED=1
+}
 owner_terminal() {  # one exemption: close --push without --ready in a personal repository
   [ -t 0 ] && [ -t 1 ] && return 0
+  owner_approved && return 0
   [ "$verb" = close ] && [ "${push:-0}" = 1 ] && [ "${ready:-0}" = 0 ] && [ "$personal" = 1 ] && return 0
   # The daily tidy timer (systemd/ of this plugin), which the owner installed: tidy --apply only.
   [ "$verb" = tidy ] && [ "${OL_PORTAL:-}" = unit ] && [ "${RASPY_LOOP_TIDY_UNIT:-}" = 1 ] && return 0
-  echo "implement: '$verb' is the owner's own act and runs in a terminal, never from an agent" >&2; exit 4
+  echo "implement: '$verb' is the owner's own act: it needs a terminal or the yes of the owner in the client window" >&2; exit 4
 }
 base_branch() {
   local b

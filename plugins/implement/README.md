@@ -13,6 +13,7 @@ The tool needs Bash, Git, Python 3 and `jq`. It uses no Python package outside t
 | `bin/new-repo` | Make a repository from `templates/`, with the tier in `AGENTS.md`, and register it for the loop. |
 | `bin/ghx` | Run one `gh` command under the identity of the repository (its line in `repos.conf`). It starts `skills/implement/scripts/ghx`. |
 | `skills/implement` | Run the loop of a goal: start, dispatch, fold and land. The scripts of the loop are in `skills/implement/scripts`. |
+| `skills/land` | Land the open goal with the yes of the owner in the window of Claude Code: the command guard makes the client ask, and `raspy-implement land` takes the approval. No terminal is necessary. |
 | `skills/new-repo` | Start a new project with `new-repo`, then give the goal to `intake`. |
 | `skills/adopt-repo` | Bring an existing repository into the platform: examine it, then write its project record, its first specification and its instruction file, each after the owner accepts the proposal. It uses `raspy-project` (plugin `rules`) and `raspy-spec` (plugin `spec`). |
 | `schemas/task` | The JSON schema of a task file (`docs/tasks/<N>.json`). |

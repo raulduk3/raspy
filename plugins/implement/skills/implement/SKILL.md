@@ -32,7 +32,7 @@ One goal is one branch and one logical change. The repository's tier in `repos.c
    takes a cloud agent's branch (tier 2 or 3 GitHub repositories) and then deletes that branch.
 4. **The goal lands once.** `raspy-implement land <owner/repo>` follows the tier:
    - tier 1: the assistant fast-forwards the base and pushes it;
-   - tier 2: the owner, in a terminal; a fast-forward when it can be one, then a push;
+   - tier 2: the owner, in a terminal or with his yes in the window of Claude Code (the skill `land`); a fast-forward when it can be one, then a push;
    - tier 3: the owner; one draft pull request (GitHub) or one push of the goal branch (bare repository);
    - tier 4: the owner; one push of the goal branch to `origin`, never to `upstream`.
    `close` still writes `pr.md` with one `Closes #N` per folded task; `close --merge` and
@@ -48,7 +48,7 @@ the rig branch, where to read the diff (`git diff <base>...<rig branch>`), and t
 | `status`, `state` (the same facts as JSON), `plan`, `tasks` | anyone |
 | `start`, `go`, `resume`, `pause`, `collect`, `fold` | a session or control seat on the owner's word |
 | `land` at tier 1 | the assistant |
-| `land` at tiers 2 to 4, `close --merge`, `close --push` (professional), `finish`, `tidy --apply` | the owner, in a terminal; an agent is refused (the daily tidy timer runs `tidy --apply`) |
+| `land` at tiers 2 to 4, `close --merge`, `close --push` (professional), `finish`, `tidy --apply` | the owner, in a terminal. For `land`, `finish` and `close` with `--merge` or `--ready`, an agent in a Claude Code session that can ask can run the verb as one plain command: the client asks the owner first (the skill `land`). Else an agent is refused (the daily tidy timer runs `tidy --apply`) |
 | `close --push` without `--ready` in a personal repository | the assistant may run it |
 
 The header of `raspy-implement` (the script) is the full verb table; this table follows it. Every lever

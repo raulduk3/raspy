@@ -127,7 +127,7 @@ When a request fits a line here and no playbook, read that skill and follow it. 
 - Memory: `recall` (earlier sessions), `correct` (a repeated mistake), `no-prose` (a check in place of instruction text), `automate-me` (repeated work).
 - TypeScript: `typescript-best-practices`.
 - Specification: `distill` (a raw record), `spec-lint` (check the text).
-- Projects: `new-repo`, `adopt-repo` (an existing repository), `development-workspace` (join existing work).
+- Projects: `new-repo`, `adopt-repo` (an existing repository), `development-workspace` (join existing work), `land` (a goal).
 
 ## The playbooks
 

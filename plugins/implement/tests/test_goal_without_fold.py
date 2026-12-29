@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -97,6 +98,49 @@ class GoalWithoutFold(unittest.TestCase):
         self.assertIn('rig branch feat/one-change closed: already in main', finished.stdout)
         self.assertFalse((self.repo / '.claude/worktrees/rig-feat-one-change').exists())
         self.assertEqual(self.git('branch', '--list', 'feat/one-change'), '')
+
+    def approve(self, verb, tip):
+        """The record that the command guard writes when the owner says yes in the client window."""
+        approval = Path(__file__).resolve().parents[2] / 'rules/lib/raspy_rules/approval.py'
+        code = ('import sys; sys.path.insert(0, sys.argv[1]); import approval; '
+                'approval.write(sys.argv[2], sys.argv[3], sys.argv[4])')
+        subprocess.run([sys.executable, '-c', code, str(approval.parent), verb, 'acme/proj', tip], env=self.env, check=True)
+
+    def test_a_land_at_tier_2_runs_with_one_approval_record_and_no_terminal(self):
+        self.project('files')
+        self.start_with_a_commit()
+        tip = self.git('rev-parse', 'feat/one-change')
+        refused = self.loop('land', 'acme/proj')
+        self.assertEqual(refused.returncode, 4, refused.stdout + refused.stderr)
+        self.assertNotEqual(self.git('rev-parse', 'main'), tip)
+        self.approve('land', tip)
+        landed = self.loop('land', 'acme/proj')
+        self.assertEqual(landed.returncode, 0, landed.stdout + landed.stderr)
+        self.assertEqual(self.git('rev-parse', 'main'), tip)
+        # A second land has no record.
+        self.assertNotEqual(self.loop('land', 'acme/proj').returncode, 0)
+
+    def test_an_owner_act_with_no_terminal_needs_one_approval_record_for_the_tip_of_the_goal(self):
+        self.project('files')
+        self.start_with_a_commit()
+        conf = self.home / '.config/raspy/repos.conf'
+        conf.write_text(conf.read_text().replace('tracker=files', 'tracker=github'))
+        self.git('merge', '-q', '--ff-only', 'feat/one-change')
+        tip = self.git('rev-parse', 'feat/one-change')
+        refused = self.loop('finish', 'acme/proj')
+        self.assertEqual(refused.returncode, 4)
+        self.assertIn('the yes of the owner in the client window', refused.stderr)
+        # A record for a different verb or a different tip does not pass.
+        self.approve('land', tip)
+        self.approve('finish', '0' * 40)
+        self.assertEqual(self.loop('finish', 'acme/proj').returncode, 4)
+        self.approve('finish', tip)
+        finished = self.loop('finish', 'acme/proj')
+        self.assertEqual(finished.returncode, 0, finished.stdout + finished.stderr)
+        self.assertIn('rig branch feat/one-change closed: already in main', finished.stdout)
+        # The record is good for one use.
+        records = self.home / '.local/state/raspy/approvals'
+        self.assertEqual([p.name for p in records.glob('*.json') if '"finish"' in p.read_text() and tip in p.read_text()], [])
 
 
 if __name__ == '__main__':

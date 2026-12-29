@@ -193,9 +193,10 @@ A second module, `lib/ai_ecosystem/specwrite.py`, holds the commands that explai
 - After the commit it runs `git push origin --delete` for the branch and says so, or it names the branch for the owner when the delete fails.
 
 #### SDD-4.14 The owner acts of the loop
-<!-- id: SDD-4.14 | implements: SRS-SC-67 | code: skills/implement/scripts/implement.sh | tests: none -->
+<!-- id: SDD-4.14 | implements: SRS-SC-67 | code: skills/implement/scripts/implement.sh | tests: tests/test_goal_without_fold.py -->
 
 - `owner_terminal` in `implement.sh` returns when the input and the output are a terminal.
+- It also returns when `owner_approved` succeeds: that function reads the goal branch and its tip commit and runs `approval.py take` of the plugin rules with the verb, the repository and the tip. After a take it sets `RASPY_LOOP_APPROVED`, so that the close inside a land passes with the same record.
 - It also returns for `close --push` with no `--ready` at tier 1 or tier 2, and for `tidy` where the portal variable is `unit` and `RASPY_LOOP_TIDY_UNIT` is 1.
 - Else it prints one line and exits with 4.
 - The verbs `finish`, `tidy --apply`, `land` at tiers 2 to 4, and `close` with `--push`, `--ready` or `--merge` call it before a change.
