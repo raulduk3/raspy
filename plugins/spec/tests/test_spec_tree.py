@@ -73,7 +73,10 @@ TDD = '''\
 
 
 def sh(cwd, *args):
-    return subprocess.run(args, cwd=cwd, check=True, capture_output=True, text=True).stdout.strip()
+    # No Git configuration of the machine: its hooks path would put the hooks and the project records of the machine
+    # between a test and its own repository.
+    env = {**os.environ, 'GIT_CONFIG_GLOBAL': os.devnull, 'GIT_CONFIG_NOSYSTEM': '1'}
+    return subprocess.run(args, cwd=cwd, check=True, capture_output=True, text=True, env=env).stdout.strip()
 
 
 class Fixture(unittest.TestCase):
