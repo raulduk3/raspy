@@ -668,6 +668,17 @@ A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain 
 - `antigravity` runs the links, the guard hook and the deny list (SDD-5.23). `install` calls it after the prompt files, for a home with no role only.
 - `antigravity_status` gives one line for each part that is absent or different, and `status` adds these lines for a home with no role.
 
+#### SDD-13.22 The names in a skill file
+<!-- id: SDD-13.22 | implements: SRS-SK-53 | gap: #53 -->
+
+- No command holds this rule; the test `tests/test_skill_names.py` of the plugin rules is the check.
+- The test reads each `.md` file below the `skills` folder of this plugin and of each plugin beside it. It does not read the lines of a fenced code block.
+- A skill name is a text in backticks next to the word `skill` or `skills`, and a text of the form `/name` in backticks. It must be the name of a skill folder of a plugin. The set `OUTSIDE` holds the skills that a different product gives.
+- A command name is the first word of a text in backticks that starts with `raspy-` or `ai-`, and the word `ghx`. It must be the name of a file in a `bin` folder of a plugin.
+- A file is the target of a Markdown link that is not a web address and not an anchor. The test resolves it from the folder of the file that holds the link.
+- `RETIRED` is the list of the terms that fail in each place, each with the name that replaces it.
+- `KNOWN` is a list of faults that do not fail, each as the file and the name. A row that the test does not find fails, so that the list holds no old row. The list is empty when no skill has a fault.
+
 ## 14. Release and machine
 
 #### SDD-14.4 The places of the platform on a machine
