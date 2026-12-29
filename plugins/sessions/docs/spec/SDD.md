@@ -421,8 +421,8 @@ How the plugin sessions is built to meet each requirement of [SRS.md](SRS.md), i
 <!-- id: SDD-14.12 | implements: SRS-RL-30, SRS-RL-31, SRS-RL-35, SRS-RL-36, SRS-RL-38 | code: bin/ai#main, bin/ai#home, bin/ai#group, bin/ai#clean_environment, bin/ai#projects_menu, bin/ai#project_menu, bin/ai#touched, bin/ai#run, bin/ai#tool, bin/ai#DRY, bin/ai#accounts_menu, bin/ai#sessions_menu, bin/ai#open_session, bin/ai#resumable, bin/ai#role_launcher, bin/ai#machine | tests: tests/test_menu.py -->
 
 - `main` prints the help text for `-h`, calls `clean_environment` and opens `projects_menu` with the given text or `home`.
-- `home` builds the home screen from sets of entries: the journal, the projects, the sessions, the roles and teams, the machine and the setup.
-- `group` makes the entry of one set: no entry for an empty set, the entry itself for a set of one, else one entry that opens the set as a list. `project_menu` uses it for the role entry and the team entry.
+- `home` builds the home screen from sets of entries: the journal, the projects, the sessions, the roles, the machine and the setup.
+- `group` makes the entry of one set: no entry for an empty set, the entry itself for a set of one, else one entry that opens the set as a list.
 - It keeps a journal or machine entry only when `machine` finds its command, keeps the role entries only when `role_launcher` finds the program `agent`, and adds the hint with the result of `accounts.conflicts`.
 - `projects_menu` sorts the catalog by `touched`, puts the entry for a new project first when no text is given, and opens `project_menu` directly for one match; `project_menu` builds its entries from the fields of the project.
 - `run` is the one way to start a command: with `DRY` it prints the `RUN` line, else it clears the screen, runs the command with the terminal and waits for a key after a failure.
@@ -445,31 +445,13 @@ How the plugin sessions is built to meet each requirement of [SRS.md](SRS.md), i
 - `role_launcher` asks `shutil.which` for the program `agent`, and `start_role` runs `agent assistant` for Assistant and, for Engineer and Ops, `open_client` for Claude Code with the role, in the project folder for Engineer and the home folder for Ops; `engineer_menu` lists the registered projects first.
 - `new_project` asks for the name and the goal, runs `new-repo`, finds the project in the catalog and opens a client with `SPEC_PROMPT` through `open_client`; `spec_session` does the same for a project that exists.
 
-#### SDD-14.15 The team entries and the health gates
-<!-- id: SDD-14.15 | implements: SRS-RL-41, SRS-RL-42, SRS-RL-43, SRS-RL-45, SRS-RL-46, SRS-RL-47 | code: bin/ai#ecosystem_report, bin/ai#bad_state, bin/ai#ensure_team_contract, bin/ai#ensure_panel_contract, bin/ai#project_team, bin/ai#team_for, bin/ai#team_project, bin/ai#team_name, bin/ai#TEAMS, bin/ai#pick_shape, bin/ai#teams_menu, bin/ai#team_menu, bin/ai#seat_state, bin/ai#exited_to_shell, bin/ai#relaunch, bin/ai#confirm | tests: tests/test_menu.py -->
-
-- `ecosystem_report` reads `ai-env doctor --json`, and `bad_state` returns each named part whose state is not `ok` or `unavailable`.
-- `ensure_team_contract` stops `project_team` before a start; `ensure_panel_contract` stops `show_in_herdr`, and `team_menu` then opens the seat in tmux.
-- `team_for` and `team_project` join a project and a team through the file `project` of the team folder (`TEAMS`), else through `team_name`.
-- `project_team` asks for the shape (`pick_shape`), writes the record, runs `rig-shape write` and `ol-workspace start`.
-- `seat_state` gives the text of a seat and uses `exited_to_shell`, which compares the foreground processes of the terminal with the process of the `tmux` pane; `relaunch` closes such a session, takes a snapshot and launches the seat.
-
-#### SDD-14.16 The team space in herdr
-<!-- id: SDD-14.16 | implements: SRS-RL-44, SRS-RL-45 | code: bin/ai#herdr, bin/ai#HERDR_SOCKET, bin/ai#team_space, bin/ai#team_layout, bin/ai#grid, bin/ai#openrig_views, bin/ai#show_in_herdr, bin/ai#close_team_spaces | tests: tests/test_menu.py -->
-
-- `herdr` sends one JSON request on the socket of herdr and returns the result, or prints a `HERDR` line in a dry run.
-- `team_space` closes the spaces of `openrig_views`, looks for a space with the label of the team that has one tab `team` with the dashboard and each running seat, and closes each other space of that label.
-- With no such space it creates one, applies `team_layout` and closes the first empty tab.
-- `team_layout` puts `rig tui` in a loop in the left column and one pane with `tmux attach` for each running seat in `grid`.
-- `show_in_herdr` puts the focus on the tab, zooms the tile of the named agent and starts `herdr` when the menu is not inside it; `close_team_spaces` closes the spaces after a stop of the team.
-
 #### SDD-14.17 The loop entries of the menu
-<!-- id: SDD-14.17 | implements: SRS-RL-31, SRS-RL-47, SRS-RL-48 | code: bin/ai#loop_menu, bin/ai#loop_state, bin/ai#dev_loop, bin/ai#team_running, bin/ai#worker_menu, bin/ai#worker_seat, bin/ai#worktrees, bin/ai#tasks_menu | tests: tests/test_menu.py -->
+<!-- id: SDD-14.17 | implements: SRS-RL-31, SRS-RL-47 | code: bin/ai#loop_menu, bin/ai#loop_state, bin/ai#dev_loop, bin/ai#worker_menu, bin/ai#tasks_menu, bin/ai#confirm | tests: tests/test_menu.py -->
 
 - `loop_menu` reads the state of the goal with `loop_state` and builds the entries: each worker, the dispatch, the pause, the diff, the editor, the land, and the entries for status, plan, report, tasks and tidy.
 - `dev_loop` returns the command of the loop script (`raspy-implement` of the plugin implement, by its name on the command path) for the verbs of the owner; the other verbs go through `ai-work`.
-- `team_running` gates the dispatch as seats, and `confirm` gates the land, the tidy with `--apply` and the drop of a worker.
-- `worker_menu` shows the diff and the report of one worker and runs the fold, the drop, the resume or the seat commands; `worker_seat` and `worktrees` seat a worker folder in the team, and `tasks_menu` runs the task verbs in the project folder.
+- `confirm` gates the land, the tidy with `--apply` and the drop of a worker.
+- `worker_menu` shows the diff and the report of one worker and runs the fold, the drop or the resume; `tasks_menu` runs the task verbs in the project folder.
 
 #### SDD-14.42 The machine entries of the menu
 <!-- id: SDD-14.42 | implements: SRS-RL-51, SRS-RL-52, SRS-RL-55, SRS-RL-56, SRS-RL-57, SRS-RL-58, SRS-RL-30 | code: bin/ai#machine, bin/ai#HOLD, bin/ai#page_through, bin/ai#search_everything, bin/ai#terminals, bin/ai#terminals_menu, bin/ai#hold_state, bin/ai#hold_menu, bin/ai#failed_units, bin/ai#services_menu, bin/ai#SNAPSHOTS, bin/ai#machine_menu, bin/ai#home, bin/ai#sessions_menu, bin/ai#worker_menu | tests: tests/test_menu.py -->

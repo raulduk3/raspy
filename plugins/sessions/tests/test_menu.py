@@ -16,11 +16,7 @@ from unittest import mock
 
 MENU = Path(__file__).resolve().parents[1] / 'bin/ai'
 # Commands that are not in this plugin. The menu finds them on the command path.
-OTHER_COMMANDS = ('rig', 'rig-shape', 'ol-workspace', 'new-repo', 'raspy-implement', 'ai-env', 'ai-jev', 'ol-login')
-# What `rig-shape list` gives, in its order.
-SHAPES = {'build': 'build: a control seat, an overseer and one worker seat per task.',
-          'review': 'review: a control seat, two overseers and worker seats.',
-          'solo': 'solo: one control seat and worker seats, no overseer.'}
+OTHER_COMMANDS = ('new-repo', 'raspy-implement', 'ai-env', 'ai-jev', 'ol-login')
 
 
 def load_menu():
@@ -38,7 +34,6 @@ class Menu(unittest.TestCase):
         self.root = Path(self.tmp.name)
         self.menu = load_menu()
         self.menu.DRY = True
-        self.menu.RIGS = self.root / 'engagements'
         self.project = {'id': 'owner-repo-1', 'root': str(self.root / 'Research Agent'), 'repo': 'owner/repo',
                         'group': 'owner', 'source': 'repos.conf', 'loop_enabled': True, 'available': True,
                         'common_dir': None}
@@ -53,12 +48,8 @@ class Menu(unittest.TestCase):
         self.addCleanup(lookup.stop)
         # The commands of the other plugins and of the machine that the menu hands work to are on the fake path too.
         self.on_path(*OTHER_COMMANDS)
-        # The role names of the machine are not read in a test; the shapes come from a fixed list.
+        # The role names of the machine are not read in a test.
         self.menu.ROLES = {'engineer': 'engineer', 'assistant': 'assistant', 'ops': 'ops'}
-        self.real_shapes = self.menu.shapes
-        shapes = mock.patch.object(self.menu, 'shapes', return_value=SHAPES)
-        shapes.start()
-        self.addCleanup(shapes.stop)
 
     def on_path(self, *commands):
         """Put empty, never-run stand-ins for machine commands on the fake path."""
@@ -188,7 +179,7 @@ class Menu(unittest.TestCase):
                 present = self.drive(self.menu.home, '3')
                 ops = self.drive(self.menu.home, '3', '2')
         self.assertNotIn('Roles', absent)
-        self.assertIn('Roles and teams', home)
+        self.assertIn('Roles', home)
         for entry in ('Assistant, personal', 'Ops, this machine', 'Engineer, on a project'):
             self.assertNotIn(entry, absent)
             self.assertNotIn(entry, home)
@@ -200,9 +191,8 @@ class Menu(unittest.TestCase):
             with mock.patch.object(self.menu, 'role_launcher', return_value='/usr/local/bin/agent'), \
                     mock.patch.object(self.menu, 'pick_account', return_value='anthropic-bravo'):
                 shown = self.drive(self.menu.project_menu, project=self.project)
-                started = self.drive(self.menu.project_menu, '6', '1', project=self.project)
-        self.assertIn('Engineer and the team', shown)
-        self.assertNotIn('Engineer on this project', shown)
+                started = self.drive(self.menu.project_menu, '6', project=self.project)
+        self.assertIn('Engineer on this project', shown)
         self.assertTrue(self.runs(started)[0].endswith(f"--cwd {self.project['root']} -- --agent engineer"))
 
     def test_accounts_open_ol_login_for_status_and_sign_in(self):
@@ -224,13 +214,12 @@ class Menu(unittest.TestCase):
                 mock.patch.object(self.menu, 'role_launcher', return_value=None):
             project = self.drive(self.menu.project_menu, project=self.project)
         self.assertIn('Write or change the spec', project)
-        self.assertNotIn("This project's team", project)
         self.assertNotIn('Development loop', project)
         labels = self.home_labels()[0]
         self.assertEqual(labels, ['Projects', 'Recent sessions', 'Accounts and setup'])
         # A command of this plugin comes from its own folder, a different one by its name on the command path.
         self.assertEqual(self.menu.tool('ai-usage')[1], str(self.menu.ROOT / 'bin/ai-usage'))
-        self.assertEqual(self.menu.tool('rig'), ['rig'])
+        self.assertEqual(self.menu.tool('new-repo'), ['new-repo'])
 
     def test_the_role_names_of_the_machine_come_from_its_settings_file(self):
         home = self.root / 'home'
@@ -241,220 +230,16 @@ class Menu(unittest.TestCase):
             names = self.menu.role_names()
         self.assertEqual(names, {'engineer': 'builder', 'assistant': 'assistant', 'ops': 'ops'})
         self.menu.ROLES = names
-        self.assertEqual(self.menu.team_name(self.project), 'builder-research-agent')
         with mock.patch.object(self.menu, 'pick_account', return_value='anthropic-bravo'):
             started = self.runs(self.drive(self.menu.start_role, agent=names['engineer'], project=self.project))
         self.assertTrue(started[0].endswith('-- --agent builder'))
-
-    def test_the_shapes_are_the_lines_of_rig_shape_list(self):
-        (self.machine_bin / 'rig-shape').write_text('#!/bin/sh\nprintf "build\\tbuild: the standard team\\nsolo\\tsolo: one seat\\n"\n')
-        self.assertEqual(self.real_shapes(), {'build': 'build: the standard team', 'solo': 'solo: one seat'})
-        (self.machine_bin / 'rig-shape').unlink()
-        self.assertEqual(self.real_shapes(), {})
-
-    def test_a_project_team_starts_outside_the_repository_under_its_own_name(self):
-        with mock.patch.object(self.menu, 'rigs', return_value=[]), \
-                mock.patch.object(self.menu, 'seats', return_value=[]):
-            output = self.drive(self.menu.project_team, '1', '1', 'y', '', project=self.project)
-        folder = self.root / 'engagements/research-agent'
-        self.assertTrue(folder.is_dir())
-        self.assertIn('Which shape?', output)
-        runs = self.runs(output)
-        self.assertTrue(runs[0].endswith('bin/rig-shape write owner/repo build'))
-        self.assertTrue(runs[1].endswith(f'bin/ol-workspace start engineer --cwd {folder} --rig engineer-research-agent'))
-        with mock.patch.object(self.menu, 'rigs', return_value=[]):
-            declined = self.drive(self.menu.project_team, '1', '1', 'n', project=self.project)
-            self.assertEqual(self.runs(declined), [])
-            self.assertEqual(self.runs(self.drive(self.menu.project_team, project=self.project)), [])
-
-    def test_a_team_follows_its_repository_when_the_checkout_is_renamed(self):
-        with mock.patch.object(self.menu, 'rigs', return_value=[]), \
-                mock.patch.object(self.menu, 'seats', return_value=[]):
-            self.drive(self.menu.project_team, '1', '1', 'y', '', project=self.project)
-        self.assertEqual((self.root / 'engagements/research-agent/project').read_text(), 'owner/repo\n')
-        renamed = dict(self.project, root=str(self.root / 'renamed-checkout'))
-        with mock.patch.object(self.menu, 'catalog', return_value=[renamed]):
-            self.assertEqual(self.menu.team_for(renamed), 'engineer-research-agent')
-            self.assertEqual(self.menu.team_project('engineer-research-agent'), renamed)
-        other = dict(self.project, repo='owner/other', root=str(self.root / 'other'))
-        self.assertEqual(self.menu.team_for(other), 'engineer-other')
-
-    def test_a_team_defined_in_its_engagement_folder_is_started_from_that_folder(self):
-        folder = self.root / 'engagements/research-agent'
-        folder.mkdir(parents=True)
-        (folder / 'project').write_text('owner/repo\n')
-        (folder / 'rig.yaml').write_text('name: engineer-research-agent\n')
-        # The checkout was renamed; the team still starts from its own team folder.
-        renamed = dict(self.project, root=str(self.root / 'renamed-checkout'))
-        with mock.patch.object(self.menu, 'rigs', return_value=[]), \
-                mock.patch.object(self.menu, 'seats', return_value=[]):
-            output = self.drive(self.menu.project_team, 'y', '', project=renamed)
-        self.assertIn(f"opens the team defined in {folder / 'rig.yaml'}", output)
-        self.assertNotIn('Codex overseer', output)
-        self.assertTrue(self.runs(output)[0].endswith(
-            f'bin/ol-workspace start engineer --cwd {folder} --rig engineer-research-agent'))
-
-    def test_a_project_team_is_reshaped_and_its_history_read_from_its_menu(self):
-        with mock.patch.object(self.menu, 'seats', return_value=[]):
-            reshaped = self.runs(self.drive(self.menu.team_menu, '4', '3', '2', team='t', project=self.project))
-            history = self.runs(self.drive(self.menu.team_menu, '5', team='t', project=self.project))
-        self.assertTrue(reshaped[0].endswith('bin/rig-shape write owner/repo solo --all claude-code'))
-        self.assertTrue(history[0].endswith('bin/rig-shape history owner/repo'))
-
-    def test_team_seats_attach_relaunch_and_stop(self):
-        seats = [{'rigId': 'R1', 'logicalId': 'control.lead', 'runtime': 'claude-code', 'sessionStatus': 'running',
-                  'lifecycleState': 'attention_required',
-                  'agentActivity': {'state': 'needs_input', 'reason': 'selection_prompt'},
-                  'canonicalSessionName': 'control-lead@t'},
-                 {'rigId': 'R1', 'logicalId': 'review.overseer', 'runtime': 'codex', 'sessionStatus': 'exited',
-                  'lifecycleState': 'attention_required', 'agentActivity': {}, 'canonicalSessionName': 'review-overseer@t'}]
-        with mock.patch.object(self.menu, 'seats', return_value=seats), mock.patch.dict(os.environ, {}, clear=False), \
-                mock.patch.object(self.menu, 'herdr', return_value=None):
-            os.environ.pop('TMUX', None)
-            output = self.drive(self.menu.team_menu, '2', '3', 'y', '4', 'y', team='t')
-        self.assertIn('control.lead · claude-code · waiting on you\n', output)
-        flagged = {'sessionStatus': 'running', 'lifecycleState': 'attention_required', 'agentActivity': {'state': 'running'}}
-        self.assertEqual(self.menu.seat_state(flagged), 'working · OpenRig asks you to look')
-        self.assertIn('review.overseer · codex · stopped\n', output)
-        runs = self.runs(output)
-        self.assertEqual(runs[0], 'tmux attach -t control-lead@t')
-        self.assertTrue(runs[1].endswith('bin/rig snapshot R1'))
-        self.assertTrue(runs[2].endswith('bin/rig launch R1 review.overseer'))
-        self.assertTrue(runs[3].endswith('bin/rig down R1'))
-
-    class FakeHerdr:
-        """Answers herdr socket requests from a small in-memory state and records them."""
-        def __init__(self, workspaces=(), tabs=(), panes=()):
-            self.workspaces, self.tabs, self.panes, self.calls = list(workspaces), list(tabs), list(panes), []
-
-        def __call__(self, method, **params):
-            self.calls.append((method, params))
-            ws = params.get('workspace_id')
-            if method == 'workspace.list':
-                return {'workspaces': self.workspaces}
-            if method == 'workspace.create':
-                space = {'workspace_id': 'wNEW', 'label': params['label']}
-                self.workspaces.append(space)
-                self.tabs.append({'tab_id': 'wNEW:t1', 'workspace_id': 'wNEW', 'label': '1'})
-                return {'workspace': space}
-            if method == 'tab.list':
-                return {'tabs': [t for t in self.tabs if t['workspace_id'] == ws]}
-            if method == 'pane.list':
-                return {'panes': [p for p in self.panes if p['workspace_id'] == ws]}
-            if method == 'layout.apply':
-                tab = f"{ws}:{params['tab_label']}"
-                self.tabs.append({'tab_id': tab, 'workspace_id': ws, 'label': params['tab_label']})
-                def leaves(node):
-                    return [node] if node['type'] == 'pane' else leaves(node['first']) + leaves(node['second'])
-                for leaf in leaves(params['root']):
-                    self.panes.append({'pane_id': f"{tab}:{leaf['label']}", 'tab_id': tab, 'workspace_id': ws,
-                                       'label': leaf['label']})
-            return {}
-
-        def methods(self):
-            return [m for m, _ in self.calls if m not in ('workspace.list', 'tab.list', 'pane.list')]
-
-    def seat(self, logical, status='running'):
-        return {'logicalId': logical, 'sessionStatus': status, 'agentActivity': {},
-                'canonicalSessionName': logical.replace('.', '-') + '@t'}
-
-    def show(self, fake, agent=None, here='wHERE'):
-        seats = [self.seat('control.lead'), self.seat('review.overseer'), self.seat('workers.issue-4'),
-                 self.seat('workers.issue-5', 'exited')]
-        with mock.patch.object(self.menu, 'herdr', fake), \
-                mock.patch.dict(os.environ, {'HERDR_ENV': '1', 'HERDR_WORKSPACE_ID': here}):
-            with redirect_stdout(io.StringIO()):
-                return self.menu.show_in_herdr('t', seats, Path('/p/project'), agent)
-
-    def test_a_new_team_space_holds_rig_tui_and_every_running_agent_in_one_tab(self):
-        fake = self.FakeHerdr(workspaces=[{'workspace_id': 'wOLD', 'label': 'openrig:pod:t/control#l2'}])
-        self.assertTrue(self.show(fake, agent='review-overseer@t'))
-        self.assertEqual(fake.methods(), ['workspace.close', 'workspace.create', 'layout.apply', 'tab.close',
-                                          'tab.focus', 'pane.zoom', 'workspace.focus'])
-        created = next(p for m, p in fake.calls if m == 'workspace.create')
-        self.assertEqual(created, {'label': 't', 'cwd': '/p/project', 'focus': False})
-        applied = next(p for m, p in fake.calls if m == 'layout.apply')
-        self.assertEqual(applied['tab_label'], 'team')
-        tui, agents = applied['root']['first'], applied['root']['second']
-        self.assertEqual((tui['label'], tui['cwd'], tui['env']), ('rig tui', '/p/project', {'OPENRIG_REDUCED_MOTION': '1'}))
-        self.assertEqual(tui['command'][:2], ['sh', '-c'])
-        self.assertIn('bin/rig tui; printf', tui['command'][2])  # quitting it leaves the pane, offering it again
-
-        def leaves(node):
-            return [node] if node['type'] == 'pane' else leaves(node['first']) + leaves(node['second'])
-        self.assertEqual([(l['label'], l['command']) for l in leaves(agents)], [
-            ('control-lead@t', ['tmux', 'attach', '-t', 'control-lead@t']),
-            ('review-overseer@t', ['tmux', 'attach', '-t', 'review-overseer@t']),
-            ('workers-issue-4@t', ['tmux', 'attach', '-t', 'workers-issue-4@t'])])  # the stopped issue-5 has no tile
-        self.assertIn(('tab.close', {'tab_id': 'wNEW:t1'}), fake.calls)
-        self.assertIn(('pane.zoom', {'pane_id': 'wNEW:team:review-overseer@t', 'mode': 'on'}), fake.calls)
-
-    def complete_space(self, labels):
-        return self.FakeHerdr(
-            workspaces=[{'workspace_id': 'w1', 'label': 't'}, {'workspace_id': 'wHERE', 'label': 'openrig:rig:t#l1'}],
-            tabs=[{'tab_id': 'w1:team', 'workspace_id': 'w1', 'label': 'team'}],
-            panes=[{'pane_id': f'w1:{l}', 'tab_id': 'w1:team', 'workspace_id': 'w1', 'label': l} for l in labels])
-
-    def test_a_complete_space_is_reused_untouched(self):
-        fake = self.complete_space(['rig tui', 'control-lead@t', 'review-overseer@t', 'workers-issue-4@t'])
-        self.assertTrue(self.show(fake))
-        self.assertEqual(fake.methods(), ['tab.focus', 'pane.zoom', 'workspace.focus'])  # the menu's own view stays
-
-    def test_a_space_missing_an_agent_or_from_an_older_layout_is_rebuilt(self):
-        for fake in (self.complete_space(['rig tui', 'control-lead@t', 'review-overseer@t']),
-                     self.FakeHerdr(workspaces=[{'workspace_id': 'w1', 'label': 't'}],
-                                    tabs=[{'tab_id': 'w1:s', 'workspace_id': 'w1', 'label': 'shell'}])):
-            self.assertTrue(self.show(fake))
-            self.assertEqual(fake.methods()[:3], ['workspace.close', 'workspace.create', 'layout.apply'])
-            self.assertIn(('workspace.close', {'workspace_id': 'w1'}), fake.calls)
-
-    def test_an_agent_ended_inside_its_tile_is_stopped_and_relaunched_cleanly(self):
-        self.menu.DRY = False
-        seat = dict(self.seat('review.overseer'), rigId='R1')
-        def answer(argv, **kwargs):
-            if argv[:2] == ['tmux', 'display']:
-                return mock.Mock(returncode=0, stdout='3272 /dev/ttys012\n')
-            if argv[0] == 'ps':  # only the pane's own shell is in the foreground
-                return mock.Mock(returncode=0, stdout=' 3272 Ss+\n 3300 S\n')
-            return mock.Mock(returncode=0, stdout='')
-        which = shutil.which   # tmux is found; each other command as before
-        with mock.patch.object(self.menu.subprocess, 'run', side_effect=answer) as ran, \
-                mock.patch.object(self.menu.shutil, 'which',
-                                  side_effect=lambda name, **kw: '/bin/tmux' if name == 'tmux' else which(name, **kw)), \
-                mock.patch.object(self.menu, 'run') as handed:
-            self.assertEqual(self.menu.seat_state(seat), 'stopped, left at a shell')
-            self.menu.relaunch('R1', seat)
-        self.assertIn(mock.call(['tmux', 'kill-session', '-t', 'review-overseer@t'], capture_output=True), ran.call_args_list)
-        self.assertEqual([c.args[0][-3:] for c in handed.call_args_list],
-                         [[str(self.machine_bin / 'rig'), 'snapshot', 'R1'], ['launch', 'R1', 'review.overseer']])
-
-    def test_an_agent_under_a_wrapper_script_is_not_mistaken_for_a_bare_shell(self):
-        self.menu.DRY = False
-        seat = self.seat('review.overseer')
-
-        def answer(argv, **kwargs):
-            if argv[:2] == ['tmux', 'display']:
-                return mock.Mock(returncode=0, stdout='3272 /dev/ttys012\n')
-            return mock.Mock(returncode=0, stdout=' 3272 Ss\n 3301 S+\n 3302 S+\n')  # the agent holds the terminal
-        with mock.patch.object(self.menu.subprocess, 'run', side_effect=answer), \
-                mock.patch.object(self.menu.shutil, 'which', return_value='/bin/tmux'):
-            self.assertFalse(self.menu.exited_to_shell(seat))
-            self.assertEqual(self.menu.seat_state(seat), 'running')
-
-    def test_without_herdr_an_agent_opens_directly_in_tmux(self):
-        seats = [self.seat('control.lead')]
-        with mock.patch.object(self.menu, 'herdr', return_value=None), \
-                mock.patch.object(self.menu, 'seats', return_value=[dict(seats[0], rigId='R1')]):
-            os.environ.pop('TMUX', None)
-            output = self.drive(self.menu.team_menu, '2', team='t')
-        self.assertIn('RUN tmux attach -t control-lead@t', output)
 
     def open_goal(self, mode='local', **worker):
         folder = Path(self.project['root']) / '.claude/worktrees/loop-1-rules'
         folder.mkdir(parents=True, exist_ok=True)
         (folder / '.worker-pr.md').write_text('## What changed and why\n')
         worker = {'issue': 1, 'branch': 'feat/rules-1', 'worktree': str(folder), 'ahead': '1',
-                  'state': 'ready for review', 'seat': 'engineer-research-agent', **worker}
+                  'state': 'ready for review', **worker}
         state = {'repo': 'owner/repo', 'mode': mode, 'rig': 'feat/snake-game', 'base': 'develop',
                  'base_tip': 'develop', 'ahead': '2', 'workers': [worker], 'folded': []}
         self.project['mode'] = mode
@@ -476,36 +261,23 @@ class Menu(unittest.TestCase):
         with self.open_goal():
             output = self.drive(self.menu.loop_menu, project=self.project)
         for label in ('owner/repo · feat/snake-game · 2 ahead of develop',
-                      '#1 feat/rules-1 · ready for review · seat in engineer-research-agent',
-                      'Dispatch ready tasks in the background', 'Dispatch ready tasks as seats in engineer-research-agent',
+                      '#1 feat/rules-1 · ready for review', 'Dispatch ready tasks in the background',
                       'Pause dispatch', 'Show everything on feat/snake-game', 'Land feat/snake-game: merge it into develop',
                       'Status', 'Plan', 'Cycle report', 'Tasks', 'Tidy merged branches and worktrees'):
             self.assertIn(label, output)
 
-    def test_seats_are_dispatched_only_into_a_running_team(self):
-        with self.open_goal(), mock.patch.object(self.menu, 'rigs', return_value=[]):
-            refused = self.drive(self.menu.loop_menu, '3', project=self.project)
-        self.assertIn('Start engineer-research-agent first', refused)
-        self.assertEqual(self.runs(refused), [])
-        with self.open_goal(), mock.patch.object(self.menu, 'rigs', return_value=[{'name': 'engineer-research-agent'}]):
-            runs = self.loop_runs('3', '')
-            four = self.loop_runs('3', '4')
-            self.assertEqual(self.loop_runs('3', 'many'), [])
-        self.assertTrue(runs[0].endswith('go LOOP_SEAT_RIG=engineer-research-agent LOOP_CAP=3'))
-        self.assertTrue(four[0].endswith('go LOOP_SEAT_RIG=engineer-research-agent LOOP_CAP=4'))
-
     def test_landing_asks_first_and_runs_the_owner_verb_directly(self):
         loop = str(self.machine_bin / 'raspy-implement')
         with self.open_goal():
-            self.assertEqual(self.loop_runs('7', 'n'), [])
-            self.assertEqual(self.loop_runs('7', 'y'), [f'{loop} close owner/repo --merge'])
+            self.assertEqual(self.loop_runs('6', 'n'), [])
+            self.assertEqual(self.loop_runs('6', 'y'), [f'{loop} close owner/repo --merge'])
         with self.open_goal(mode='owner'):
-            self.assertEqual(self.loop_runs('7', 'y'), [f'{loop} close owner/repo --push'])
-            self.assertEqual(self.loop_runs('8', '12'), [f'{loop} finish owner/repo 12'])
+            self.assertEqual(self.loop_runs('6', 'y'), [f'{loop} close owner/repo --push'])
+            self.assertEqual(self.loop_runs('7', '12'), [f'{loop} finish owner/repo 12'])
 
     def test_the_goal_and_its_workers_open_together_in_vs_code(self):
         with self.open_goal():
-            runs = self.loop_runs('6')
+            runs = self.loop_runs('5')
         self.assertEqual(runs, [f'code -n {self.project["root"]}/.claude/worktrees/loop-1-rules'])
 
     def test_a_new_project_can_open_in_vs_code_first_and_be_specced_later(self):
@@ -520,12 +292,6 @@ class Menu(unittest.TestCase):
             later = self.runs(self.drive(self.menu.spec_session, 'add a hold piece', '1', project=project))
         self.assertIn('Use the intake skill to spec out this project. The goal: add a hold piece.', later[0])
         self.assertIn('Scope paths do not overlap', later[0])
-
-    def test_a_claude_only_team_is_shaped_when_it_first_starts(self):
-        with mock.patch.object(self.menu, 'rigs', return_value=[]), \
-                mock.patch.object(self.menu, 'seats', return_value=[]):
-            output = self.drive(self.menu.project_team, '1', '2', 'y', '', project=self.project)
-        self.assertTrue(self.runs(output)[0].endswith('bin/rig-shape write owner/repo build --all claude-code'))
 
     def test_a_new_project_starts_from_a_goal_and_opens_a_client_to_spec_it(self):
         self.menu.DEV_ROOT = str(self.root)
@@ -542,16 +308,13 @@ class Menu(unittest.TestCase):
         opened.assert_called_once_with(project)
         self.assertEqual(self.runs(self.drive(self.menu.new_project, '')), [])
 
-    def test_a_worker_is_merged_up_released_or_resumed_from_its_own_menu(self):
+    def test_a_worker_is_merged_up_or_resumed_from_its_own_menu(self):
         loop = str(self.machine_bin / 'raspy-implement')
         with self.open_goal():
-            self.assertEqual(self.loop_runs('1', '5'), [f'{loop} fold owner/repo 1'])
-            released = self.loop_runs('1', '4')
-            self.assertTrue(released[0].endswith('bin/ol-workspace remove-worker --rig engineer-research-agent '
-                                                 f'--cwd {self.project["root"]}/.claude/worktrees/loop-1-rules'))
+            self.assertEqual(self.loop_runs('1', '4'), [f'{loop} fold owner/repo 1'])
             self.assertIn('diff feat/snake-game...feat/rules-1', self.loop_runs('1', '1')[0])
-        with self.open_goal(seat=None, state='working'):
-            self.assertEqual(self.loop_runs('1', '4'), [f'{loop} resume owner/repo 1'])
+        with self.open_goal(state='working'):
+            self.assertEqual(self.loop_runs('1', '3'), [f'{loop} resume owner/repo 1'])
 
     def test_tasks_are_listed_checked_and_written_from_the_menu(self):
         loop = str(self.machine_bin / 'raspy-implement')
@@ -632,17 +395,17 @@ class Menu(unittest.TestCase):
 
     def test_without_the_machine_layer_the_home_screen_is_as_before(self):
         labels, _ = self.home_labels()
-        self.assertEqual(labels, ['Projects', 'Recent sessions', 'Teams', 'Accounts and setup'])
+        self.assertEqual(labels, ['Projects', 'Recent sessions', 'Accounts and setup'])
 
     def test_the_home_screen_is_short_and_each_set_of_entries_is_one_entry(self):
         self.on_path(*self.MACHINE)
         labels, _ = self.home_labels(launcher='/usr/local/bin/agent')
-        self.assertEqual(labels, ['Journal', 'Projects', 'Recent sessions', 'Roles and teams', 'This machine',
+        self.assertEqual(labels, ['Journal', 'Projects', 'Recent sessions', 'Roles', 'This machine',
                                   'Accounts and setup'])
         for answer, title, entries in (
                 ('1', 'Journal', ['Write', 'Inbox', 'Search everything']),
-                ('4', 'Roles and teams', ['Assistant, personal', 'Ops, this machine', 'Engineer, on a project',
-                                          'Role conversations in Pi', 'Teams'])):
+                ('4', 'Roles', ['Assistant, personal', 'Ops, this machine', 'Engineer, on a project',
+                                'Role conversations in Pi'])):
             output = self.home_labels(answer, launcher='/usr/local/bin/agent')[1]
             opened = output.split('\n' + title + '\n', 1)[1].split('\nAI environment\n', 1)[0]
             self.assertEqual([line.split(None, 1)[1] for line in opened.splitlines() if line[:4].strip().isdigit()], entries)
@@ -652,8 +415,7 @@ class Menu(unittest.TestCase):
         one = [('Only', print)]
         self.assertEqual(self.menu.group('Set', one), one)
         self.assertEqual([label for label, _ in self.menu.group('Set', one + [('Second', print)])], ['Set'])
-        # With a launcher and no team command the set has the name Roles.
-        (self.machine_bin / 'rig').unlink()
+        # With a launcher the set of the roles has the name Roles.
         self.assertEqual(self.home_labels(launcher='/usr/local/bin/agent')[0],
                          ['Projects', 'Recent sessions', 'Roles', 'Accounts and setup'])
 
@@ -665,7 +427,7 @@ class Menu(unittest.TestCase):
             self.on_path(*OTHER_COMMANDS, command)
             labels, _ = self.home_labels()
             self.assertIn(entry, labels)
-            self.assertEqual(len(labels), 5, (command, labels))
+            self.assertEqual(len(labels), 4, (command, labels))
 
     def test_the_command_say_gives_no_entry(self):
         before = self.home_labels()[0]
@@ -678,7 +440,7 @@ class Menu(unittest.TestCase):
         self.assertEqual(self.runs(self.home_labels('1', '1')[1]), ['journal'])
         self.assertEqual(self.runs(self.home_labels('1', '2')[1]), ['inbox'])
         self.assertEqual(self.runs(self.home_labels('1', '3', 'bank')[1]), ['sh -c "$@" 2>&1 | less -RFX sh recall bank'])
-        self.assertEqual(self.runs(self.home_labels('5', '1')[1]), ['dash'])
+        self.assertEqual(self.runs(self.home_labels('4', '1')[1]), ['dash'])
 
     def test_the_project_list_holds_the_entry_for_a_new_project(self):
         with mock.patch.object(self.menu, 'catalog', return_value=[self.project]), \
@@ -706,11 +468,6 @@ class Menu(unittest.TestCase):
             self.assertNotIn(absent, output)
         self.assertEqual(self.runs(output), ['brief', 'sudo -n /usr/local/bin/ol-hold model off'])
 
-    def test_the_seat_command_has_one_name(self):
-        menu = load_menu()
-        with mock.patch.object(menu, 'machine', lambda name: '/x/' + name if name == 'dev-workspace' else None):
-            self.assertEqual(menu.seat_command(), 'ol-workspace')
-
     def test_the_hold_folder_is_a_setting(self):
 
         with mock.patch.dict(os.environ, {}, clear=False):
@@ -737,8 +494,8 @@ class Menu(unittest.TestCase):
     def test_a_worker_is_dropped_only_after_a_yes(self):
         loop = str(self.machine_bin / 'raspy-implement')
         with self.open_goal():
-            self.assertEqual(self.loop_runs('1', '6', 'n'), [])
-            self.assertEqual(self.loop_runs('1', '6', 'y'), [f'{loop} drop owner/repo 1'])
+            self.assertEqual(self.loop_runs('1', '5', 'n'), [])
+            self.assertEqual(self.loop_runs('1', '5', 'y'), [f'{loop} drop owner/repo 1'])
 
     def test_the_roles_earlier_pi_conversations_resume_through_ai_session(self):
         rows = {'sessions': [{'id': 'pi-x', 'runtime': 'pi', 'owner': 'assistant', 'title': 'groceries', 'cwd': '/home/assistant',

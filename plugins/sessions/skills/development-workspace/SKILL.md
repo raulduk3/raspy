@@ -19,7 +19,7 @@ general orientation; this skill handles project attachment and continuity.
    Do not invent a repository association from a window title.
 2. **Reconcile ownership.** Inspect the existing assignment, checkpoint and live
    workers through their owning surfaces (`ai-session` for handoffs/sessions,
-   `raspy-implement`/`ai-work loop` for loop work, `rig`/`herdr` for seats) before editing
+   `raspy-implement`/`ai-work loop` for loop work) before editing
    shared files. A direct Claude/Codex window is independent
    unless explicitly associated with existing work. For assigned work, retain its
    coordinator and isolated worktree. A Rig seat or new terminal does not create

@@ -1026,31 +1026,26 @@ The reasons:
 - RL-31: The command that owns a job does that job; the menu adds no second way.
 - RL-37: A menu that stays open across an update runs the old code, and its layout rules conflict with the new rules.
 - RL-38: A command that the menu starts sees what a plain terminal gives.
-- RL-41: The diagnostic command is the one health gate before a team starts.
-- RL-42: OpenRig writes files into the folder of a seat; in a repository they show in the Git status.
-- RL-43: The record stays correct when the checkout gets a new name.
-- RL-44: One space for each team prevents a new space for each open of a seat.
-- RL-46: OpenRig launches again only a seat whose terminal is gone.
 - RL-47: The land of a goal is the step of the owner.
 - RL-49: No command of the platform starts a role alone: the role command needs the login folder that the launcher of the server gives.
 - RL-50: A machine with no launcher cannot start a role, so the entry is not shown.
 
-**RL-30.** The platform MUST give one menu command that reaches each journal entry, project, session, role, team, machine part and account of the machine.
+**RL-30.** The platform MUST give one menu command that reaches each journal entry, project, session, role, machine part and account of the machine.
 <!-- id: SRS-RL-30 | sdd: SDD-14.12, SDD-14.42 -->
 
 - Actor: The owner at a terminal.
-- Behavior: The home screen of `ai` shows one entry for each set, in this sequence: the journal, the projects, the recent sessions, the roles and teams, the machine, and the accounts and setup. The journal entry opens write, inbox and search. The project list holds the entry for a new project, and the machine list holds the dashboard. A set that holds one entry shows that entry on the home screen, and an empty set shows no entry.
-- Behavior: The project of the current folder comes first where the folder is a project. The project menu shows the specification and loop entries only where the loop is on, and the role entry only for a registered project. The role entry and the team entry of the project menu are one set.
+- Behavior: The home screen of `ai` shows one entry for each set, in this sequence: the journal, the projects, the recent sessions, the roles, the machine, and the accounts and setup. The journal entry opens write, inbox and search. The project list holds the entry for a new project, and the machine list holds the dashboard. A set that holds one entry shows that entry on the home screen, and an empty set shows no entry.
+- Behavior: The project of the current folder comes first where the folder is a project. The project menu shows the specification and loop entries only where the loop is on, and the role entry only for a registered project.
 - Behavior: The recent sessions show the Claude Code, Codex and Pi sessions of the owner and of each agent, newest first. A row of an agent names the agent. The list does not show the threads of Codex subagents. A session that cannot resume opens as its readable text.
 - Verified by: Tests that give scripted answers to each menu and read the command that the entry starts, and a test that compares the full list of home entries.
 
 **RL-31.** When the owner opens an entry, the menu MUST give the terminal to its command and return when the command exits.
 <!-- id: SRS-RL-31 | sdd: SDD-14.12, SDD-14.14, SDD-14.17 -->
 
-- Behavior: Each entry starts a command of the same platform folder as the menu, or a program of the machine such as `tmux`, `herdr`, `git`, `code`, the role launcher `agent` or a command of the machine layer. The menu keeps no data of its own between two runs.
+- Behavior: Each entry starts a command of the same platform folder as the menu, or a program of the machine such as `tmux`, `git`, `code`, the role launcher `agent` or a command of the machine layer. The menu keeps no data of its own between two runs.
 - On failure: When a command fails or cannot start, its output stays on the screen until the owner presses a key.
-- Verified by: tests that read the exact command of the entries for clients, sessions, roles, teams, the loop, tasks, accounts and the machine layer.
-- Limits: The menu changes a file itself in one case: it writes the repository record of a team folder. It also sends the layout of a team space to herdr directly.
+- Verified by: tests that read the exact command of the entries for clients, sessions, roles, the loop, tasks, accounts and the machine layer.
+- Limits: The menu changes no file itself.
 
 **RL-32.** Each list of the menu MUST accept the arrow keys to move, Enter to open and Escape to go back.
 <!-- id: SRS-RL-32 | sdd: SDD-14.11 -->
@@ -1081,7 +1076,7 @@ The reasons:
 **RL-36.** Where the dry run variable is set, the menu MUST print each command and start none.
 <!-- id: SRS-RL-36 | sdd: SDD-14.12 -->
 
-- Behavior: The variable is `AI_MENU_DRY_RUN=1`. A line that starts with `RUN` holds the command, the folder and the added variables; a line that starts with `HERDR` holds a request to herdr.
+- Behavior: The variable is `AI_MENU_DRY_RUN=1`. A line that starts with `RUN` holds the command, the folder and the added variables.
 - Verified by: each test of the menu uses this mode and reads the lines.
 
 **RL-37.** When the active release differs from the release of the open menu, the menu MUST restart from the active release at the home screen.
@@ -1112,56 +1107,11 @@ The reasons:
 - On failure: When the folder exists, the menu says so and starts no command.
 - Verified by: tests of a new project with a client, with the editor and with an empty name.
 
-**RL-41.** If the diagnostic report shows a fault of OpenRig, the instruction files or the terminal server, then the menu MUST NOT start a team.
-<!-- id: SRS-RL-41 | sdd: SDD-14.15 -->
+**RL-47.** The menu MUST ask the owner for a confirmation before it lands a goal or deletes refs.
+<!-- id: SRS-RL-47 | sdd: SDD-14.17 -->
 
-- Behavior: The menu reads the JSON report of the diagnostic command before it starts a team. The states `ok` and `unavailable` pass; a report that cannot be read stops the start.
-- On failure: The menu names each part with its state and tells the owner to run `ai-env doctor`.
-- Verified by: no test today; the dry run of the tests gives a healthy report.
-
-**RL-42.** The menu MUST start the team of a project from a team folder outside the repository.
-<!-- id: SRS-RL-42 | sdd: SDD-14.15 -->
-
-- Behavior: The team has the name `engineer-<project>` and its folder is in the teams folder. Where the folder holds a team definition, the menu starts it; else the owner selects a shape and a runtime first.
-- Observable: The menu asks before the start and then runs `ol-workspace start` with the team folder and the team name.
-- Verified by: tests of a first start, of a start with a definition in the team folder and of a refused start.
-
-**RL-43.** Where a team folder records a repository, the menu MUST use that team for the project of that repository.
-<!-- id: SRS-RL-43 | sdd: SDD-14.15 -->
-
-- Behavior: At the first start the menu writes the repository name into the file `project` of the team folder. A team with no record matches the project by its name.
-- Verified by: a test that renames the checkout and finds the same team, and a test with a second repository.
-
-**RL-44.** The menu MUST show a team in one herdr space that holds the team dashboard and one tile for each running agent.
-<!-- id: SRS-RL-44 | sdd: SDD-14.16 -->
-
-- Behavior: The space has the name of the team and one tab. A complete space is used again with no change; a space that lacks the dashboard or a running agent is closed and built again, and the spaces that OpenRig made for the team are closed.
-- Verified by: tests of a new space, of a complete space and of a space that lacks an agent or has an older layout.
-- Limits: A space is only a view: a closed tile, tab or space stops no agent. A stopped seat gets no tile.
-
-**RL-45.** If herdr is not healthy or does not run, then the menu MUST attach the terminal to the session of the seat directly.
-<!-- id: SRS-RL-45 | sdd: SDD-14.15, SDD-14.16 -->
-
-- Behavior: Before it touches a space, the menu reads the diagnostic report for the herdr program, server, config and socket. Inside a `tmux` client it switches the client to the session; outside it attaches.
-- Verified by: a test where herdr gives no answer and the menu attaches to the session of the seat.
-
-**RL-46.** If an agent ended and left a bare shell in its seat, then the menu MUST show the seat as stopped.
-<!-- id: SRS-RL-46 | sdd: SDD-14.15 -->
-
-- Behavior: A seat is at a bare shell when the shell that the terminal server started is the only foreground process of its terminal. For a relaunch the menu closes that session, takes a snapshot of the team and launches the seat again.
-- Verified by: a test with a seat at a bare shell and a test with an agent that runs below a wrapper script.
-
-**RL-47.** The menu MUST ask the owner for a confirmation before it stops a team, lands a goal or deletes refs.
-<!-- id: SRS-RL-47 | sdd: SDD-14.15, SDD-14.17 -->
-
-- Behavior: The menu also asks before the start of a team and before the relaunch of a seat. Each answer that is not `y` or `yes` changes nothing.
-- Verified by: tests that answer `n` and `y` to the land question and `y` to the relaunch question and the stop question.
-
-**RL-48.** If the team of a project does not run, then the menu MUST NOT dispatch tasks as seats.
-<!-- id: SRS-RL-48 | sdd: SDD-14.17 -->
-
-- Behavior: The menu tells the owner to start the team first. With a team that runs, it asks for the number of workers (default 3) and refuses a value that is not a number of 1 or more.
-- Verified by: a test with no team, with the default number, with the number 4 and with a word.
+- Behavior: Each answer that is not `y` or `yes` changes nothing.
+- Verified by: tests that answer `n` and `y` to the land question and to the drop question.
 
 **RL-49.** When the owner opens a role entry, the menu MUST start the role through the launcher of the server.
 <!-- id: SRS-RL-49 | sdd: SDD-14.14 -->
@@ -1173,7 +1123,7 @@ The reasons:
 **RL-50.** Where the launcher of the server is not on the command path, the menu MUST NOT show a role entry.
 <!-- id: SRS-RL-50 | sdd: SDD-14.14 -->
 
-- Behavior: The rule holds for the role entries of the set of roles and teams and for the role entry of the project menu.
+- Behavior: The rule holds for the role entries of the set of roles and for the role entry of the project menu.
 - Verified by: a test of the home screen and of the project menu with the launcher and with no launcher.
 
 **RL-51.** Where the command of a machine entry is not on the command path, the menu MUST NOT show that entry.
