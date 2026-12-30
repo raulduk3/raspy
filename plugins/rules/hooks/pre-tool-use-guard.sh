@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# <!-- spec-names: keep-file -->
 # Claude Code PreToolUse hook for the tools that run a shell command (the Bash tool, and the terminal tool
 # of the desktop application, mcp__terminal__run_in_terminal): refuse the commands an agent must never run.
 #
@@ -54,7 +53,7 @@ if [ -f "$tiers_py" ]; then
 fi
 professional=0
 [ "$tier" = 3 ] && professional=1
-# Where the project record turns the Git rules off, the rules of a professional repository do not apply (SDD-PJ-04).
+# Where the project record turns the Git rules off, the rules of a professional repository do not apply.
 case ",${found_off:-}," in *,git,*) professional=0 ;; esac
 
 refuse() {
@@ -83,18 +82,6 @@ case "$guard_status" in
   2) refuse "$guard_reason" ;;
   *) refuse "the git rule helper could not run, so this command is refused" ;;
 esac
-
-# A controlled specification: no shell write to a file of the system requirements or of the two documents, under the
-# old names (SDD, TDD) or the new names (SRS, SDD) of the tree (SDD-SW-12).
-# The helper is a file of the plugin spec: RASPY_HOME, or the raspy tree that holds this plugin.
-# Where the plugin spec is not installed, this rule does not run.
-spec_guard="${RASPY_HOME:-$guard_dir/../../..}/plugins/spec/hooks/spec_guard.py"
-if [ -f "$spec_guard" ]; then
-  spec_status=0
-  spec_reason="$(printf '%s' "$input" | python3 -I "$spec_guard" 2>/dev/null)" || spec_status=$?
-  # The reason has the prefix of the guard.
-  [ "$spec_status" -eq 2 ] && refuse "${spec_reason#raspy guard: }"
-fi
 
 desktop_pattern=""
 if [ -n "${HOME:-}" ]; then
