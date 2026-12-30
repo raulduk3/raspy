@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 HOME = Path(os.environ.get('RASPY_HOME') or ROOT.parents[1])
 SKILLS = ROOT / 'skills'
 NAMES = ('architect arena automate-me benchmark-checklist blast-radius bro correct figure-it-out formal-verification-skill '
-         'how in-your-own-words interrogate ketchup method-help models no-comments no-prose perfect-docs principles raspy recall '
+         'how interrogate ketchup method-help models no-comments no-prose perfect-docs principles raspy recall '
          'reflect reframe sharpen show-me-your-work statechart swarm tdd teach technical-writing typescript-best-practices unslop '
          'verification-skill why').split()
 # The model starts these two when they fit (decision of the owner, 2026-12-13). A person starts each other skill.
@@ -20,7 +20,7 @@ PLAYBOOKS = ('authoring-a-skill autonomous-run bug-fix eval feature hillclimb in
              'orchestrate pause-safely perf-issue prototype refactoring runtime-forensics session-pickup trace-forensics '
              'visual-parity').split()
 # Skills of other plugins and of the clients that a method skill can name.
-OTHER = {'implement', 'intake', 'distill', 'spec-lint', 'grill', 'calc', 'new-repo', 'adopt-repo', 'development-workspace',
+OTHER = {'implement', 'intake', 'spec-lint', 'calc', 'new-repo', 'adopt-repo', 'development-workspace',
          'simplify', 'run', 'skill-creator'}
 # Terms of the platform that the two sources were written for, and names that this plugin no longer has.
 FOREIGN = [r'cursor', r'bugbot', r'poteto', r'pstack', r'\bAskQuestion\b', r'comment sicko', r'deslop',
@@ -44,7 +44,7 @@ def front(path):
 
 class MethodSkills(unittest.TestCase):
     def test_the_skill_folders_are_the_list_and_each_keeps_its_name_and_its_flag(self):
-        self.assertEqual(len(NAMES), 34)
+        self.assertEqual(len(NAMES), 33)
         self.assertEqual(sorted(NAMES), sorted(path.name for path in SKILLS.iterdir()))
         for name in NAMES:
             with self.subTest(skill=name):

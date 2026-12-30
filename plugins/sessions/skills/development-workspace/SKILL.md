@@ -29,7 +29,7 @@ general orientation; this skill handles project attachment and continuity.
    An assigned engineering worker uses the relevant portion of its supplied
    workflow without assuming the identity of the engineering role. Independent work follows repository
    instructions and `/raspy`, the engineering front door of the platform; do not load
-   the framework of the engineering role automatically. `new-repo` starts a project; `distill`/`intake` turn a goal
+   the framework of the engineering role automatically. `new-repo` starts a project; `intake` turns a goal
    or source into decisions, specification and tasks; `implement` applies only when operating
    the development loop. A local repository (`tracker=files` on its `repos.conf` line) keeps its
    tasks in `docs/tasks/` and merges on this machine; only the others use GitHub.

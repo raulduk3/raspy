@@ -12,9 +12,7 @@ The tool needs Python 3 and Git. It uses no package outside the standard library
 | `hooks/spec_guard.py` | A hook before each edit and each shell command. Where the control is on for a project, it refuses a direct edit of a specification file and names the command to use. |
 | `hooks/git/pre-commit` | A Git hook that refuses specification content that no command recorded. Use it with `core.hooksPath`, or call `raspy-spec staged` from the hook that the repository has. |
 | `skills/intake` | Turn a goal, notes or a transcript into specification changes and tasks. |
-| `skills/distill` | Turn a raw record into ranked candidate requirements for a person to read. |
 | `skills/spec-lint` | Check a specification against its conventions before a change merges. |
-| `skills/grill` | Interview the owner about a plan until no open decision remains, then hand the result to `intake`. |
 
 ## Commands
 

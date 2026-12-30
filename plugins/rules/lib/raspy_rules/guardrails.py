@@ -147,7 +147,7 @@ def wanted_skills(release, role=None):
     folders = sorted((release / 'skills').iterdir()) if release is not None and (release / 'skills').is_dir() else []
     # The roles are roles of the owner's own account: `claude --agent engineer` needs the skill that its role file names.
     folders += sorted((release / 'agents').glob('*/skills/*')) if release is not None else []
-    # The skills of the installed raspy plugins (the engineering method is the plugin method; intake, distill and
+    # The skills of the installed raspy plugins (the engineering method is the plugin method; intake and
     # spec-lint are skills of the plugin spec). A skill of the release wins over a plugin skill of the same name.
     folders = sorted(raspy_home().glob('plugins/*/skills/*')) + folders
     every = {folder.name: folder for folder in folders if (folder / 'SKILL.md').is_file()}

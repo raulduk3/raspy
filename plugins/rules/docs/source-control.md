@@ -45,7 +45,7 @@ Two fields on a `repos.conf` line set how agents change the specification:
 - `decisions=open`: the repository keeps decision records, and intake drafts them. Set it only for a repository whose own rules need the records.
 - A path that no line names has `decisions=open`: the platform sets no rule for the decision files of a repository that it does not know.
 
-The `intake`, `distill`, `spec-lint` and `implement` skills read both fields. The repository's `AGENTS.md` gives its own steps and checks; the platform does not copy them.
+The `intake`, `spec-lint` and `implement` skills read both fields. The repository's `AGENTS.md` gives its own steps and checks; the platform does not copy them.
 
 ## Incoming candidates
 
@@ -66,7 +66,7 @@ Intake reads a candidate by its ID from that file and removes it when it promote
 | Pi | Partial guard. Reads and writes. |
 | Antigravity (the app, the editor and the command `agy`) | Partial guard. Reads and writes. |
 | Zed | Remote editor. Writes go through Claude Code or Codex over ACP. The built-in agent reads only. See `docs/zed.md`. |
-| ChatGPT chat | Text only. Use it for `distill` and `intake` text. It has no checkout. |
+| ChatGPT chat | Text only. Use it for `intake` text. It has no checkout. |
 | Codex cloud, Claude Code web | Workers on tier 2 and tier 3 GitHub repositories only. Fold takes the result by commit ID. |
 
 ## Three layers of enforcement

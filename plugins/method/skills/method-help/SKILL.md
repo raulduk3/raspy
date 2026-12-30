@@ -33,7 +33,7 @@ Read the file before you quote it. The file is right when it disagrees with this
 
 ## Word the prompt
 
-A good prompt for `/raspy` has a goal, the material to start from, and a check that can pass or fail. It names what the owner decides and what the agent decides. It does not give the steps: the playbook has them. The skill `sharpen` makes a task deeper, the skill `reframe` gives the expert words, and the skill `grill` settles open decisions before a plan.
+A good prompt for `/raspy` has a goal, the material to start from, and a check that can pass or fail. It names what the owner decides and what the agent decides. It does not give the steps: the playbook has them. The skill `sharpen` makes a task deeper, the skill `reframe` gives the expert words, and the skill `intake` settles open decisions before a plan.
 
 ## Reply
 

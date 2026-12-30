@@ -16,7 +16,7 @@ PLUGINS = ROOT.parent
 OUTSIDE = {
     # Skills and commands of a client.
     'loop', 'simplify', 'run', 'code-review', 'security-review', 'skill-creator',
-    # Skills of a different author that the skill `grill` names as its source.
+    # Skills of a different author that the skill `intake` names as its source.
     'grilling', 'grill-with-docs', 'to-questionnaire',
 }
 # A text of the form `/name` with one of these names is a folder of the system, not a skill.

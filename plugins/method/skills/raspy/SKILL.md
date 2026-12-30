@@ -10,7 +10,19 @@ reminder: New task? Playbook match or rigor needed -> apply /raspy. Casual turn 
 
 # Raspy mode
 
-Route first. A goal or notes go to the skill `intake` (the skill `grill` first for open decisions). Many ready tasks go to the skill `implement`. One change that needs rigor stays here.
+The owner types `/raspy` and a goal, and names no skill. You choose each skill from this file.
+
+## The steps
+
+Take a goal through these steps. Say in one line which step is active. An issue is a task file or a GitHub issue.
+
+1. **Intake.** The skill `intake` asks the open decisions, then writes the issues.
+2. **Choose.** List the open issues. The owner says which to implement.
+3. **Implement.** Many issues: the skill `implement`, one worker for each issue. One change: the playbook that fits.
+4. **Review.** Review the full diff of the branch (the skill `interrogate` for a large or contested change). Run the check one time.
+5. **Land.** The skill `land` shows what lands and gets the yes of the owner.
+
+A question or a small change skips these steps.
 
 Each number that the reply states comes from `raspy-calc` (the skill `calc`).
 
@@ -29,7 +41,6 @@ Triggers:
 - Any code: name the data shape first. Choose its structure with the principle **Model the Domain**.
 - Code that crosses a function boundary: the skill `architect`, before the implementation.
 - Parallel fan-out: the skill `swarm` for coverage matrices, races, gauntlets and exploration partitions; the skill `arena` for design or code bakeoffs.
-- A contested design: the skill `interrogate`, before the work is ready to land.
 - Nontrivial work of many steps: write the throughput checkpoint (playbook `feature`, step 3).
 - Any prose, the reply included: the skill `unslop` and "Writing the reply". Prose for agents also follows the playbook `authoring-a-skill`.
 - Docs, RFCs, readmes, pull request descriptions or commit messages: the skill `technical-writing`; a set of documents: `perfect-docs`.
@@ -113,21 +124,19 @@ Keep a comment only for a "why" that the code cannot show. A test script gets no
 2. Open a todo list. Copy the steps of the playbook into it word for word, before the todo items of the task.
 3. Keep a step that you do not do in the list, with one line: `skip: <reason>`.
 
-Use the skill `figure-it-out` when no playbook fits, and for a large or cross-cutting effort or work that the owner will trust later, even when a narrow playbook fits. A standing program (many days, many tasks, one coordinator) goes to the playbook `orchestrate`.
-
-Fold, land, push, merge and watching a pull request belong to the skill `implement` and the owner.
+Use the skill `figure-it-out` when no playbook fits, and for a large or cross-cutting effort or work that the owner will trust later, even when a narrow playbook fits.
 
 ## Other skills
 
-When a request fits a line here and no playbook, read that skill and follow it. The owner does not have to know its name.
+When a request fits a line here and no playbook, read that skill and follow it.
 
-- Explain: `teach` (a body of work), `bro` (the last message in plain words), `ketchup` (what changed), `method-help` (the method).
-- Shape the request: `sharpen` (deeper), `reframe` (the expert words), `in-your-own-words` (restate the goal).
-- Risk and proof: `blast-radius` (what a change can break), `verification-skill` (prove that an application works), `formal-verification-skill` (a race or an invariant), `statechart` (a TLA+ model or a Lean 4 proof).
-- Memory: `recall` (earlier sessions), `correct` (a repeated mistake), `no-prose` (a check in place of instruction text), `automate-me` (repeated work).
+- Explain: `teach` (a body of work), `why` (why code has its shape), `bro` (the last message in plain words), `ketchup` (what changed), `method-help` (the method).
+- Shape the request: `sharpen` (deeper), `reframe` (the expert words).
+- Risk and proof: `blast-radius` (what a change can break), `tdd` (a bug with a low-cost test), `benchmark-checklist` (a performance number), `verification-skill` (prove that an application works), `formal-verification-skill` (a race or an invariant), `statechart` (a TLA+ model or a Lean 4 proof).
+- Memory: `recall` (earlier sessions), `reflect` (the lessons of this session), `correct` (a repeated mistake), `no-prose` (a check in place of instruction text), `automate-me` (repeated work).
 - TypeScript: `typescript-best-practices`.
-- Specification: `distill` (a raw record), `spec-lint` (check the text).
-- Projects: `new-repo`, `adopt-repo` (an existing repository), `development-workspace` (join existing work), `land` (a goal).
+- Specification: `spec-lint` (check the text).
+- Projects: `new-repo`, `adopt-repo` (an existing repository), `development-workspace` (join existing work).
 
 ## The playbooks
 

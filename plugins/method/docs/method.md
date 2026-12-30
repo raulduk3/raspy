@@ -1,6 +1,6 @@
 # The method of raspy
 
-The plugin `method` holds the engineering method of the platform: 34 skills. `/raspy` is the front door
+The plugin `method` holds the engineering method of the platform: 33 skills. `/raspy` is the front door
 for one engineering change that needs rigor. Its playbooks, the principles and the other skills are the
 same for each client, each agent and each seat. The skills are adapted from pstack by Lauren Tan and from
 the skills of Matt Pocock (both MIT, see `NOTICE`) and are written for this platform.
@@ -25,13 +25,12 @@ worker has no person: its brief names the playbook file to read (`raspy-implemen
 
 | Work | Skill |
 | --- | --- |
-| A plan with open decisions | `grill`, then `intake` |
-| A goal, notes, a transcript, a specification change | `intake` (`distill` first for a raw record; `spec-lint` checks) |
+| A goal, notes, a transcript, a plan with open decisions, a specification change | `intake` (it asks the open decisions first; `spec-lint` checks) |
 | Many ready tasks on one goal | `implement` (`raspy-calc tasks` gives the rounds) |
 | One change that needs rigor: a feature, a bug, a refactoring, a review | `/raspy` |
 | A number in an answer | `calc` (`raspy-calc`); a measured number: `benchmark-checklist` |
 | No clear skill | `/raspy`: it has a route to each skill |
-| A question about the method; a task to make deeper; the expert words for it | `method-help`; `sharpen`; `reframe` (`in-your-own-words` restates the goal) |
+| A question about the method; a task to make deeper; the expert words for it | `method-help`; `sharpen`; `reframe` |
 | What changed since the last message of the owner | `ketchup` |
 | A mistake that agents repeat; instruction text that a check can replace | `correct`; `no-prose` |
 | A race, an invariant or a state machine that tests do not reach | `formal-verification-skill`, then `statechart` for a TLA+ model or a Lean 4 proof |
