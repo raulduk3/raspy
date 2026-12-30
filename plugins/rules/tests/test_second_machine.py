@@ -1,4 +1,4 @@
-"""A home on a machine that is not the server (SRS-SK-10, SRS-SK-51): `ai-guardrails install --release none` equips it
+"""A home on a machine that is not the server: `ai-guardrails install --release none` equips it
 from the install of raspy alone, with the values of the owner from a folder that --values names. Where no managed
 settings hold the hooks of the plugin rules, the hooks go into the settings of the user with RASPY_HOOKS=settings."""
 import json

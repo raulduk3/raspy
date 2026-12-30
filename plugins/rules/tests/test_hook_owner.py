@@ -1,4 +1,4 @@
-"""One hook owner on each machine (SRS-SK-50): the hooks of a plugin stop where the settings own the hooks.
+"""One hook owner on each machine: the hooks of a plugin stop where the settings own the hooks.
 
 Claude Code runs a hook of a settings file and the same hook of a plugin two times. A machine whose settings hold the
 hooks of raspy sets RASPY_HOOKS=settings in their `env` part; each hook of a plugin then exits with 0 and does nothing.

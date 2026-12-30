@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The exact calculator: evaluate, solve, verify, receipt, gate, the plan of tasks and the MCP server. See lib/raspy_calc/cli.py."""
+"""The exact calculator: evaluate, solve, verify, receipt, gate and the MCP server. See lib/raspy_calc/cli.py."""
 import sys
 from pathlib import Path
 

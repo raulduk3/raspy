@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Global git pre-push hook (core.hooksPath), for every local interface: Claude Code, Codex, Pi,
-# Zed and a plain terminal. SRS-SC-11, SRS-SC-14.
+# Zed and a plain terminal.
 #
 # Refuses, by the tier of the repository (lib/raspy_rules/tiers.py):
 #   - a force update of any ref (the old value is not an ancestor of the new value);
@@ -35,7 +35,7 @@ if [ -f "$tiers_py" ]; then
   top="$(env -u GIT_DIR -u GIT_WORK_TREE git rev-parse --show-toplevel 2>/dev/null || pwd)"
   found="$(env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE python3 -I "$tiers_py" --field tier "$top" 2>/dev/null || true)"
   case "$found" in 0|1|2|3|4) tier="$found" ;; esac
-  # Where the project record turns the Git rules off, this hook applies no rule (SRS-PJ-04).
+  # Where the registry line turns the Git rules off, this hook applies no rule.
   off="$(env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE python3 -I "$tiers_py" --field off "$top" 2>/dev/null || true)"
   case ",$off," in *,git,*) chain 0 "$@" ;; esac
 fi

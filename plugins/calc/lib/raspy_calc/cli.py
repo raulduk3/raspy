@@ -1,7 +1,7 @@
 """The command raspy-calc. Exit codes: 0 good, 1 a failed check, 2 a refusal or bad input."""
 import argparse, json, re, sys
 from pathlib import Path
-from . import VERSION, api, core, mcp, receipts, tasks
+from . import VERSION, api, core, mcp, receipts
 
 CITE = re.compile(r"\[calc:([^\]\s]{0,64})\]")
 
@@ -105,19 +105,6 @@ def cmd_gate(a):
         for b in bad: print(f"bad: {b['id']}: {b['state']}")
     return 1 if bad else 0
 
-def cmd_tasks(a):
-    wide = tuple(p.strip().rstrip("/") for p in (a.wide or "").split(",") if p.strip())
-    try:
-        found, closed = tasks.read(a.path, a.ref)
-        result = tasks.plan(found, closed, a.slots, tasks.solver(api), drafts=a.drafts, wide=wide, name=Path(a.path).resolve().name)
-    except tasks.Refused as x:
-        if a.json: print(json.dumps(refusal(a, "refused", str(x)), indent=1))
-        else: print(f"raspy-calc: {x}. {api.WITHHOLD}", file=sys.stderr)
-        return 2
-    if a.json: print(json.dumps(dict(ok=True, **result), indent=1))
-    else: print(tasks.text(result, found))
-    return 0
-
 def parser():
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--json", action="store_true", default=argparse.SUPPRESS, help="print JSON")
@@ -134,10 +121,6 @@ def parser():
     s.add_argument("id", metavar="ID"); s.add_argument("--task", default="cli", help="the task id in the receipt"); s.set_defaults(run=cmd_verify)
     s = sub.add_parser("receipt", parents=[common], help="print one receipt and its state"); s.add_argument("id", metavar="ID"); s.set_defaults(run=cmd_receipt)
     s = sub.add_parser("gate", parents=[common], help="check each citation [calc:<id>] in a text file (- reads standard input)"); s.add_argument("file", metavar="FILE"); s.set_defaults(run=cmd_gate)
-    s = sub.add_parser("tasks", parents=[common], help="plan the ready tasks of a repository as rounds of work that can run at the same time")
-    s.add_argument("path", metavar="PATH", help="the checkout of the repository"); s.add_argument("--ref", default="HEAD", help="the Git ref that holds docs/tasks/ (default HEAD)")
-    s.add_argument("--slots", type=int, default=2, help="the most tasks in one round (default 2)"); s.add_argument("--drafts", action="store_true", help="plan the draft tasks also")
-    s.add_argument("--wide", help="scope paths that do not make two tasks clash, with commas"); s.set_defaults(run=cmd_tasks)
     s = sub.add_parser("mcp", help="the MCP server on standard input and output"); s.set_defaults(run=lambda a: mcp.serve())
     return p
 

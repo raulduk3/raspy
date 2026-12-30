@@ -51,4 +51,3 @@ The MCP tools take JSON. For `evaluate`:
 
 Before you send a text, run `raspy-calc gate FILE`. It checks each citation.
 
-For the sequence of the ready tasks of a repository, run `raspy-calc tasks PATH --slots N`. It gives the rounds of work and the receipts.

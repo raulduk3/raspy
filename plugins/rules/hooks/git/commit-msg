@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Global git commit-msg hook (core.hooksPath), for every local interface. SRS-SC-11.
+# Global git commit-msg hook (core.hooksPath), for every local interface.
 #
 # At tier 3 (lib/raspy_rules/tiers.py) it refuses a commit message with AI attribution: a
 # Co-authored-by line that names anthropic, openai, claude, codex, copilot or noreply@, and a
@@ -24,7 +24,7 @@ if [ -f "$tiers_py" ]; then
   top="$(env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE git rev-parse --show-toplevel 2>/dev/null || pwd)"
   found="$(env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE python3 -I "$tiers_py" --field tier "$top" 2>/dev/null || true)"
   case "$found" in 0|1|2|3|4) tier="$found" ;; esac
-  # Where the project record turns the Git rules off, this hook applies no rule (SRS-PJ-04).
+  # Where the registry line turns the Git rules off, this hook applies no rule.
   off="$(env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE python3 -I "$tiers_py" --field off "$top" 2>/dev/null || true)"
   case ",$off," in *,git,*) chain "$@" ;; esac
 fi

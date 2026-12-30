@@ -276,7 +276,7 @@ class Context:
         return self.tiers[key]
 
     def git_off(self, directory):
-        """True when the project record turns the Git rules off for the repository at DIRECTORY (SRS-PJ-04)."""
+        """True when the registry line turns the Git rules off for the repository at DIRECTORY."""
         key = str(directory)
         if key not in self.offs:
             value = run([sys.executable, '-I', str(TIERS), '--field', 'off', key]) if TIERS.is_file() else None

@@ -1,4 +1,4 @@
-"""Each name in a skill file of a plugin leads to a thing that exists (SRS-SK-53).
+"""Each name in a skill file of a plugin leads to a thing that exists.
 
 A skill text becomes old with no failure when a plugin, a command or a file gets a new name. No command holds this
 rule: this test is the check. It reads each Markdown file below the `skills` folder of each plugin and fails for a

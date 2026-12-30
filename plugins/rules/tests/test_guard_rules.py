@@ -66,7 +66,7 @@ class GuardFixture(unittest.TestCase):
 
 
 class GuardTerminalTool(GuardFixture):
-    """The terminal tool of the desktop application runs a command line as the Bash tool does (SRS-GD-08)."""
+    """The terminal tool of the desktop application runs a command line as the Bash tool does."""
     TOOLS = 'Bash|mcp__terminal__run_in_terminal'
 
     def terminal(self, command, own, session):

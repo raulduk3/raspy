@@ -5,9 +5,9 @@ Two callers use this file.
 
   1. hooks/guard_git.py imports it for two shell rules. The rules get command words, not raw text,
      so quoted text and a search pattern never match.
-       rule_delete   `rm` of a refused folder (docs/spec/SRS.md, GD-39)
-       rule_add      `git add` of a file with a secret name (GD-40)
-  2. Claude Code runs it as a PreToolUse hook of the edit tools (GD-41):
+       rule_delete   `rm` of a refused folder (docs/spec/SRS.md)
+       rule_add      `git add` of a file with a secret name
+  2. Claude Code runs it as a PreToolUse hook of the edit tools:
 
        guard_files.py < hook input
 

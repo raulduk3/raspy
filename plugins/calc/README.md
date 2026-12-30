@@ -18,7 +18,6 @@ The required code needs Python 3 and uses no package outside the standard librar
 | `lib/raspy_calc/highs.py` | The HiGHS backend of `solve`. It runs only when Python can import scipy. |
 | `lib/raspy_calc/receipts.py` | The receipt store and the HMAC signature. |
 | `lib/raspy_calc/api.py` | The three tools and the exact check of a solution. |
-| `lib/raspy_calc/tasks.py` | The plan of the ready tasks of a repository as rounds of work. |
 | `lib/raspy_calc/cli.py`, `mcp.py` | The command and the MCP server. |
 
 ## Commands
@@ -30,7 +29,6 @@ The required code needs Python 3 and uses no package outside the standard librar
 | `raspy-calc verify ID` | Confirms the signature of the receipt `ID` and repeats its calculation from the stored input. A file name or `-` gives a JSON request with a model and a solution. |
 | `raspy-calc receipt ID` | Prints one receipt and its state: `valid`, `missing`, `forged`, `stale` or `mismatched`. |
 | `raspy-calc gate FILE` | Finds each citation `[calc:<id>]` in a text file and checks each receipt and its signature. It prints the count of citations and each bad id. |
-| `raspy-calc tasks PATH` | Plans the ready tasks of the repository at `PATH` as rounds of work. See "The plan of tasks". |
 | `raspy-calc mcp` | The MCP server on standard input and output. |
 
 `--json` gives JSON output. The exit code is 0 for a good result, 1 for a failed check, and 2 for a refusal or bad input.
@@ -106,43 +104,6 @@ The exact backend is a depth-first branch and bound with bound propagation. It i
 HiGHS can also give `unbounded`, `ambiguous` and `tool_failure`. A time limit is the only cause of a different result for the same model: give `limits.seconds` only when the time is more important.
 
 After each solve with a solution, the tool makes the exact check: each bound, each integer value, each constraint and the objective value, with fractions. The result of the check is in the receipt (`result.check`).
-
-## The plan of tasks
-
-`raspy-calc tasks PATH` reads the task files of a repository and gives the rounds of work. The tasks of one round can run at the same time. The command is the first use of the solver for the tasks of the plugin `implement`, and it needs that plugin beside it: it starts the task reader of `implement`.
-
-The data come from the task files only: the state, the scope and the dependencies of each task. The command estimates no time and no cost.
-
-| Rule | In the integer program |
-| --- | --- |
-| A task runs one time. | The sum of its variables is 1. The variable `x_<task>_<round>` is 1 when the task runs in that round. |
-| A task runs after each task that it depends on. | The round of the task is 1 or more above the round of that task. |
-| Two tasks with scopes that overlap do not run together. A task with no scope runs alone. | In each round, the sum of the variables of such tasks is 1 or less. This is the scope rule of the goal forge. |
-| A round has a limit of tasks. | In each round, the sum of all variables is `--slots` or less. |
-
-| Parameter | Meaning |
-| --- | --- |
-| `PATH` | The checkout of the repository. |
-| `--ref REF` | The Git ref that holds `docs/tasks/`. The default is `HEAD`. |
-| `--slots N` | The most tasks in one round. The default is 2. Use the count of workers of the project. |
-| `--drafts` | Plan the draft tasks also. Without it a draft waits, and each task that depends on a draft waits. |
-| `--wide PATHS` | Scope paths that do not make two tasks clash, with commas. |
-| `--json` | Print the plan as JSON. |
-
-The command first calculates three lower bounds for the count of rounds: the longest chain of dependencies, the count of tasks divided by the slots, and the largest group of tasks that share a scope path. Then it asks the solver, for each count from the largest bound up, if a plan is possible. The first count with a plan is the smallest count when it is equal to a bound, or when the solver proved each smaller count infeasible. A second program then moves the tasks to the earliest rounds. Each program has a node limit and no time limit, so the same task files give the same plan.
-
-```
-raspy-calc tasks . --slots 2
-4 tasks in 3 rounds with 2 slots [calc:s-5e70000ae02ae4d7].
-This is the smallest count of rounds: each smaller count has no plan [calc:s-094184cec7d768c0].
-The tasks start as early as possible [calc:s-80942842c259ceba].
-Round 1:
-  #1  Add the parser
-  #2  Add the store
-...
-```
-
-The plan says "as early as possible" only when the solver finished that search. When the solver stops at its node limit, the plan says so, and the plan is then valid but not proven best. The command does not read the tasks that are in work, and it starts no worker. `raspy-forge ready` of the plugin `implement` gives the tasks that are free now.
 
 ## Receipts
 

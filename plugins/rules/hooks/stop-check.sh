@@ -33,7 +33,7 @@ if [ -n "$common" ] && [ -e "$common/raspy/orchestrated" ]; then
   echo 'raspy: orchestrated tree; the orchestrator runs the check'
   exit 0
 fi
-# Where the project record turns the full check off, a stop runs no check (SRS-PJ-04).
+# Where the registry line turns the full check off, a stop runs no check.
 if [ -f "$here/../lib/raspy_rules/tiers.py" ]; then
   off="$(python3 -I "$here/../lib/raspy_rules/tiers.py" --field off "$root" 2>/dev/null || true)"
   case ",$off," in *,check,*) echo 'raspy: the full check is off for this project'; exit 0 ;; esac

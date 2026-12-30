@@ -51,7 +51,7 @@ if [ -f "$tiers_py" ]; then
 fi
 professional=0
 [ "$tier" = 3 ] && professional=1
-# Where the project record turns the Git rules off, the rules of a professional repository do not apply.
+# Where the registry line turns the Git rules off, the rules of a professional repository do not apply.
 case ",${found_off:-}," in *,git,*) professional=0 ;; esac
 
 refuse() {
