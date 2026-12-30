@@ -7,7 +7,7 @@ Skills and small tools for work with coding agents (Claude Code, Codex, Pi and A
 | Plugin | What it does |
 | --- | --- |
 | [`method`](plugins/method) | Nine skills: `raspy`, `intake`, `blast-radius`, `why`, `teach`, `swarm`, `bro`, `unslop` and `typescript-best-practices`. |
-| [`spec`](plugins/spec) | A specification tree for a project: requirements, design, code and tests in one chain, with a check (`raspy-spec`) and controlled write commands. |
+| [`spec`](plugins/spec) | A specification tree for a project: requirements, design, code and tests in one chain, and a check (`raspy-spec`) that finds where they differ. |
 | [`implement`](plugins/implement) | The skill `implement` builds the issues of one goal with subagents on one integration branch. The skill `new-repo` makes a repository from templates. |
 | [`rules`](plugins/rules) | The rules of each agent session: a source control tier for each repository, a guard for shell commands and secret files, Git hooks, a check at a stop, and the session entry `develop`. |
 | [`sessions`](plugins/sessions) | One title format for the sessions of Claude Code, Codex and Pi, and the account commands. |

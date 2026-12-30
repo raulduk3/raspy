@@ -130,14 +130,14 @@ One module, `lib/raspy_spec/spectree.py`, holds the compiler. `bin/raspy-spec` o
 - With `--proved` it also prints the rows of `not_proved` (each SRS item whose status is not `proved` and whose trace comment has no gap) and exits with 1 when one exists.
 - `test` runs `run_tests`, or `keep_results` with `--junit`.
 - `form` prints each break of the item form (SDD-2.1).
-- `main` gives each other command to the module of the write commands (chapter 3), and `export` to `specexport.py`.
+- `main` gives `export` to `specexport.py`.
 - The module imports only the standard library.
 - `bin/raspy-spec` gives the verb `migrate` to `specmigrate` (SDD-1.13) before `main` runs.
 
 #### SDD-1.11 The copy of the tool
 <!-- id: SDD-1.11 | implements: ST-18, PJ-02 | code: lib/raspy_spec/specexport.py#neutral, lib/raspy_spec/specexport.py#main, lib/raspy_spec/spectree.py#native_config, lib/raspy_spec/specexport.py#SOURCES | tests: tests/test_spec_tree.py -->
 
-- `specexport.main` writes a folder: the command file with the given name (default `spec-tree`), a module folder with `spectree.py`, `specwrite.py` and `specnames.py` (`SOURCES`), and `MANIFEST.json` with the commit of the source and the SHA-256 of each file.
+- `specexport.main` writes a folder: the command file with the given name (default `spec-tree`), a module folder with `spectree.py` and `specnames.py` (`SOURCES`), and `MANIFEST.json` with the commit of the source and the SHA-256 of each file.
 - `neutral` takes the part between the two export marks out of the source (the `export` command itself) and replaces the name of the schema, the prefix of the environment variables, the name of the platform in each folder and the name of the command and of the package.
 - `FORBIDDEN` lists the names of the platform; the export looks for them in each file of the copy and in the given name, and writes nothing when one is left.
 - `spectree.SCHEMAS` accepts the neutral schema name beside the name of the platform, so that the platform reads the config that a copy reads.
@@ -152,7 +152,7 @@ One module, `lib/raspy_spec/spectree.py`, holds the compiler. `bin/raspy-spec` o
 - `kind` gives the level of an identifier: with a vocabulary, its prefix decides; with none, the shape rule decides, so a cite in an old commit has one meaning.
 - `to_new` and `rewrite_ids` change identifiers to the new names in one pass.
 - `tree_vocabulary` in the compiler reads the paths of the compiled revision with `revision_paths` (`git ls-tree` for a ref, `git ls-files` for a checkout) and sets the default places of the layout.
-- `record_fields` and `repo_fields` give the fields of a record from its schema; `load_config` always gives the settings in one internal form, so that `specwrite` reads one set of keys.
+- `record_fields` and `repo_fields` give the fields of a record from its schema; `load_config` always gives the settings in one internal form, so that each reader has one set of keys.
 - `projectrecord` writes schema `@2` for a tree with the new names and keeps the schema of a record that exists.
 
 ## 2. Specification standard
@@ -208,137 +208,35 @@ The checks of area SP are functions of the same module, `lib/raspy_spec/spectree
 | SP-24 | The item names no code or no test, and it has no gap. |
 | SP-25 | A line has more than `LINE_WORDS` (60) words. |
 
-## 3. Specification writes
+## 3. The project record and the settings
 
-A second module, `lib/raspy_spec/specwrite.py`, holds the commands that explain and change a specification. `spectree.main` gives it each of its command names. It uses the tree that the compiler builds: the items, their line spans and their links. It works on the checkout of the folder where the command runs, so a session in a worktree changes its own worktree.
-
-#### SDD-3.1 Find and why
-
-<!-- id: SDD-3.1 | implements: SW-14, SW-15 | code: lib/raspy_spec/specwrite.py#find, lib/raspy_spec/specwrite.py#why, lib/raspy_spec/specwrite.py#by_terms, lib/raspy_spec/specwrite.py#catalogue | tests: tests/test_spec_write.py -->
-
-- `catalogue` lists each system requirement, SRS item and SDD item in the order of the documents.
-- `by_terms` takes the words of four letters or more of a text, drops common words, and gives each item the sum of a weight for each shared word; a word that few items hold has a higher weight.
-- `find` prints the best 25 in the order of the documents.
-- `why` takes an identifier or a path.
-- For an item it prints the system requirements above it, the item, its SDD items and each path with its test result.
-- For a path it prints each SDD item that names the path or a folder above it, or says that no item explains the file.
-
-#### SDD-3.2 The write commands
-
-<!-- id: SDD-3.2 | implements: SW-02, SW-06, SW-07, SW-08, SW-09, SW-10 | code: lib/raspy_spec/specwrite.py#propose, lib/raspy_spec/specwrite.py#confirm, lib/raspy_spec/specwrite.py#change_set, lib/raspy_spec/specwrite.py#change_add, lib/raspy_spec/specwrite.py#change_remove, lib/raspy_spec/specwrite.py#change_links, lib/raspy_spec/specwrite.py#trial, lib/raspy_spec/specwrite.py#change_move, lib/raspy_spec/specwrite.py#loose_block, lib/raspy_spec/specwrite.py#change_text, lib/raspy_spec/specwrite.py#drop_status, lib/raspy_spec/specwrite.py#locked, lib/raspy_spec/specwrite.py#change_retire, lib/raspy_spec/specwrite.py#change_section, lib/raspy_spec/specwrite.py#change_renumber, lib/raspy_spec/specwrite.py#vocab_of, lib/raspy_spec/specwrite.py#req_key, lib/raspy_spec/specwrite.py#design_key, lib/raspy_spec/specwrite.py#design_head, lib/raspy_spec/specwrite.py#new_text | tests: tests/test_spec_write.py -->
-
-- Each change function returns the new lines of each file that it changes; it writes nothing.
-- `change_set` replaces the text of one item: the first line of the given text is the requirement sentence or the title, the trace comment keeps its links, and the given lines take the place of the old body.
-- `change_add` puts a new item after the last item of its section, with the next number of its area that no item and no `retired` comment holds.
-- `change_remove` puts a `retired` comment in the place of the item and takes its identifier out of the trace comment of each linked item.
-- The lines of an item end at the next item, so they can hold the `retired` comment of an item that was removed below it.
-- `retired_below` gives each such comment to `change_set` and to `change_remove`, which write it below the changed item or below the new comment.
-- `change_links` rewrites one field of a trace comment; `link` and `unlink` call it for the two items, and `bind` refuses a path that does not exist.
-- `drop_status` removes the status from each trace comment that a command writes; a status that cites a task stays as the field `gap`.
-- `propose` writes the new lines for a trial, compiles, refuses a new fault of the tree and a break of the item form of the changed SRS item, and puts the old content back.
-- `confirm` writes the files, compiles again, puts the content back if a fault is new, and appends the command, the target, the answers and the hash of each file to `journal.jsonl` in the state folder of the project.
-- `locked` holds one file lock of the project during each proposal and each confirm, so that two sessions get two proposal numbers.
-- `change_move` takes the lines of an SRS item out of its section and puts them at the end of a different section; the identifier stays, because it names the area.
-- A SDD item cannot move: its identifier holds its section.
-- Three changes have no item as their target.
-- `loose_block` finds an old text block of the SRS: a trace comment whose identifier is no item, with the lines below it up to the next item, trace comment or heading.
-- `remove` with that identifier calls `change_loose`, which takes the block out and takes the identifier out of each SDD item that names it.
-- `own` with the identifier of an SRS item writes the field `sys:` of its trace comment: one more owner, or none.
-- `text` calls `change_text`: it replaces the lines of a section that are before its first item (`free_span`), below the owner comment and the lock comment, or the lines between the title and the first section of a single file.
-- It refuses a text, old or new, that holds an item, a trace comment or a heading, so that it cannot change an item.
-- The text before the first section is the exception: `front_heading` accepts there a heading of two or three `#` that is no section heading, for example `## Conventions`.
-- `change_retire` takes a system requirement of the first chapter of the SRS out, with its trace comment and its parts, and leaves a `retired` comment; it refuses a requirement that a section or an SRS item names.
-- `change_section` takes a section out, from its heading to the next heading of the same level; it refuses a section that holds an item, a system requirement, a section or a trace comment.
-- In the sections layout a file with no line left has no lines (`None`), and `write_lines` removes it; the journal then holds `deleted` for the file, which the commit hook accepts.
-- The proposal keeps each identifier of the `retired` comments of the section, `confirm` writes them to the journal as `retired`, and `numbers_used` reads them through `retired_before`.
-- `change_renumber` gives a SDD item a different number of its section.
-- It refuses a number that `numbers_used` holds, an item with items below it, and an item that the base branch holds: `base_ref` takes the base from the field `git.base` of the record, else from the source of the repository, fetches a ref of the remote, and `git grep` looks for the trace comment of the item in that revision.
-- It replaces the identifier as a whole name in each file of the specification, so the heading, the trace comment, each `sdd:` field and each text change in one proposal.
-- The proposal lists each other tracked file that names the item; the command does not change such a file.
-- Each write uses the names of the tree that it changes: `vocab_of` reads them from the files, and `req_key`, `design_key`, `design_head` and `new_text` write the identifier, the heading and the link field in those names.
-- A cite in the other names finds its item through `specnames.kind`.
-- `add --level` takes `requirement` or `design` (`LEVELS`); the old level names (`OLD_LEVELS`) keep their meaning and print a note.
-
-#### SDD-3.3 The related items and the answers
-
-<!-- id: SDD-3.3 | implements: SW-03, SW-04, SW-05 | code: lib/raspy_spec/specwrite.py#related, lib/raspy_spec/specwrite.py#propose, lib/raspy_spec/specwrite.py#confirm, lib/raspy_spec/specwrite.py#open_items, lib/raspy_spec/specwrite.py#read_open | tests: tests/test_spec_write.py -->
-
-- `related` returns the identifiers that a change can affect, each with its reasons, in a fixed order:
-  1. the linked items
-  2. for an SRS item, the SRS items that share one of its SDD items and the system requirement of its section
-  3. for a SDD item, the SDD items that name the same path
-  4. the two items before and the two after in the section
-  5. by shared terms, up to five items of its own level and up to three of the other level (`by_terms`)
-- `terms` removes the usual endings of a word, so that two forms of one word are one term.
-- `propose` prints each with its full text, saves the proposal with a number in the state folder, and exits with 3.
-- `confirm` needs one answer for each identifier of the proposal.
-- One `conflict` stops it and marks the proposal.
-- An item with the answer `change` goes to the open list of the checkout of the proposal (`open_files`: one file for each checkout in the folder `open`); a later change of that item, or the answer `same` for it, takes it out.
-- `read_open` also reads the one `open.json` that the release before wrote for each checkout.
-- `raspy-spec open` lists the open items and exits with 1 when one exists.
-- The commit hook refuses a commit of a specification file while the list of its checkout holds an item (SDD-3.4).
-
-#### SDD-3.4 The control: the commit hook, the guard and accept
-<!-- id: SDD-3.4 | implements: SW-01, SW-05, SW-11, SW-12, SW-13 | code: lib/raspy_spec/specwrite.py#staged, lib/raspy_spec/specwrite.py#accept, lib/raspy_spec/specwrite.py#spec_paths, hooks/spec_guard.py, hooks/git/pre-commit | tests: tests/test_spec_write.py -->
-
-- Where the record of a project has `control` set, three functions enforce that a command makes each change of a specification file.
-- `spec_paths` gives the paths of the system requirements, the SRS and the SDD of the repository of a checkout; each other file is free.
-- `staged` is the check of the commit hook: `hooks/git/pre-commit` calls `raspy-spec staged`.
-- It takes the hash of each staged specification file and looks for it in the hashes that `confirm` and `accept` wrote to `journal.jsonl`; a content with no record is refused, and so is a commit while `open.json` holds an item.
-- `hooks/spec_guard.py` is the harness guard: for an edit tool it refuses a path of the specification, and for a shell command it refuses a redirect, an in-place edit, `tee`, `rm`, and `mv` or `cp` with the specification file as the target.
-- The pre-tool guard calls it for each shell command, and the Claude Code settings call it for the edit tools.
-- `accept` runs only with a terminal on its input and output; it refuses a break of the item form in a changed SRS item and a fault in a changed file, and then records the hashes as the edit of the owner.
-- The edit tools of Codex and Pi have no guard yet; the commit hook covers them.
-- `spec_paths` gives the files of the names of the tree; in a tree with the new names, a place of the record also protects the same place under the other names.
-- `hooks/spec_guard.py` compares the path of a shell write from the top of the checkout, so a file with the same name in a different folder, for example a template, is free.
+The compiler reads the settings of a project from a record, from a config file or from arguments. The tool changes no specification file: a person or an agent edits the files, and `check` finds the faults.
 
 #### SDD-3.5 The project record
-<!-- id: SDD-3.5 | implements: PJ-01, PJ-02 | code: lib/raspy_spec/spectree.py#projects_dir, lib/raspy_spec/spectree.py#output_paths, lib/raspy_spec/specwrite.py#config_of | tests: tests/test_spec_tree.py -->
+<!-- id: SDD-3.5 | implements: PJ-01, PJ-02 | code: lib/raspy_spec/spectree.py#projects_dir, lib/raspy_spec/spectree.py#output_paths | tests: tests/test_spec_tree.py -->
 
 - `spectree.projects_dir` is the projects folder of the platform.
-- `find_config` takes `<name>.json` from it and reads no registry line, and `specwrite.config_of` takes the record whose repository holds the folder of the command.
+- `find_config` takes `<name>.json` from it and reads no registry line.
 - A record has the fields of the tree config and two more: `control`, and `page`, a folder for the compiled page.
 - With no `page` field the page is in the Git folder of the repository (SDD-1.7).
-- A repository of a record can also hold `remote`, `git` and `work`: the Git settings, the work settings and the check command (SDD-3.7).
-- The compiler accepts these fields and does not read them, and the record can also hold the list `parts` (SDD-3.8).
+- A repository of a record can also hold `remote`, `git` and `work`: the Git settings, the work settings and the check command.
+- The compiler accepts these fields and does not read them, and the record can also hold the list `parts`.
 - A record and a repository of a record can also hold the object `reasons`; `TOP_FIELDS` and `REPO_FIELDS` accept it, and no function reads it.
 
 #### SDD-3.10 The side folder of a ghost project
-<!-- id: SDD-3.10 | implements: PJ-10 | code: lib/raspy_spec/spectree.py#load_repo, lib/raspy_spec/specwrite.py#spec_home, lib/raspy_spec/specwrite.py#spec_paths, lib/raspy_spec/specwrite.py#config_of | tests: tests/test_spec_write.py -->
+<!-- id: SDD-3.10 | implements: PJ-10 | code: lib/raspy_spec/spectree.py#load_repo | tests: tests/test_spec_tree.py -->
 
 - A repository of a record can hold `spec_root`.
 - `load_config` makes it an absolute path and refuses a path that is no folder or that is not the top folder of its Git repository.
 - `load_repo` keeps two folders: `root`, the checkout or the worktree of the compiler, where `resolve_paths` looks for the code paths and the test paths, and `spec_root`, which is the side folder or else `root`; each parser, the capability catalogue, the top document and `touched_lines` read `spec_root`.
-- In the write commands, `propose` writes the trial and the proposal to `spec_root`, so `confirm`, the journal and the open list belong to the side folder.
-- `config_of` finds the record from the checkout and from the side folder.
-- `spec_paths` gives the specification paths only for the repository of the side folder, so the commit hook and the guard act there and a file of the foreign repository is free.
-- `spec_home` gives the side folder to `open` when it runs in the checkout.
-- The tasks use the same folder.
-- `projectrecord.registry_line` writes `tracker=side` with the registry field `side=`, the absolute path of `spec_root`, and refuses the tracker with no side folder.
-- In the loop, `side_mode` is a local mode:
-  - `tasks_dir` and `tasks_ref` give the side folder and its HEAD to the task reader in place of the checkout and the base branch
-  - the brief of a worker names the task file by its full path
-  - `side_done` moves the task file to the done folder and commits only that move in the side folder after the fold commit
-- The forge reads the same place through `task_home`.
 
 #### SDD-3.13 The settings as arguments
-<!-- id: SDD-3.13 | implements: SRS-PJ-09 | code: lib/raspy_spec/spectree.py#arguments_config, lib/raspy_spec/spectree.py#settings_arguments, lib/raspy_spec/spectree.py#load_config, lib/raspy_spec/specwrite.py#context | tests: none -->
+<!-- id: SDD-3.13 | implements: SRS-PJ-09 | code: lib/raspy_spec/spectree.py#arguments_config, lib/raspy_spec/spectree.py#settings_arguments, lib/raspy_spec/spectree.py#load_config | tests: none -->
 
-- `spectree.settings_arguments` adds the options `--layout`, `--srs`, `--sdd`, `--tdd` and `--spec-root` to `compile`, `check`, `form` and `test`, and to the read commands `find` and `why`.
+- `spectree.settings_arguments` adds the options `--layout`, `--srs`, `--sdd`, `--tdd` and `--spec-root` to `compile`, `check`, `form` and `test`.
 - `arguments_config` makes one repository config from the arguments, with the folder of the command (or `--root`) as the checkout.
 - It validates the config with `load_config` and its argument `data`, so that no file is read.
 - A project name or `--config` together with `--layout` is refused.
 - With `--tdd`, the arguments have the old meaning: `--sdd` is the requirements.
 - Without it, `--srs` is the requirements and `--sdd` is the design; `--srs` together with `--tdd` is refused.
 
-#### SDD-3.16 The first documents, a system requirement and a section
-<!-- id: SDD-3.16 | implements: SRS-SW-16, SRS-SW-17 | code: lib/raspy_spec/specwrite.py#start, lib/raspy_spec/specwrite.py#change_add, lib/raspy_spec/specwrite.py#add_system, lib/raspy_spec/specwrite.py#add_section, lib/raspy_spec/specwrite.py#sentence_faults, lib/raspy_spec/specwrite.py#propose, templates/SRS.md, templates/SDD.md, bin/raspy-spec | tests: tests/test_spec_write.py -->
-
-- `raspy-spec start` is a write command of `specwrite`. It reads the settings as each write command does (`context`), and with `--layout single` it works on a folder with no record (SDD-3.13).
-- The text of the two empty documents is `templates/SRS.md` and `templates/SDD.md` of this plugin. The command writes them to the places of `default_places` below `spec_root`, and it refuses when one of the two files exists.
-- It writes the journal row and the hash of each file as `confirm` does, with no proposal: a new document has no related item.
-- `change_add` takes the level `system`: it puts the line and its comment `<!-- id: SYS-XX-nn -->` at the end of the first chapter, with a number from `numbers_used`.
-- `change_add` with `--section` and `--new` makes a section. For the requirements it writes the heading `## XX. Title` and the comment `<!-- section: SRS-XX | sys: SYS-ID -->`; `--owner` gives the system requirement. For the design it writes the heading `## N. Title` with the next chapter number.
-- The two changes go through `propose` and `confirm`; the related items are the last items of the document and the owner of the section.
-- A test of the plugin implement compares the empty documents of its templates with the two files of this plugin, so that a new repository and a started specification have one text.
-- `EMPTY_CHAPTER` is the line of the empty first chapter of `templates/SRS.md`. `add_system` takes it out when it adds the first system requirement of the chapter.

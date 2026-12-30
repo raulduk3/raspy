@@ -7,7 +7,7 @@ What the specification tool must do, stated as requirements a reader can verify.
 | Field               | Value |
 | ------------------- | ----- |
 | Product             | spec, a plugin of raspy |
-| Scope               | The specification tool: the tree, the standard of the documents, the config of a project and the write commands. The chapter SY holds the system requirements. Each other section holds the requirements of one area and names one system requirement as its owner. |
+| Scope               | The specification tool: the tree, the standard of the documents, and the config of a project. The chapter SY holds the system requirements. Each other section holds the requirements of one area and names one system requirement as its owner. |
 | Authority           | This document decides what the tool does in its areas. Where code and this document disagree, one is wrong; say which. |
 | Companion documents | [SDD.md](SDD.md) states how each requirement is met; `sdd: none` marks an item with no SDD item. |
 | Change control      | A change edits the exact lines. Git records the change. |
@@ -320,7 +320,7 @@ One form for the specification of each project. This area is written in the form
 <!-- id: SRS-SP-19 | sdd: none | gap: #33 -->
 
 - Behavior: only the owner's word changes a requirement. The change edits the exact sentence, and Git records it.
-- Verified by: the hook test of a decision record.
+- Verified by: the review of a change (the skill `spec-lint`).
 
 **SP-20.** Where a project turns the lock on, each section MUST carry a lock comment with the hash of its text.
 <!-- id: SRS-SP-20 | sdd: none | gap: #33 -->
@@ -399,133 +399,11 @@ A repository does not depend on the platform, and the platform needs no file ins
 - Behavior: a command works on any repository. On a connected project it needs only the project name.
 - Verified by: a test that compiles a tree with arguments only.
 
-**PJ-10.** Where a record names a side folder, the platform MUST read and write the specification of the project in that folder only.
+**PJ-10.** Where a record names a side folder, the platform MUST read the specification of the project in that folder only.
 <!-- id: SRS-PJ-10 | sdd: SDD-3.10 -->
 
 - Behavior: this is for a repository that is not ours, a ghost project. The SDD and the TDD are in the side folder, which is the rig folder of the project. The code paths and the test paths of the SDD items are in the checkout. The repository gets no file of the specification.
 - Behavior: a command works on the side folder when it runs in the checkout or in the side folder. The control of the specification holds in the side folder. The side folder is the top folder of its own Git repository.
 - Behavior: with the tracker `side`, the task files of the project are in the side folder also. The loop and the forge read them there, a fold marks a task done there with one commit of that folder, and the repository gets no task file. The landing of such a project is local: this version opens no pull request for it.
 - On failure: a side folder that does not exist, or that is a folder below the top of a repository, stops the command with one line.
-- Verified by: a test that compiles a tree from a side folder and a checkout, a test that writes through a command in the checkout, a test of the control in the side folder, and a test that folds a task of the side folder.
-
-## SW. Specification writes
-<!-- section: SRS-SW | sys: SYS-TL-01 -->
-
-No agent edits a file of the system requirements, the SDD or the TDD. A command makes each change: it shows the related items, takes one answer for each, examines the form and verifies the whole tree. The owner approved this area on 2026-11-17.
-
-**SW-01.** Where the control is on, an agent MUST NOT write to a file of the system requirements, the SDD or the TDD.
-<!-- id: SRS-SW-01 | sdd: SDD-3.4 -->
-
-- Behavior: each other document of the project is free. The record gives the paths of the three levels.
-- Verified by: the guard test and the hook test of SW-11 and SW-12.
-
-**SW-02.** `raspy-spec` MUST make each change of a specification file for an agent, one change in each command.
-<!-- id: SRS-SW-02 | sdd: SDD-3.2 -->
-
-- Behavior: the write commands are `add`, `set`, `remove`, `link`, `unlink`, `bind`, `unbind`, `own`, `move`, `renumber` and `text`. `remove` also takes out an old text block that only a trace comment names. `own` sets the one owner of a section, or one more owner of one item. `text` changes the text of a section that is outside its items.
-- Behavior: `remove` takes out a system requirement of the first chapter of the SDD only when no section and no SRS item names it. `remove` takes out a section only when the section holds no item, no section and no old text block. In the sections layout the file of the section leaves with its last line.
-- Behavior: `renumber` gives a SDD item a different free number of its section, only while the base branch of the repository does not hold the item. It changes each place of the specification that names the item. It lists each other file that names the item and does not change it.
-- Behavior: a command removes the status of each item that it changes. A status that cites a task stays as the gap.
-- Behavior: a command writes each identifier, heading and link field in the names of the tree that it changes. `add` takes the level `requirement` or `design`; the old level names keep their old meaning and print a note.
-- Limits: no command changes a top document that is a file of its own, except `raspy-spec migrate` (ST-21). The commands of SW-16 and SW-17 make a document, a system requirement and a section.
-- Verified by: a test of each command on a fixture.
-
-**SW-03.** When an agent proposes a change of an item, the command MUST show each related item with its text.
-<!-- id: SRS-SW-03 | sdd: SDD-3.3 -->
-
-- Behavior: the related items are: the items that a link connects to it; the SRS items that share one of its SDD items; the items before and after it in its section; the items with the most shared terms, of its own level and of the other level; the system requirement that owns its section.
-- Limits: 2 items before and 2 after in the section; by shared terms, 5 items of its own level and 3 of the other level.
-- Verified by: a fixture with one item of each kind of relation.
-
-**SW-04.** A write command MUST refuse to write until the agent gives one answer for each related item.
-<!-- id: SRS-SW-04 | sdd: SDD-3.3 -->
-
-- Behavior: the answers are `same`, `change` and `conflict`. With a `conflict`, the command writes nothing and prints the two items for a question to the owner.
-- Verified by: a test with a missing answer and with a conflict.
-
-**SW-05.** While an item has the answer `change` and no later change, the commit hook MUST refuse a commit of the specification.
-<!-- id: SRS-SW-05 | sdd: SDD-3.3, SDD-3.4 -->
-
-- Behavior: `raspy-spec open` lists these items. A `set` of the item, or the answer `same` for it in a later proposal, closes it. Each checkout has its own list, so that an open item of one session does not stop a session in a second worktree.
-- Verified by: a test with one open item, and a test with a second worktree.
-
-**SW-06.** If a change breaks the item form, then the command MUST refuse it and write nothing.
-<!-- id: SRS-SW-06 | sdd: SDD-3.2 -->
-
-- Behavior: the rules are SP-07 to SP-14.
-- Verified by: a test with a sentence of 26 words.
-
-**SW-07.** When a command writes a change, the command MUST compile the whole tree and undo a change that adds a fault.
-<!-- id: SRS-SW-07 | sdd: SDD-3.2 -->
-
-- Behavior: the command compares the faults before and after. A fault that existed before does not stop a change.
-- Verified by: a test where a removal leaves a link to no item.
-
-**SW-08.** When a command writes a link, the command MUST write the two sides of that link.
-<!-- id: SRS-SW-08 | sdd: SDD-3.2 -->
-
-- Verified by: a test of `link` and `unlink`.
-
-**SW-09.** A command MUST give a new item the next number of its area that no item used before.
-<!-- id: SRS-SW-09 | sdd: SDD-3.2 -->
-
-- Behavior: `remove` records the identifier in a comment of the section, `<!-- retired: SRS-CX-07 -->`. This comment is a part of the document form.
-- Behavior: when a section leaves, its comments leave with it. The command then records each identifier of these comments in the state of the platform, and a new item does not get such a number.
-- Limits: the record of a removed section is in the state of one machine.
-- Verified by: a test that removes the last item and adds a new one, and a test that removes a section and adds an item of its area.
-
-**SW-10.** Each write command MUST record its change and the hash of each changed file in the state of the platform.
-<!-- id: SRS-SW-10 | sdd: SDD-3.2 -->
-
-- Behavior: the write commands of one project run one at a time, so that each proposal gets its own number.
-- Verified by: a test that reads the record after a change.
-
-**SW-11.** When a commit changes a specification file, the commit hook MUST refuse a content that no command recorded.
-<!-- id: SRS-SW-11 | sdd: SDD-3.4 -->
-
-- Behavior: the hook compares the hash of each staged specification file with the records.
-- Verified by: a test with a direct edit and with a command edit.
-
-**SW-12.** The harness guard MUST refuse a direct write of an agent to a specification file, and name the command to use.
-<!-- id: SRS-SW-12 | sdd: SDD-3.4 -->
-
-- Behavior: the guard examines the edit tools and the shell commands that write a file.
-- Behavior: the guard refuses a shell write only to a specification file of the checkout. A file with the same name in a different folder, for example a template, is free.
-- Verified by: the guard tests of each harness.
-
-**SW-13.** Where the owner confirms a hand edit in a terminal, the commit hook MUST accept it when the form and the tree hold.
-<!-- id: SRS-SW-13 | sdd: SDD-3.4 -->
-
-- Behavior: `raspy-spec accept` runs only in a terminal. It records the present content as the edit of the owner, after the checks of SW-06 and SW-07 for each changed item.
-- Verified by: a test with a terminal and with none.
-
-**SW-14.** `raspy-spec why` MUST print the chain of an identifier or a path, from the system requirement to the tests.
-<!-- id: SRS-SW-14 | sdd: SDD-3.1 -->
-
-- Behavior: for a code file or a test file, the chain starts at the SDD items that name it. A file that no SDD item names gets that answer.
-- Verified by: a test with an SRS item, a SDD item, a code path and a file with no owner.
-
-**SW-15.** `raspy-spec find` MUST list the items that match a text, in the order of the sections.
-<!-- id: SRS-SW-15 | sdd: SDD-3.1 -->
-
-- Behavior: the match uses the words of the text, with no model. Each line shows the identifier, the sentence, the file and the line.
-- Verified by: a test with two items that share a term.
-
-**SW-16.** Where a project has no specification file, `raspy-spec` MUST make the two documents with the conventions of the specification standard.
-<!-- id: SRS-SW-16 | sdd: SDD-3.16 -->
-
-- Behavior: `raspy-spec start` makes the SRS and the SDD at the places that the settings of the project give: in the checkout, or in the side folder of a ghost project (PJ-10). Each document gets its document control, its normative language and its conventions. The SRS gets the empty chapter of the system requirements.
-- Behavior: the documents have the new names. The command records its change as each write command does (SW-10), so that the commit hook accepts the two files.
-- On failure: a document that exists stops the command, and no file changes.
-- Limits: the command makes the layout `single` only.
-- Verified by: a test that starts a specification in an empty repository and compiles it with no fault; a test with a document that exists.
-
-**SW-17.** `raspy-spec` MUST add a system requirement and a section for an agent, one in each command.
-<!-- id: SRS-SW-17 | sdd: SDD-3.16 -->
-
-- Behavior: `add` with the level `system` puts one system requirement at the end of the first chapter of the SRS, with the next number of its area that no item used before (SW-09).
-- Behavior: the first system requirement takes the line of the empty chapter out of the first chapter. That line says that the chapter has no system requirement.
-- Behavior: `add` with a new section name puts one section at the end of the SRS or of the SDD. A section of the SRS gets its area code and its one owner, which is a system requirement that exists. A section of the SDD gets the next chapter number.
-- Behavior: the rules of SW-03, SW-04, SW-06 and SW-07 apply to these commands.
-- On failure: a section name or an area code that the document holds stops the command.
-- Verified by: a test that adds a system requirement, a section with that owner and one item of the section, and then compiles the tree with no fault.
+- Verified by: a test that compiles a tree from a side folder and a checkout.

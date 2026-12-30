@@ -5,7 +5,7 @@ the command, the module, the schema, the variables and the folders get the neutr
 command. A manifest holds the hash of each file, so that a review can see that a copy is not changed by hand.
 
     DIR/NAME                 the command
-    DIR/<module>/            spectree.py, specwrite.py, specnames.py (the old and the new names of the documents)
+    DIR/<module>/            spectree.py, specnames.py (the old and the new names of the documents)
     DIR/MANIFEST.json        the name, the commit of the source, the hash of each file
 """
 import argparse
@@ -16,7 +16,7 @@ import re
 import subprocess
 import sys
 
-SOURCES = ('spectree.py', 'specwrite.py', 'specnames.py')
+SOURCES = ('spectree.py', 'specnames.py')
 # No word of this list is in a copy. The check runs on each export.
 FORBIDDEN = re.compile(r'raspy|specexport', re.I)
 LAUNCHER = '''#!/usr/bin/env python3

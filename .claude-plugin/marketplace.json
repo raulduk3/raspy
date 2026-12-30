@@ -10,7 +10,7 @@
     {
       "name": "spec",
       "source": "./plugins/spec",
-      "description": "A specification tree for a project: requirements, design, code and tests in one chain, with a check and controlled write commands."
+      "description": "A specification tree for a project: requirements, design, code and tests in one chain, and a check that finds where they differ."
     },
     {
       "name": "rules",

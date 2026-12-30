@@ -1,1 +1,1 @@
-"""The specification tree of a project: the names of its documents, the compiler and the write commands."""
+"""The specification tree of a project: the names of its documents, and the compiler."""

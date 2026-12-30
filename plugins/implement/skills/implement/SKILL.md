@@ -17,7 +17,7 @@ Build the issues of one goal on one integration branch. You coordinate. Subagent
    other. The brief of a subagent holds: the issue text, the parent goal, the check command, and these
    rules:
    - Change the specification items that the issue names, the code and the tests in the same commits.
-     Where the control of the specification is on, use the write commands of `raspy-spec`.
+     Edit the specification files directly, then run `raspy-spec check`.
    - Write a test that fails first, then the code that makes it pass, one behavior at a time.
    - Run the check of the repository before the report.
    - Commit on the branch of the worktree. Do not push.

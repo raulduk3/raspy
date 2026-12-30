@@ -1919,13 +1919,8 @@ def main(argv=None):
         from . import specexport
         return specexport.main(argv[1:])
     # export-end
-    from . import specwrite   # the commands that explain and change a specification (area SW)
-    first = next((word for word in argv if word in known + specwrite.COMMANDS), None)
-    if first in specwrite.COMMANDS:
-        return specwrite.main(argv)
     ap = argparse.ArgumentParser(prog='raspy-spec', description='Compile a project\'s specification tree: top document > SRS > SDD > code and tests.',
-                                 epilog='Explain and change: find, why, open, set, add, remove, move, text, link, unlink, bind, unbind, own, confirm, accept. '
-                                        'See raspy-spec find --help.')
+                                 epilog='The tool changes no specification file. Edit the files, then run check.')
     ap.add_argument('command', choices=('compile', 'check', 'test', 'form'))
     ap.add_argument('project', nargs='?', help='the name of a project that has a record in the projects folder of the platform')
     ap.add_argument('--config', help='the path of a project config')
