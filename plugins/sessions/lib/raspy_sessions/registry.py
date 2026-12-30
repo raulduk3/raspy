@@ -52,7 +52,8 @@ MODEL_PROVIDERS = ('anthropic', 'openai', 'openrouter', 'local')   # named, usab
 # A machine with no machine layer and no variable has no template (None).
 TEMPLATE = (Path(os.environ['RASPY_ACCOUNTS_TEMPLATE']) if os.environ.get('RASPY_ACCOUNTS_TEMPLATE')
             else _install() / 'config/accounts.json' if _install() else None)
-CLIENTS = ('claude', 'codex', 'pi', 'gh', 'key', 'local')
+# agy is Antigravity: its login stays in the home folder of the owner, and the machine layer reads who it is.
+CLIENTS = ('claude', 'codex', 'pi', 'agy', 'gh', 'key', 'local')
 KINDS = ('subscription', 'api-key', 'oauth', 'local')
 BILLINGS = ('subscription', 'metered', 'free', 'none')
 # What an account costs through a client unless its entry says otherwise ("billing": {client: ...}).
@@ -550,7 +551,8 @@ def table(rows):
 
 # ---- the owner's launch choice: harness first, then provider and account ----------------
 
-HARNESSES = (('claude', 'Claude Code'), ('codex', 'Codex'), ('pi', 'Pi'), ('local', 'This machine\'s model'))
+HARNESSES = (('claude', 'Claude Code'), ('codex', 'Codex'), ('pi', 'Pi'), ('agy', 'Antigravity (agy)'),
+             ('local', 'This machine\'s model'))
 
 
 def options(data, now=None):

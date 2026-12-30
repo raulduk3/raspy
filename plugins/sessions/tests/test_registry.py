@@ -85,6 +85,18 @@ class RegistryTest(Fake):
         result = registry.resolve(registry.load(), 'anthropic', 'claude')
         self.assertEqual(result['account'], 'anthropic-work')
 
+    def test_antigravity_is_a_client_with_its_own_account(self):
+        data = registry.load(FIXED_TEMPLATE)
+        data['accounts'].append({'id': 'google', 'provider': 'google', 'kind': 'subscription', 'clients': ['agy'],
+                                 'default': True, 'billing': {'agy': 'subscription'}})
+        for entry in data['accounts']:
+            registry._check_entry(entry)
+        rows = {h['harness']: h for h in registry.options(data)}
+        self.assertEqual(rows['agy']['label'], 'Antigravity (agy)')
+        self.assertEqual([(r['account'], r['state']) for r in rows['agy']['accounts']], [('google', 'not signed in')])
+        (self.tmp / 'state/google.agy.json').write_text(json.dumps({'verified': True}))
+        self.assertEqual(registry.resolve(data, 'google', 'agy')['account'], 'google')
+
     def test_merge_keeps_recorded_identities(self):
         live = json.loads(registry.TEMPLATE.read_text())
         live['accounts'][0]['expected_identity'] = 'owner@example.invalid'
