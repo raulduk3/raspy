@@ -1,4 +1,4 @@
-"""The front matter of each skill file is text that each client can read (SRS-SK-11).
+"""The front matter of each skill file is text that each client can read.
 
 Some clients refuse a plain value that holds a colon and a space, where other clients accept it; such a value needs
 quote marks. The description is the only text that a client reads when it decides to load a skill, so it is whole.

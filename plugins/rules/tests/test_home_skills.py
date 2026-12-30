@@ -152,7 +152,7 @@ class Template(unittest.TestCase):
 
 
 class CodexFolder(Tree):
-    """Codex reads ~/.agents/skills, so the installer makes no link in ~/.codex/skills (SRS-SK-01)."""
+    """Codex reads ~/.agents/skills, so the installer makes no link in ~/.codex/skills."""
 
     def test_no_link_goes_into_the_codex_folder_and_an_old_link_of_ours_goes(self):
         old = self.home / '.codex/skills'
@@ -245,7 +245,7 @@ class SessionEntry(Tree):
         for term in ('the owner', 'the engineering role', 'operations role', 'the personal role', 'the machine'):
             self.assertIn(term, text, term)
         self.assertTrue(text.startswith('---\nname: develop\n'))
-        for part in ('## Output format', '## Source control', '**R1**', '**R11**', '| Tier | Kind | Refs | Landing |'):
+        for part in ('## Output format', '## Source control', '**R1**', '**R10**', '| Tier | Kind | Refs | Landing |'):
             self.assertIn(part, text, part)
         form = (ROOT / 'skills/develop/owner-words.md').read_text()
         for part in ('## Ask first', '| Word | Status | Meaning |', '`PROPOSED`', '`DECIDED`'):

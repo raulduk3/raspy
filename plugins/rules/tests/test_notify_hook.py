@@ -1,4 +1,4 @@
-"""The notify hook (hooks/notify.sh, SRS-GD-38) with a fake notify command.
+"""The notify hook (hooks/notify.sh) with a fake notify command.
 
 PATH holds only links to the tools that the hook needs and, where a test wants it, a fake
 `notify` that records each call. The machine's own notify command is never on PATH, so no test

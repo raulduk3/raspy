@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# <!-- spec-names: keep-file -->
 # Claude Code PreToolUse hook for the tools that run a shell command (the Bash tool, and the terminal tool
 # of the desktop application, mcp__terminal__run_in_terminal): refuse the commands an agent must never run.
 #
@@ -23,8 +22,6 @@
 #     the content of one of them; git add of a file with a secret name (.env, a private key, a key store);
 #   - writing, chmodding or executing project scripts from ~/Desktop;
 #   - a git worktree or clone in /tmp, /dev/shm or /run/user: memory on the server, and swept.
-# An owner act of the loop command is not refused in a Claude Code session that can ask: the guard prints
-# the decision `ask` with the facts of the act, and Claude Code asks the owner (hooks/guard_owner.py).
 # The git and gh rules live in hooks/guard_git.py, and the delete rule and the secret file rule in
 # hooks/guard_files.py. They match command words, not text in quotes.
 # Tier 3 repositories (and a path with no tier) also refuse tool or model attribution and
@@ -54,7 +51,7 @@ if [ -f "$tiers_py" ]; then
 fi
 professional=0
 [ "$tier" = 3 ] && professional=1
-# Where the project record turns the Git rules off, the rules of a professional repository do not apply (SDD-PJ-04).
+# Where the registry line turns the Git rules off, the rules of a professional repository do not apply.
 case ",${found_off:-}," in *,git,*) professional=0 ;; esac
 
 refuse() {
@@ -83,18 +80,6 @@ case "$guard_status" in
   2) refuse "$guard_reason" ;;
   *) refuse "the git rule helper could not run, so this command is refused" ;;
 esac
-
-# A controlled specification: no shell write to a file of the system requirements or of the two documents, under the
-# old names (SDD, TDD) or the new names (SRS, SDD) of the tree (SDD-SW-12).
-# The helper is a file of the plugin spec: RASPY_HOME, or the raspy tree that holds this plugin.
-# Where the plugin spec is not installed, this rule does not run.
-spec_guard="${RASPY_HOME:-$guard_dir/../../..}/plugins/spec/hooks/spec_guard.py"
-if [ -f "$spec_guard" ]; then
-  spec_status=0
-  spec_reason="$(printf '%s' "$input" | python3 -I "$spec_guard" 2>/dev/null)" || spec_status=$?
-  # The reason has the prefix of the guard.
-  [ "$spec_status" -eq 2 ] && refuse "${spec_reason#raspy guard: }"
-fi
 
 desktop_pattern=""
 if [ -n "${HOME:-}" ]; then
@@ -155,19 +140,5 @@ if [ "${RASPY_ALLOW_MUTATIONS:-0}" != "1" ]; then
     refuse "an ssh command that restarts, deploys or removes something is refused; read-only diagnostics only"
   fi
 fi
-
-# The owner acts of the loop command (land, finish, close with a merge): the client asks the owner, and each
-# case where it cannot ask is refused (hooks/guard_owner.py). The helper runs only for a command that names
-# the loop command or the folder of the approval records. Its answer is the last output of the guard.
-case "$flat" in
-  *raspy-implement*|*implement.sh*|*state/raspy/approvals*)
-    owner_status=0
-    owner_answer="$(printf '%s' "$input" | python3 -I "$guard_dir/guard_owner.py" 2>/dev/null)" || owner_status=$?
-    case "$owner_status" in
-      0) [ -z "$owner_answer" ] || printf '%s\n' "$owner_answer" ;;
-      2) refuse "$owner_answer" ;;
-      *) refuse "the owner act helper could not run, so this command is refused" ;;
-    esac ;;
-esac
 
 exit 0

@@ -20,7 +20,7 @@ env_file="${RASPY_ENV_DIR:-$HOME/.config/raspy/env.d}/$repo_name.sh"
 unset RASPY_CHECK
 [ ! -f "$env_file" ] || . "$env_file"
 if [ -n "${RASPY_CHECK:-}" ]; then
-  # The project record states the check command (work.check; raspy-project sync writes this file).
+  # The environment file of the repository states the check command.
   check_cmd=(bash -c "$RASPY_CHECK"); check_name="$RASPY_CHECK"
 elif [ -x "$root/bin/check" ]; then
   check_cmd=("$root/bin/check"); check_name=bin/check

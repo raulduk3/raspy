@@ -8,8 +8,8 @@
     }
   },
   "enabledPlugins": {
-    "spec@raspy": true,
     "rules@raspy": true,
-    "implement@raspy": true
+    "implement@raspy": true,
+    "method@raspy": true
   }
 }

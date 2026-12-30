@@ -5,9 +5,9 @@ Two callers use this file.
 
   1. hooks/guard_git.py imports it for two shell rules. The rules get command words, not raw text,
      so quoted text and a search pattern never match.
-       rule_delete   `rm` of a refused folder (docs/spec/SRS.md, GD-39)
-       rule_add      `git add` of a file with a secret name (GD-40)
-  2. Claude Code runs it as a PreToolUse hook of the edit tools (GD-41):
+       rule_delete   `rm` of a refused folder (docs/spec/SRS.md)
+       rule_add      `git add` of a file with a secret name
+  2. Claude Code runs it as a PreToolUse hook of the edit tools:
 
        guard_files.py < hook input
 
@@ -25,8 +25,6 @@ import sys
 
 # The last part of a path with a secret name. The match reads letter case.
 SECRET_NAMES = ('.env', '.env.*', '*.pem', '*.p12', '*.pfx', 'id_rsa', 'id_dsa', 'id_ecdsa', 'id_ed25519')
-# The folder of the approval records of the owner (lib/raspy_rules/approval.py).
-APPROVALS = '.local/state/raspy/approvals'
 # A template of a secret file holds no secret.
 TEMPLATE_ENDINGS = ('.example', '.sample', '.template', '.dist')
 # The root and the system folders of the first level, on Linux and on macOS.
@@ -124,10 +122,6 @@ def main():
         return 0
     cwd = data.get('cwd')
     full = path if os.path.isabs(path) else os.path.join(cwd if isinstance(cwd, str) and cwd else os.getcwd(), path)
-    if APPROVALS in os.path.normpath(full):
-        print(f'raspy guard: {path} is in the folder of the approval records of the owner. No agent writes there.',
-              file=sys.stderr)
-        return 2
     pattern = secret_name(full)
     if pattern and os.path.lexists(full):
         print(f'raspy guard: {path} is a file with a secret name ({pattern}). No agent changes it: the file '

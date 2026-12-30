@@ -9,15 +9,13 @@ The tools have their own places:
 A machine layer can install a shared folder of releases for each user. The tools know its places only when the
 machine gives them, with a variable or with one line in the file /etc/raspy/machine:
 
-  RASPY_MACHINE_SHARE      the shared folder: releases/<commit>/, current, pi-runtime/, openrig-runtime/
+  RASPY_MACHINE_SHARE      the shared folder: releases/<commit>/ and current
   RASPY_MACHINE_HOME       the active release (default: SHARE/current)
-  RASPY_MACHINE_CHECKOUT   the working repository of the owner (development only)
 
 The file has one NAME=VALUE line for each place; a line that starts with # is a comment. A variable wins over the
 file. With neither, the machine has no machine layer, and each of these functions gives None.
 """
 import os
-import platform
 from pathlib import Path
 
 MACHINE_FILE = 'machine'   # the file of the machine places in the system folder of the tools
@@ -78,18 +76,6 @@ def install():
     return share() / 'current' if share() else None
 
 
-def rigs():
-    """Each rig's control folder is rigs()/<rig>, beside the code: rig.yaml or RIG.md, role
-    guidance, start prompts, and untracked notes. One place for every project, grouped or not."""
-    return Path(variable('RIGS') or Path.home() / 'dev/rigs').expanduser()
-
-
-def checkout():
-    """The working repository of the owner that the machine layer names, or None."""
-    value = machine('CHECKOUT')
-    return Path(value).expanduser() if value else None
-
-
 def stable_tree(tree):
     """The folder that holds the plugins, as a home or a settings file must name it.
 
@@ -101,43 +87,6 @@ def stable_tree(tree):
     if tree.parent.name == 'releases' and current.is_symlink() and current.resolve() == tree.resolve():
         return current
     return tree
-
-
-def server_host():
-    """The host name of the server that carries the platform, as a client machine reaches it (`ssh HOST`).
-    RASPY_SERVER_HOST gives it; the default is server."""
-    return variable('SERVER_HOST') or 'server'
-
-
-def pi_runtimes():
-    """The pinned Pi runtimes in the shared folder, or None."""
-    return share() / 'pi-runtime' if share() else None
-
-
-def openrig_runtime():
-    """The pinned OpenRig runtime in the shared folder, or None."""
-    return share() / 'openrig-runtime' if share() else None
-
-
-SEAT_BIN = '/usr/local/lib/raspy/seat-bin'
-
-
-def daemon_path(*first):
-    """PATH for the OpenRig daemon, which every seat inherits: the machine's seat programs
-    (`claude` and `codex` that start a seat through the launcher, on a resolved account and its
-    stored login) come before anything else, then `first`, then the caller's PATH. Only here:
-    nobody else's PATH carries them. RASPY_SEAT_BIN moves them for tests."""
-    seat = Path(variable('SEAT_BIN') or SEAT_BIN)
-    parts = [str(seat)] if seat.is_dir() else []
-    return os.pathsep.join([*parts, *map(str, first), os.environ.get('PATH', '')])
-
-
-def node_platform():
-    """The Node distribution name for this machine: linux-arm64 on the server, darwin-arm64 on a Mac."""
-    system = {'Darwin': 'darwin', 'Linux': 'linux'}.get(platform.system(), platform.system().lower())
-    machine = {'aarch64': 'arm64', 'arm64': 'arm64', 'x86_64': 'x64', 'AMD64': 'x64'}.get(
-        platform.machine(), platform.machine())
-    return f'{system}-{machine}'
 
 
 def expand(value):

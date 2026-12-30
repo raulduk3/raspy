@@ -1,12 +1,12 @@
 # The limits of the guards
 
-The guards stop a mistake of an agent before it causes damage. They are not a sandbox, and they do not contain a program. This document says what each guard reads, what it cannot see and how it fails. The requirements are in [spec/SRS.md](spec/SRS.md), section GD.
+The guards stop a mistake of an agent before it causes damage. They are not a sandbox, and they do not contain a program. This document says what each guard reads, what it cannot see and how it fails.
 
 ## What each guard reads
 
 | Guard | Reads | Does not read |
 | --- | --- | --- |
-| The command guard (`hooks/pre-tool-use-guard.sh`) | Each shell command of an agent in Claude Code (the Bash tool, and the terminal tool of the desktop application), in Codex, in a Pi seat and in Antigravity (the tool `run_command`). | A command that the user types. A command of a different tool that starts a shell. The edit tools. A command of Codex before the owner approves the hook entry. A command of Antigravity when the wrapper of the guard cannot start or exceeds its time, and input into its open terminal. |
+| The command guard (`hooks/pre-tool-use-guard.sh`) | Each shell command of an agent in Claude Code (the Bash tool, and the terminal tool of the desktop application), in Codex, in Pi and in Antigravity (the tool `run_command`). | A command that the user types. A command of a different tool that starts a shell. The edit tools. A command of Codex before the owner approves the hook entry. A command of Antigravity when the wrapper of the guard cannot start or exceeds its time, and input into its open terminal. |
 | The file guard (`hooks/guard_files.py`) | The edit tools of Claude Code: Edit, Write, MultiEdit and NotebookEdit. | The edit tools of Codex, of Pi and of Antigravity. A shell command that writes a file. A machine that got its guard from the client installer of the plugin `sessions`: that installer adds the command guard only. |
 | The Git hooks (`hooks/git/`) | Each commit and each push on the machine, from an agent and from a terminal. | An operation that is no commit and no push. A repository that sets a hooks path of its own. |
 | The Codex rules (`hooks/codex.rules`) | The first words of a command of Codex, as literal text. | An option before the subcommand, a folder option and a ref with a `+` sign. The hook entry covers these forms. |
@@ -36,7 +36,7 @@ Two rules refuse more than they must:
 | Case | Result |
 | --- | --- |
 | The command guard cannot run its Git rules | The command is refused. |
-| The guard cannot run in a Pi seat | The seat refuses the command. |
+| The guard cannot run in a Pi session | The extension refuses the command. |
 | The file guard gets an input that it cannot read | The tool call is permitted. |
 | A tier lookup fails, or a folder has no tier | The rules of tier 3 apply. |
 

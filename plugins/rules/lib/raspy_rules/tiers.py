@@ -1,45 +1,15 @@
 #!/usr/bin/env python3
-# <!-- spec-names: keep-file -->
-"""The source control tier of a repository (SDD-SC-01, decision 0001).
+"""The source control tier of a repository (docs/source-control.md).
 
 A repos.conf line is `owner/repo checkout local|owner|bot [base] [key=value ...]`. The keys are:
 
   tier=0..4         0 no git, 1 solo trunk, 2 personal shared, 3 protected company, 4 fork
   forge=github|bare|none
-  tracker=files|github|side   side: task files in the side folder (side=<folder>), not in the repository
-  tasks=md|json   (decision 0002: json keeps each task as docs/tasks/<N>.json; default md)
-  slots=N           worker slots (default 2)
-  large=1           workers get a sparse cone from the task scope
-  keep=a,b          trunks that tidy never lists or deletes, beside the base: the branches that the
-                    host protects or checks (the pre-receive hook of a bare repository)
-  spec=single|domains|sections|none
-                    the layout of the project record (SDD-3.7).
-                    single (default): docs/spec/SRS.md and SDD.md (new names), or docs/spec/SDD.md
-                    and TDD.md (old names); domains: docs/spec/<domain>/srs.md and sdd.md, or
-                    sdd.md and tdd.md, found through docs/spec/index.json, with the steps of the
-                    repository's AGENTS.md; sections: one file for each section; none: no
-                    specification tree. Only domains changes the rules of the fold. The files of
-                    the tree give its names (docs/spec-names.md)
-  decisions=none|frozen|open
-                    none (default of a registered line): the repository keeps no decision record.
-                    Nothing adds or changes a file under docs/decisions/ or adds a
-                    SPEC-AMENDMENTS.md (the git pre-commit hook and the loop's fold refuse it).
-                    A deletion of an old record is allowed.
-                    Intake changes the specification after the owner accepts the change; git
-                    records the change and the commit message gives the reason (SDD-LP-60,
-                    SDD-LP-61).
-                    frozen: as none, with no deletion of a record, and intake changes no
-                    specification (SDD-SC-20).
-                    open: intake drafts decision records. A path that no line names is open: the
-                    platform sets no rule for the decision files of a repository that it does not know.
-  incoming=state|project
-                    the place of the distill candidates (SDD-SC-10). state (default):
-                    ~/.local/state/raspy/incoming/<repo>.html; project: docs/incoming.html in
-                    the main checkout, which git must ignore. The record gives the path as incoming_file.
+  tracker=files|github
+  off=a,b           the guardrails that are off for this repository: git (the Git rules of the hooks and the
+                    guard), check (the check at a stop).
 
-  off=a,b           the parts of the platform that are off for this repository: git (the Git rules of the
-                    hooks and the guard), check (the stop check), tree. The project record
-                    states the parts that are on; raspy-project sync writes this field.
+A line of an older release holds more keys (RETIRED). The reader does not use them, so an old registry stays good.
 
 A line without `tier=` gets tier 3. A folder with no Git gets the line of its path, or of the
 nearest folder above it. A path that no line names gets tier 3 if it is a Git checkout, else
@@ -59,16 +29,10 @@ from pathlib import Path
 REPO_RE = re.compile(r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+')
 MODES = ('local', 'owner', 'bot')
 KEYS = {'tier': re.compile(r'[0-4]'), 'forge': re.compile(r'github|bare|none'),
-        'tracker': re.compile(r'files|github|side'), 'tasks': re.compile(r'md|json'), 'slots': re.compile(r'[1-9][0-9]?'),
-        'large': re.compile(r'[01]'), 'base': re.compile(r'[A-Za-z0-9._/-]+'),
-        'keep': re.compile(r'[A-Za-z0-9._/-]+(,[A-Za-z0-9._/-]+)*'),
-        'spec': re.compile(r'single|domains|sections|none'), 'decisions': re.compile(r'none|frozen|open'),
-        'incoming': re.compile(r'state|project'),
-        # off=<part>,<part>: the parts of the platform that are off for the project (SDD-PJ-03, SDD-PJ-04).
-        'off': re.compile(r'(git|check|tree)(,(git|check|tree))*'),
-        # side=<folder>: the side folder of a ghost project (the rig folder). With tracker=side, the tasks are files
-        # in docs/tasks/ of that folder, and the repository holds no task file (SDD-PJ-10).
-        'side': re.compile(r'/[A-Za-z0-9._/-]+')}
+        'tracker': re.compile(r'files|github'), 'base': re.compile(r'[A-Za-z0-9._/-]+'),
+        'off': re.compile(r'(git|check)(,(git|check))*')}
+# The keys of an older release. A line can still hold them; the reader drops them.
+RETIRED = ('tasks', 'slots', 'large', 'keep', 'spec', 'decisions', 'incoming', 'side')
 
 
 def _named(base, rest):
@@ -107,6 +71,14 @@ def parse_line(line):
         entry['base'] = positional[3]
     for item in keys:
         key, _, value = item.partition('=')
+        if key in RETIRED:
+            continue
+        if key == 'off':   # an older line can name a part that is gone
+            value = ','.join(part for part in value.split(',') if part in ('git', 'check'))
+            if not value:
+                continue
+        if key == 'tracker' and value == 'side':
+            value = 'files'
         if key not in KEYS or not KEYS[key].fullmatch(value):
             raise ValueError(f'unknown or invalid field: {item}')
         entry[key] = value
@@ -141,27 +113,8 @@ def complete(entry):
                                     capture_output=True, text=True)
             out['forge'] = 'bare' if remote.returncode == 0 and remote.stdout.strip() else 'none'
     out.setdefault('tracker', 'files' if out['mode'] == 'local' else 'github')
-    out.setdefault('tasks', 'md')
-    out.setdefault('slots', '2')
-    out.setdefault('large', '0')
     out.setdefault('base', '')
-    out.setdefault('keep', '')
-    out.setdefault('spec', 'single')
-    out.setdefault('decisions', 'none')
-    out.setdefault('incoming', 'state')
-    return with_incoming(out)
-
-
-def with_incoming(record):
-    """Add incoming_file: the distill candidates of the repository (SDD-SC-10)."""
-    out = dict(record)
-    out.setdefault('incoming', 'state')
     out.setdefault('off', '')
-    if out['incoming'] == 'project' and out.get('path'):
-        out['incoming_file'] = str(Path(out['path']) / 'docs' / 'incoming.html')
-    else:
-        name = (out.get('repo') or '').rpartition('/')[2] or Path(out.get('path') or '').name
-        out['incoming_file'] = str(_named('.local/state', 'incoming') / f'{name}.html') if name else ''
     return out
 
 
@@ -172,23 +125,20 @@ def resolve(target, conf=None):
         for entry in entries:
             if entry['repo'] == target:
                 return complete(entry)
-        return with_incoming(dict(repo=target, path='', registered=0, tier='3', mode='', forge='none', tracker='files',
-                                  tasks='md', slots='2', large='0', base='', keep='', spec='single', decisions='open'))
+        return dict(repo=target, path='', registered=0, tier='3', mode='', forge='none', tracker='files', base='', off='')
     path = Path(target).expanduser().resolve()
     common = identity(path)
     if common:
         for entry in entries:
             if identity(entry['path']) == common:
                 return complete(entry)
-    else:   # no Git (tier 0): the line of the folder, or of the nearest folder above it (SDD-4.1)
+    else:   # no Git (tier 0): the line of the folder, or of the nearest folder above it
         held = [(Path(e['path']).expanduser().resolve(), e) for e in entries]
         held = [(place, e) for place, e in held if place == path or place in path.parents]
         if held:
             return complete(max(held, key=lambda pair: len(pair[0].parts))[1])
     tier = '0' if not common else '3'
-    return with_incoming(dict(repo='', path=str(path), registered=0, tier=tier, mode='', forge='none',
-                              tracker='files', tasks='md', slots='2', large='0', base='', keep='', spec='single',
-                              decisions='open'))
+    return dict(repo='', path=str(path), registered=0, tier=tier, mode='', forge='none', tracker='files', base='', off='')
 
 
 def main(argv=None):

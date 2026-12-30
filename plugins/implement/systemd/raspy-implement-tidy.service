@@ -1,7 +1,0 @@
-[Unit]
-Description=Remove merged refs and clean worktrees in every registered repository (raspy-implement tidy)
-
-[Service]
-Type=oneshot
-ExecStart=/opt/raspy/current/plugins/implement/skills/implement/scripts/tidy-all.sh
-Nice=10

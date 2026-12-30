@@ -3,17 +3,6 @@
     "RASPY_HOOKS": "settings"
   },
   "hooks": {
-    "SessionStart": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3 -I ${RASPY_HOME:-/opt/raspy/current}/plugins/rules/bin/raspy-project brief --hook",
-            "timeout": 10
-          }
-        ]
-      }
-    ],
     "PreToolUse": [
       {
         "matcher": "Bash|mcp__terminal__run_in_terminal",
@@ -27,10 +16,6 @@
       {
         "matcher": "Edit|Write|MultiEdit|NotebookEdit",
         "hooks": [
-          {
-            "type": "command",
-            "command": "sh -c 'g=${RASPY_HOME:-/opt/raspy/current}/plugins/spec/hooks/spec_guard.py; [ -f \"$g\" ] || exit 0; exec python3 -I \"$g\"'"
-          },
           {
             "type": "command",
             "command": "python3 -I ${RASPY_HOME:-/opt/raspy/current}/plugins/rules/hooks/guard_files.py",

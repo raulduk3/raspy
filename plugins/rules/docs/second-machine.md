@@ -67,22 +67,21 @@ Claude Code runs a hook of a settings file and the same hook of a plugin two tim
 | A second machine, equipped as above | `~/.claude/settings.json` | The command sets `RASPY_HOOKS=settings` there. |
 | A machine with only the plugins | The plugins | The variable is not set, so the hooks of the plugins run. |
 
-A repository that `new-repo` made names the marketplace raspy and the plugins spec, rules and implement in its `.claude/settings.json`. Claude Code downloads no plugin for a project file. On a machine with no install of raspy, install each plugin one time in the repository:
+A repository that `new-repo` made names the marketplace raspy and the plugins rules, implement and method in its `.claude/settings.json`. Claude Code downloads no plugin for a project file. On a machine with no install of raspy, install each plugin one time in the repository:
 
 ```bash
-claude plugin install spec@raspy --scope project
 ```
 
 Do the same for `rules@raspy` and `implement@raspy`. On a machine whose settings own the hooks, these plugins add their skills, and their hooks do nothing.
 
-The title hook of the sessions comes from the installer of the title bundle on a second machine (`ai-title-bundle` of the plugin sessions).
+The title hook of the sessions comes from the plugin `sessions` (`hooks/hooks.json`).
 
 ## A cloud session and the chat of the desktop application
 
 A cloud session and the chat of the desktop application read no file of the machine. They read the plugins of the claude.ai account of the user. Add the marketplace and the plugins in the account:
 
 1. Add the marketplace `raulduk3/raspy`.
-2. Turn on the plugins `spec`, `rules`, `implement` and `method`.
+2. Turn on the plugins `rules`, `implement` and `method`.
 
 There a skill starts by the name of the plugin and the skill, for example `/method:raspy`. In a cloud session the hooks of the plugin rules run, because no settings file of a machine owns them.
 

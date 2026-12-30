@@ -1,16 +1,14 @@
 # rules
 
-The rules of each agent session. The plugin gives each repository a source control tier, and the hooks apply the rules of that tier to each agent and each commit. It also holds the project record, which is the source of the settings of a project, and a small classifier for closed questions.
+The rules of each agent session. The plugin gives each repository a source control tier, and the hooks apply the rules of that tier to each agent and each commit. It also holds the session entry and the installer that equips a home.
 
-The tool needs Python 3, Bash and Git. It uses no package outside the standard library. The plugin `spec` of this marketplace must be installed beside it: the project record reads the names of the specification files from it, and the guard and the commit hook call its tool.
+The tool needs Python 3, Bash and Git. It uses no package outside the standard library. It needs no other plugin.
 
 ## What the plugin adds
 
 | Part | What it does |
 | --- | --- |
-| `bin/raspy-project` | The project record: show, examine, connect, set, sync and import the settings of a project, and the brief at the start of a session. `set` changes settings of a record after the owner confirms them, and each new value needs a reason (`--reason`). The record keeps the reason of each setting. `examine` only reads: it gives each setting of a folder with its value and its reason, and the facts of the repository. |
 | `bin/ai-guardrails` | Equip one home with the skills of the plugins and of a platform release, the session entry, the Codex rules, the guard entry of Codex, the Git hooks, the Pi guard, and the rules, the skills, the guard hook and the deny list of Antigravity. With `--release none` it equips a home from raspy alone, and `--values DIR` gives the values of the owner. Where no managed settings hold the hooks of Claude Code, it writes them into `~/.claude/settings.json`. |
-| `bin/ai-jev` | A classifier for closed questions (rank, verify, route, complete) with a monthly limit. |
 | `bin/raspy-private` | The private check of a public repository: it fails on a home path of a person, a private network address, an account address or a word of the word list of the owner. It prints only the place of a hit. |
 | `lib/raspy_rules/tiers.py` | The source control tier of a repository, from its line in `repos.conf`. The hooks call it. |
 | `hooks/pre-tool-use-guard.sh` | A hook before each shell command. It refuses a command that the tier forbids, for example a push of a protected branch. |
@@ -25,9 +23,8 @@ The tool needs Python 3, Bash and Git. It uses no package outside the standard l
 | `hooks/claude-settings.hooks.json` | The same hooks for a machine that installs the tree at `/opt/raspy/current`, for the managed settings of Claude Code. |
 | `hooks/antigravity-hooks.json`, `hooks/antigravity-guard.py`, `hooks/antigravity-deny.json` | The guard hook of Antigravity, its wrapper around the command guard, and the deny list of its command `agy`. `ai-guardrails install` puts the hook and the list into a home. |
 | `hooks/codex-hooks.json`, `hooks/codex.rules` | The guard entry for the hooks file of Codex, and the command rules for Codex. `ai-guardrails install` puts the two into a home. |
-| `pi/` | The guard extension (`seat-guard.mjs`) and the session length limit for Pi, with their offline checks (`check-*.mjs`). |
-| `schemas/jev/` | The schemas of the classifier questions. |
-| `skills/develop` | The session entry: how each session finds its context, the output format, and the source control tiers with the rules R1 to R11. It names the owner, the roles and the machine by general terms. `owner-words.md` beside it shows the form of a word list. |
+| `pi/` | The guard extension (`command-guard.mjs`) and the session length limit for Pi, with their offline checks (`check-*.mjs`). |
+| `skills/develop` | The session entry: how each session finds its context, the output format, and the source control tiers with the rules R1 to R10. It names the owner, the roles and the machine by general terms. `owner-words.md` beside it shows the form of a word list. |
 | `docs/source-control.md` | The tiers and their rules. |
 | `docs/guard-limits.md` | What each guard reads, what it cannot see and how it fails; the rule for unattended work; how to add a line to the guard corpus. |
 | `docs/second-machine.md` | How a second machine (a laptop, a machine of a different person) gets the same skills, session entry and guards, and the rule of one hook owner on each machine. |
@@ -52,9 +49,9 @@ An agent session starts in Claude Code, in Codex, in Pi or in Antigravity (the a
 | Entry | Control | How it gets there |
 | --- | --- | --- |
 | Claude Code: each call of the Bash tool and of the terminal tool of the desktop application | The guard script, as a `PreToolUse` hook. | The managed settings of the machine, made from `hooks/claude-settings.hooks.json`. Without them, `hooks/hooks.json` of the enabled plugin. |
-| Claude Code: each call of an edit tool | `hooks/guard_files.py`, as a `PreToolUse` hook: it refuses a change of an existing file with a secret name. The specification guard of the plugin `spec` runs at the same entry. | The same settings as the guard script. Codex, Pi and Antigravity have no control at this entry. |
+| Claude Code: each call of an edit tool | `hooks/guard_files.py`, as a `PreToolUse` hook: it refuses a change of an existing file with a secret name. | The same settings as the guard script. Codex, Pi and Antigravity have no control at this entry. |
 | Codex: each call of a shell tool | The guard script, as the `PreToolUse` entry of `~/.codex/hooks.json`. The command rules `hooks/codex.rules` are a second layer. | `ai-guardrails install` adds the entry and the rules link, and corrects an entry that names a different path. Codex runs the entry only after the owner approves it in the hook review of Codex. |
-| Pi: each call of the `bash` tool or the `powershell` tool | The extension `pi/seat-guard.mjs`. It sends the command to the guard script and refuses the call when the script refuses it or cannot run. | `ai-guardrails install` puts the extension into the `extensions` list of `~/.pi/agent/settings.json`. The launcher of a seat writes it into the Pi agent folder of the seat. |
+| Pi: each call of the `bash` tool or the `powershell` tool | The extension `pi/command-guard.mjs`. It sends the command to the guard script and refuses the call when the script refuses it or cannot run. | `ai-guardrails install` puts the extension into the `extensions` list of `~/.pi/agent/settings.json`. The launcher of a seat writes it into the Pi agent folder of the seat. |
 | Antigravity: each call of the tool `run_command` | The wrapper `hooks/antigravity-guard.py`, as the `PreToolUse` hook `raspy-guard` of `~/.gemini/config/hooks.json`. It gives the command to the guard script. For `agy`, the deny list is a second layer. Antigravity runs the command when the wrapper cannot start or exceeds its time. | `ai-guardrails install` adds the hook and the deny entries, in a home with no role. |
 | Git: each commit and each push | `hooks/git/` (`pre-commit`, `commit-msg`, `pre-push`). | `ai-guardrails install` sets the global `core.hooksPath`, when the home sets no path of its own. |
 
@@ -64,7 +61,7 @@ The command guard reads shell commands only, and the file guard reads the edit t
 
 ## Settings
 
-The settings of a project are in its record, `~/.config/raspy/projects/<name>.json`. Change a record with `raspy-project set <name> KEY=VALUE`. The tiers come from `~/.config/raspy/repos.conf`; `raspy-project sync` writes it from the records.
+Each repository has one line in `~/.config/raspy/repos.conf`: its name, its path, its forge, its base branch and its tier. [docs/source-control.md](docs/source-control.md) gives the form of the line. A file `~/.config/raspy/env.d/<folder>.sh` can give the check command of a repository.
 
 `RASPY_HOME` names the raspy tree that holds the plugins. With no value, each command uses the tree that holds this plugin. In a release install (`<root>/releases/<name>` and a link `<root>/current` that resolves to it), that tree is named `<root>/current` (`paths.stable_tree`), so `ai-guardrails` writes paths into a home that survive the next install: the Git hooks path, the Codex rules link, the guard entry of the Codex hooks file, the Pi guard, the title hook link and the naming document. A checkout or a plugin cache keeps its own path.
 
@@ -72,7 +69,6 @@ The settings of a project are in its record, `~/.config/raspy/projects/<name>.js
 | --- | --- | --- |
 | `~/.config/raspy/roles.json` | the generic names `assistant`, `engineer`, `ops` | The name of each role on this machine, for example `{"assistant": "NAME", "engineer": "NAME", "ops": "NAME"}`. A name is a lowercase slug; a bad entry keeps the generic name. `lib/raspy_rules/roles.py` is the one reader: the choice of `ai-guardrails --role`, the plugin `sessions` and `new-repo` of the plugin `implement` use it. A shell command runs `python3 roles.py ROLE`. |
 | `RASPY_MACHINE_SHARE`, `RASPY_MACHINE_HOME`, `RASPY_MACHINE_CHECKOUT` | none | The places of a machine layer: its shared folder, its active release (default: the link `current` of the shared folder) and the checkout of the owner. A line `NAME=VALUE` in `/etc/raspy/machine` gives the same value; a variable wins over the file. With neither, the machine has no machine layer, and `paths.share()`, `paths.install()` and `paths.checkout()` give `None`. |
-| `RASPY_SERVER_HOST` | `server` | The host name of the server, as a client machine reaches it. The error of `ai-jev` when the proxy cannot be reached and the remote rule of `ai-title-bundle` (plugin `sessions`) name it. `paths.server_host()` reads it. |
 
 ### Files of the plugin sessions
 
@@ -84,14 +80,10 @@ The settings of a project are in its record, `~/.config/raspy/projects/<name>.js
 
 Without the plugin `sessions`, the install prints one line for each absent hook or extension, and the naming rule names the document in words.
 
-## The specification of the tool
-
-The plugin has its own specification in the form of the plugin `spec`: [docs/spec/SRS.md](docs/spec/SRS.md) holds 11 system requirements and 162 requirements, and [docs/spec/SDD.md](docs/spec/SDD.md) holds 58 design items with their code and tests. Many items are shared with other parts of the platform: the text describes the whole behavior, and the trace comments name only the paths of this plugin. Check it with `../spec/bin/raspy-spec check --layout single` in this folder.
-
 ## Tests
 
 ```
 python3 -m unittest discover -s tests -p 'test_*.py'
-node pi/check-seat-guard.mjs
+node pi/check-command-guard.mjs
 node pi/check-session-length.mjs
 ```

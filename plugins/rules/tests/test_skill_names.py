@@ -1,4 +1,4 @@
-"""Each name in a skill file of a plugin leads to a thing that exists (SRS-SK-53).
+"""Each name in a skill file of a plugin leads to a thing that exists.
 
 A skill text becomes old with no failure when a plugin, a command or a file gets a new name. No command holds this
 rule: this test is the check. It reads each Markdown file below the `skills` folder of each plugin and fails for a
@@ -182,7 +182,7 @@ class SkillNames(unittest.TestCase):
     def test_the_plugins_have_skills_and_commands(self):
         self.assertTrue(markdown_files())
         self.assertIn('develop', skill_names())
-        self.assertIn('ai-jev', command_names())
+        self.assertIn('ai-title', command_names())
 
     def test_each_name_in_a_skill_file_leads_to_a_thing_that_exists(self):
         new = [message(fault) for fault in all_faults() if (fault[0], fault[3]) not in KNOWN]

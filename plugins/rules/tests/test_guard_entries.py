@@ -131,7 +131,7 @@ class CodexGuardEntry(Home):
         self.assertFalse(any('guard entry' in line or 'seat-guard' in line
                              for line in guardrails.status(self.home, self.release)))
         self.assertEqual(json.loads((self.home / '.pi/agent/settings.json').read_text())['extensions'],
-                         [str(ROOT / 'pi/seat-guard.mjs')])
+                         [str(ROOT / 'pi/command-guard.mjs')])
 
     def test_the_command_line_status_prints_the_entry_and_exits_with_1(self):
         (self.release / 'skills').mkdir()
@@ -178,7 +178,7 @@ class PiGuardEntry(Home):
         super().setUp()
         self.settings = self.home / '.pi/agent/settings.json'
         self.settings.parent.mkdir(parents=True)
-        self.guard = str(ROOT / 'pi/seat-guard.mjs')
+        self.guard = str(ROOT / 'pi/command-guard.mjs')
 
     def test_the_guard_goes_at_the_end_and_each_other_setting_stays(self):
         self.settings.write_text(json.dumps({'defaultModel': 'm', 'extensions': ['/x/own.ts']}))

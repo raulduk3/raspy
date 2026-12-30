@@ -1,7 +1,6 @@
 ---
 name: swarm
 description: "Starts N parallel workers, waits for all of them, and returns one report. Use for /swarm, 'swarm this', or parallel coverage, a race, a gauntlet or an exploration."
-disable-model-invocation: true
 ---
 
 # Swarm
@@ -17,7 +16,7 @@ Make a task list with one entry for each phase before you start a worker: Frame,
 1. State the done predicate and the artifact or report to return.
 2. Select the shape: slices (coverage), a race of N workers on the same brief, or a mix. For a race or a mix, declare the selection rule now: `first pass`, `rank all` or `best-of`.
 3. Get N, the total number of workers, from the owner or from the shape.
-4. Get the model: `raspy-model resolve 'swarm workers'` (`--runtime claude` inside Claude Code), default `implementation-xhigh`. `Agent` takes only the family part of the model name; for `inherit`, omit `model`. If the client refuses a model, use the default and say so. For a model race, name the model of each arm now.
+4. Select the model. The default is the model of the session. For a model race, name the model of each arm now. If the client refuses a model, use the default and say so.
 5. Give each worker that writes its own output location.
 6. When workers verify or measure commits, name the exact SHAs in each brief. A measurement brief also names the method: sample count, what one sample is, the order. The worker records the two in its result.
 

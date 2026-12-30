@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The check of this repository: the private check, then for each plugin the syntax of its shell scripts, its .mjs
-# check files and its specification check, then the tests of all plugins, then the validation of the marketplace and
+# check files, then the tests of all plugins, then the validation of the marketplace and
 # of each manifest. The tests are offline. Each test isolates its state, its Git configuration and its remotes, so
 # the test files run at the same time: one process for each file, one file for each processor.
 set -euo pipefail
@@ -25,10 +25,6 @@ for plugin in plugins/*/; do
       echo "check: no node command; $script does not run" >&2
     fi
   done < <(find "$plugin" -path '*/pi/check-*.mjs' -type f | sort)
-  if [ -f "$plugin/docs/spec/SRS.md" ]; then
-    echo "check: specification of $plugin"
-    plugins/spec/bin/raspy-spec check --no-fetch --layout single --root "$plugin"
-  fi
 done
 # The tests: xargs -P runs the files at the same time (2026-12-20: 450 s one after the other, 110 s on 10 processors).
 # The largest files start first. Each file writes its own log; the check prints the logs in a fixed sequence.

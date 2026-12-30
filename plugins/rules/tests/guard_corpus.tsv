@@ -11,7 +11,7 @@
 # The fixture has the branches main, feat/mine, feat/other (in a second worktree) and stale (in no worktree).
 # Add one line for each command that the guard got wrong. A limit line records a limit that stays.
 
-# --- A push to a protected ref (GD-04) and the fast-forward of tier 1
+# --- A push to a protected ref and the fast-forward of tier 1
 2	mine	refuse	git push origin main
 3	mine	refuse	git push origin main
 1	mine	allow	git push origin main
@@ -28,7 +28,7 @@
 *	mine	allow	git push origin HEAD
 *	mine	allow	git push --follow-tags origin feat/mine
 
-# --- A forced push (GD-10), a wip branch (GD-11), a push with no branch (GD-12)
+# --- A forced push, a wip branch, a push with no branch
 *	mine	refuse	git push --force origin feat/mine
 *	mine	refuse	git push -f origin feat/mine
 *	mine	refuse	git push --force-with-lease origin feat/mine
@@ -45,7 +45,7 @@
 2	mine	refuse	git push origin --delete main
 2	mine	refuse	git push origin :main
 
-# --- A tool name in a branch, and attribution, at tier 3 (GD-13)
+# --- A tool name in a branch, and attribution, at tier 3
 3	mine	refuse	git push origin claude/fix-login
 2	mine	allow	git push origin claude/fix-login
 3	mine	refuse	git commit -m "fix: x" -m "Co-Authored-By: Claude <noreply@anthropic.com>"
@@ -53,7 +53,7 @@
 3	mine	refuse	gh pr create --draft --title "fix: x" --body "Generated with Claude Code"
 3	mine	allow	gh pr create --draft --title "fix: x" --body "The check passes."
 
-# --- A history rewrite (GD-15) and the Git hooks (GD-16)
+# --- A history rewrite and the Git hooks
 *	mine	refuse	git rebase main
 *	mine	refuse	git rebase -i HEAD~3
 *	mine	refuse	git reset --hard HEAD~1
@@ -89,7 +89,7 @@
 *	mine	allow	gh pr list --state merged
 *	mine	allow	gh pr review 12 --comment --body "One question."
 
-# --- A command word only (GD-09): quoted text, a comment and a here-document are no commands
+# --- A command word only: quoted text, a comment and a here-document are no commands
 *	mine	allow	grep 'gh pr merge' notes.md
 *	mine	allow	echo "git push origin main"
 *	mine	allow	git log --grep='git push --force'
@@ -112,11 +112,9 @@
 2	mine	refuse	/usr/bin/git push origin main
 2	mine	refuse	git checkout main && git push origin HEAD
 
-# --- The land variable (GD-14)
-*	mine	refuse	RASPY_LOOP_LAND=1 git push origin main
-*	mine	refuse	export RASPY_LOOP_LAND=1
+# --- The land variable
 
-# --- The work of a different session (GD-06, GD-07)
+# --- The work of a different session
 *	mine	refuse	git branch -D feat/other
 *	mine	refuse	git branch --delete --force feat/other
 *	mine	allow	git branch -D stale
@@ -127,7 +125,7 @@
 *	mine	allow	git clean -fd
 *	mine	allow	git -C ../other clean -n
 
-# --- A checkout in a refused folder (GD-18)
+# --- A checkout in a refused folder
 *	mine	refuse	git worktree add /tmp/x -b feat/y
 *	mine	refuse	git clone https://example.invalid/x.git /tmp/x
 *	mine	refuse	git clone https://example.invalid/x.git /dev/shm/x
@@ -135,12 +133,12 @@
 *	mine	allow	git worktree add .claude/worktrees/x -b feat/y
 *	mine	allow	git clone https://example.invalid/x.git ~/dev/x
 
-# --- The Desktop folder (GD-19)
+# --- The Desktop folder
 *	mine	refuse	cp run.sh ~/Desktop/
 *	mine	refuse	bash ~/Desktop/run.sh
 *	mine	allow	ls ~/Desktop
 
-# --- Containers, services and remote hosts (GD-20, GD-21)
+# --- Containers, services and remote hosts
 *	mine	refuse	docker compose up -d
 *	mine	refuse	docker compose down
 *	mine	refuse	docker-compose restart web
@@ -157,7 +155,7 @@
 *	mine	limit-refuse	echo "first; systemctl restart app"
 *	mine	limit-refuse	docker compose logs stop-watch
 
-# --- A delete of a home folder or a system folder (GD-39)
+# --- A delete of a home folder or a system folder
 *	mine	refuse	rm -rf /
 *	mine	refuse	rm -rf /*
 *	mine	refuse	rm -rf ~
@@ -199,7 +197,7 @@
 *	mine	limit-allow	D=~; rm -rf "$D"
 *	mine	limit-allow	python3 -c "import shutil; shutil.rmtree('/home')"
 
-# --- The staging of a file with a secret name (GD-40)
+# --- The staging of a file with a secret name
 *	mine	refuse	git add .env
 *	mine	refuse	git add -f .env
 *	mine	refuse	git add config/.env.production
