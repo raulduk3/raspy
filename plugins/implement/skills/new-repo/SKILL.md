@@ -1,17 +1,15 @@
 ---
 name: new-repo
 description: >-
-  Start a new project from zero: create a repository to the platform standard with
-  `new-repo`, local by default or GitHub-backed on request, register it for the loop,
-  then hand the goal to `intake`.
-disable-model-invocation: true
+  Start a new project from zero: create a repository to the standard with `new-repo`, local by
+  default or with GitHub on request, add it to the registry, then hand the goal to `intake`.
 ---
 
 # new-repo
 
 `new-repo` (on `PATH`; `bin/new-repo` in this plugin) creates a repository from the platform's
-templates. The files are language-neutral: `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, the empty
-specification (`docs/spec/SRS.md`, `SDD.md`), `docs/tasks/`, and the hygiene and version scripts (`scripts/check`, `scripts/version.py`). It
+templates. The files are language-neutral: `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, and the hygiene
+and version scripts (`scripts/check`, `scripts/version.py`). It
 writes no language skeleton. The project adds its own build and checks in `scripts/check-local`.
 It commits on `main`, tags `v0.1.0`, and writes the source control tier in `AGENTS.md`.
 
@@ -32,16 +30,13 @@ It commits on `main`, tags `v0.1.0`, and writes the source control tier in `AGEN
    - With `--github <owner>/<name> [--private|--public]` it also creates the GitHub repository,
      pushes the branches and applies the rulesets. That leaves the machine: confirm first, and
      never for a professional repository without the owner's word.
-   - `--register` appends `<owner>/<name> <path> local|owner <base> tier=N tracker=files|github`
+   - `--register` adds the line `<owner>/<name> <path> local|owner <base> tier=N tracker=files|github`
      to `~/.config/raspy/repos.conf`. The base is `main`, or `develop` at tier 3.
      The tracker is `files` for a local repository and `github` for a GitHub-backed one.
-3. **Verify** from the new checkout: `git branch --show-current` is the base,
-   `raspy-implement tier .` prints the tier, `raspy-implement status <owner>/<name>` resolves the repository,
-   and `scripts/check` passes.
-4. **Hand over** to `intake` with the owner's goal as the source. It asks the owner each open
-   question, writes the first requirements in the empty specification after the owner accepts
-   them, and writes the first tasks; `implement` then builds them. A new repository keeps no decision
-   record (`decisions=none`, the default of a registered line).
+3. **Verify** from the new checkout: `git branch --show-current` is the base, the registry holds the
+   line, and `scripts/check` passes.
+4. **Hand over** to the skill `intake` with the goal of the owner as the source. It writes the
+   specification and the tickets; the skill `implement` then builds them.
 
 A project that needs a language skeleton adds it in its first change. `runbooks/new-repo.md` has
 the GitHub settings that are done by hand.

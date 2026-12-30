@@ -1,20 +1,18 @@
 ---
 name: why
-description: "Finds why code has its shape: design rationale, tradeoffs, regressions, postmortems, the origin of a threshold. Searches git history and each outside source that the session can reach, and gives an answer with citations. Use the skill how for behavior."
-disable-model-invocation: true
+description: "Finds why code has its shape: design rationale, tradeoffs, regressions, postmortems, the origin of a threshold. Searches git history and each outside source that the session can reach, and gives an answer with citations."
 ---
 
 # Why
 
-Find the motivation and intent behind code. The skill `how` says what the code does. This skill says which forces gave the code its shape.
+Find the motivation and intent behind code: the forces that gave the code its shape.
 
 Work as a careful and precise investigator. Separate what you know from what you infer. [references/epistemics.md](references/epistemics.md) holds the confidence tiers and the phrasing rules. The synthesizer must follow it.
 
 ## Subagents and models
 
 - Claude Code: `Agent` with `subagent_type: general-purpose`, `run_in_background: true`. Codex: its own subagents, or `codex exec` in the background.
-- Get the model of a role with `raspy-model resolve '<role>'` (`--runtime claude` inside Claude Code). It prints model and effort. `Agent` takes only the family part of the model name. For `inherit`, omit `model`.
-- If the client refuses a model, use the default tier and say so.
+- The default model is the model of the session. If the client refuses a model that you name, use the default and say so.
 - The subagents need the MCP servers and commands of the session. Do not start them in a mode that removes those tools. Tell each subagent to write nothing.
 
 ## Step 1. Understand the target and the question
@@ -45,7 +43,7 @@ Where the repository has a forge, get the body and discussion of each substantiv
 gh pr view <number> --json title,body,author,createdAt,mergedAt,labels,closingIssuesReferences,comments,reviews
 ```
 
-Where tasks are files, read the task file in `docs/tasks/` that a commit names. Give this anchor to the investigators.
+Where tickets are files, read the ticket file that a commit names. Give this anchor to the investigators.
 
 ## Step 3. Start parallel investigators
 
@@ -69,7 +67,7 @@ Make a complete coverage map. Record each empty result. Do not skip the search.
 
 ### Roster
 
-Start one investigator for each category that has a tool, all in one message. One investigator owns one tool. Role `why investigators`, default `implementation-xhigh`.
+Start one investigator for each category that has a tool, all in one message. One investigator owns one tool.
 
 | Investigator | Finds best | Strongest when |
 | --- | --- | --- |
@@ -100,7 +98,7 @@ You can answer inline only for a trivial target with one commit, where the pull 
 
 ## Step 4. Synthesize
 
-Start one synthesizer subagent. Role `why synthesizer`, default `judgment-max`. It gets:
+Start one synthesizer subagent, on the strongest model that the session can use. It gets:
 
 1. the findings of the investigators, with the empty results and the skipped categories with their reasons;
 2. the code anchor from Step 2;

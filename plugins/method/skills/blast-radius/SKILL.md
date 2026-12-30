@@ -1,12 +1,11 @@
 ---
 name: blast-radius
 description: "Find what a change can break outside its diff and prove by a run of real code the one fact that makes it safe. Use for 'blast radius of X', 'what could this break' or an untrusted diff."
-disable-model-invocation: true
 ---
 
 # Blast radius
 
-Find what a change breaks in other places before it lands. The skill `how` says what the code does, the skill `why` says why. A list of callers is not the result: a search gives that. The result is the breakage that a search does not show.
+Find what a change breaks in other places before it lands. The skill `why` says why the code has its shape. A list of callers is not the result: a search gives that. The result is the breakage that a search does not show.
 
 ## Proof levels
 
@@ -28,7 +27,7 @@ A writeup that sounds correct proves nothing. Move each fact that the safety of 
    - Follow what a symbol search does not find: the JSON of an API, a database column, a wire format, a second language that reads the same bytes, a feature flag, code three calls downstream.
 4. Give each risk an honest probability and cost. Keep confirmed risks. List cleared risks separately. Cite a real `file:line`. A search with no result is a result. Never invent a caller or an API.
 5. Prove the one fact. Write a script or test that runs the real code, run it and paste the output.
-6. For a large or wide change, use the skill `arena`: several models answer the same question, then you merge the answers.
+6. For a large or wide change, use the skill `swarm`: several workers answer the same question, then you merge the answers.
 
 ## Reply
 
