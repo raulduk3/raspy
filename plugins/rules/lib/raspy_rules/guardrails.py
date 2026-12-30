@@ -60,6 +60,8 @@ SKILL_DIRS = ('.claude/skills', '.agents/skills')
 OLD_SKILL_DIRS = ('.codex/skills',)
 BEGIN = '<!-- raspy guardrails: begin (managed by ai-guardrails; edit outside this block) -->'
 END = '<!-- raspy guardrails: end -->'
+# The installer of bin/ai-title-bundle names its hooks below this folder.
+NAMING_MARKS = ('raspy-naming/hooks/',)
 # Links into an install of raspy. A link into the shared folder of the machine layer (paths.share) is also ours.
 OURS = ('/opt/raspy/',)
 # The plugin rules of raspy: the Codex rules, the Git hooks and the Pi guard are its own files. A home gets the stable
@@ -274,10 +276,14 @@ def codex_config(home):
 def codex_title_hook(home, release):
     """Link the Codex naming hook into the home and list it in hooks.json (other hooks stay).
 
-    The hook is a file of the plugin sessions; without that plugin the home gets no hook and the note says so."""
+    A home where bin/ai-title-bundle's installer already put the hook keeps that one copy. The hook is a file of the
+    plugin sessions; without that plugin the home gets no hook and the note says so."""
     source = sessions_plugin() / 'hooks' / TITLE_HOOK
+    hooks_json = home / '.codex/hooks.json'
     if not source.is_file():
         return [f'no Codex title hook: {source} is missing (install the plugin sessions)']
+    if hooks_json.exists() and any(mark in hooks_json.read_text() for mark in NAMING_MARKS):
+        return []
     link = home / '.codex/hooks' / TITLE_HOOK
     link.parent.mkdir(parents=True, exist_ok=True)
     if link.is_symlink() and os.readlink(link) != str(source) and _ours(os.readlink(link)) or \

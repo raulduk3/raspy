@@ -62,6 +62,12 @@ def variable(name):
     return os.environ.get('RASPY_' + name)
 
 
+def server_host():
+    """The host name of the server that carries the platform, as a client machine reaches it (`ssh HOST`).
+    RASPY_SERVER_HOST gives it; the default is server."""
+    return variable('SERVER_HOST') or 'server'
+
+
 def share():
     """The shared folder of the machine layer, or None."""
     value = machine('SHARE')
