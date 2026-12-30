@@ -37,13 +37,14 @@ Then install each plugin that you use:
 
 ```
 /plugin install method@raspy
+/plugin install spec@raspy
 /plugin install implement@raspy
 /plugin install rules@raspy
 /plugin install sessions@raspy
 /plugin install calc@raspy
 ```
 
-`method`, `implement` and `calc` need no other plugin. `sessions` uses the code of `rules`. The installer `ai-guardrails` of `rules` equips a home for Codex, Pi and Antigravity; see [plugins/rules/README.md](plugins/rules/README.md) and [plugins/rules/docs/second-machine.md](plugins/rules/docs/second-machine.md).
+`method`, `spec`, `implement` and `calc` need no other plugin. `sessions` uses the code of `rules`. The installer `ai-guardrails` of `rules` equips a home for Codex, Pi and Antigravity; see [plugins/rules/README.md](plugins/rules/README.md) and [plugins/rules/docs/second-machine.md](plugins/rules/docs/second-machine.md).
 
 ## Settings
 
