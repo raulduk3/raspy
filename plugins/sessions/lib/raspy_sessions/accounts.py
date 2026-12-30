@@ -27,7 +27,6 @@ from pathlib import Path
 import sys
 
 from . import registry
-import subprocess
 
 # The user that the launcher starts a session as. Without the variable, the user that runs ai-account.
 LAUNCH_USER = 'RASPY_LAUNCH_USER'
@@ -38,22 +37,9 @@ def launch_user(env=None):
     return env.get(LAUNCH_USER) or getpass.getuser()
 
 
-# The model file belongs to the method, which is not in this plugin: its command is called by name.
-RASPY_MODEL = 'raspy-model'
-
-
 def default_model(client):
-    """An interactive session's model when none is named: the `judgment and prose` line of the
-    one model file, through raspy-model, for this client's runtime."""
-    try:
-        found = subprocess.run([RASPY_MODEL, 'resolve', 'judgment and prose',
-                                '--runtime', client, '--no-inherit'], capture_output=True, text=True)
-    except OSError:
-        raise registry.Refused(f'no {RASPY_MODEL} command on the command path; name the model with --model') from None
-    model = found.stdout.split('\t', 1)[0].strip()
-    if found.returncode or not model:
-        raise registry.Refused(f'no model for {client} in the model file (raspy-model show)')
-    return model
+    """A session with no named model is refused: this plugin has no model file. The caller names the model."""
+    raise registry.Refused(f'no model is named for {client}; name the model with --model')
 
 CONFLICTS = ('OPENAI_API_KEY', 'OPENAI_BASE_URL', 'CODEX_API_KEY', 'CODEX_ACCESS_TOKEN',
              'OPENAI_IDENTITY_TOKEN_FILE', 'OPENAI_FEDERATION_RULE_ID', 'CLAUDE_CODE_OAUTH_TOKEN',
