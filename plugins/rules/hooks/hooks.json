@@ -1,17 +1,6 @@
 {
-  "description": "The rules of each agent session: the project brief at the start, the guard of each shell command, the guard of a secret file, the format of an edited file, the check at a stop, the session length limit and the notices.",
+  "description": "The rules of each agent session: the guard of each shell command, the guard of a secret file, the format of an edited file, the check at a stop, the session length limit and the notices.",
   "hooks": {
-    "SessionStart": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "[ \"${RASPY_HOOKS:-}\" = settings ] || python3 -I \"${CLAUDE_PLUGIN_ROOT}/bin/raspy-project\" brief --hook",
-            "timeout": 10
-          }
-        ]
-      }
-    ],
     "PreToolUse": [
       {
         "matcher": "Bash|mcp__terminal__run_in_terminal",
