@@ -1,7 +1,7 @@
 {
   "name": "method",
   "version": "0.1.0",
-  "description": "Nine skills for work with a coding agent, adapted from pstack by Lauren Tan and the skills of Matt Pocock (both MIT).",
+  "description": "31 skills for work with a coding agent, adapted from pstack by Lauren Tan and the skills of Matt Pocock (both MIT).",
   "author": {
     "name": "raspy contributors"
   },

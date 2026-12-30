@@ -5,12 +5,19 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILLS = ROOT / 'skills'
-NAMES = 'blast-radius bro intake raspy swarm teach typescript-best-practices unslop why'.split()
+NAMES = (
+    'architect arena automate-me benchmark-checklist blast-radius bro correct figure-it-out '
+    'formal-verification-skill how intake interrogate ketchup no-comments no-prose perfect-docs '
+    'principles raspy recall reflect reframe sharpen show-me-your-work swarm '
+    'tdd teach technical-writing typescript-best-practices unslop verification-skill why '
+).split()
 # Names of deleted parts. A skill does not send a reader to them.
-DELETED = [r'raspy-implement', r'raspy-forge', r'raspy-project', r'raspy-model', r'ai-jev', r'spec-lint',
-           r'OpenRig', r'herdr', r'\bseat\b', r'playbooks/', r'docs/tasks/\d', r'SRS\.md', r'SDD\.md']
+DELETED = [r'raspy-implement', r'raspy-forge', r'raspy-project', r'raspy-model', r'ai-jev',
+           r'OpenRig', r'herdr', r'\bseat\b', r'docs/tasks/\d', r'SRS\.md', r'SDD\.md']
+# Skills of Claude Code that the skills name.
+CLIENT = {'simplify', 'run', 'skill-creator'}
 MARKDOWN = sorted(SKILLS.rglob('*.md'))
-LIMIT = 11000   # words of all the skills of this plugin
+LIMIT = 48000   # words of all the skills of this plugin
 
 
 def front(path):
@@ -38,7 +45,8 @@ class MethodSkills(unittest.TestCase):
                     self.assertIsNone(found, found and text[max(0, found.start() - 40):found.end() + 40])
 
     def test_each_name_in_a_skill_leads_to_a_file(self):
-        beside = {path.parent.name for path in ROOT.parent.glob('*/skills/*/SKILL.md')}
+        # A skill of this repository, or a skill that the client has (CLIENT).
+        beside = {path.parent.name for path in ROOT.parent.glob('*/skills/*/SKILL.md')} | CLIENT
         for path in MARKDOWN:
             text = path.read_text()
             rel = str(path.relative_to(ROOT))

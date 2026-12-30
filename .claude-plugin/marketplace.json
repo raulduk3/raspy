@@ -30,7 +30,7 @@
     {
       "name": "method",
       "source": "./plugins/method",
-      "description": "Nine skills for work with a coding agent, adapted from pstack by Lauren Tan and the skills of Matt Pocock (both MIT)."
+      "description": "31 skills for work with a coding agent, adapted from pstack by Lauren Tan and the skills of Matt Pocock (both MIT)."
     },
     {
       "name": "calc",
