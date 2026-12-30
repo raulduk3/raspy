@@ -52,7 +52,7 @@ No attribution trailer and no generated-with line: every commit, pull request an
 - `README.md` says what the repository contains and how to use it.
 - `docs/VERSIONING.md` defines the SemVer/git graph contract.
 - `docs/` holds the contracts.
-- The issue tracker holds the specifications, the tickets and the decisions.
+- The issue tracker holds the goals and the issues.
 
 If code and contract disagree, say so with evidence and fix the one that is wrong. Do not improvise a local workaround.
 

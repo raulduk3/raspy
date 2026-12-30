@@ -16,7 +16,7 @@ new-repo <directory> --register [--personal] [--owner <login>] [--github <owner>
 
 - `--register` adds the repository to `~/.config/raspy/repos.conf` (`local`, or `owner` with `--github`); `--tier N` writes its source control tier on that line (default 2 with `--personal`, else 3).
 
-Next, the skill `intake` turns the goal into a specification and tickets, and the skill `implement` builds them.
+Next, the skill `intake` turns the goal into issues, and the skill `implement` builds them.
 
 ## 2. GitHub, by hand (GitHub-backed repositories only)
 

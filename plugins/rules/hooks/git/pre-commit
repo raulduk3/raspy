@@ -2,9 +2,18 @@
 # Global git pre-commit hook (core.hooksPath), for every local interface: Claude Code, Codex, Pi,
 # Zed and a plain terminal.
 #
-# It has no rule of its own. It runs the repository's own pre-commit hook, so a global hooksPath does not turn
-# that hook off.
+# Where the control of the specification is on for the project, it refuses a specification change that no
+# raspy-spec command made. Then it runs the repository's own pre-commit hook, so a global hooksPath does not
+# turn that hook off.
 set -u
+here="$(dirname "$(readlink -f "$0")")"
+# raspy-spec is the command of the plugin spec: RASPY_HOME, or the raspy tree that holds this plugin, or the path.
+# A repository with no project, or with the control off, passes.
+spec_cli="${RASPY_HOME:-$here/../../../..}/plugins/spec/bin/raspy-spec"
+[ -x "$spec_cli" ] || spec_cli="$(command -v raspy-spec 2>/dev/null || true)"
+if [ -n "$spec_cli" ] && [ -x "$spec_cli" ]; then
+  "$spec_cli" staged || exit 1
+fi
 common="$(env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" || exit 0
 hook="$common/hooks/pre-commit"
 if [ -x "$hook" ] && [ -f "$hook" ]; then

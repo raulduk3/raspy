@@ -1,0 +1,10 @@
+{
+  "name": "spec",
+  "version": "0.1.0",
+  "description": "A specification tree for a project: requirements, design, code and tests in one chain, with a check and controlled write commands.",
+  "author": {
+    "name": "raspy contributors"
+  },
+  "license": "MIT",
+  "keywords": ["specification", "requirements", "traceability"]
+}

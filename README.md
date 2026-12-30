@@ -7,7 +7,8 @@ Skills and small tools for work with coding agents (Claude Code, Codex, Pi and A
 | Plugin | What it does |
 | --- | --- |
 | [`method`](plugins/method) | Nine skills: `raspy`, `intake`, `blast-radius`, `why`, `teach`, `swarm`, `bro`, `unslop` and `typescript-best-practices`. |
-| [`implement`](plugins/implement) | The skill `implement` builds the tickets of one specification with subagents on one integration branch. The skill `new-repo` makes a repository from templates. |
+| [`spec`](plugins/spec) | A specification tree for a project: requirements, design, code and tests in one chain, with a check (`raspy-spec`) and controlled write commands. |
+| [`implement`](plugins/implement) | The skill `implement` builds the issues of one goal with subagents on one integration branch. The skill `new-repo` makes a repository from templates. |
 | [`rules`](plugins/rules) | The rules of each agent session: a source control tier for each repository, a guard for shell commands and secret files, Git hooks, a check at a stop, and the session entry `develop`. |
 | [`sessions`](plugins/sessions) | One title format for the sessions of Claude Code, Codex and Pi, and the account commands. |
 | [`calc`](plugins/calc) | A calculator for agents: exact arithmetic, an exact solver for integer programs and signed receipts (`raspy-calc`). |
@@ -16,13 +17,13 @@ Skills and small tools for work with coding agents (Claude Code, Codex, Pi and A
 
 The owner types `/raspy` and a goal, and names no other skill.
 
-1. Intake: the agent asks questions until no decision is open, then writes one specification and its tickets on the tracker of the repository.
-2. Choose: the owner says which tickets to implement.
-3. Implement: one subagent builds each ticket in its own worktree, on one integration branch.
+1. Intake: the agent asks questions until no decision is open, then writes one goal and its issues on the tracker of the repository.
+2. Choose: the owner says which issues to implement.
+3. Implement: one subagent builds each issue in its own worktree, on one integration branch; an issue changes the specification, the code and the tests together.
 4. Review: one review of the full diff and one run of the check.
 5. Merge: the owner reads the pull request and merges it.
 
-One change that needs no tickets goes through the same skill.
+One change that needs no issues goes through the same skill.
 
 ## Install
 

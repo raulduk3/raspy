@@ -1,10 +1,10 @@
 {
   "name": "implement",
   "version": "0.1.0",
-  "description": "Build the tickets of one specification with subagents on one integration branch, and make new repositories from templates.",
+  "description": "Build the issues of one goal with subagents on one integration branch, and make new repositories from templates.",
   "author": {
     "name": "raspy contributors"
   },
   "license": "MIT",
-  "keywords": ["implement", "subagents", "tickets", "git", "templates"]
+  "keywords": ["implement", "subagents", "issues", "git", "templates"]
 }

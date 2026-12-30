@@ -7,7 +7,7 @@ The skills are adapted from pstack by Lauren Tan and from the skills of Matt Poc
 | Skill | Use |
 | --- | --- |
 | `raspy` | The engineering mode: the steps of a goal from intake to the pull request, or one change with rigor. |
-| `intake` | Ask the open decisions, then turn a goal or notes into one specification and its tickets, on the tracker of the repository. |
+| `intake` | Ask the open decisions, then turn a goal or notes into one goal and its issues, on the tracker of the repository. |
 | `blast-radius` | Find what a change can break before the change. |
 | `why` | Find why code is as it is, from history, pull requests and documents. |
 | `teach` | Explain a topic to the owner until the owner can explain it back. |
@@ -16,7 +16,7 @@ The skills are adapted from pstack by Lauren Tan and from the skills of Matt Poc
 | `unslop` | Find and remove AI patterns in prose. |
 | `typescript-best-practices` | Rules for TypeScript code. |
 
-The skill `implement` of the plugin `implement` builds the tickets that `intake` writes.
+The skill `implement` of the plugin `implement` builds the issues that `intake` writes.
 
 ## Tests
 

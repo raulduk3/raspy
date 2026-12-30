@@ -1,11 +1,12 @@
 ---
 name: intake
-description: "Turn a goal, notes, a transcript, an email or the conversation into one specification and a set of small tickets on the tracker of the repository. It asks the owner the open decisions first. Use when asked to spec something out, to plan work, to turn a request or a raw record into tasks, or for 'grill me'."
+description: "Turn a goal, notes, a transcript, an email or the conversation into one goal and a set of small issues on the tracker of the repository. It asks the owner the open decisions first. Use when asked to spec something out, to plan work, to turn a request or a raw record into tasks, or for 'grill me'."
 ---
 
 # intake
 
-Write what to build as one specification. Then cut it into tickets that one agent can each finish alone.
+Write what to build as one goal. Then cut it into issues that one agent can each finish alone. An issue
+changes the specification of the repository, the code and the tests together.
 
 ## Open decisions
 
@@ -25,46 +26,54 @@ Find each open decision before you write. The owner makes the decisions. You fin
 
 Read the tier and the tracker of the repository from its line in `~/.config/raspy/repos.conf`.
 
-- `tracker=github`: the specification is one GitHub issue, and each ticket is one issue (`gh issue create`).
-- `tracker=files`, or a repository with no line: the specification is `docs/spec/<slug>.md`, and each
-  ticket is `docs/tickets/<number>-<slug>.md`.
+- `tracker=github`: the goal is one GitHub issue, and each issue is one GitHub issue (`gh issue create`).
+- `tracker=files`, or a repository with no line: the goal and each issue are files
+  `docs/tasks/<number>-<slug>.md`.
 
-## 1. The specification
+## 1. The goal
 
-Read the code that the change touches before you write. Use the words of the project.
+Read the code that the change touches before you write. Where the repository has a specification (the
+plugin `spec`, `raspy-spec check <project>`), read the items that the change touches. Use the words of the
+project.
 
 Write these parts:
 
 - **Problem.** What is wrong or absent now, for the person who uses the software.
 - **Solution.** What that person can do after the change.
 - **User stories.** A numbered list: "As a <person>, I want <feature>, so that <benefit>".
-- **Decisions.** The modules that change, their interfaces, the data shapes and the choices that the
+- **Choices.** The modules that change, their interfaces, the data shapes and the choices that the
   owner made. Give no file paths and no code: they become old.
+- **Specification.** The items of the specification that change, by identifier, and the new items.
 - **Tests.** Which behavior gets a test, and which earlier tests show the form.
 - **Out of scope.** What this change does not do.
 
-Show the specification to the owner. Write it to the tracker after the owner says yes.
+Show the goal to the owner. Write it to the tracker after the owner says yes. Write no decision record:
+the specification and Git hold the result and the reason.
 
-## 2. The tickets
+## 2. The issues
 
-1. Cut vertical slices. Each ticket goes through each layer that it needs (data, logic, interface,
-   tests) and gives one result that a person can see or a check can prove. Do not cut one ticket for
-   each layer.
-2. Mark each ticket: an agent can finish it alone, or it needs a person (a decision, an access, a review).
-3. Show the list to the owner: title, kind, the tickets that block it, the user stories that it covers.
-   Ask if the size is correct and if a ticket must split or join. Repeat until the owner says yes.
-4. Write the tickets in the sequence of their dependencies, so that a ticket can name its blockers.
+1. Cut vertical slices. Each issue goes through each layer that it needs (specification, data, logic,
+   interface, tests) and gives one result that a person can see or a check can prove. Do not cut one
+   issue for each layer, and do not cut one issue for the specification alone.
+2. Mark each issue: an agent can finish it alone, or it needs a person (a decision, an access, a review).
+3. Show the list to the owner: title, kind, the issues that block it, the user stories that it covers.
+   Ask if the size is correct and if an issue must split or join. Repeat until the owner says yes.
+4. Write the issues in the sequence of their dependencies, so that an issue can name its blockers.
 
-A ticket has these parts:
+An issue has these parts:
 
 ```markdown
 ## Parent
 
-#<the specification>
+#<the goal>
 
 ## What to build
 
 The behavior from start to end, not the layers.
+
+## Specification
+
+The items that this issue changes or adds, by identifier. "None" where the repository has no specification.
 
 ## Acceptance criteria
 
@@ -72,9 +81,9 @@ The behavior from start to end, not the layers.
 
 ## Blocked by
 
-#<ticket>, or "None: can start now".
+#<issue>, or "None: can start now".
 ```
 
-A simple change that the code already makes clear needs one ticket and no specification.
+A simple change that the code already makes clear needs one issue and no goal.
 
 The method comes from the skills grilling, to-spec and to-tickets by Matt Pocock (MIT).

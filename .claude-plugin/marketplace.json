@@ -8,6 +8,11 @@
   },
   "plugins": [
     {
+      "name": "spec",
+      "source": "./plugins/spec",
+      "description": "A specification tree for a project: requirements, design, code and tests in one chain, with a check and controlled write commands."
+    },
+    {
       "name": "rules",
       "source": "./plugins/rules",
       "description": "The rules of each agent session: source control tiers, a guard for shell commands and for secret files, Git hooks, a check at a stop, a session length limit and the session entry."
@@ -20,7 +25,7 @@
     {
       "name": "implement",
       "source": "./plugins/implement",
-      "description": "Build the tickets of one specification with subagents on one integration branch, and make new repositories from templates."
+      "description": "Build the issues of one goal with subagents on one integration branch, and make new repositories from templates."
     },
     {
       "name": "method",

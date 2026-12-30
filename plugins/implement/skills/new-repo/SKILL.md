@@ -36,7 +36,7 @@ It commits on `main`, tags `v0.1.0`, and writes the source control tier in `AGEN
 3. **Verify** from the new checkout: `git branch --show-current` is the base, the registry holds the
    line, and `scripts/check` passes.
 4. **Hand over** to the skill `intake` with the goal of the owner as the source. It writes the
-   specification and the tickets; the skill `implement` then builds them.
+   goal and the issues; the skill `implement` then builds them.
 
 A project that needs a language skeleton adds it in its first change. `runbooks/new-repo.md` has
 the GitHub settings that are done by hand.

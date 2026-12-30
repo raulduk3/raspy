@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SKILLS = ROOT / 'skills'
 NAMES = 'blast-radius bro intake raspy swarm teach typescript-best-practices unslop why'.split()
 # Names of deleted parts. A skill does not send a reader to them.
-DELETED = [r'raspy-spec', r'raspy-implement', r'raspy-forge', r'raspy-project', r'raspy-model', r'ai-jev', r'spec-lint',
+DELETED = [r'raspy-implement', r'raspy-forge', r'raspy-project', r'raspy-model', r'ai-jev', r'spec-lint',
            r'OpenRig', r'herdr', r'\bseat\b', r'playbooks/', r'docs/tasks/\d', r'SRS\.md', r'SDD\.md']
 MARKDOWN = sorted(SKILLS.rglob('*.md'))
 LIMIT = 11000   # words of all the skills of this plugin

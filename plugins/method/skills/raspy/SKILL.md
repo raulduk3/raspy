@@ -11,13 +11,14 @@ The owner types `/raspy` and a goal, and names no skill. You choose each skill f
 
 Say in one line which step is active.
 
-1. **Intake.** The skill `intake` asks the open decisions, then writes the specification and its tickets.
-2. **Choose.** List the open tickets. The owner says which to implement.
-3. **Implement.** The skill `implement` gives each ticket to one subagent in its own worktree.
+1. **Intake.** The skill `intake` asks the open decisions, then writes the goal and its issues.
+2. **Choose.** List the open issues. The owner says which to implement.
+3. **Implement.** The skill `implement` gives each issue to one subagent in its own worktree. An issue
+   changes the specification, the code and the tests together.
 4. **Review.** `implement` ends with one review of the full diff and one run of the check.
 5. **Merge.** `implement` opens one pull request. The owner merges it.
 
-A question skips these steps. One change that needs no tickets goes through the steps of one change.
+A question skips these steps. One change that needs no issues goes through the steps of one change.
 
 Start a different skill when the work fits it, without a word from the owner: `why` for the reason of
 code, `blast-radius` before a risky change, `swarm` for independent parts, `bro` for a second opinion,
