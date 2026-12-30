@@ -13,7 +13,7 @@ Commit messages use `type(scope): summary`. Types: `feat`, `fix`, `docs`, `test`
 
 ## Tasks
 
-Planned work lives in `docs/tasks/`, one file per task, as that folder's README describes. A task file carries the request, its `Scope:` and its `Depends on:`, and moves to `docs/tasks/done/` when its change is merged. A repository that also uses an issue tracker says so here.
+Planned work is on the issue tracker: one specification for a goal and one ticket for each small change.
 
 ## What gates a merge
 
@@ -35,4 +35,4 @@ Deploys, restarts, credential rotation and destructive history operations requir
 
 ## Decisions
 
-The owner accepts a change of behavior before it is built. The change edits the exact lines of the specification under `docs/spec/`, and the commit message gives the reason. The repository keeps no decision record and no amendment ledger.
+The owner accepts a change of behavior before it is built. The specification of the goal on the issue tracker holds the decision, and the commit message gives the reason.

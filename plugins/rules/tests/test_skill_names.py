@@ -182,7 +182,7 @@ class SkillNames(unittest.TestCase):
     def test_the_plugins_have_skills_and_commands(self):
         self.assertTrue(markdown_files())
         self.assertIn('develop', skill_names())
-        self.assertIn('ai-jev', command_names())
+        self.assertIn('ai-title', command_names())
 
     def test_each_name_in_a_skill_file_leads_to_a_thing_that_exists(self):
         new = [message(fault) for fault in all_faults() if (fault[0], fault[3]) not in KNOWN]

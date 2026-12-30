@@ -1,9 +1,7 @@
 """new-repo is installed as a link in ~/.local/bin and must still find the release's templates."""
 import json
-import os
 from pathlib import Path
 import subprocess
-import sys
 import tempfile
 import unittest
 
@@ -34,7 +32,7 @@ class NewRepo(unittest.TestCase):
         result = self.new_repo()
         self.assertNotIn('No such file or directory', result.stderr)
         self.assertTrue((self.tmp / 'game/AGENTS.md').is_file(), result.stderr)
-        self.assertTrue((self.tmp / 'game/docs/spec').is_dir())
+        self.assertFalse((self.tmp / 'game/docs/spec').exists())
 
     def test_the_dependabot_zone_is_a_setting_with_utc_as_default(self):
         self.new_repo()
@@ -43,24 +41,6 @@ class NewRepo(unittest.TestCase):
         other = self.tmp / 'other'
         subprocess.run([str(self.tmp / 'bin/new-repo'), str(other), '--owner', 'someone'], capture_output=True, text=True, env=self.env)
         self.assertIn('timezone: "Europe/Berlin"', (other / '.github/dependabot.yml').read_text())
-
-    def test_the_owner_name_and_the_role_label_are_settings(self):
-        result = self.new_repo()
-        self.assertIn('Land the goal. The owner runs this command.', (self.tmp / 'game/AGENTS.md').read_text())
-        self.assertIn('to plan and build it with Engineer and the loop', result.stdout)
-        home = Path(self.env['HOME'])
-        (home / '.config/raspy').mkdir(parents=True)
-        (home / '.config/raspy/roles.json').write_text('{"engineer": "builder"}')
-        self.env['RASPY_OWNER_NAME'] = 'Pat & Co'
-        other = self.tmp / 'other'
-        result = subprocess.run([str(self.tmp / 'bin/new-repo'), str(other), '--owner', 'someone', '--personal'],
-                                capture_output=True, text=True, env=self.env)
-        agents = (other / 'AGENTS.md').read_text()
-        self.assertIn('Land the goal. Pat & Co runs this command.', agents)
-        self.assertIn('Pat & Co lands it. See the tier line above.', agents)
-        self.assertIn('Pat & Co lands it. No stacked branches.', (other / 'CONTRIBUTING.md').read_text())
-        self.assertNotIn('@OWNER_NAME@', agents)
-        self.assertIn('to plan and build it with Builder and the loop', result.stdout)
 
     def branches(self, game):
         out = subprocess.run(['git', '-C', str(game), 'branch', '--format=%(refname:short)'],
@@ -73,10 +53,9 @@ class NewRepo(unittest.TestCase):
         branch = subprocess.run(['git', '-C', str(game), 'branch', '--show-current'], capture_output=True, text=True)
         self.assertEqual(branch.stdout.strip(), 'main')
         self.assertEqual(self.branches(game), ['main'])
-        self.assertTrue((game / 'docs/tasks/README.md').is_file())
         self.assertEqual((self.config / 'repos.conf').read_text(),
-                         f'someone/game {game} local main tier=2 tracker=files tasks=json\n')
-        self.assertIn('Source control tier: 2 (see repos.conf)', (game / 'AGENTS.md').read_text())
+                         f'someone/game {game} local main tier=2 tracker=files\n')
+        self.assertIn('Source control tier: 2 (the line of this repository', (game / 'AGENTS.md').read_text())
         self.assertNotIn('develop', (game / 'CONTRIBUTING.md').read_text())
         self.assertNotIn('develop', (game / '.github/workflows/checks.yml').read_text())
         self.assertIn('registered', result.stdout)
@@ -85,8 +64,8 @@ class NewRepo(unittest.TestCase):
         self.new_repo('--register', '--personal', '--tier', '1')
         game = (self.tmp / 'game').resolve()
         self.assertEqual(self.branches(game), ['main'])
-        self.assertIn(' tier=1 tracker=files tasks=json', (self.config / 'repos.conf').read_text())
-        self.assertIn('Source control tier: 1 (see repos.conf)', (game / 'AGENTS.md').read_text())
+        self.assertIn(' tier=1 tracker=files', (self.config / 'repos.conf').read_text())
+        self.assertIn('Source control tier: 1 (the line of this repository', (game / 'AGENTS.md').read_text())
 
     def test_a_company_repository_is_tier_3_and_keeps_develop(self):
         self.new_repo('--register')
@@ -95,29 +74,8 @@ class NewRepo(unittest.TestCase):
         self.assertEqual(branch.stdout.strip(), 'develop')
         self.assertEqual(self.branches(game), ['develop', 'main'])
         self.assertEqual((self.config / 'repos.conf').read_text(),
-                         f'someone/game {game} local develop tier=3 tracker=files tasks=md\n')
-        self.assertIn('Source control tier: 3 (see repos.conf)', (game / 'AGENTS.md').read_text())
-
-    def test_a_personal_repository_gets_the_task_schema_and_its_check(self):
-        import json
-        import shutil
-        self.new_repo('--register', '--personal')
-        game = (self.tmp / 'game').resolve()
-        schema = game / 'docs/tasks/task.schema.json'
-        self.assertEqual(schema.read_bytes(), (ROOT / 'schemas/task/v1.schema.json').read_bytes())
-        self.assertIn('scripts/checks/tasks.py', (game / 'scripts/check').read_text())
-        if not (shutil.which('uvx') or __import__('importlib').util.find_spec('jsonschema')):
-            self.skipTest('no JSON Schema validator')
-        check = [sys.executable, str(game / 'scripts/checks/tasks.py'), '--cwd', str(game)]
-        env = dict(self.env, PATH=self.env['PATH'] + ':' + str(Path.home() / '.local/bin'), HOME=str(Path.home()))
-        self.assertEqual(subprocess.run(check, capture_output=True, text=True, env=env).returncode, 0)
-        (game / 'docs/tasks/1.json').write_text(json.dumps({'schema': 'raspy/task@1', 'id': 1, 'title': 'x'}))
-        self.assertEqual(subprocess.run(check, capture_output=True, text=True, env=env).returncode, 1)
-
-    def test_an_unregistered_repository_keeps_markdown_tasks(self):
-        out = subprocess.run([sys.executable, '-I', str(Path(os.environ.get('RASPY_HOME') or ROOT.parents[1]) / 'plugins/rules/lib/raspy_rules/tiers.py'), '--conf', str(self.tmp / 'none.conf'),
-                              str(self.tmp)], capture_output=True, text=True)
-        self.assertIn('tasks=md', out.stdout.splitlines(), out.stderr)
+                         f'someone/game {game} local develop tier=3 tracker=files\n')
+        self.assertIn('Source control tier: 3 (the line of this repository', (game / 'AGENTS.md').read_text())
 
     def test_a_tier_outside_1_to_4_is_refused(self):
         result = self.new_repo('--tier', '7')
@@ -125,13 +83,12 @@ class NewRepo(unittest.TestCase):
         self.assertFalse((self.tmp / 'game').exists())
 
     def test_the_repository_names_the_marketplace_and_three_plugins_of_raspy(self):
-        """The project settings turn the plugins on; a person installs them one time on a new machine (SRS-LP-63). The plugin
-        method stays out: on a machine with the skills as links its 46 descriptions would be in a list two times."""
+        """The project settings turn the plugins on; a person installs them one time on a new machine."""
         self.assertEqual(self.new_repo().returncode, 0)
         settings = json.loads((self.tmp / 'game/.claude/settings.json').read_text())
         self.assertEqual(settings['extraKnownMarketplaces'],
                          {'raspy': {'source': {'source': 'github', 'repo': 'raulduk3/raspy'}}})
-        self.assertEqual(settings['enabledPlugins'], {'spec@raspy': True, 'rules@raspy': True, 'implement@raspy': True})
+        self.assertEqual(settings['enabledPlugins'], {'rules@raspy': True, 'implement@raspy': True, 'method@raspy': True})
         tracked = subprocess.run(['git', 'ls-files', '.claude'], cwd=self.tmp / 'game', capture_output=True, text=True)
         self.assertEqual(tracked.stdout.split(), ['.claude/settings.json'])
 
@@ -166,14 +123,6 @@ class NewRepo(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('already listed', result.stdout)
         self.assertNotIn('add this line', result.stdout)
-
-
-class EmptySpecification(unittest.TestCase):
-    def test_the_templates_hold_the_text_that_dev_spec_start_writes(self):   # SRS-SW-16
-        """A new repository and a started specification have one text: the two files of the plugin spec."""
-        spec = Path(os.environ.get('RASPY_HOME') or ROOT.parents[1]) / 'plugins/spec/templates'
-        for name in ('SRS.md', 'SDD.md'):
-            self.assertEqual((ROOT / 'templates/docs/spec' / name).read_text(), (spec / name).read_text(), name)
 
 
 if __name__ == '__main__':

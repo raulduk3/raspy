@@ -1,4 +1,3 @@
-# <!-- spec-names: keep-file -->
 """The global git hooks (hooks/git) with real commits and real pushes to a local bare remote.
 
 No agent tool is involved: this is what a plain terminal, Zed or Codex gets from core.hooksPath.
@@ -8,6 +7,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -24,7 +24,6 @@ class GitHookFixture(unittest.TestCase):
         self.config = self.tmp / 'config'
         self.config.mkdir()
         (self.home / '.gitconfig').write_text(f'[core]\n\thooksPath = {HOOKS}\n')
-        # RASPY_HOME: the hook takes the specification tool from the raspy tree that the check names.
         self.env = {k: v for k, v in os.environ.items() if k in ('PATH', 'LANG', 'TMPDIR', 'RASPY_HOME')}
         self.env.update(HOME=str(self.home), GIT_CONFIG_NOSYSTEM='1', GIT_CONFIG_GLOBAL=str(self.home / '.gitconfig'),
                         GIT_TERMINAL_PROMPT='0',
@@ -36,9 +35,10 @@ class GitHookFixture(unittest.TestCase):
         self.git(self.tmp, 'init', '-q', '--bare', '-b', 'main', str(self.remote))
         self.git(self.tmp, 'init', '-q', '-b', 'main', str(self.repo))
         self.git(self.repo, 'remote', 'add', 'origin', str(self.remote))
-        self.set_tier(2)
+        self.set_tier(1)   # the first push of the base: tier 1 permits it
         self.commit('first')
-        self.git(self.repo, 'push', '-q', 'origin', 'main', env={'RASPY_LOOP_LAND': '1'})
+        self.git(self.repo, 'push', '-q', 'origin', 'main')
+        self.set_tier(2)
 
     def set_tier(self, tier):
         (self.config / 'repos.conf').write_text(f'test/repo\t{self.repo}\towner\tmain\ttier={tier}\n')
@@ -142,34 +142,10 @@ class PrePush(GitHookFixture):
         self.commit('a')
         self.accepted(self.push('-u', 'origin', 'claude/x'))
 
-    def test_land_variable_permits_a_fast_forward_of_the_base_at_tiers_1_and_2(self):
-        land = {'RASPY_LOOP_LAND': '1'}
-        for tier in (1, 2):
-            self.set_tier(tier)
-            with self.subTest(tier=tier):
-                self.commit(f'land{tier}')
-                if tier == 2:
-                    self.refused(self.push('origin', 'main'), 'tier 2')
-                self.accepted(self.push('origin', 'main', env=land))
-                self.accepted(self.push('origin', 'main:develop', env=land))
-
-    def test_the_older_name_of_the_land_variable_permits_no_push(self):
-        self.set_tier(2)
+    def test_no_variable_permits_a_push_of_the_base_at_tier_2(self):
         self.commit('older')
-        self.refused(self.push('origin', 'main'), 'tier 2')
-        self.refused(self.push('origin', 'main', env={'DEV_LOOP_LAND': '1'}), 'tier 2')
-
-    def test_land_variable_never_permits_a_force_update_or_tier_3(self):
-        land = {'RASPY_LOOP_LAND': '1'}
-        self.commit('a')
-        self.accepted(self.push('origin', 'main', env=land))
-        self.git(self.repo, 'reset', '-q', '--hard', 'HEAD~1')
-        self.commit('b')
-        self.refused(self.push('--force', 'origin', 'main', env=land), 'force update')
-        self.set_tier(3)
-        self.git(self.repo, 'reset', '-q', '--hard', 'origin/main')
-        self.commit('c')
-        self.refused(self.push('origin', 'main', env=land), 'tier 3')
+        for name in ('RASPY_LOOP_LAND', 'DEV_LOOP_LAND'):
+            self.refused(self.push('origin', 'main', env={name: '1'}), 'tier 2')
 
     def test_the_repository_own_hook_still_runs_with_its_input(self):
         marker = self.tmp / 'ran'
@@ -244,173 +220,27 @@ class CommitMsg(GitHookFixture):
 
 
 class PreCommitHookTests(GitHookFixture):
-    """decisions=none (the default) and decisions=frozen: no commit touches docs/decisions/ or adds a SPEC-AMENDMENTS.md."""
+    """The global pre-commit hook has no rule of its own: it runs the hook of the repository."""
 
-    def setUp(self):
-        super().setUp()
-        self.freeze('decisions=open')   # the history of the repository is older than the mode
-        (self.repo / 'docs/decisions').mkdir(parents=True)
-        (self.repo / 'docs/decisions/0001-old.md').write_text('old\n')
-        self.git(self.repo, 'add', 'docs')
-        self.git(self.repo, 'commit', '-q', '-m', 'docs: history')
-
-    def freeze(self, extra='spec=domains\tdecisions=frozen'):
-        (self.config / 'repos.conf').write_text(f'test/repo\t{self.repo}\towner\tmain\ttier=3\t{extra}\n')
-
-    def stage(self, path, text='x\n'):
-        target = self.repo / path
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(text)
-        self.git(self.repo, 'add', path)
-        return self.run_git('commit', '-q', '-m', f'docs: {path}')
-
-    def test_frozen_refuses_a_new_changed_or_deleted_decision(self):
-        self.freeze()
-        self.refused(self.stage('docs/decisions/0002-new.md'), 'decisions=frozen')
-        self.git(self.repo, 'reset', '-q')
-        self.refused(self.stage('docs/decisions/0001-old.md', 'changed\n'), 'docs/decisions/0001-old.md')
-        self.git(self.repo, 'reset', '-q')
-        self.git(self.repo, 'checkout', '-q', '--', '.')
-        self.git(self.repo, 'rm', '-q', 'docs/decisions/0001-old.md')
-        self.refused(self.run_git('commit', '-q', '-m', 'docs: drop'), 'decisions=frozen')
-
-    def test_frozen_refuses_a_new_amendment_ledger_anywhere(self):
-        self.freeze()
-        self.refused(self.stage('docs/spec/SPEC-AMENDMENTS.md'), 'SPEC-AMENDMENTS.md')
-
-    def test_frozen_allows_a_direct_spec_edit(self):
-        self.freeze()
-        self.accepted(self.stage('docs/spec/game/sdd.md'))
-
-    def test_none_is_the_default_and_refuses_a_decision_and_a_new_ledger(self):
-        for extra in ('tier=3', 'decisions=none'):   # a line with no field, and the field itself
-            with self.subTest(extra=extra):
-                self.freeze(extra)
-                self.refused(self.stage('docs/decisions/0002-new.md'), 'decisions=none')
-                self.git(self.repo, 'reset', '-q')
-                self.refused(self.stage('docs/decisions/0001-old.md', 'changed\n'), 'docs/decisions/0001-old.md')
-                self.git(self.repo, 'reset', '-q')
-                self.git(self.repo, 'checkout', '-q', '--', '.')
-                self.refused(self.stage('docs/spec/SPEC-AMENDMENTS.md'), 'SPEC-AMENDMENTS.md')
-                self.git(self.repo, 'reset', '-q')
-        self.accepted(self.stage('docs/spec/SDD.md'))   # the specification itself changes
-
-    def test_none_allows_the_deletion_of_an_old_decision_and_frozen_does_not(self):
-        self.freeze('decisions=frozen')
-        self.git(self.repo, 'rm', '-q', 'docs/decisions/0001-old.md')
-        self.refused(self.run_git('commit', '-q', '-m', 'docs: drop'), 'decisions=frozen')
-        self.freeze('decisions=none')
-        self.accepted(self.run_git('commit', '-q', '-m', 'docs: drop the old record'))
-        self.assertFalse((self.repo / 'docs/decisions/0001-old.md').exists())
-
-    def test_none_leaves_a_ledger_that_exists_open_to_a_change(self):
-        self.stage('docs/spec/SPEC-AMENDMENTS.md')
-        self.freeze('decisions=none')
-        self.accepted(self.stage('docs/spec/SPEC-AMENDMENTS.md', 'a row of the old history\n'))
-
-    def test_open_and_unregistered_repositories_allow_decisions(self):
-        self.freeze('decisions=open')
-        self.accepted(self.stage('docs/decisions/0002-new.md'))
-        (self.config / 'repos.conf').write_text('')
-        self.accepted(self.stage('docs/decisions/0003-new.md'))
+    def test_a_commit_passes_with_no_hook_of_the_repository(self):
+        self.commit('docs.md')
 
     def test_the_repository_own_pre_commit_hook_still_runs(self):
         hook = self.repo / '.git/hooks/pre-commit'
         hook.write_text('#!/bin/sh\necho own-hook >&2\nexit 1\n')
         hook.chmod(0o755)
-        self.freeze()
-        self.refused(self.stage('docs/spec/game/sdd.md'), 'own-hook')
+        (self.repo / 'a.md').write_text('x\n')
+        self.git(self.repo, 'add', 'a.md')
+        self.refused(self.run_git('commit', '-q', '-m', 'docs: a'), 'own-hook')
 
-    def test_the_tier_record_has_the_mode_and_its_defaults(self):
-        tiers = ROOT / 'lib/raspy_rules/tiers.py'
-        run = lambda: subprocess.run(['python3', '-I', str(tiers), '--json', str(self.repo)], env=self.env,
-                                     capture_output=True, text=True, check=True).stdout
-        self.freeze()
-        self.assertIn('"decisions": "frozen"', run())
-        self.assertIn('"spec": "domains"', run())
-        self.freeze('tier=3')
-        self.assertIn('"decisions": "none"', run())   # the default of a registered line: no decision record
-        self.assertIn('"spec": "single"', run())
-        self.freeze('decisions=open')
-        self.assertIn('"decisions": "open"', run())
-        (self.config / 'repos.conf').write_text('')
-        self.assertIn('"decisions": "open"', run())   # a repository that no line names: the platform sets no rule
-        self.freeze('decisions=closed')
-        bad = subprocess.run(['python3', '-I', str(tiers), str(self.repo)], env=self.env, capture_output=True, text=True)
-        self.assertEqual(bad.returncode, 2)
-
-    def test_the_tier_record_gives_the_place_of_the_incoming_file(self):
-        tiers = ROOT / 'lib/raspy_rules/tiers.py'
-        record = lambda: json.loads(subprocess.run(['python3', '-I', str(tiers), '--json', str(self.repo)], env=self.env,
-                                                   capture_output=True, text=True, check=True).stdout)
-        self.freeze('tier=3')
-        out = record()
-        self.assertEqual(out['incoming'], 'state')
-        self.assertEqual(out['incoming_file'],
-                         str(Path(self.env['HOME']) / '.local/state/raspy/incoming' / f'{out["repo"].rpartition("/")[2]}.html'))
-        self.freeze('incoming=project')
-        out = record()
-        self.assertEqual(out['incoming'], 'project')
-        self.assertEqual(out['incoming_file'], str(Path(out['path']) / 'docs/incoming.html'))
-        self.freeze('incoming=repo')
-        bad = subprocess.run(['python3', '-I', str(tiers), str(self.repo)], env=self.env, capture_output=True, text=True)
-        self.assertEqual(bad.returncode, 2)
-
-
-
-class SpecControlHookTests(GitHookFixture):
-    """The control of the specification in the global pre-commit hook: the old names (docs/spec/SDD.md and TDD.md),
-    the new names (docs/spec/SRS.md and SDD.md, docs/spec-names.md) and a repository with no specification."""
-
-    OLD = {'docs/spec/SDD.md': '# SDD\n\n**CA-01.** The service MUST answer.\n<!-- id: SDD-CA-01 | tdd: none -->\n',
-           'docs/spec/TDD.md': '# TDD\n\n## 1. Calls\n'}
-    NEW = {'docs/spec/SRS.md': '# SRS\n\n**CA-01.** The service MUST answer.\n<!-- id: SRS-CA-01 | sdd: none -->\n',
-           'docs/spec/SDD.md': '# SDD\n\n## 1. Calls\n'}
-
-    def tree(self, files):
-        for name, text in files.items():
-            (self.repo / name).parent.mkdir(parents=True, exist_ok=True)
-            (self.repo / name).write_text(text)
-        self.git(self.repo, 'add', '-A')
-        self.git(self.repo, 'commit', '-q', '-m', 'docs(spec): first')
-
-    def control(self):
-        """A project record with the control on. It is of the old schema and names no path, as each record of today."""
-        projects = self.home / '.config/raspy/projects'
-        projects.mkdir(parents=True)
-        (projects / 'fixture.json').write_text(json.dumps({
-            'schema': 'raspy.spec-tree@1', 'name': 'fixture', 'top': None, 'control': True,
-            'repositories': [{'name': 'r', 'path': str(self.repo), 'layout': 'single'}]}))
-
-    def edit(self, name):
-        (self.repo / name).write_text((self.repo / name).read_text() + 'A direct edit.\n')
-        self.git(self.repo, 'add', '-A')
-        return self.run_git('commit', '-q', '-m', 'docs(spec): a direct edit')
-
-    def test_an_old_tree_is_held_as_before(self):
-        self.tree(self.OLD)
-        self.control()
-        for name in self.OLD:
-            with self.subTest(name=name):
-                self.refused(self.edit(name), f'{name}: this content was not written by a raspy-spec command')
-                self.git(self.repo, 'reset', '-q', '--hard')
-        self.commit('README.md')   # each other file is free
-
-    def test_a_tree_with_the_new_names_is_held_in_the_same_way(self):
-        self.tree(self.NEW)
-        self.control()
-        for name in self.NEW:
-            with self.subTest(name=name):
-                self.refused(self.edit(name), f'{name}: this content was not written by a raspy-spec command')
-                self.git(self.repo, 'reset', '-q', '--hard')
-        self.commit('README.md')
-
-    def test_a_repository_with_no_specification_is_not_affected(self):
-        for files in (self.OLD, self.NEW):
-            with self.subTest(files=sorted(files)):
-                self.tree(files)
-                for name in files:
-                    self.accepted(self.edit(name))
+    def test_a_registry_line_of_an_older_release_still_gives_its_tier(self):
+        (self.config / 'repos.conf').write_text(
+            f'test/repo\t{self.repo}\towner\tmain\ttier=2\ttasks=md\tslots=2\tspec=single\tdecisions=none\tincoming=state\toff=tree\n')
+        run = subprocess.run([sys.executable, '-I', str(ROOT / 'lib/raspy_rules/tiers.py'), '--json', str(self.repo)],
+                             env=self.env, capture_output=True, text=True)
+        out = json.loads(run.stdout)
+        self.assertEqual((out['tier'], out['base'], out['off']), ('2', 'main', ''))
+        self.assertNotIn('decisions', out)
 
 
 if __name__ == '__main__':

@@ -32,7 +32,7 @@ def run(command, **env):
 class HookOwner(unittest.TestCase):
     def test_each_hook_of_each_plugin_starts_with_the_check(self):
         hooks = plugin_hooks()
-        self.assertGreaterEqual(len(hooks), 12)
+        self.assertGreaterEqual(len(hooks), 11)
         for path, event, command in hooks:
             with self.subTest(file=str(path.relative_to(ROOT.parent)), event=event):
                 self.assertTrue(command.startswith(GUARD), command)

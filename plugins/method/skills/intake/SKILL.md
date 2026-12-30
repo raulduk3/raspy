@@ -64,4 +64,4 @@ The behavior from start to end, not the layers.
 
 A simple change that the code already makes clear needs one ticket and no specification.
 
-The method comes from the skills `to-spec` and `to-tickets` by Matt Pocock (MIT).
+The method comes from the skills to-spec and to-tickets by Matt Pocock (MIT).

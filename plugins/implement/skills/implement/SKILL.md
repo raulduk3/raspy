@@ -31,4 +31,4 @@ Build the tickets of one specification on one integration branch. You coordinate
 Tell the owner at the end: the tickets done, the tickets blocked with the reason, the result of the check
 and the link of the pull request.
 
-The method comes from the skills `implement-spec` and `tdd` by Matt Pocock (MIT).
+The method comes from the skills implement-spec and tdd by Matt Pocock (MIT).

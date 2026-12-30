@@ -20,4 +20,4 @@ facts.
 Give one summary at the end: each decision with its answer, each fact with its source, and each item that
 stays open. For a specification and tickets, continue with the skill `intake`.
 
-The method comes from the skill `grilling` by Matt Pocock (MIT).
+The method comes from the skill grilling by Matt Pocock (MIT).

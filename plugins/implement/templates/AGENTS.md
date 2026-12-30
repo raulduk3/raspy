@@ -4,16 +4,7 @@ These instructions apply to every contributor, human or automated. `CONTRIBUTING
 
 ## Source control
 
-Source control tier: @TIER@ (see repos.conf). Find the tier with `raspy-implement tier <path>` before you change a file.
-
-| Command | Use |
-| --- | --- |
-| `raspy-implement tier <path>` | Print the tier of a repository. |
-| `raspy-implement start <repo> <type/slug>` | Start the goal branch (tiers 2 and 3). |
-| `raspy-implement go <repo>` | Give each ready task to a worker slot. |
-| `raspy-implement fold <repo> <N>` | Join a finished task into the goal branch. |
-| `raspy-implement land <repo>` | Land the goal. @OWNER_NAME@ runs this command. |
-| `raspy-implement tidy <repo>` | List merged refs and old worktrees to remove. |
+Source control tier: @TIER@ (the line of this repository in `~/.config/raspy/repos.conf`). Read the tier before you change a file.
 
 ## Build and test
 
@@ -60,8 +51,8 @@ No attribution trailer and no generated-with line: every commit, pull request an
 
 - `README.md` says what the repository contains and how to use it.
 - `docs/VERSIONING.md` defines the SemVer/git graph contract.
-- `docs/` holds the contracts. The specification under `docs/spec/` is the one record of a requirement. The repository keeps no decision record and no amendment ledger; Git records each change.
-- `docs/tasks/` holds planned work and known deviations, cited by number (an issue tracker instead, where `CONTRIBUTING.md` says so).
+- `docs/` holds the contracts.
+- The issue tracker holds the specifications, the tickets and the decisions.
 
 If code and contract disagree, say so with evidence and fix the one that is wrong. Do not improvise a local workaround.
 

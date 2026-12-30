@@ -76,7 +76,7 @@ class SecondMachine(unittest.TestCase):
         self.assertNotIn('/old/plugins/rules/hooks/pre-tool-use-guard.sh', commands)
         self.assertIn(f'{guardrails.raspy_home()}/plugins/rules/hooks/pre-tool-use-guard.sh', commands)
         self.assertNotIn('RASPY_HOME', path.read_text())
-        self.assertEqual(set(data['hooks']), {'SessionStart', 'PreToolUse', 'PostToolUse', 'Stop', 'UserPromptSubmit',
+        self.assertEqual(set(data['hooks']), {'PreToolUse', 'PostToolUse', 'Stop', 'UserPromptSubmit',
                                               'Notification', 'StopFailure'})
         before = path.read_text()
         guardrails.install(self.home, None)

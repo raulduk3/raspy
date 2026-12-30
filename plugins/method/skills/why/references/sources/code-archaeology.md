@@ -6,7 +6,7 @@ The most trustworthy and most complete source: it is tied to the code.
 
 - Commit history: messages, dates, authors, diffs.
 - Pull request descriptions, review comments and discussion (through `gh`, where the repository has a forge).
-- Task files in `docs/tasks/` and task or ticket IDs in commit messages.
+- Ticket files in `docs/tickets/` and ticket IDs in commit messages.
 - Code comments, TODOs, FIXMEs, deprecation notes.
 - Decision records (ADRs), CHANGELOG entries, release notes.
 - Tests: names and assertions frequently hold the edge case behind a change.

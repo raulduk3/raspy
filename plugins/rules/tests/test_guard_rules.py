@@ -161,16 +161,6 @@ class GuardPush(GuardFixture):
         (self.config / 'repos.conf').write_text(f'test/repo\t{self.repo}\towner\tmain\ttier=2\n')
         self.allowed(['git commit -m "Generated with Claude"'])
 
-    def test_an_agent_does_not_set_the_land_variable(self):
-        for tier in (1, 2):
-            self.set_tier(tier)
-            with self.subTest(tier=tier):
-                self.refused(['RASPY_LOOP_LAND=1 git push origin main', 'export RASPY_LOOP_LAND=1',
-                              'env RASPY_LOOP_LAND=1 git push origin develop',
-                              "bash -c 'RASPY_LOOP_LAND=1 git push origin main'"])
-                self.allowed(['echo RASPY_LOOP_LAND=1', 'grep RASPY_LOOP_LAND notes'])
-
-
 class GuardMerge(GuardFixture):
     def test_merge_while_a_protected_branch_is_current(self):
         self.refused(['git merge feat/other', 'git merge --no-ff feat/other',
@@ -301,57 +291,6 @@ class GuardSharedWorktree(GuardFixture):
         done = subprocess.run([str(bash), str(GUARD)], input=payload, cwd=self.other, env=self.env,
                               capture_output=True, text=True, timeout=60)
         self.assertEqual(done.returncode, 0, done.stderr)
-
-
-class GuardSpec(GuardFixture):
-    """A shell write to a file of a controlled specification, under the old names (SDD.md, TDD.md) and the new names
-    (SRS.md, SDD.md, docs/spec-names.md), and in a repository with no specification."""
-
-    def tree(self, *names):
-        for name in names:
-            (self.mine / name).parent.mkdir(parents=True, exist_ok=True)
-            (self.mine / name).write_text('# a document\n')
-        self.git(self.mine, 'add', '-A')
-        self.git(self.mine, 'commit', '-qm', 'docs(spec): first')
-
-    def control(self):
-        projects = self.home / '.config/raspy/projects'
-        projects.mkdir(parents=True)
-        (projects / 'fixture.json').write_text(json.dumps({
-            'schema': 'raspy.spec-tree@1', 'name': 'fixture', 'top': None, 'control': True,
-            'repositories': [{'name': 'r', 'path': str(self.repo), 'layout': 'single'}]}))
-
-    def writes(self, name):
-        return [f"sed -i 's/a/b/' {name}", f'echo x >> {name}', f'cp /dev/null {name}', f'rm {name}']
-
-    def test_an_old_tree_is_held_as_before(self):
-        self.tree('docs/spec/SDD.md', 'docs/spec/TDD.md')
-        self.control()
-        self.refused(self.writes('docs/spec/SDD.md') + self.writes('docs/spec/TDD.md'))
-        self.allowed(['cat docs/spec/SDD.md', 'echo x >> notes.md'] + self.writes('docs/spec/SRS.md'))
-        self.refused(self.writes(f'{self.mine}/docs/spec/SDD.md') + self.writes('./docs/spec/TDD.md') + ['echo x >docs/spec/SDD.md'])
-
-    def test_a_file_outside_the_tree_with_the_same_ending_is_free(self):
-        # templates/docs/spec/ holds the documents of a new repository; they are no file of this specification.
-        self.control()
-        for names in (('docs/spec/SDD.md', 'docs/spec/TDD.md'), ('docs/spec/SRS.md', 'docs/spec/SDD.md')):
-            with self.subTest(names=names):
-                self.tree(*names, *(f'templates/docs/spec/{name}.md' for name in ('SRS', 'SDD', 'TDD')))
-                self.allowed([w for name in ('SRS', 'SDD', 'TDD') for w in self.writes(f'templates/docs/spec/{name}.md')]
-                             + self.writes(f'{self.mine}/templates/docs/spec/SDD.md'))
-                self.refused(self.writes(names[0]) + self.writes(names[1]))
-                self.git(self.mine, 'rm', '-q', '-r', 'docs/spec')
-                self.git(self.mine, 'commit', '-qm', 'docs(spec): next tree')
-
-    def test_a_tree_with_the_new_names_is_held_in_the_same_way(self):
-        self.tree('docs/spec/SRS.md', 'docs/spec/SDD.md')
-        self.control()
-        self.refused(self.writes('docs/spec/SRS.md') + self.writes('docs/spec/SDD.md'))
-        self.allowed(['cat docs/spec/SRS.md', 'grep -n MUST docs/spec/SDD.md', 'echo x >> notes.md'])
-
-    def test_a_repository_with_no_specification_is_free(self):
-        self.tree('docs/spec/SRS.md', 'docs/spec/SDD.md', 'docs/spec/TDD.md')
-        self.allowed(self.writes('docs/spec/SRS.md') + self.writes('docs/spec/SDD.md') + self.writes('docs/spec/TDD.md'))
 
 
 if __name__ == '__main__':
