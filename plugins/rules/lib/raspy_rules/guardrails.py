@@ -23,7 +23,7 @@ What a home gets, all pointing into the activated release so an activation updat
         the public base of this plugin), the values of the machine (skills/develop/machine.md of the release, when
         it has the file), the commit rule, the title rule and the owner's words (skills/develop/owner-words.md of
         the release). The values and the words are an include for Claude and the text for the others.
-  ~/.pi/agent/settings.json            when ~/.pi/agent exists: pi/seat-guard.mjs of the plugin rules in
+  ~/.pi/agent/settings.json            when ~/.pi/agent exists: pi/command-guard.mjs of the plugin rules in
         its extensions list (the other keys and extensions stay)
   ~/.gemini/AGENTS.md, ~/.gemini/config/skills   the owner: Antigravity (the app, the IDE and the command agy) reads
         the rules file of Codex through a link, and the shared agents folder through a link. A skills folder of its
@@ -60,8 +60,6 @@ SKILL_DIRS = ('.claude/skills', '.agents/skills')
 OLD_SKILL_DIRS = ('.codex/skills',)
 BEGIN = '<!-- raspy guardrails: begin (managed by ai-guardrails; edit outside this block) -->'
 END = '<!-- raspy guardrails: end -->'
-# The installer of bin/ai-title-bundle names its hooks below this folder.
-NAMING_MARKS = ('raspy-naming/hooks/',)
 # Links into an install of raspy. A link into the shared folder of the machine layer (paths.share) is also ours.
 OURS = ('/opt/raspy/',)
 # The plugin rules of raspy: the Codex rules, the Git hooks and the Pi guard are its own files. A home gets the stable
@@ -103,7 +101,7 @@ NAMING_CORE = (
     "identifiers or customer data. For a session you start for another agent, set its title to the output of "
     "`ai-title format '<purpose(area): Description>' --client claude-desktop --type subagent --who <worker>@<parent> "
     "--cwd <its folder>`.")
-# The naming document in words, for a text that goes to a different machine (the bundle of ai-title-bundle).
+# The naming document in words, where the plugin sessions is not installed.
 NAMING_IN_WORDS = 'docs/session-naming.md of the plugin sessions'
 
 
@@ -128,6 +126,9 @@ ANTIGRAVITY_HOOKS = 'hooks/antigravity-hooks.json'
 ANTIGRAVITY_GUARD = 'antigravity-guard.py'
 ANTIGRAVITY_DENY = 'hooks/antigravity-deny.json'
 ANTIGRAVITY_KEY = 'raspy-guard'
+# The guard of each shell command of Pi, and the names of its file that a home can still hold.
+PI_GUARD = 'pi/command-guard.mjs'
+PI_GUARD_NAMES = ('/command-guard.mjs', '/seat-guard.mjs')
 
 
 def _ours(target):
@@ -147,8 +148,7 @@ def wanted_skills(release, role=None):
     folders = sorted((release / 'skills').iterdir()) if release is not None and (release / 'skills').is_dir() else []
     # The roles are roles of the owner's own account: `claude --agent engineer` needs the skill that its role file names.
     folders += sorted((release / 'agents').glob('*/skills/*')) if release is not None else []
-    # The skills of the installed raspy plugins (the engineering method is the plugin method; intake, distill and
-    # spec-lint are skills of the plugin spec). A skill of the release wins over a plugin skill of the same name.
+    # The skills of the installed raspy plugins. A skill of the release wins over a plugin skill of the same name.
     folders = sorted(raspy_home().glob('plugins/*/skills/*')) + folders
     every = {folder.name: folder for folder in folders if (folder / 'SKILL.md').is_file()}
     if not role:
@@ -274,14 +274,10 @@ def codex_config(home):
 def codex_title_hook(home, release):
     """Link the Codex naming hook into the home and list it in hooks.json (other hooks stay).
 
-    A home where bin/ai-title-bundle's installer already put the hook keeps that one copy. The hook is a file of the
-    plugin sessions; without that plugin the home gets no hook and the note says so."""
+    The hook is a file of the plugin sessions; without that plugin the home gets no hook and the note says so."""
     source = sessions_plugin() / 'hooks' / TITLE_HOOK
-    hooks_json = home / '.codex/hooks.json'
     if not source.is_file():
         return [f'no Codex title hook: {source} is missing (install the plugin sessions)']
-    if hooks_json.exists() and any(mark in hooks_json.read_text() for mark in NAMING_MARKS):
-        return []
     link = home / '.codex/hooks' / TITLE_HOOK
     link.parent.mkdir(parents=True, exist_ok=True)
     if link.is_symlink() and os.readlink(link) != str(source) and _ours(os.readlink(link)) or \
@@ -595,12 +591,13 @@ def pi_title_extension(home, release):
 
 
 def pi_guard(home, release):
-    """Add seat-guard.mjs to the extensions of the owner's Pi, when the home has one."""
+    """Add the command guard to the extensions of the owner's Pi, when the home has one. A copy of the guard at a
+    different path, or with its older name, goes."""
     agent = home / '.pi/agent'
     if not agent.is_dir():
         return []
     settings = agent / 'settings.json'
-    guard = str(PLUGIN / 'pi/seat-guard.mjs')
+    guard = str(PLUGIN / PI_GUARD)
     try:
         data = json.loads(settings.read_text()) if settings.is_file() else {}
     except ValueError:
@@ -610,7 +607,7 @@ def pi_guard(home, release):
     extensions = data.get('extensions', [])
     if guard in extensions:
         return []
-    data['extensions'] = [e for e in extensions if not (isinstance(e, str) and e.endswith('/seat-guard.mjs'))] + [guard]
+    data['extensions'] = [e for e in extensions if not (isinstance(e, str) and e.endswith(PI_GUARD_NAMES))] + [guard]
     tmp = settings.with_name(settings.name + '.new')
     tmp.write_text(json.dumps(data, indent=2) + '\n')
     os.replace(tmp, settings)
@@ -649,7 +646,7 @@ def hooks_setting(home, release):
 
 # The hooks of Claude Code. The managed settings of a machine hold them where a bootstrap renders them (the server).
 # A machine with no such settings gets them in the settings of the user, with RASPY_HOOKS=settings, so that a plugin
-# that a project enables runs no hook a second time (SRS-SK-50, SRS-SK-51).
+# that a project enables runs no hook a second time.
 HOOKS_FILE = 'hooks/claude-settings.hooks.json'
 HOOKS_MARK = 'plugins/rules/hooks/pre-tool-use-guard.sh'
 MANAGED = (Path('/etc/claude-code'), Path('/Library/Application Support/ClaudeCode'))
@@ -680,6 +677,7 @@ def wanted_hooks():
 
 
 def _our_hook(command):
+    # The last two parts are hooks of an older release: the settings of a user lose them at the next install.
     return any(part in command for part in ('/plugins/rules/hooks/', '/plugins/rules/bin/raspy-project',
                                             '/plugins/spec/hooks/'))
 
@@ -894,13 +892,13 @@ def status(home, release, role=None, values=None):
         elif block(kind, release, values) not in text:
             out.append(f'{path}: session-entry block is out of date')
     if (home / '.pi/agent').is_dir():
-        guard = str(PLUGIN / 'pi/seat-guard.mjs')
+        guard = str(PLUGIN / PI_GUARD)
         try:
             listed = json.loads((home / '.pi/agent/settings.json').read_text()).get('extensions', [])
         except (OSError, ValueError, AttributeError):
             listed = []
         if guard not in listed:
-            out.append(f'{home / ".pi/agent/settings.json"}: seat-guard.mjs is not in extensions ({guard})')
+            out.append(f'{home / ".pi/agent/settings.json"}: the command guard is not in extensions ({guard})')
     wanted = str(PLUGIN / 'hooks/git')
     current = hooks_path(home)
     if current is None:

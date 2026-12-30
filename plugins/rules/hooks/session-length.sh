@@ -2,15 +2,14 @@
 # Session-length guard: warn from turn 20, block after turn 30.
 # Counts typed turns in a Claude Code or Codex transcript; injected context, tool results
 # and task or shell notices are excluded. SESSION_TURN_STOP and SESSION_TURN_WARN override.
-# It limits the agents and loop workers only (decision 2026-10-05): a session of the owner
-# named in /etc/raspy/owner (written by root) is never warned or blocked, unless it is
-# a loop worker (RASPY_LOOP_WORKER=1, set by the loop's worker-run). The owner's name is
-# read from that root file, never from the environment, so an agent cannot claim it.
+# It limits the agents only: a session of the owner named in /etc/raspy/owner (written by root) is
+# never warned or blocked. The owner's name is read from that root file, never from the
+# environment, so an agent cannot claim it.
 set -u
 WARN=${SESSION_TURN_WARN:-20}; STOP=${SESSION_TURN_STOP:-30}
 input=$(cat)
 owner=$(head -n1 /etc/raspy/owner 2>/dev/null || true)
-if [ -n "$owner" ] && [ "$(/usr/bin/id -un)" = "$owner" ] && [ "${RASPY_LOOP_WORKER:-0}" != 1 ]; then
+if [ -n "$owner" ] && [ "$(/usr/bin/id -un)" = "$owner" ]; then
   exit 0
 fi
 t=$(jq -r '.transcript_path // empty' <<<"$input" 2>/dev/null)
@@ -19,7 +18,7 @@ if jq -e 'select(.type=="session_meta" or .type=="response_item")' "$t" >/dev/nu
   host=codex
   n=$(jq -s '[.[]|select(.type=="response_item" and .payload.type=="message" and .payload.role=="user")
     |(.payload.content|map(.text? // "")|join(" "))
-    |select(test("^\\s*(# AGENTS\\.md instructions|<environment_context|<user_instructions)|OpenRig session identity")|not)]|length' "$t" 2>/dev/null) || exit 0
+    |select(test("^\\s*(# AGENTS\\.md instructions|<environment_context|<user_instructions)")|not)]|length' "$t" 2>/dev/null) || exit 0
 else
   host=claude
   n=$(jq -s '[.[]|select(.type=="user" and (.isMeta|not))

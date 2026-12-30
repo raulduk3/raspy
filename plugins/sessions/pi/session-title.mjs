@@ -11,8 +11,7 @@ import os from "node:os";
 import path from "node:path";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const CANDIDATES = [path.resolve(HERE, "../bin/ai-title"), "/opt/raspy/current/plugins/sessions/bin/ai-title",
-  path.join(os.homedir(), ".local/share/raspy-naming/bin/ai-title")];
+const CANDIDATES = [path.resolve(HERE, "../bin/ai-title"), "/opt/raspy/current/plugins/sessions/bin/ai-title"];
 
 export function aiTitle() {
   if (process.env.AI_TITLE_BIN) return process.env.AI_TITLE_BIN;

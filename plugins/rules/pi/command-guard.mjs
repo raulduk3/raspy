@@ -1,4 +1,4 @@
-/** seat_guard: the platform's guard for a Pi session: a seat, a worker or the owner's own Pi.
+/** command_guard: the guard of each shell command of a Pi session.
  *
  *  Claude Code runs hooks/pre-tool-use-guard.sh before every shell command; Pi has no hooks, so
  *  without this a Pi session could push to a protected branch, rewrite history, merge into the
@@ -6,8 +6,7 @@
  *  script with the same input shape, and refused when it refuses. A call that a script of the
  *  `codemode` tool makes is a tool call too. If the script cannot run, the command is refused:
  *  a guard that fails open is no guard. A `!` command is the user's own command, not a tool call,
- *  and does not come here. A seat loads the extension from its own Pi agent folder, which
- *  `ol-workspace add-worker pi` and the loop write before the seat starts. The owner's Pi loads
+ *  and does not come here. Pi loads
  *  it from the `extensions` list of ~/.pi/agent/settings.json, which `ai-guardrails install` keeps. */
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -27,7 +26,7 @@ export function check(command, cwd, guard = GUARD) {
   return { block: true, reason: "the platform guard could not run, so this command is refused" };
 }
 
-export default function seatGuard(pi) {
+export default function commandGuard(pi) {
   pi.on("tool_call", async (event, ctx) => {
     if (!SHELL_TOOLS.has(event.toolName)) return undefined;
     return check(String(event.input?.command ?? ""), ctx?.cwd ?? process.cwd()) ?? undefined;

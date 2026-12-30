@@ -1,17 +1,17 @@
 // Offline check of the Pi guard extension, with a stub of the Pi interface and a stub of the guard script:
 // a command that the guard refuses does not run and gets the reason of the guard, a permitted command runs,
 // each shell tool comes to the guard, each other tool does not, and a guard that cannot run refuses the command.
-// Run: node pi/check-seat-guard.mjs
+// Run: node pi/check-command-guard.mjs
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import seatGuard, { GUARD, SHELL_TOOLS, check } from "./seat-guard.mjs";
+import commandGuard, { GUARD, SHELL_TOOLS, check } from "./command-guard.mjs";
 
 assert.ok(fs.existsSync(GUARD), `the guard script of this plugin: ${GUARD}`);
 assert.deepEqual([...SHELL_TOOLS].sort(), ["bash", "powershell"]);
 
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "seat-guard-"));
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "command-guard-"));
 try {
   // The stub has the contract of hooks/pre-tool-use-guard.sh: the hook input on standard input, status 2 and
   // the reason on the error stream to refuse, status 0 to permit. It also writes the input into a file.
@@ -34,7 +34,7 @@ try {
 
   // The extension listens to tool_call only, and it sends each shell tool to the guard of this plugin.
   const handlers = {};
-  seatGuard({ on: (event, handler) => { handlers[event] = handler; } });
+  commandGuard({ on: (event, handler) => { handlers[event] = handler; } });
   assert.deepEqual(Object.keys(handlers), ["tool_call"]);
   const call = (toolName, input) => handlers.tool_call({ toolName, toolCallId: "1", input }, { cwd: tmp });
   assert.equal(await call("read", { path: "git push origin main" }), undefined, "a tool that runs no shell command");
@@ -49,4 +49,4 @@ try {
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
 }
-console.log("seat-guard: ok");
+console.log("command-guard: ok");
