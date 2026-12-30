@@ -1,4 +1,0 @@
-#!/usr/bin/env bash
-# raspy-implement: one goal on one branch with workers. The command is skills/implement/scripts/implement.sh of this plugin.
-set -eu
-exec bash "$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)/skills/implement/scripts/implement.sh" "$@"
