@@ -7,7 +7,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "${RASPY_HOME:-/opt/raspy/current}/plugins/rules/hooks/antigravity-guard.py",
+            "command": "<plugin-rules>/hooks/antigravity-guard.py",
             "timeout": 30
           }
         ]

@@ -19,7 +19,8 @@ class CheckSources(unittest.TestCase):
         self.env.update(HOME=str(self.tmp), GIT_CONFIG_NOSYSTEM='1', GIT_CONFIG_GLOBAL=os.devnull,
                         GIT_AUTHOR_NAME='Test', GIT_AUTHOR_EMAIL='test@example.invalid',
                         GIT_COMMITTER_NAME='Test', GIT_COMMITTER_EMAIL='test@example.invalid',
-                        RASPY_ENV_DIR=str(self.tmp / 'env.d'))
+                        RASPY_ENV_DIR=str(self.tmp / 'env.d'),
+                        RASPY_CHECK_RULES=str(self.tmp / 'check.sh'))
         self.run_cmd('git', 'init', '-q', '-b', 'main')
         (self.repo / 'source').write_text('initial\n')
 
@@ -62,15 +63,45 @@ class CheckSources(unittest.TestCase):
         self.assertEqual(self.ran(), ['bin'])
 
     def test_package_json_check_wins_over_scripts_check(self):
-        bun = self.tmp / 'bun'
-        bun.write_text('#!/bin/sh\necho package >> "$(git rev-parse --path-format=absolute --git-path ran)"\n')
-        bun.chmod(0o755)
-        self.env['BUN_PATH'] = str(bun)
+        self.runners('npm')
         (self.repo / 'package.json').write_text('{"scripts": {"check": "true"}}')
         self.script('scripts/check', 'scripts')
         self.commit()
         self.check()
-        self.assertEqual(self.ran(), ['package'])
+        self.assertEqual(self.ran(), ['npm'])
+
+    def runners(self, *names):
+        """A stand-in for each package manager, first on PATH: it writes its name."""
+        folder = self.tmp / 'runners'
+        folder.mkdir()
+        for name in names:
+            path = folder / name
+            path.write_text(f'#!/bin/sh\necho {name} >> "$(git rev-parse --path-format=absolute --git-path ran)"\n')
+            path.chmod(0o755)
+        self.env['PATH'] = f'{folder}:{self.env["PATH"]}'
+
+    def test_the_lock_file_names_the_package_manager(self):
+        self.runners('npm', 'bun', 'pnpm', 'yarn')
+        (self.repo / 'package.json').write_text('{"scripts": {"check": "true"}}')
+        found = []
+        for lock in ('package-lock.json', 'bun.lock', 'bun.lockb', 'pnpm-lock.yaml', 'yarn.lock'):
+            (self.repo / lock).write_text(lock)
+            self.commit()
+            self.check()
+            found.append(self.ran()[-1])
+            (self.repo / lock).unlink()
+        self.assertEqual(found, ['npm', 'bun', 'bun', 'pnpm', 'yarn'])
+
+    def test_the_rules_of_the_machine_can_stop_the_check_and_can_name_the_command(self):
+        self.script('scripts/check', 'scripts')
+        self.commit()
+        rules = self.tmp / 'check.sh'
+        rules.write_text('raspy_check_busy() { echo "a build runs"; }\n')
+        self.assertIn('check-once: a build runs; retry later', self.check(expected=3).stdout)
+        self.assertEqual(self.ran(), [])
+        rules.write_text("raspy_check_busy() { return 1; }\nRASPY_CHECK='sh scripts/check && echo more'\n")
+        self.assertIn('more', self.check().stdout)
+        self.assertEqual(self.ran(), ['scripts'])
 
     def test_a_linked_worktree_of_a_second_session_does_not_change_the_result(self):
         self.script('scripts/check', 'scripts')

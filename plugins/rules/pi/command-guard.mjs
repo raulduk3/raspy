@@ -1,8 +1,8 @@
 /** command_guard: the guard of each shell command of a Pi session.
  *
  *  Claude Code runs hooks/pre-tool-use-guard.sh before every shell command; Pi has no hooks, so
- *  without this a Pi session could push to a protected branch, rewrite history, merge into the
- *  base or restart a service. Every call of a shell tool (`bash`, `powershell`) is shown to the same
+ *  without this a Pi session could push to a protected branch, rewrite history or merge into
+ *  the base. Every call of a shell tool (`bash`, `powershell`) is shown to the same
  *  script with the same input shape, and refused when it refuses. A call that a script of the
  *  `codemode` tool makes is a tool call too. If the script cannot run, the command is refused:
  *  a guard that fails open is no guard. A `!` command is the user's own command, not a tool call,
@@ -21,9 +21,9 @@ export function check(command, cwd, guard = GUARD) {
   const result = spawnSync("bash", [guard], { input, encoding: "utf8", timeout: 20000 });
   if (result.status === 0) return null;
   if (result.status === 2) {
-    return { block: true, reason: (result.stderr || "refused by the platform guard").trim() };
+    return { block: true, reason: (result.stderr || "refused by the raspy guard").trim() };
   }
-  return { block: true, reason: "the platform guard could not run, so this command is refused" };
+  return { block: true, reason: "the raspy guard could not run, so this command is refused" };
 }
 
 export default function commandGuard(pi) {

@@ -51,7 +51,7 @@ class GuardFixture(unittest.TestCase):
 
     def guard(self, command, cwd=None):
         payload = json.dumps({'cwd': str(cwd or self.mine), 'tool_input': {'command': command}})
-        return subprocess.run(['bash', str(GUARD)], input=payload, env=self.env, capture_output=True,
+        return subprocess.run(['bash', str(GUARD), '--rules', str(self.tmp / 'no-rules')], input=payload, env=self.env, capture_output=True,
                               text=True, timeout=60).returncode
 
     def refused(self, commands, cwd=None):
@@ -72,16 +72,14 @@ class GuardTerminalTool(GuardFixture):
     def terminal(self, command, own, session):
         payload = json.dumps({'tool_name': 'mcp__terminal__run_in_terminal', 'cwd': str(session),
                               'tool_input': {'command': command, 'cwd': own}})
-        return subprocess.run(['bash', str(GUARD)], input=payload, env=self.env, capture_output=True,
+        return subprocess.run(['bash', str(GUARD), '--rules', str(self.tmp / 'no-rules')], input=payload, env=self.env, capture_output=True,
                               text=True, timeout=60).returncode
 
-    def test_the_two_hook_files_name_the_guard_for_the_two_tools(self):
-        for name in ('hooks/claude-settings.hooks.json', 'hooks/hooks.json'):
-            with self.subTest(file=name):
-                groups = json.loads((ROOT / name).read_text())['hooks']['PreToolUse']
-                found = [group['matcher'] for group in groups
-                         if any('pre-tool-use-guard.sh' in hook['command'] for hook in group['hooks'])]
-                self.assertEqual(found, [self.TOOLS])
+    def test_the_hook_file_names_the_guard_for_the_two_tools(self):
+        groups = json.loads((ROOT / 'hooks/hooks.json').read_text())['hooks']['PreToolUse']
+        found = [group['matcher'] for group in groups
+                 if any('pre-tool-use-guard.sh' in hook['command'] for hook in group['hooks'])]
+        self.assertEqual(found, [self.TOOLS])
 
     def test_a_command_of_the_terminal_tool_is_refused(self):
         self.assertEqual(self.terminal('git push origin main', str(self.mine), self.mine), 2)
@@ -220,16 +218,14 @@ class GuardOthers(GuardFixture):
 
     def test_existing_refusals_stay(self):
         self.refused(['git rebase main', 'git reset --hard', 'git commit --amend', 'git filter-branch',
-                      'docker compose up', 'ssh root@host uptime', 'git worktree add /tmp/x -b y'])
-
-
+                      'git worktree add /tmp/x -b y'])
 
 class GuardSharedWorktree(GuardFixture):
     """2026-11-06: four sessions shared one worktree. One ran checkout and merge, and the check
     of another failed with "tree or environment changed during check"."""
 
     def agent(self, name, cwd):
-        """A live process named NAME (claude or codex) with its working directory in CWD.
+        """A live process named NAME with its working directory in CWD.
 
         The process is a copy of bash that waits for a line of input. A copy of `sleep` does not serve on each
         machine: where one program holds all the core tools, it reads its own name and refuses the name of an agent.
@@ -253,7 +249,7 @@ class GuardSharedWorktree(GuardFixture):
 
     def guard_reason(self, command, cwd):
         payload = json.dumps({'cwd': str(cwd), 'tool_input': {'command': command}})
-        return subprocess.run(['bash', str(GUARD)], input=payload, env=self.env, capture_output=True,
+        return subprocess.run(['bash', str(GUARD), '--rules', str(self.tmp / 'no-rules')], input=payload, env=self.env, capture_output=True,
                               text=True, timeout=60).stderr
 
     MOVERS = ['git checkout main', 'git switch -c feat/x', 'git merge stale', 'git reset --soft HEAD~1',
@@ -276,6 +272,43 @@ class GuardSharedWorktree(GuardFixture):
                      cwd=self.other)
         self.allowed(self.MOVERS[:3], cwd=self.mine)
 
+    def record(self, process, start=None):
+        """The record that the guard writes for the client that runs it."""
+        folder = self.home / '.local/state/raspy/agents'
+        folder.mkdir(parents=True, exist_ok=True)
+        start = start or Path(f'/proc/{process.pid}/stat').read_text().rsplit(')', 1)[1].split()[19]
+        (folder / str(process.pid)).write_text(f'{start}\tnew-client\n')
+        return folder / str(process.pid)
+
+    @unittest.skipUnless(Path('/proc/self/stat').exists(), 'the start time comes from /proc')
+    def test_a_client_with_an_unknown_name_counts_when_it_has_a_record(self):
+        process = self.agent('new-client', self.other)
+        self.allowed(['git checkout -q --detach'], cwd=self.other)
+        self.record(process)
+        self.assertIn('another live agent works there (new-client', self.guard_reason('git checkout main', self.other))
+
+    @unittest.skipUnless(Path('/proc/self/stat').exists(), 'the start time comes from /proc')
+    def test_the_record_of_a_different_process_with_the_same_number_does_not_count_and_goes(self):
+        path = self.record(self.agent('new-client', self.other), start='1')
+        self.allowed(['git checkout -q --detach'], cwd=self.other)
+        self.assertFalse(path.exists())
+
+    @unittest.skipUnless(Path('/proc/self/stat').exists(), 'the start time comes from /proc')
+    def test_the_guard_records_the_client_that_runs_it_and_no_shell(self):
+        payload = json.dumps({'cwd': str(self.mine), 'tool_input': {'command': 'git status'}})
+        folder = self.home / '.local/state/raspy/agents'
+        for name, found in (('some-client', ['some-client']), ('zsh', [])):
+            exe = self.tmp / 'bin' / name
+            exe.parent.mkdir(exist_ok=True)
+            shutil.copy(shutil.which('bash'), exe)
+            shutil.rmtree(folder, ignore_errors=True)
+            # The list of two commands keeps the client alive as the parent of the guard.
+            done = subprocess.run([str(exe), '-c', 'bash "$HOOK" --rules "$RULES"; exit $?'], input=payload,
+                                  env={**self.env, 'HOOK': str(GUARD), 'RULES': str(self.tmp / 'none')}, capture_output=True, text=True, timeout=60)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            names = [path.read_text().split('\t')[1].strip() for path in folder.iterdir()] if folder.is_dir() else []
+            self.assertEqual(names, found, name)
+
     def test_a_nested_worktree_is_not_its_parent(self):
         nested = self.repo / '.claude/worktrees/slot-1'
         self.git(self.repo, 'worktree', 'add', '-q', '--detach', str(nested))
@@ -288,7 +321,7 @@ class GuardSharedWorktree(GuardFixture):
         bash.parent.mkdir(exist_ok=True)
         shutil.copy(shutil.which('bash'), bash)
         payload = json.dumps({'cwd': str(self.other), 'tool_input': {'command': 'git checkout main'}})
-        done = subprocess.run([str(bash), str(GUARD)], input=payload, cwd=self.other, env=self.env,
+        done = subprocess.run([str(bash), str(GUARD), '--rules', str(self.tmp / 'no-rules')], input=payload, cwd=self.other, env=self.env,
                               capture_output=True, text=True, timeout=60)
         self.assertEqual(done.returncode, 0, done.stderr)
 

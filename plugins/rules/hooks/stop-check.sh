@@ -12,27 +12,20 @@ input=
 # macOS has no `timeout`; perl is on every Mac and gives the same two-second limit.
 read_input() { if command -v timeout >/dev/null 2>&1; then timeout 2 cat; else perl -e 'alarm 2; print while <STDIN>'; fi; }
 [ -t 0 ] || input="$(read_input 2>/dev/null || true)"
-if [ -n "$input" ] && { printf '%s' "$input" | jq -e '.stop_hook_active == true' >/dev/null 2>&1 ||
-     printf '%s' "$input" | grep -Eq '"stop_hook_active"[[:space:]]*:[[:space:]]*true'; }; then
+if [ -n "$input" ] && printf '%s' "$input" | grep -Eq '"stop_hook_active"[[:space:]]*:[[:space:]]*true'; then
   exit 0
 fi
-here="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+# macOS before 12.3 has no `readlink -f`.
+real_path() { readlink -f "$1" 2>/dev/null || python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$1"; }
+here="$(cd "$(dirname "$(real_path "$0")")" && pwd)"
 # The hook may be started from the project folder while the session works in a linked worktree:
 # the session's own tree is the one to check, and the hook input names it as "cwd".
 if [ -n "$input" ]; then
-  session_dir="$(printf '%s' "$input" | jq -r '.cwd // empty' 2>/dev/null || true)"
+  session_dir="$(printf '%s' "$input" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("cwd") or "")' 2>/dev/null || true)"
   [ -n "$session_dir" ] && [ -d "$session_dir" ] && cd "$session_dir"
 fi
 root="$(git rev-parse --show-toplevel 2>/dev/null || true)"
 [ -n "$root" ] || exit 0
-# An orchestrated tree: one orchestrator and its workers share the tree, and the orchestrator
-# runs the full check once for each batch before it pushes. A stop of any session there runs no
-# check. The orchestrator writes the marker; an agent can still run check-once.sh directly.
-common="$(cd "$root" && git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
-if [ -n "$common" ] && [ -e "$common/raspy/orchestrated" ]; then
-  echo 'raspy: orchestrated tree; the orchestrator runs the check'
-  exit 0
-fi
 # Where the registry line turns the full check off, a stop runs no check.
 if [ -f "$here/../lib/raspy_rules/tiers.py" ]; then
   off="$(python3 -I "$here/../lib/raspy_rules/tiers.py" --field off "$root" 2>/dev/null || true)"

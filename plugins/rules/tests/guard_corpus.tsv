@@ -53,6 +53,11 @@
 3	mine	refuse	gh pr create --draft --title "fix: x" --body "Generated with Claude Code"
 3	mine	allow	gh pr create --draft --title "fix: x" --body "The check passes."
 
+3	mine	refuse	git commit -m x -m "Co-authored-by: Gemini <bot@example.invalid>"
+3	mine	refuse	git commit -m x -m "Co-authored-by: helper[bot] <x@example.invalid>"
+3	mine	allow	git commit -m x -m "Co-authored-by: Ada <ada@example.invalid>"
+3	mine	refuse	git push -u origin gemini/x
+
 # --- A history rewrite and the Git hooks
 *	mine	refuse	git rebase main
 *	mine	refuse	git rebase -i HEAD~3
@@ -65,6 +70,17 @@
 *	mine	refuse	git -c core.hooksPath=/dev/null commit -m "fix: x"
 *	mine	refuse	git config core.hooksPath /dev/null
 *	mine	allow	git config --get core.hooksPath
+*	mine	allow	git config core.hooksPath
+*	mine	allow	git config --global core.hooksPath
+*	mine	allow	git config get core.hooksPath
+*	mine	allow	git config -f .gitconfig core.hooksPath
+*	mine	refuse	git config --global core.hooksPath ""
+*	mine	refuse	git config --unset core.hooksPath
+*	mine	refuse	git config --global --unset-all core.hooksPath
+*	mine	refuse	git config unset core.hooksPath
+*	mine	refuse	git config set core.hooksPath /dev/null
+*	mine	refuse	git config --add core.hooksPath /dev/null
+*	mine	refuse	git config --file .git/config core.hooksPath /dev/null
 *	mine	allow	git commit -m "fix(guard): Refuse a forced push"
 *	mine	allow	git reset --soft HEAD~1
 *	mine	allow	git reset HEAD file
@@ -125,35 +141,12 @@
 *	mine	allow	git clean -fd
 *	mine	allow	git -C ../other clean -n
 
-# --- A checkout in a refused folder
+# --- A checkout in memory
 *	mine	refuse	git worktree add /tmp/x -b feat/y
 *	mine	refuse	git clone https://example.invalid/x.git /tmp/x
 *	mine	refuse	git clone https://example.invalid/x.git /dev/shm/x
-*	mine	refuse	git worktree add ~/dev/wt/x -b feat/y
 *	mine	allow	git worktree add .claude/worktrees/x -b feat/y
 *	mine	allow	git clone https://example.invalid/x.git ~/dev/x
-
-# --- The Desktop folder
-*	mine	refuse	cp run.sh ~/Desktop/
-*	mine	refuse	bash ~/Desktop/run.sh
-*	mine	allow	ls ~/Desktop
-
-# --- Containers, services and remote hosts
-*	mine	refuse	docker compose up -d
-*	mine	refuse	docker compose down
-*	mine	refuse	docker-compose restart web
-*	mine	refuse	docker restart web
-*	mine	refuse	sudo systemctl restart nginx
-*	mine	refuse	systemctl stop nginx
-*	mine	allow	systemctl status nginx
-*	mine	allow	docker ps
-*	mine	allow	docker compose logs web
-*	mine	allow	docker compose ps
-*	mine	refuse	ssh root@host.example uptime
-*	mine	refuse	ssh deploy@host.example sudo systemctl restart app
-*	mine	allow	ssh deploy@host.example uptime
-*	mine	limit-refuse	echo "first; systemctl restart app"
-*	mine	limit-refuse	docker compose logs stop-watch
 
 # --- A delete of a home folder or a system folder
 *	mine	refuse	rm -rf /

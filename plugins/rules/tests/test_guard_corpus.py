@@ -74,7 +74,7 @@ class GuardCorpus(unittest.TestCase):
 
     def status(self, tier, place, command):
         payload = json.dumps({'cwd': str(self.places[place]), 'tool_input': {'command': command}})
-        return subprocess.run(['bash', str(GUARD)], input=payload, env=self.env[tier], capture_output=True,
+        return subprocess.run(['bash', str(GUARD), '--rules', str(self.tmp / 'no-rules')], input=payload, env=self.env[tier], capture_output=True,
                               text=True, timeout=120).returncode
 
     def test_each_line_gets_its_decision(self):

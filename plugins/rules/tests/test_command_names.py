@@ -3,21 +3,14 @@ code reads one. Only a test may hold an older name, to prove that the tools igno
 from pathlib import Path
 import re
 import subprocess
-import sys
 import unittest
 
 PLUGINS = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(PLUGINS / 'rules/lib'))
-from raspy_rules import guardrails  # noqa: E402
 
 
 class CommandNames(unittest.TestCase):
     def test_no_command_has_the_older_prefix(self):
         self.assertEqual(sorted(p.name for p in PLUGINS.glob('*/bin/dev-*')), [])
-
-    def test_a_hook_command_with_the_older_name_is_not_a_hook_of_the_plugins(self):
-        self.assertTrue(guardrails._our_hook('python3 -I /opt/raspy/current/plugins/rules/bin/raspy-project brief --hook'))
-        self.assertFalse(guardrails._our_hook('python3 -I /opt/raspy/current/plugins/rules/bin/dev-project brief --hook'))
 
 
 class NoOlderName(unittest.TestCase):

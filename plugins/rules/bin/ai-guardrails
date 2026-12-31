@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Equip one home with the platform's skills, Codex rules and session entry. See lib/raspy_rules/guardrails.py."""
+"""Equip one home with the skills, the guards and the session entry of raspy. See lib/raspy_rules/guardrails.py."""
 import sys
 from pathlib import Path
 

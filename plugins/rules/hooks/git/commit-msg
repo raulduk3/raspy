@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
 # Global git commit-msg hook (core.hooksPath), for every local interface.
 #
-# At tier 3 (lib/raspy_rules/tiers.py) it refuses a commit message with AI attribution: a
-# Co-authored-by line that names anthropic, openai, claude, codex, copilot or noreply@, and a
-# "generated with" line. It uses the same pattern as hooks/pre-tool-use-guard.sh.
+# At tier 3 (lib/raspy_rules/tiers.py) it refuses a commit message with the attribution of a tool or a model: a
+# Co-authored-by line with the name of a tool or its maker, a [bot] name or a noreply@ address, and a "generated
+# with" line. The rule is about each tool, not about one maker: add a name to the pattern when a tool is missing.
+# hooks/pre-tool-use-guard.sh has the same pattern (tests/test_git_hooks.py compares the two).
 # Then it runs the repository's own commit-msg hook, so a global hooksPath does not turn it off.
 set -u
-here="$(dirname "$(readlink -f "$0")")"
+# macOS before 12.3 has no `readlink -f`.
+real_path() { readlink -f "$1" 2>/dev/null || python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$1"; }
+here="$(dirname "$(real_path "$0")")"
 
 chain() {
   local common hook
@@ -30,10 +33,12 @@ if [ -f "$tiers_py" ]; then
 fi
 
 if [ "$tier" = 3 ] && [ -f "${1:-}" ]; then
-  attribution='co-authored-by:.*(anthropic|openai|claude|codex|copilot|noreply@)|(^|[^a-z])generated with'
+  attribution='co-authored-by:.*(anthropic|openai|claude|codex|copilot|chatgpt|gemini|antigravity|cursor|devin|aider|\[bot\]|noreply@)|(^|[^a-z])generated with'
   if grep -v '^#' "$1" | grep -Eiq "$attribution"; then
-    printf 'raspy commit-msg: professional repository: no tool or model attribution reaches the ledger\n' >&2
+    printf 'raspy commit-msg: no tool or model attribution reaches the history of a tier 3 repository\n' >&2
     printf 'raspy commit-msg: remove the Co-authored-by line or the generated-with line\n' >&2
+    note="$(env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE python3 -I "$tiers_py" --field note "${top:-.}" 2>/dev/null || true)"
+    [ -z "$note" ] || printf 'raspy commit-msg: %s\n' "$note" >&2
     exit 1
   fi
 fi

@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT / 'lib'))
 from raspy_rules import paths  # noqa: E402
 
 SHOW = ('from raspy_rules import guardrails as g; print(g.PLUGIN); print(g.raspy_home()); '
-        'print(g.RELEASES); print(g._ours(str(g.RELEASES) + "/old/plugins/rules/hooks/git"))')
+        'print(g.is_ours("/older/plugins/rules/hooks/git"))')
 
 
 class StableHome(unittest.TestCase):
@@ -40,9 +40,9 @@ class StableHome(unittest.TestCase):
     def test_a_release_install_gives_the_stable_path(self):
         release, current = self.install()
         self.assertEqual(paths.stable_tree(release), current)
-        plugin, home, releases, ours = self.show(release / 'plugins/rules/lib')   # the module is found in the release
+        plugin, home, ours = self.show(release / 'plugins/rules/lib')   # the module is found in the release
         self.assertEqual((plugin, home), (str(current / 'plugins/rules'), str(current)))
-        self.assertEqual((releases, ours), (str(self.tmp / 'root/releases'), 'True'))
+        self.assertEqual(ours, 'True')
 
     def test_a_release_that_current_does_not_name_keeps_its_path(self):
         old, _ = self.install('old')
@@ -53,15 +53,15 @@ class StableHome(unittest.TestCase):
     def test_a_checkout_keeps_its_own_path(self):
         tree = ROOT.parents[1]
         self.assertEqual(paths.stable_tree(tree), tree)
-        plugin, home, releases, _ = self.show(ROOT / 'lib')
-        self.assertEqual((plugin, home, releases), (str(ROOT), str(tree), 'None'))
+        plugin, home, _ = self.show(ROOT / 'lib')
+        self.assertEqual((plugin, home), (str(ROOT), str(tree)))
 
     def test_the_git_hooks_path_of_a_home_names_the_stable_path(self):
         release, current = self.install()
         home = self.tmp / 'home'
         home.mkdir()
         code = ('import sys; from pathlib import Path; from raspy_rules import guardrails as g; '
-                'print(g.hooks_setting(Path(sys.argv[1]), None)); print(g.hooks_path(Path(sys.argv[1])))')
+                'print(g.hooks_setting(Path(sys.argv[1]))); print(g.hooks_path(Path(sys.argv[1])))')
         env = {k: v for k, v in os.environ.items() if k not in ('RASPY_HOME', 'GIT_CONFIG_GLOBAL')}
         env.update(PYTHONPATH=str(release / 'plugins/rules/lib'), HOME=str(home), GIT_CONFIG_NOSYSTEM='1')
         done = subprocess.run([sys.executable, '-c', code, str(home)], env=env, capture_output=True, text=True, check=True)

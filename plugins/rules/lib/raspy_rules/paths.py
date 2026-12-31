@@ -1,24 +1,11 @@
-"""Where the tools and the machine layer are on this machine.
-
-The tools have their own places:
+"""The folders of the tools of raspy on a machine.
 
   ~/.config/raspy          the settings of one user
   ~/.local/state/raspy     the state of one user
   /etc/raspy               the settings for each user of the machine
-
-A machine layer can install a shared folder of releases for each user. The tools know its places only when the
-machine gives them, with a variable or with one line in the file /etc/raspy/machine:
-
-  RASPY_MACHINE_SHARE      the shared folder: releases/<commit>/ and current
-  RASPY_MACHINE_HOME       the active release (default: SHARE/current)
-
-The file has one NAME=VALUE line for each place; a line that starts with # is a comment. A variable wins over the
-file. With neither, the machine has no machine layer, and each of these functions gives None.
 """
 import os
 from pathlib import Path
-
-MACHINE_FILE = 'machine'   # the file of the machine places in the system folder of the tools
 
 
 def settings(home=None):
@@ -36,50 +23,9 @@ def system():
     return Path('/etc/raspy')
 
 
-def machine_file(path=None):
-    """The NAME=VALUE lines of the file of the machine places, as a dict. An absent file gives no lines."""
-    try:
-        text = Path(path or system() / MACHINE_FILE).read_text()
-    except OSError:
-        return {}
-    values = {}
-    for line in text.splitlines():
-        name, sep, value = line.strip().partition('=')
-        if sep and name and not name.startswith('#'):
-            values[name.strip()] = value.strip()
-    return values
-
-
-def machine(name):
-    """A place of the machine layer: the variable RASPY_MACHINE_<name>, else its line in the file of the machine
-    places, else None."""
-    key = 'RASPY_MACHINE_' + name
-    return os.environ.get(key) or machine_file().get(key) or None
-
-
 def variable(name):
     """The value of the tool variable RASPY_<name>, or None when it is not set."""
     return os.environ.get('RASPY_' + name)
-
-
-def server_host():
-    """The host name of the server that carries the platform, as a client machine reaches it (`ssh HOST`).
-    RASPY_SERVER_HOST gives it; the default is server."""
-    return variable('SERVER_HOST') or 'server'
-
-
-def share():
-    """The shared folder of the machine layer, or None."""
-    value = machine('SHARE')
-    return Path(value) if value else None
-
-
-def install():
-    """The active release of the machine layer, or None. It is the place, whether or not it exists yet."""
-    value = machine('HOME')
-    if value:
-        return Path(value)
-    return share() / 'current' if share() else None
 
 
 def stable_tree(tree):

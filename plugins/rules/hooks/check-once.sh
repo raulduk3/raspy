@@ -1,13 +1,17 @@
 #!/usr/bin/env bash
 # One successful repository check per exact HEAD/index/worktree and environment config.
 # Untracked .worker-* notes are not source. Tracked worker files remain in the fingerprint.
-# The check is the command of the project record (work.check), else bin/check, else package.json
-# scripts.check, else scripts/check (new-repo).
+# The check is RASPY_CHECK of the environment file of the repository (~/.config/raspy/env.d/<folder>.sh), else
+# bin/check, else package.json scripts.check, else scripts/check. The lock file of the repository names the package
+# manager that runs scripts.check: bun, pnpm or yarn; with none of their lock files, npm.
 # Usage: check-once.sh [--status|--source|--hash]. Only a call with no option runs the check:
-# --status compares the tree with the pass record; --source prints the check (bin/check, bun run
-# check, scripts/check or the command of the record) and exits 2 when the repository has none (the
-# stop check asks it); --hash prints the hash of the present tree (the batch of a forge writes it
-# as the pass record of the goal worktree when its check passed on the same tree).
+# --status compares the tree with the pass record; --source prints the check (bin/check, npm run
+# check, scripts/check or RASPY_CHECK) and exits 2 when the repository has none (the stop check asks
+# it); --hash prints the hash of the present tree.
+# A machine can add its own rules in /etc/raspy/check.sh (RASPY_CHECK_RULES names a different file). This script
+# sources the file before the environment file of the repository. It can set RASPY_CHECK, and it can define the
+# function raspy_check_busy: when that function exits with 0, the check does not start (exit 3), and its output is
+# the reason.
 set -euo pipefail
 case "${1:-}" in ''|--status|--source|--hash) ;; *) echo 'check-once: expected --status, --source, --hash or no arguments' >&2; exit 2 ;; esac
 root="$(git rev-parse --show-toplevel 2>/dev/null)" || { echo 'check-once: not inside a repository' >&2; exit 2; }
@@ -15,19 +19,23 @@ cd "$root"
 common="$(git rev-parse --path-format=absolute --git-common-dir)"
 repo_name="$(basename "$(dirname "$common")")"
 env_file="${RASPY_ENV_DIR:-$HOME/.config/raspy/env.d}/$repo_name.sh"
-# Source before resolving the runner: PATH and BUN_PATH may select a pinned toolchain.
-# Only the environment file can state the check command: a variable of the session does not.
+rules_file="${RASPY_CHECK_RULES:-/etc/raspy/check.sh}"
+# Source before resolving the runner: PATH may select a pinned toolchain.
+# Only these two files can state the check command: a variable of the session does not.
 unset RASPY_CHECK
+unset -f raspy_check_busy 2>/dev/null || true
+[ ! -f "$rules_file" ] || . "$rules_file"
 [ ! -f "$env_file" ] || . "$env_file"
 if [ -n "${RASPY_CHECK:-}" ]; then
-  # The environment file of the repository states the check command.
+  # The environment file of the repository, or the rules of the machine, state the check command.
   check_cmd=(bash -c "$RASPY_CHECK"); check_name="$RASPY_CHECK"
 elif [ -x "$root/bin/check" ]; then
   check_cmd=("$root/bin/check"); check_name=bin/check
 elif [ -f "$root/package.json" ] && python3 -c 'import json; import sys; sys.exit(not isinstance(json.load(open("package.json")).get("scripts", {}).get("check"), str))'; then
-  bun="${BUN_PATH:-$HOME/.bun/bin/bun}"; [ -x "$bun" ] || bun="$(command -v bun || true)"
-  [ -n "$bun" ] || [ "${1:-}" = --source ] || { echo 'check-once: bun not found' >&2; exit 2; }
-  check_cmd=("${bun:-bun}" run check); check_name='bun run check'
+  runner=npm
+  if [ -f bun.lock ] || [ -f bun.lockb ]; then runner=bun; elif [ -f pnpm-lock.yaml ]; then runner=pnpm; elif [ -f yarn.lock ]; then runner=yarn; fi
+  command -v "$runner" >/dev/null || [ "${1:-}" = --source ] || { echo "check-once: $runner not found" >&2; exit 2; }
+  check_cmd=("$runner" run check); check_name="$runner run check"
 elif [ -x "$root/scripts/check" ]; then
   check_cmd=("$root/scripts/check"); check_name=scripts/check
 else
@@ -92,14 +100,10 @@ if [ -f "$mark/check-pass" ] && [ "$(cat "$mark/check-pass")" = "$h" ]; then
   exit 0
 fi
 if [ "${1:-}" = --status ]; then echo 'check-once: no recorded pass for this tree'; exit 1; fi
-# A `next build` that already runs in this tree (another session's check, or a build by hand)
-# shares .next with this check, and the two collide. Do not start a second one.
-for pid in $(pgrep -f 'next build' 2>/dev/null || true); do
-  if [ "$(readlink "/proc/$pid/cwd" 2>/dev/null || true)" = "$(pwd -P)" ]; then
-    echo "check-once: another check runs: next build (pid $pid) in $root; retry after it exits" >&2
-    exit 3
-  fi
-done
+if declare -F raspy_check_busy >/dev/null && busy="$(raspy_check_busy)"; then
+  echo "check-once: ${busy:-the rules of this machine stop the check now}; retry later" >&2
+  exit 3
+fi
 # Do not let two runners publish competing markers/logs. The lock names its holder, and only a
 # holder that is provably gone (its pid no longer runs) is cleared; a lock with no holder note, or
 # with a live one, is never guessed stale.
