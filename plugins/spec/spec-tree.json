@@ -1,0 +1,12 @@
+{
+  "schema": "spec-tree@2",
+  "name": "spec",
+  "repositories": [
+    {
+      "name": "spec",
+      "path": ".",
+      "layout": "single",
+      "test": "python3 templates/unittest_junit.py tests {out}"
+    }
+  ]
+}

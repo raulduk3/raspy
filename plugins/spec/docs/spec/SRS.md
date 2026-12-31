@@ -1,28 +1,28 @@
 # Software Requirements Specification
 
-What the specification tool must do, stated as requirements a reader can verify.
+This is a requirements specification. It holds no design and no decision.
 
 ## Document control
 
 | Field               | Value |
 | ------------------- | ----- |
 | Product             | spec, a plugin of raspy |
-| Scope               | The specification tool: the tree, the standard of the documents, and the config of a project. The chapter SY holds the system requirements. Each other section holds the requirements of one area and names one system requirement as its owner. |
+| Scope               | The specification tool `raspy-spec`: the tree, the standard of the documents, and the settings of a project. The chapter SY holds the system requirements. Each other section holds the requirements of one area and names one system requirement as its owner. |
 | Authority           | This document decides what the tool does in its areas. Where code and this document disagree, one is wrong; say which. |
-| Companion documents | [SDD.md](SDD.md) states how each requirement is met; `sdd: none` marks an item with no SDD item. |
+| Companion documents | [SDD.md](SDD.md) states how each requirement is met. |
 | Change control      | A change edits the exact lines. Git records the change. |
 
 ## Normative language
 
-- "must" states a requirement.
-- "must not" states a prohibition.
+- `MUST` states a requirement.
+- `MUST NOT` states a prohibition.
+- Only the capitals make a requirement.
 
 ## Conventions
 
 - Each requirement is one sentence on a `**XX-nn.**` line.
-- A trace comment follows it: `<!-- id: SRS-XX-nn | sdd: SDD-x.y or none -->`.
-- The items keep the identifiers that they had before the tool became a plugin. A number that is absent is an item of the machine that installs the tool.
-- In an item, "the platform" is the tool together with the machine that installs it.
+- A trace comment follows it: `<!-- id: SRS-XX-nn | sdd: SDD-x.y -->`.
+- An identifier does not change after an item cites it. A number that is absent belonged to a removed item, and no new item uses it.
 
 ## SY. System requirements
 
@@ -31,13 +31,13 @@ The tool keeps the specification of a project in one chain, from its system requ
 **TL-01.** The tool MUST show the design, the code and the tests that prove each requirement of a project.
 <!-- id: SYS-TL-01 -->
 
-**TL-02.** The tool MUST read each setting of a project from one config that the project names.
+**TL-02.** The tool MUST work on a repository with no setup outside that repository.
 <!-- id: SYS-TL-02 -->
 
 ## ST. Specification tree
 <!-- section: SRS-ST | sys: SYS-TL-01 -->
 
-A specification tree joins the levels of a project's specification, from the top to the unit tests. The words: a *project* is one tree, of one repository or of a group of repositories with one top document. The *config* is the one file of a project that tells the compiler where each level is and how the tests run. A *layout* is how a repository keeps its SDD and TDD. A *computed status* comes from the files that exist and the kept test results; a *declared status* is written by hand in a trace comment. A *fault* is a break of the structure; a *measure* is a count that fails nothing.
+A specification tree joins the levels of a project's specification, from the top to the unit tests. The words: a *project* is one tree, of one repository or of a group of repositories with one top document. The *config* tells the compiler where each level is and how the tests run. A *layout* is how a repository keeps its SRS and SDD. A *computed status* comes from the files that exist and the kept test results; a *declared status* is written by hand in a trace comment. A *fault* is a break of the structure; a *measure* is a count that fails nothing.
 
 **ST-01.** A specification tree MUST have these levels in order: an optional top document, the SRS, the SDD, and the paths that SDD items name.
 <!-- id: SRS-ST-01 | sdd: SDD-1.6 -->
@@ -68,13 +68,13 @@ A specification tree joins the levels of a project's specification, from the top
 
 - Behavior: the trace comment of a requirement names one item, a pattern of identifiers, one domain, one section, or one area of a capability catalogue. Each domain folder and each section of each repository has exactly one owner requirement.
 - Behavior: a capability catalogue is one JSON file beside the specification of a repository. It puts SRS items into areas. A requirement that defines a domain can own areas with the field `areas:`; each area has one owner at most.
-- On failure: these are faults: a name that matches no item; a domain or a section with two owners. A domain or a section with no owner, and a requirement that names `none`, are listed as gaps.
+- On failure: these are faults: a name that matches no item; a domain or a section with two owners. A domain or a section with no owner, and a requirement that names no item, are listed as gaps. A requirement that names `outside` has no item by design and is no gap.
 - Verified by: a fixture with each case.
 
 **ST-05.** The compiler MUST give each SDD item exactly one computed status, and each SRS item the worst status of its SDD items.
 <!-- id: SRS-ST-05 | sdd: SDD-1.4 -->
 
-- Behavior: the values, worst first: `failing` (a named test fails), `no TDD` (no SDD item names the SRS item), `no code` (the SDD item names no path that exists), `no test` (code exists; no test path with a test case is named), `test not run` (a test is named; no valid result is kept for it), `proved` (each named test has a result and passes).
+- Behavior: the values, worst first: `failing` (a named test fails), `no SDD` (no SDD item names the SRS item), `no code` (the SDD item names no path that exists), `no test` (code exists; no test path with a test case is named), `test not run` (a test is named; no valid result is kept for it), `proved` (each named test has a result and passes).
 - Behavior: a named test path is a support file when a valid result holds no case of it and its file name is no test name. A named folder is a support folder when a valid result holds no case below it and no file in it has a test name. A support path is no test: it does not hold an item at `test not run`.
 - Behavior: an item owns each support path that it names. A named support path is no gap. An item that names only support paths as its tests has the status `no test`.
 - Observable: the page shows the status at each item and the count of each status for each repository. The page lists each named support path as a measure.
@@ -96,7 +96,8 @@ A specification tree joins the levels of a project's specification, from the top
 **ST-08.** When an operator compiles a tree, the compiler MUST use only kept test results and run no test.
 <!-- id: SRS-ST-08 | sdd: SDD-1.8 -->
 
-- Behavior: `raspy-spec test` runs the test command of each repository and keeps the result with the revision that it ran on. The result is a JUnit report in the state folder of the platform, with the revision and the count of uncommitted paths. One test run at a time for each repository.
+- Behavior: `raspy-spec test` runs the test command of each repository and keeps the result with the revision that it ran on. The result is a JUnit report in the state folder of the tool, with the revision and the count of uncommitted paths. One test run at a time for each repository.
+- Behavior: each test case of the report, or a suite above it, names its test file. A case with no file counts for no item.
 - Behavior: where a pipeline ran the tests already, the test command takes the JUnit file of that run, keeps it as the result of the present revision and runs no test.
 - Limits: a compile from kept results takes less than 30 seconds for a tree of 1,000 SRS items.
 - Verified by: a test with a fixture repository and a small test command, and a test with a JUnit file.
@@ -114,11 +115,11 @@ A specification tree joins the levels of a project's specification, from the top
 - Behavior: the config gives the source of each repository. For the source `checkout`, the compiler reads the primary checkout as it is, and the head of the page shows the count of its uncommitted paths. For a ref of a remote, the compiler keeps one detached worktree of its own inside the repository, fetches the ref and moves only that worktree.
 - Verified by: a test with a fixture repository that has a second branch and a dirty checkout.
 
-**ST-11.** When an operator compiles a project, the compiler MUST write one page and one data file into the Git folder of the project's repository.
+**ST-11.** When an operator compiles a project, the compiler MUST write one page and one data file into the Git folder of the repository.
 <!-- id: SRS-ST-11 | sdd: SDD-1.7 -->
 
-- Behavior: the page is `tree.html` and the data file is `tree.data.json`. Their folder is the folder of the platform inside the Git folder of the repository, where no commit and no tool of the repository reads. Each worktree of the repository shares that folder. For a project with more than one repository, the repository is the one that holds the system requirements.
-- Behavior: the record can name a different folder in the field `page`, for example for a job of a pipeline. A folder in a working tree gets its own ignore file from the compiler, so that no commit holds the page and no file of the repository names the platform.
+- Behavior: the page is HTML and the data file is JSON. Their folder is the folder of the tool inside the Git folder of the repository, where no commit and no tool of the repository reads. Each worktree of the repository shares that folder. For a project with more than one repository, the repository is the one that holds the system requirements.
+- Behavior: the config can name a different folder, for example for a job of a pipeline. A folder in a working tree gets its own ignore file from the compiler, so that no commit holds the page.
 - Observable: the command prints the path of the page. For a folder in a working tree it prints one line of caution: a formatter or a check of the repository can read that folder.
 - Behavior: the page is one file with one embedded style sheet, no script and no external file. The parts of the page, in this order: the contents; the summary (for each repository its source, its revision, its uncommitted paths and its test result, then the counts); the faults; the gaps; the status differences; the top document, where the project has one; the specification of each repository; the measures; the files that no SDD item names.
 - Behavior: the specification part holds the full text: each section with its own text, each SRS item with its full text, and below it each SDD item that implements it, with its full text, its code paths and its test results. A section with no item shows its text. Each item shows its identifier, its status, its file and its line.
@@ -128,35 +129,34 @@ A specification tree joins the levels of a project's specification, from the top
 **ST-12.** When a tree has a fault, the check command MUST exit with a failure.
 <!-- id: SRS-ST-12 | sdd: SDD-1.10 -->
 
-- Behavior: the check command is `raspy-spec check <project>`.
+- Behavior: the check command is `raspy-spec check`.
 - Observable: each fault is one line: `file:line: problem`.
 - Verified by: a fixture with a fault.
 
 **ST-13.** The compiler MUST measure the form of each SRS item.
 <!-- id: SRS-ST-13 | sdd: SDD-1.3 -->
 
-- Behavior: the measures of an item: its requirement sentence has "must" or "must not" (in any case of letters); the count of code names; the count of words; the count of each word that the record of the project lists for the repository.
+- Behavior: the measures of an item: its requirement sentence has "must" or "must not" (in any case of letters); the count of code names; the count of words; the count of each word that the config lists for the repository.
 - Observable: the page lists the items of each measure, worst first, and the totals for each repository.
 - Verified by: a fixture with items that break each measure.
 
 **ST-14.** The page MUST list each tracked code file and each tracked test file that no SDD item names.
 <!-- id: SRS-ST-14 | sdd: SDD-1.4 -->
 
-- Behavior: the config gives the file endings that are code and the folders that are not counted. A folder that a SDD item names owns each file in it.
+- Behavior: the config gives the file endings that are code and the folders that are not counted. A folder that an SDD item names owns each file in it.
 - Verified by: a fixture with one owned file, one owned folder and one file with no owner.
 
-**ST-15.** The compiler MUST read each setting of a project from the one project record of that project.
+**ST-15.** The tool MUST refuse a command that gives more than one source of the settings.
 <!-- id: SRS-ST-15 | sdd: SDD-1.1 -->
 
-- Behavior: the record is one file with the name of the project, in the projects folder of the platform, outside each repository (PJ-01). `raspy-spec` accepts the project name, or the path of a record with `--config`. A command with no name uses the record whose repository holds the folder of the command.
-- On failure: a record with an unknown field, a missing field or a path that does not exist stops the compile with one line for each problem.
-- Verified by: tests for each kind of record problem.
+- Behavior: the sources are the arguments, a config file and a project name. With none of them, the command finds the specification (ST-26).
+- On failure: a config with an unknown field, a missing field or a path that does not exist stops the command with one line for each problem.
+- Verified by: a test with two sources, and tests for each kind of config problem.
 
-**ST-16.** The platform MUST hold the only copy of the compiler.
+**ST-16.** The tool MUST use only the Python standard library and Git.
 <!-- id: SRS-ST-16 | sdd: SDD-1.10 -->
 
-- Behavior: `raspy-spec` is a command of the platform release. It uses the Python standard library only. A repository of a project holds its specification and its top document; it holds no file of the compiler and no config (PJ-02).
-- Verified by: the release check lists `raspy-spec`; a test runs it with an isolated Python environment.
+- Verified by: a test that runs the command with an isolated Python environment and reads its imports.
 
 **ST-17.** Where an operator asks for the proof gate, the check MUST fail when an SRS item is not proved and names no gap.
 <!-- id: SRS-ST-17 | sdd: SDD-1.10 -->
@@ -165,12 +165,12 @@ A specification tree joins the levels of a project's specification, from the top
 - Observable: one line for each item that stops the gate, with its file, its line and its status, and the count.
 - Verified by: a fixture with an item that fails, and a fixture with one proved item and one gap.
 
-**ST-18.** When an operator exports the tool, the copy MUST NOT hold a name of the platform.
+**ST-18.** When an operator exports the tool, the copy MUST NOT hold the name raspy.
 <!-- id: SRS-ST-18 | sdd: SDD-1.11 -->
 
-- Behavior: the copy is for a repository that owns its tool, so that its pipeline needs no platform. It is one command file, the module files and a manifest with the hash of each file. The command, the module, the schema, the variables and the folders get one neutral name. The copy has no export command.
-- On failure: the export writes nothing when a file of the copy would hold a name of the platform.
-- Verified by: a test that exports a copy, looks for each name, and compiles a fixture with the copy.
+- Behavior: the copy is for a repository that owns its tool, so that its pipeline needs no plugin. It is one command file, the module files and a manifest with the hash of each file. The command, the module, the schema, the variables and the folders get one neutral name. The copy has no export command.
+- On failure: the export writes nothing when a file of the copy would hold that name.
+- Verified by: a test that exports a copy, looks for the name, and compiles a fixture with the copy.
 
 **ST-19.** The compiler MUST read a tree with the old names and a tree with the new names, and give the same tree for both.
 <!-- id: SRS-ST-19 | sdd: SDD-1.12 -->
@@ -181,14 +181,14 @@ A specification tree joins the levels of a project's specification, from the top
 - Observable: the page and the messages use the new names for each tree. An identifier shows as its file writes it.
 - Verified by: for each layout and for a top document, a tree with the new names and the same tree with the old names give the same tree.
 
-**ST-20.** A project record MUST name the place of the requirements and the place of the design with the fields of its schema.
+**ST-20.** A config MUST name the place of the requirements and the place of the design with the fields of its schema.
 <!-- id: SRS-ST-20 | sdd: SDD-1.12 -->
 
-- Behavior: schema `raspy.spec-tree@2` has the fields `srs` (the requirements) and `sdd` (the design). Schema `raspy.spec-tree@1` keeps the meaning that it had.
-- Behavior: a record of each schema gives the same settings. A command that connects a tree with the new names writes schema `@2`. Only `raspy-spec migrate --record` changes the schema of a record that exists.
-- Verified by: a test of the two schemas, and a connect test for a tree with each set of names.
+- Behavior: schema `spec-tree@2` has the fields `srs` (the requirements) and `sdd` (the design). Schema `spec-tree@1` has the fields `sdd` (the requirements) and `tdd` (the design). Each schema can have the prefix `raspy.` with the same meaning.
+- Behavior: a config of each schema gives the same settings.
+- Verified by: a test of the two schemas.
 
-**ST-23.** The compiler MUST NOT change the checkout or the worktree of a session.
+**ST-23.** The compiler MUST NOT change the checkout or a worktree of the user.
 <!-- id: SRS-ST-23 | sdd: SDD-1.9 -->
 
 - Behavior: the compiler makes no commit, no branch and no push in any repository.
@@ -204,48 +204,68 @@ A specification tree joins the levels of a project's specification, from the top
 
 - Verified by: a fixture with items that break each measure.
 
+**ST-26.** When a command has no settings, the tool MUST find the specification of the folder where the command runs.
+<!-- id: SRS-ST-26 | sdd: SDD-1.14 -->
+
+- Behavior: the tool looks in the folder of the command, then in each folder above it, up to the top of the repository. The first folder with a specification is the one that it uses.
+- Behavior: in each folder, the config file of the repository comes first. With no config file, the two documents at the default places of the layout `single` are the specification, with the new or the old names.
+- Behavior: this holds for the commands `check`, `form`, `compile` and `test`.
+- Verified by: tests with a config file, with the two documents, with the old names, and from a folder below the top.
+
+**ST-27.** If a folder has no specification, then the tool MUST print one line and exit with the code 4.
+<!-- id: SRS-ST-27 | sdd: SDD-1.14 -->
+
+- Observable: the line says that the folder has no specification, and gives the command that makes one from the templates.
+- Behavior: no other result has the code 4, so that an agent can know this case from a fault.
+- Verified by: a test of each command in an empty repository, and a test that runs the command of the line and then the check.
+
+**ST-28.** If the settings name no test command, then the test command MUST say so and exit with a failure.
+<!-- id: SRS-ST-28 | sdd: SDD-1.8 -->
+
+- Observable: one line that says that no test ran, and where to give the test command.
+- Verified by: a test with the two documents only, and a test with arguments only.
+
 ## SP. Specification standard
 <!-- section: SRS-SP | sys: SYS-TL-01 -->
 
-One form for the specification of each project. This area is written in the form that it defines; the older areas of this document change to it in their own step. The owner approved the sentences on 2026-11-17 in the words of this area, with one requirement in each sentence.
+One form for the specification of each project. The form check measures it, the templates start with it, and the review skill reads for the rules that no command can check.
 
-**SP-01.** Each project MUST keep its specification in three levels: the system requirements, the SDD and the TDD.
-<!-- id: SRS-SP-01 | sdd: none | gap: #33 -->
+**SP-01.** The templates MUST give a project the levels of its specification: the system requirements, the SRS and the SDD.
+<!-- id: SRS-SP-01 | sdd: SDD-2.5 -->
 
-- Behavior: the system requirements say what the whole system is and does. The SDD says what the software of one repository does. The TDD says how that software is built. The code and its unit tests are the proof.
-- Verified by: a tree with the three levels compiles with no fault.
+- Behavior: the system requirements say what the whole system is and does. The SRS says what the software of one repository does. The SDD says how that software is built. The code and its tests are the proof.
+- Verified by: a test that makes a specification from the templates and finds no fault and no break of the item form.
 
-**SP-02.** Where a project has more than one repository, the project MUST keep its system requirements in one document, `SYSTEM.md`.
+**SP-02.** Where a project has more than one repository, the tool MUST read its system requirements from one document.
 <!-- id: SRS-SP-02 | sdd: SDD-2.3 -->
 
 - Behavior: the document can also define the domains, the features and the rules that more than one repository carries.
-- Verified by: a fixture with two repositories and one `SYSTEM.md`.
+- Verified by: a fixture with two repositories and one system document.
 
-**SP-03.** Where a project has one repository, the first chapter of its SDD MUST hold its system requirements.
+**SP-03.** Where a config names no top document, the tool MUST read the system requirements from the first chapter of the SRS.
 <!-- id: SRS-SP-03 | sdd: SDD-2.3 -->
 
 - Behavior: the chapter holds only `SYS-` items. It has no domains, no features and no catalogue.
 - Verified by: a fixture with one repository and a first chapter of `SYS-` items.
 
-**SP-04.** Each section of an SDD MUST name exactly one system requirement as its owner.
+**SP-04.** Each section of an SRS MUST name exactly one system requirement as its owner.
 <!-- id: SRS-SP-04 | sdd: SDD-2.3 -->
 
 - Behavior: the comment below the section heading has the field `sys:`. One SRS item can name more system requirements in its own trace comment.
 - On failure: a section with no owner, and a name of no system requirement, are faults of the tree.
 - Verified by: fixtures with an owner, with no owner and with an unknown owner.
 
-**SP-05.** An SDD MUST hold requirements only.
-<!-- id: SRS-SP-05 | sdd: none | gap: #33 -->
+**SP-05.** The template of the SRS MUST say that the document holds no design and no decision.
+<!-- id: SRS-SP-05 | sdd: SDD-2.5 -->
 
-- Behavior: an SDD holds no design, no decision, no status, no history and no list of what the system does not do. Design goes to the TDD. The reason of a change goes to the commit message.
-- Behavior: the first line of each SDD file is fixed: "This is a requirements specification. It holds no design and no decision."
-- Verified by: the check of the first line, and the rules SP-09 to SP-13.
+- Behavior: an SRS holds no design, no decision, no status and no history. Design goes to the SDD. The reason of a change goes to the commit message.
+- Verified by: a test that reads the sentence in a new specification.
 
-**SP-06.** A SDD item MUST NOT state a behavior that no SRS item requires.
-<!-- id: SRS-SP-06 | sdd: none | gap: #33 -->
+**SP-06.** The page MUST list each SDD item that implements no SRS item.
+<!-- id: SRS-SP-06 | sdd: SDD-1.7 -->
 
-- Behavior: when the design needs a new behavior, the SDD changes first.
-- Verified by: a SDD item that implements no SRS item is listed on the page.
+- Behavior: a design adds no behavior. When the design needs a new behavior, the SRS changes first.
+- Verified by: a fixture with one SDD item that implements nothing.
 
 **SP-07.** Each requirement MUST be one sentence in one EARS pattern, with `MUST` or `MUST NOT` one time.
 <!-- id: SRS-SP-07 | sdd: SDD-2.1 -->
@@ -274,7 +294,7 @@ One form for the specification of each project. This area is written in the form
 **SP-11.** An SRS item MUST NOT name a part of the implementation.
 <!-- id: SRS-SP-11 | sdd: SDD-2.1 -->
 
-- Behavior: a file, a function, a table, a migration and a page are parts of the implementation. A name that a user or a second system uses is allowed; the tree config lists these names in `interface_names`.
+- Behavior: a file, a function, a table, a migration and a page are parts of the implementation. A name that a user or a second system uses is allowed; the config can list these names.
 - Verified by: a fixture with a code name and with a listed interface name.
 
 **SP-12.** An identifier MUST name its level, its area and a number.
@@ -292,53 +312,21 @@ One form for the specification of each project. This area is written in the form
 **SP-14.** Where an item has a known gap, its trace comment MUST cite the task or the issue that carries the work.
 <!-- id: SRS-SP-14 | sdd: SDD-2.1, SDD-2.4 -->
 
-- Behavior: the field is `gap: #N`. The compiler reports a gap whose named tests all pass.
+- Behavior: the field is `gap: #N`. The page lists a gap whose named tests all pass.
 - Verified by: a fixture with a gap over a failing test and over a passing test.
 
-**SP-15.** Each specification file MUST use ASD-STE100 with the glossary of its project.
-<!-- id: SRS-SP-15 | sdd: none | gap: #33 -->
+**SP-17.** Where an operator gives a base revision, the form check MUST examine only the items that differ from that revision.
+<!-- id: SRS-SP-17 | sdd: SDD-2.2 -->
 
-- Observable: the check counts the words that are not approved and not in the glossary. This count is a measure.
-- Verified by: a fixture with a word that is not approved.
+- Observable: each break is one line with the file, the line, the identifier, the rule and the reason. With a break, the command exits with a failure.
+- Verified by: a fixture where a change touches one of two items that break a rule.
 
-**SP-16.** Each project MUST have one project record in the platform.
-<!-- id: SRS-SP-16 | sdd: none | gap: #33 -->
+**SP-19.** The review skill MUST report a decision record or an amendment ledger that a branch adds.
+<!-- id: SRS-SP-19 | sdd: SDD-2.6 -->
 
-- Behavior: the record names each repository of the project and the settings of its specification. The registry fields `tree=` and `spec=` go away.
-- Verified by: a test that finds a project by its record.
-
-**SP-17.** When a commit adds or changes an item, the commit hook MUST refuse an item that breaks SP-07 to SP-14.
-<!-- id: SRS-SP-17 | sdd: SDD-2.2 | gap: #33 -->
-
-- Behavior: an item that the commit does not touch is measured and not refused.
-- Observable: each refusal is one line with the file, the line, the identifier, the rule and the reason.
-- Verified by: a fixture where a commit changes one of two items that break a rule.
-
-<!-- retired: SRS-SP-18 -->
-
-**SP-19.** A project MUST NOT hold a decision record or an amendment ledger for its specification.
-<!-- id: SRS-SP-19 | sdd: none | gap: #33 -->
-
-- Behavior: only the owner's word changes a requirement. The change edits the exact sentence, and Git records it.
-- Verified by: the review of a change (the skill `spec-lint`).
-
-**SP-20.** Where a project turns the lock on, each section MUST carry a lock comment with the hash of its text.
-<!-- id: SRS-SP-20 | sdd: none | gap: #33 -->
-
-- Behavior: `raspy-spec lock` stamps the hashes, and `raspy-spec check` fails when a locked section differs from its hash.
-- Verified by: a fixture with a locked section that changed.
-
-**SP-21.** An identifier MUST NOT change after an item cites it.
-<!-- id: SRS-SP-21 | sdd: none | gap: #33 -->
-
-- Behavior: a new item gets a new number. A removed item's number is not used again.
-- Verified by: a fixture where a cited identifier is gone at the new revision.
-
-**SP-22.** Each guard of the platform MUST read the layout of a project from its tree config.
-<!-- id: SRS-SP-22 | sdd: none | gap: #33 -->
-
-- Behavior: the layouts are `single`, `sections` and `domains`, and each uses the item form of this area.
-- Verified by: the guard tests with a config of each layout.
+- Behavior: a change of a requirement edits the exact sentence, and Git records the change and its reason.
+- Behavior: the skill reports also a change of code with no change of its item, a gap whose issue is closed, and a text that names a person or a session.
+- Verified by: a test that reads the text of the skill.
 
 **SP-23.** Each link between an SRS item and an SDD item MUST be in the trace comments of the two items.
 <!-- id: SRS-SP-23 | sdd: SDD-2.4 -->
@@ -361,49 +349,41 @@ One form for the specification of each project. This area is written in the form
 - Behavior: the item gives its facts as lists and tables, with one sentence on one line.
 - Verified by: a fixture with a line of 61 words, a long table row and a long line in a code block.
 
-**SP-26.** Each SDD item MUST state one technical contract.
-<!-- id: SRS-SP-26 | sdd: none | gap: #33 -->
-
-- Behavior: a contract is one interface, one data structure, one sequence or one rule of the build.
-- Behavior: the sections of an SDD follow the parts of the software and do not copy the sections of the SRS. One SRS item can name more than one SDD item.
-- Verified by: a reader of the item. The tool has no check for this rule.
-
-## PJ. Project record
+## PJ. Settings of a project
 <!-- section: SRS-PJ | sys: SYS-TL-02 -->
 
-A repository does not depend on the platform, and the platform needs no file inside a repository. Each part of the platform is optional for a project. The owner approved this area on 2026-11-17.
+A repository with the two documents at their default places needs no settings. The items of this area are for each other case.
 
-**PJ-01.** The platform MUST keep each setting of a project in one project record outside each repository.
-<!-- id: SRS-PJ-01 | sdd: SDD-3.5 -->
+**PJ-02.** Where a record names a config file of the repository, the tool MUST take the specification settings from that file.
+<!-- id: SRS-PJ-02 | sdd: SDD-3.5 -->
 
-- Behavior: the record holds the Git settings (tier, mode, base, forge, kept branches, slots), the work settings (tracker, task form, decisions, incoming), the check command with its environment, the specification settings and the place of the page. A project is one repository or a group of repositories.
-- Behavior: the registry file and the check environment files stay, because the hooks, the loop and the menu read them. A command makes them from the records. A person changes the record and not the file. The layout of the specification in the record gives the layout field of the registry.
-- Observable: the command shows each file that differs from the records, and it can exit with a failure for that.
-- Verified by: a test that makes the registry from the records and reads the same settings as before; a test that runs the check command of a record.
+- Behavior: the tool reads the file at the revision that the compiler reads. Its values take the place of the values of the record.
+- Verified by: a test with a record that names the config of the repository.
 
-**PJ-02.** Where a project is not native, the platform MUST NOT read a setting of the project from a tracked file of a repository.
-<!-- id: SRS-PJ-02 | sdd: SDD-3.5, SDD-1.11 -->
+**PJ-06.** The tool MUST hide each file that it writes in a checkout with no change of a tracked file.
+<!-- id: SRS-PJ-06 | sdd: SDD-1.7, SDD-1.9 -->
 
-- Behavior: a native project owns its tool and its config. Its record names one config file of the repository in the field `config`. That file is then the one source of the specification settings; the platform reads it at the revision that the compiler reads, and its values take the place of the values of the record.
-- Verified by: a test that puts a config file into a repository and shows that no command reads it; a test with a record that names the config of the repository.
+- Behavior: the local exclude file of the repository hides the worktree of the compiler. An own ignore file hides a page folder in a working tree (ST-11). The default page folder is inside the Git folder and needs neither.
+- Verified by: a test that shows a clean status after a compile of a ref, and one after a compile into a folder of the checkout.
 
-**PJ-06.** The platform MUST hide each file that it writes in a checkout with no change of a tracked file.
-<!-- id: SRS-PJ-06 | sdd: SDD-1.7 -->
-
-- Behavior: the means are the local exclude file of the repository, for each worktree of the platform, and an own ignore file inside a folder of the platform, for a page folder in a working tree (ST-11). The default page folder is inside the Git folder and needs neither.
-- Verified by: a test that shows a clean status after a compile.
-
-**PJ-09.** Where a folder has no project record, each read command MUST accept the settings as arguments.
+**PJ-09.** The commands MUST accept the settings of a repository as arguments.
 <!-- id: SRS-PJ-09 | sdd: SDD-3.13 -->
 
-- Behavior: a command works on any repository. On a connected project it needs only the project name.
-- Verified by: a test that compiles a tree with arguments only.
+- Behavior: with a layout in the arguments, the tool reads no config file and no record.
+- On failure: a layout together with a project name or a config file, and a place with no layout, stop the command with one line.
+- Verified by: tests that run the command with arguments only.
 
-**PJ-10.** Where a record names a side folder, the platform MUST read the specification of the project in that folder only.
+**PJ-10.** Where a config names a side folder, the tool MUST read the specification in that folder only.
 <!-- id: SRS-PJ-10 | sdd: SDD-3.10 -->
 
-- Behavior: this is for a repository that is not ours, a ghost project. The SDD and the TDD are in the side folder, which is the rig folder of the project. The code paths and the test paths of the SDD items are in the checkout. The repository gets no file of the specification.
-- Behavior: a command works on the side folder when it runs in the checkout or in the side folder. The control of the specification holds in the side folder. The side folder is the top folder of its own Git repository.
-- Behavior: with the tracker `side`, the task files of the project are in the side folder also. The loop and the forge read them there, a fold marks a task done there with one commit of that folder, and the repository gets no task file. The landing of such a project is local: this version opens no pull request for it.
-- On failure: a side folder that does not exist, or that is a folder below the top of a repository, stops the command with one line.
+- Behavior: this is for a repository that cannot hold a specification. The SRS and the SDD are in the side folder. The code paths and the test paths of the SDD items are in the checkout.
+- On failure: a side folder that does not exist, or that is a folder below the top of a Git repository, stops the command with one line.
 - Verified by: a test that compiles a tree from a side folder and a checkout.
+
+**PJ-22.** Where an operator gives a project name, the tool MUST read the record of that name in the projects folder.
+<!-- id: SRS-PJ-22 | sdd: SDD-3.5 -->
+
+- Behavior: a record is a config file outside the repository. A person or a second tool writes it; this tool writes no record and needs none.
+- Behavior: a record can hold settings of other tools. The compiler accepts the known ones and does not read them.
+- On failure: a name with no record stops the command with one line.
+- Verified by: a test with a record, a test with a name that has no record, and a test with settings of other tools.
