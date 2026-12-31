@@ -30,10 +30,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Task schema validator
-        run: python3 -m pip install --user --quiet jsonschema==4.26.0
-
-      - name: Platform check
+      - name: Repository check
         env:
           HYGIENE_BASE_REF: ${{ github.event.pull_request.base.sha }}
         run: scripts/check

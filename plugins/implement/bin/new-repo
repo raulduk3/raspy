@@ -1,28 +1,41 @@
 #!/usr/bin/env bash
-# Initialize a repository to the standard from this platform's templates.
+# Make a new repository from the templates of this plugin.
 #
-#   bin/new-repo <directory> [--owner <login>] [--register [--personal]] [--tier N]
-#                [--github <owner>/<name>] [--private|--public]
+#   new-repo <directory> [--owner <login>] [--personal] [--tier N] [--register]
+#            [--github <owner>/<name>] [--private|--public]
 #
-# Copies templates/ into the directory, writes minimal language-neutral project files
-# (.gitignore, README stub), commits on main, tags v0.1.0 so the version derives,
-# and writes the source control tier into AGENTS.md. Tiers 1, 2 and 4 have main and release tags
-# only (--tier defaults to 2 with --personal, else 3). Tier 3 also gets a develop branch. When --github names a repository, creates it with gh, pushes both
-# branches and applies the rulesets under github/rulesets/. Without --github nothing leaves the
-# machine: the repository is local. It is left on main (tiers 1, 2 and 4) or develop (tier 3).
-# --register adds it to repos.conf with tier=N and a tracker (files when local, github with
-# --github), so that the guardrails know its tier. Exit 0 on success.
+# Copies templates/ into the directory, writes a .gitignore and a README stub, commits on main,
+# tags v0.1.0 so that the version derives, and writes the source control tier and the issue
+# tracker (files when local, github with --github) into AGENTS.md.
+#
+#   --tier N      1 solo trunk, 2 personal shared, 3 protected company, 4 fork.
+#                 The default is 2 with --personal, else 3.
+#   --owner       The login for CODEOWNERS and for the name of the repository.
+#                 Necessary when gh is not logged in and --github is not given.
+#   --github      Create the repository with gh, push its branches and apply the
+#                 branch rules of the tier (github/rulesets/). Without --github
+#                 nothing leaves the machine: the repository is local.
+#   --register    For a machine that has a registry of its repositories: add the
+#                 line of this repository to repos.conf.
+#
+# Tiers 1, 2 and 4 have main and release tags only. Tier 3 also gets a develop
+# branch, and the checkout stays on develop.
+#
+# Settings: RASPY_OWNER_NAME is the name of the owner in the text of the new
+# repository (default "The owner"). RASPY_TIME_ZONE is the zone of the Dependabot
+# schedule (default Etc/UTC). RASPY_REPOS is the path of repos.conf (default
+# ~/.config/raspy/repos.conf). Exit 0 on success.
 set -euo pipefail
 
-# Resolve the link in ~/.local/bin so templates are found in the release, not beside the link.
-PLATFORM="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
-TEMPLATES="$PLATFORM/templates"
-RULESETS="$PLATFORM/github/rulesets"
-# The name of the owner in the text of a new repository (RASPY_OWNER_NAME); the default is "The owner".
+# Resolve a link to this file, so that the templates are those of this plugin and not a folder beside the link.
+PLUGIN="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+TEMPLATES="$PLUGIN/templates"
+RULESETS="$PLUGIN/github/rulesets"
 OWNER_NAME="${RASPY_OWNER_NAME:-The owner}"
 owner_name_sed="$(printf '%s' "$OWNER_NAME" | sed 's/[&|\\]/\\&/g')"
 
-usage() { sed -n '2,13p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 2; }
+# The usage text is the comment block at the top of this file.
+usage() { awk 'NR > 1 && !/^#/ {exit} NR > 1 {sub(/^# ?/, ""); print}' "${BASH_SOURCE[0]}"; exit 2; }
 
 directory=""
 owner=""
@@ -68,22 +81,24 @@ mkdir -p "$directory/src" "$directory/tests/checks"
 
 sedi() { sed -i "" "$@" 2>/dev/null || sed -i "$@"; }
 sedi "s/@TIER@/$tier/" "$directory/AGENTS.md"
-sedi "s|@OWNER_NAME@|$owner_name_sed|" "$directory/AGENTS.md"
+tracker=files; [ -z "$github" ] || tracker=github
+sedi "s/@TRACKER@/$tracker/" "$directory/AGENTS.md"
 # The zone of the Dependabot schedule (RASPY_TIME_ZONE); the default is UTC.
 sedi "s|@TIME_ZONE@|${RASPY_TIME_ZONE:-Etc/UTC}|" "$directory/.github/dependabot.yml"
 if [ "$tier" != 3 ]; then
   # Tiers 1, 2 and 4 have main and release tags only: no develop branch in the text or in the CI.
   sedi '/^- One change, one branch cut from `develop`/c\- One goal, one branch cut from `main` (none at tier 1: work on `main`). Branch name `type/short-description`. @OWNER_NAME@ lands it. See the tier line above.' "$directory/AGENTS.md"
-  sedi "s|@OWNER_NAME@|$owner_name_sed|" "$directory/AGENTS.md"
   sedi 's/^- Push to `develop` or `main`\./- Push to `main`, unless the tier line above allows it./' "$directory/AGENTS.md"
   sedi '/^1\. \*\*One change, one branch, one PR\.\*\*/c\1. **One goal, one branch.** Cut one goal branch from `main` named `type/short-description` (tier 1: work on `main`). @OWNER_NAME@ lands it. No stacked branches. Goal branches are deleted after the land.' "$directory/CONTRIBUTING.md"
-  sedi "s|@OWNER_NAME@|$owner_name_sed|" "$directory/CONTRIBUTING.md"
+  sedi 's/never pushes to `develop` or `main`/never pushes to `main`, unless the tier permits it/' "$directory/CONTRIBUTING.md"
+  sedi 's/1\.2\.4-develop\.3/1.2.4-main.3/' "$directory/docs/VERSIONING.md"
   sedi 's/`develop`/`main`/g; s/(a merge of develop)/(a landed goal)/' "$directory/CONTRIBUTING.md" "$directory/docs/VERSIONING.md" \
     "$directory/.github/workflows/release.yml"
   sedi '/^      - develop$/d; s/into develop and main/into main/' "$directory/.github/workflows/checks.yml"
   sedi 's/target-branch: "develop"/target-branch: "main"/; s/`develop`/`main`/g' "$directory/.github/dependabot.yml"
-  sedi 's/origin\/develop/origin\/main/g' "$directory/scripts/checks/hygiene.py"
+  sedi 's/^BASE_BRANCH = "develop"/BASE_BRANCH = "main"/' "$directory/scripts/checks/hygiene.py"
 fi
+sedi "s|@OWNER_NAME@|$owner_name_sed|g" "$directory/AGENTS.md" "$directory/CONTRIBUTING.md"
 
 cat > "$directory/.gitignore" <<'TXT'
 .DS_Store
@@ -101,7 +116,7 @@ TXT
 cat > "$directory/README.md" <<MD
 # $name
 
-What this repository contains, how to use it, and where the contracts are. Written in the first pull request.
+What this repository contains, how to use it, and where the contracts are. Written in the first change.
 
 \`\`\`sh
 scripts/check
@@ -137,7 +152,7 @@ if [ "$base" = develop ]; then
   git branch develop
   git checkout -q develop
 fi
-# Prove the skeleton can derive a version. Project-specific checks may be added later in scripts/check-local.
+# Prove that the new repository derives a version. A project adds its own checks later in scripts/check-local.
 python3 scripts/version.py >/dev/null
 echo "new-repo: $directory initialized on main (tagged v0.1.0), tier $tier, on $base"
 
@@ -146,7 +161,9 @@ if [ -n "$github" ]; then
   git push -q -u origin main
   [ "$base" != develop ] || git push -q -u origin develop
   gh api -X PATCH "repos/$github" -f default_branch="$base" -F allow_squash_merge=false -F allow_rebase_merge=false -F delete_branch_on_merge=true >/dev/null
-  rulesets=main; [ "$base" != develop ] || rulesets="develop main"
+  # The branch rules of the tier. Tier 1 permits a push of the base. Tiers 2 and 4 need a pull request and the checks,
+  # and no approval, because one person cannot approve their own pull request. Tier 3 needs an approval of a code owner.
+  case "$tier" in 1) rulesets=main-tier1 ;; 3) rulesets="develop main" ;; *) rulesets=main-tier2 ;; esac
   for ruleset in $rulesets; do
     if gh api -X POST "repos/$github/rulesets" --input "$RULESETS/$ruleset.json" >/dev/null 2>&1; then
       echo "new-repo: ruleset $ruleset applied"
@@ -159,7 +176,6 @@ fi
 
 root="$(pwd -P)"
 mode=local; [ -z "$github" ] || mode=owner
-tracker=files; [ -z "$github" ] || tracker=github
 line="$(printf '%s %s %s %s tier=%s tracker=%s' "${github:-$owner/$name}" "$root" "$mode" "$base" "$tier" "$tracker")"
 repos_conf="${RASPY_REPOS:-$HOME/.config/raspy/repos.conf}"
 if [ "$register" = 1 ]; then
@@ -171,8 +187,8 @@ if [ "$register" = 1 ]; then
   fi
 elif awk -v p="$root" '$2==p {found=1} END {exit !found}' "$repos_conf" 2>/dev/null; then
   echo "new-repo: already listed in $repos_conf"
-else
-  echo "new-repo: to give the guardrails its tier, add this line to $repos_conf:"
+elif [ -f "$repos_conf" ]; then
+  echo "new-repo: this machine has a registry; to list the repository there, add this line to $repos_conf:"
   printf '  %s\n' "$line"
   echo "new-repo: new-repo --register writes this line next time"
 fi

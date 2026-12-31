@@ -1,4 +1,5 @@
-"""new-repo is installed as a link in ~/.local/bin and must still find the release's templates."""
+"""new-repo runs through a link (a client puts the bin folder of a plugin on the command path) and must still find
+the templates of its plugin."""
 import json
 from pathlib import Path
 import subprocess
@@ -55,7 +56,7 @@ class NewRepo(unittest.TestCase):
         self.assertEqual(self.branches(game), ['main'])
         self.assertEqual((self.config / 'repos.conf').read_text(),
                          f'someone/game {game} local main tier=2 tracker=files\n')
-        self.assertIn('Source control tier: 2 (the line of this repository', (game / 'AGENTS.md').read_text())
+        self.assertIn('Source control tier: 2 (', (game / 'AGENTS.md').read_text())
         self.assertNotIn('develop', (game / 'CONTRIBUTING.md').read_text())
         self.assertNotIn('develop', (game / '.github/workflows/checks.yml').read_text())
         self.assertIn('registered', result.stdout)
@@ -65,7 +66,7 @@ class NewRepo(unittest.TestCase):
         game = (self.tmp / 'game').resolve()
         self.assertEqual(self.branches(game), ['main'])
         self.assertIn(' tier=1 tracker=files', (self.config / 'repos.conf').read_text())
-        self.assertIn('Source control tier: 1 (the line of this repository', (game / 'AGENTS.md').read_text())
+        self.assertIn('Source control tier: 1 (', (game / 'AGENTS.md').read_text())
 
     def test_a_company_repository_is_tier_3_and_keeps_develop(self):
         self.new_repo('--register')
@@ -75,22 +76,20 @@ class NewRepo(unittest.TestCase):
         self.assertEqual(self.branches(game), ['develop', 'main'])
         self.assertEqual((self.config / 'repos.conf').read_text(),
                          f'someone/game {game} local develop tier=3 tracker=files\n')
-        self.assertIn('Source control tier: 3 (the line of this repository', (game / 'AGENTS.md').read_text())
+        self.assertIn('Source control tier: 3 (', (game / 'AGENTS.md').read_text())
 
     def test_a_tier_outside_1_to_4_is_refused(self):
         result = self.new_repo('--tier', '7')
         self.assertEqual(result.returncode, 2)
         self.assertFalse((self.tmp / 'game').exists())
 
-    def test_the_repository_names_the_marketplace_and_three_plugins_of_raspy(self):
-        """The project settings turn the plugins on; a person installs them one time on a new machine."""
+    def test_the_repository_depends_on_no_account_and_no_client(self):
+        """No file of a new repository names a plugin marketplace, and no settings file turns on plugins."""
         self.assertEqual(self.new_repo().returncode, 0)
-        settings = json.loads((self.tmp / 'game/.claude/settings.json').read_text())
-        self.assertEqual(settings['extraKnownMarketplaces'],
-                         {'raspy': {'source': {'source': 'github', 'repo': 'raulduk3/raspy'}}})
-        self.assertEqual(settings['enabledPlugins'], {'rules@raspy': True, 'implement@raspy': True, 'method@raspy': True})
-        tracked = subprocess.run(['git', 'ls-files', '.claude'], cwd=self.tmp / 'game', capture_output=True, text=True)
-        self.assertEqual(tracked.stdout.split(), ['.claude/settings.json'])
+        game = self.tmp / 'game'
+        self.assertFalse((game / '.claude').exists())
+        found = subprocess.run(['git', 'grep', '-l', '-i', '-E', 'marketplace|enabledPlugins|[a-z0-9-]+/raspy"'], cwd=game, capture_output=True, text=True)
+        self.assertEqual(found.stdout, '')
 
     def test_skeleton_is_language_neutral_and_versioned(self):
         result = self.new_repo()
@@ -113,6 +112,112 @@ class NewRepo(unittest.TestCase):
         sha = subprocess.run(['git', 'rev-parse', '--short=8', 'HEAD'], cwd=game, capture_output=True, text=True)
         version = subprocess.run(['python3', 'scripts/version.py'], cwd=game, capture_output=True, text=True)
         self.assertEqual(version.stdout.strip(), f'0.1.1-feat-branch-version.1+{sha.stdout.strip()}')
+
+    def test_the_help_is_the_full_usage_text(self):
+        result = subprocess.run([str(self.tmp / 'bin/new-repo'), '--help'], capture_output=True, text=True, env=self.env)
+        self.assertEqual(result.returncode, 2)
+        self.assertTrue(result.stdout.rstrip().endswith('Exit 0 on success.'), result.stdout)
+        self.assertIn('--tier N', result.stdout)
+        self.assertNotIn('platform', result.stdout)
+
+    def test_the_tier_line_names_the_registry_only_as_a_source_with_precedence(self):
+        """With no --register the registry has no line, so the text must not cite a line as a fact."""
+        self.new_repo('--personal')
+        line = [l for l in (self.tmp / 'game/AGENTS.md').read_text().splitlines() if l.startswith('Source control tier:')]
+        self.assertEqual(len(line), 1)
+        self.assertRegex(line[0], r'^Source control tier: 2 \(a line of this repository in `~/\.config/raspy/repos\.conf` '
+                                  r'has precedence, where one exists\)\.')
+
+    def test_the_text_of_a_main_only_repository_has_no_leftover_of_develop(self):
+        self.new_repo('--personal')
+        game = self.tmp / 'game'
+        for name in ('AGENTS.md', 'CONTRIBUTING.md', 'docs/VERSIONING.md', '.github/dependabot.yml',
+                     '.github/workflows/checks.yml', '.github/workflows/release.yml', 'scripts/checks/hygiene.py'):
+            with self.subTest(file=name):
+                text = (game / name).read_text()
+                self.assertNotIn('develop', text)
+                self.assertNotIn('`main` or `main`', text)
+                self.assertNotIn('@OWNER_NAME@', text)
+
+    def test_the_owner_name_is_in_the_text_at_each_tier(self):
+        self.env['RASPY_OWNER_NAME'] = 'Ana'
+        for tier in ('1', '2', '3', '4'):
+            with self.subTest(tier=tier):
+                target = self.tmp / f'named{tier}'
+                subprocess.run([str(self.tmp / 'bin/new-repo'), str(target), '--owner', 'someone', '--tier', tier],
+                               capture_output=True, text=True, env=self.env)
+                self.assertIn('Ana merges', (target / 'AGENTS.md').read_text())
+                self.assertNotIn('@OWNER_NAME@', (target / 'AGENTS.md').read_text())
+
+    def test_the_template_names_no_platform_and_installs_no_unused_package(self):
+        self.new_repo()
+        game = self.tmp / 'game'
+        for path in sorted(p for p in game.rglob('*') if p.is_file() and '.git' not in p.relative_to(game).parts):
+            with self.subTest(file=str(path.relative_to(game))):
+                self.assertNotRegex(path.read_text(), r'(?i)platform|engineering owner|jsonschema')
+
+    def github(self, *args):
+        """Run new-repo --github with a stand-in for gh. It makes a bare remote and keeps the JSON of each branch rule.
+        Return the rules by the branch that they protect."""
+        fake, sent = self.tmp / 'fake', self.tmp / 'sent'
+        fake.mkdir()
+        sent.mkdir()
+        (fake / 'gh').write_text(
+            '#!/bin/sh\n'
+            'if [ "$1 $2" = "repo create" ]; then\n'
+            '  git init -q --bare "$GH_REMOTE" && git remote add origin "$GH_REMOTE"\n'
+            'fi\n'
+            'case "$*" in *"/rulesets --input "*) for last; do :; done; cp "$last" "$GH_SENT/";; esac\n')
+        (fake / 'gh').chmod(0o755)
+        env = dict(self.env, PATH=f'{fake}:/usr/bin:/bin', GH_SENT=str(sent), GH_REMOTE=str(self.tmp / 'remote.git'))
+        result = subprocess.run([str(self.tmp / 'bin/new-repo'), str(self.tmp / 'game'), '--github', 'someone/game', *args],
+                                capture_output=True, text=True, env=env)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        rules = {}
+        for path in sent.iterdir():
+            body = json.loads(path.read_text())
+            self.assertEqual((body['target'], body['enforcement']), ('branch', 'active'))
+            (branch,) = body['conditions']['ref_name']['include']
+            rules[branch.removeprefix('refs/heads/')] = {rule['type']: rule.get('parameters') for rule in body['rules']}
+        return rules
+
+    def test_tier_1_on_github_permits_a_push_of_the_base(self):
+        rules = self.github('--tier', '1')
+        self.assertEqual(list(rules), ['main'])
+        self.assertEqual(sorted(rules['main']), ['deletion', 'non_fast_forward'])
+
+    def test_tier_2_on_github_lets_one_person_merge_their_own_pull_request(self):
+        rules = self.github('--personal')
+        self.assertEqual(list(rules), ['main'])
+        pull = rules['main']['pull_request']
+        self.assertEqual((pull['required_approving_review_count'], pull['require_code_owner_review'],
+                          pull['require_last_push_approval']), (0, False, False))
+        self.assertIn('required_status_checks', rules['main'])
+
+    def test_tier_3_on_github_needs_the_approval_of_a_code_owner_on_both_branches(self):
+        rules = self.github()
+        self.assertEqual(sorted(rules), ['develop', 'main'])
+        for branch in rules:
+            pull = rules[branch]['pull_request']
+            self.assertEqual((pull['required_approving_review_count'], pull['require_code_owner_review']), (1, True))
+
+    def test_the_registry_line_of_a_github_repository_has_only_the_kept_fields(self):
+        self.github('--personal', '--register')
+        game = (self.tmp / 'game').resolve()
+        self.assertEqual((self.config / 'repos.conf').read_text(), f'someone/game {game} owner main tier=2 tracker=github\n')
+
+    def test_the_repository_states_its_tracker_so_that_no_registry_is_necessary(self):
+        self.new_repo('--personal')
+        self.assertIn('\nIssue tracker: files (', (self.tmp / 'game/AGENTS.md').read_text())
+
+    def test_the_tracker_of_a_github_repository_is_github(self):
+        self.github('--personal')
+        self.assertIn('\nIssue tracker: github (', (self.tmp / 'game/AGENTS.md').read_text())
+
+    def test_a_machine_with_no_registry_gets_no_word_about_one(self):
+        result = self.new_repo('--personal')
+        self.assertNotIn('repos.conf', result.stdout + result.stderr)
+        self.assertFalse(self.config.exists())
 
     def test_an_already_listed_repository_is_not_told_to_add_itself(self):
         self.config.mkdir()
