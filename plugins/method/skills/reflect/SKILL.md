@@ -18,7 +18,7 @@ Find your own session record first. Read only the records of the active workspac
 ls -t <records folder>/*.jsonl 2>/dev/null | head -10
 ```
 
-Take the candidate whose first owner message contains the first prompt of this conversation. If none matches, or the client has no records, write a short digest of the session and send that.
+Select the record by the id of the session where the client gives it (for example in the path of its scratch folder). Else take the candidate whose first owner message contains the first prompt of this conversation. The records folder belongs to the folder where the session started, which can differ from the repository of the work. A fork has its own record with the earlier history copied: say which work the record holds and which work it does not hold. If none matches, or the client has no records, write a short digest of the session and send that.
 
 ## 2. Start three reviewers in parallel
 

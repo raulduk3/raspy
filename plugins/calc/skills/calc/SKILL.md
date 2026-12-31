@@ -16,6 +16,7 @@ Never calculate in the language model. Get each derived number from a tool call.
 5. Never invent a call, a receipt or a value.
 6. A number copied from a source (a file, a log) needs the source, not a receipt.
 7. Write "optimal" only when the status is `optimal`. The status `limit` gives no proof.
+8. A receipt proves the arithmetic, not the inputs. Name the source of each input. Write "about" when an input is an estimate or when different graders made the counts.
 
 ## Examples
 

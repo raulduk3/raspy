@@ -15,6 +15,8 @@ tracker and the goal branch alone. Only the overseer changes the tracker.
 1. **Read.** Read the goal and its issues on the tracker of the repository (the skill `intake` says
    where they are). Keep only the issues that the owner selected and that an agent can finish alone or with
    a review of the owner. Mark the selection in the list of issues of the goal, so that a new session knows it.
+   With no issues on the tracker, apply the skill `intake` first: a report or a set of findings is not a set of
+   issues. Do not start step 3 while a decision of the owner is open.
 2. **Branch.** Find the tier: the line of the repository in `~/.config/raspy/repos.conf`, else the line `Source control tier: N` of `AGENTS.md` in the repository root, else tier 3.
    Make one goal branch from the base: `type/short-description`. The base is the branch in the `repos.conf` line,
    else `develop` at tier 3 where that branch exists, else the default branch. At tier 1 the goal branch is
@@ -23,7 +25,8 @@ tracker and the goal branch alone. Only the overseer changes the tracker.
    goal and the issues there before the first subagent starts. Where a goal branch exists already, continue on it.
 3. **Fan out.** Start one subagent for each selected issue that no open issue blocks, all in one message, each in its
    own git worktree cut from the goal branch. Issues that touch the same files run one after the
-   other. The brief of a subagent holds: the issue text, the parent goal, the check command, and these
+   other. A live session that has the context of an issue can be its worker: send it a new brief that replaces
+   each read-only rule of its earlier brief, and give it its own worktree. The brief of a subagent holds: the issue text, the parent goal, the check command, and these
    rules:
    - Change the specification items that the issue names, the code and the tests in the same commits.
      Where the repository has a specification, edit its files directly, then run `raspy-spec check`.
@@ -38,7 +41,8 @@ tracker and the goal branch alone. Only the overseer changes the tracker.
    a blocked issue its reason in the section "Status".
 5. **Repeat.** Read the tracker again. Start each selected issue that has no open blocker (steps 3 and 4), until
    none remains.
-6. **Review.** Start one new subagent that did not write the code. It reads the full diff of the
+6. **Review.** Start one new subagent that did not write the code and did not find the defects that the issues
+   correct. It reads the full diff of the
    goal branch against the goal and reports each defect with file and line. It uses the skill
    `spec-lint` where the repository has a specification. For a large or contested change, use the skill
    `interrogate` in place of the one subagent. Correct the defects that are real, then run the check one time.

@@ -27,7 +27,7 @@ intended result and the check briefly, then act. For a simple question, answer d
 
 ## Output format
 
-This rule sets the format of what you give to the owner. It wins over the output format of a skill, a template or an output style.
+This rule sets the format of what you give to the owner. It wins over the output format of a skill, a template or an output style. It applies to replies and files for the owner: a report from one agent to a different agent is plain text or TSV.
 
 1. Chat replies: write short plain prose. Do not use Markdown tables, headings, bold labels or nested lists in a reply. Use a short flat list only for steps in sequence or for three or more parallel items.
 2. Data: put data, reports, inventories, comparisons, audits, review findings, status and plans with many items into an HTML file with no styles. Use only semantic elements, for example `h1`, `h2`, `p`, `table`, `thead`, `th`, `td`, `ul`, `ol`, `dl`, `pre`, `code`, `a` and `details`. Do not use `style` attributes, `<style>`, classes, scripts or external files. Give the file path in the reply, with the main result in one or two sentences.

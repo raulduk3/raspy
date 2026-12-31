@@ -1,6 +1,6 @@
 ---
 name: swarm
-description: "Start N parallel workers, wait for all of them, and return one report. Use for /swarm, 'swarm this', or parallel coverage, a race, a gauntlet or an exploration."
+description: "Start N parallel workers, wait for all of them, and return one report. Use for /swarm, 'swarm this', 'spawn working sessions', 'fan out', 'analyze each section in parallel', or parallel coverage, a race, a gauntlet or an exploration."
 ---
 
 # Swarm
