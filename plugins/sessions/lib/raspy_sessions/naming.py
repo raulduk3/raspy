@@ -398,11 +398,11 @@ def main(argv=None):
     n.add_argument('what', help='purpose(area): Description #ref')
     n.add_argument('--model', help='the model of the conversation, when you know it')
     n.add_argument('--who')
-    for name, text in (('install', 'put the title hooks into the homes of Codex, Pi and Antigravity'),
-                       ('status', 'show the title hooks of those homes; exit 1 when a home has no correct hook')):
+    for name, text in (('install', 'put the title hooks and the title rule into the homes of the clients'),
+                       ('status', 'show the title parts of those homes; exit 1 when a part is not correct')):
         i = sub.add_parser(name, help=text)
         i.add_argument('--home', help='the home folder to change or to examine (default: your home)')
-        i.add_argument('--client', action='append', choices=('codex', 'pi', 'antigravity'),
+        i.add_argument('--client', action='append', choices=('claude', 'codex', 'pi', 'antigravity'),
                        help='one client only; you can give the option more than one time')
     args = p.parse_args(argv)
     if args.cmd == 'format':

@@ -22,7 +22,7 @@ The plugin needs Python 3 only, and Node for the Pi extension. It uses no packag
 
 ## Install
 
-Claude Code loads the hook when you install the plugin. Codex, Pi and Antigravity have no plugin install, so one command puts the hooks into your home:
+Claude Code loads the hook when you install the plugin. Codex, Pi and Antigravity have no plugin install, so one command puts the hooks into your home. The same command puts one rule for the model into the instruction file of each client:
 
 ```
 plugins/sessions/bin/ai-title install
@@ -34,11 +34,13 @@ plugins/sessions/bin/ai-title status
 | Codex | `~/.codex/hooks.json`: one command hook for each of `SessionStart`, `UserPromptSubmit`, `PostToolUse` and `Stop` | The folder `~/.codex` exists. |
 | Pi | `~/.pi/agent/extensions/session-title.ts`: a copy of `pi/session-title.mjs` that holds the path of `ai-title` | The folder `~/.pi/agent` exists. |
 | Antigravity | `~/.gemini/config/hooks.json`: the named hook `raspy-title` with `SessionStart` and `PreInvocation` | The folder `~/.gemini` exists. |
+| Each client | The title rule, as one marked block: `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.pi/agent/APPEND_SYSTEM.md`, `~/.gemini/AGENTS.md` | The folder of the client exists (`~/.claude`, `~/.codex`, `~/.pi/agent`, `~/.gemini`). |
 
-- The command keeps each other hook and each other key of a file. A second run changes nothing.
+- The command keeps each other hook, each other key and each other line of a file. A second run changes nothing.
+- The rule tells the model to change only the middle part of a title. The marks are `<!-- raspy session title: begin (managed by ai-title install) -->` and `<!-- raspy session title: end -->`. A block of an older install between such marks is replaced.
 - A Codex title hook of a different copy stays when its file exists. Codex asks you to review a new hook before it runs.
-- `--home DIR` selects a different home. `--client codex`, `--client pi` or `--client antigravity` selects one client.
-- `ai-title status` changes nothing. It exits 1 when a client that has a home has no correct hook.
+- `--home DIR` selects a different home. `--client claude`, `--client codex`, `--client pi` or `--client antigravity` selects one client. For `claude` the command writes the rule only.
+- `ai-title status` changes nothing. It exits 1 when a client that has a home has a part that is not correct.
 - The commands in the files name this plugin by path. Set `RASPY_HOME` to a stable path of the tree when the path of the plugin changes with each release.
 
 ## The fields of a title
@@ -73,8 +75,8 @@ The Claude Code hook keeps small state files in `~/.local/state/raspy-naming/tit
 | `fields` | Prints the fields that a title has on this machine. |
 | `guess TEXT [--branch B]` | Prints the guessed purpose and area. |
 | `name WHAT [--model M] [--who W]` | Sets the title of the Antigravity conversation of this shell. |
-| `install [--home DIR] [--client C]` | Puts the title hooks into the homes of Codex, Pi and Antigravity. |
-| `status [--home DIR] [--client C]` | Shows the title hooks of those homes. |
+| `install [--home DIR] [--client C]` | Puts the title hooks and the title rule into the homes of the clients. |
+| `status [--home DIR] [--client C]` | Shows the title parts of those homes. |
 
 ## Tests
 

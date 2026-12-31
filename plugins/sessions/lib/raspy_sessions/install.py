@@ -1,4 +1,4 @@
-"""`ai-title install` and `ai-title status`: the title hooks of the clients that have no plugin install.
+"""`ai-title install` and `ai-title status`: the title parts that a client reads in the home of the user.
 
 Claude Code loads hooks/hooks.json of this plugin when the plugin is installed. Codex, Pi and
 Antigravity read hook files in the home of the user, so this module writes there:
@@ -7,17 +7,30 @@ Antigravity read hook files in the home of the user, so this module writes there
   ~/.pi/agent/extensions/session-title.ts     a copy of pi/session-title.mjs with the path of ai-title
   ~/.gemini/config/hooks.json                 the named hook `raspy-title`
 
-A client with no home folder gets nothing. Each other hook and each other key of a file stays.
+The model of a session writes the middle part of a title. One rule tells it how. The rule goes as a
+marked block into the instruction file of each client:
+
+  ~/.claude/CLAUDE.md   ~/.codex/AGENTS.md   ~/.pi/agent/APPEND_SYSTEM.md   ~/.gemini/AGENTS.md
+
+A client with no home folder gets nothing. Each other hook, each other key and each other line of a
+file stays.
 The commands name the files of this plugin by path. Set RASPY_HOME to a stable path of the tree
 when the path of this file changes with each release.
 """
 import json
 import os
+import re
 from pathlib import Path
 import shlex
 import sys
 
-CLIENTS = ('codex', 'pi', 'antigravity')
+CLIENTS = ('claude', 'codex', 'pi', 'antigravity')
+RULE_BEGIN = '<!-- raspy session title: begin (managed by ai-title install) -->'
+RULE_END = '<!-- raspy session title: end -->'
+RULE_BLOCK = re.compile(r'<!-- raspy session title: begin[^>]*-->.*?' + re.escape(RULE_END), re.S)
+# client: (the folder that shows that the client is in use, the instruction file)
+RULE_FILES = {'claude': ('.claude', '.claude/CLAUDE.md'), 'codex': ('.codex', '.codex/AGENTS.md'),
+              'pi': ('.pi/agent', '.pi/agent/APPEND_SYSTEM.md'), 'antigravity': ('.gemini', '.gemini/AGENTS.md')}
 CODEX_FILE = '.codex/hooks.json'
 CODEX_HOOK = 'codex-session-title.py'
 CODEX_EVENTS = ('SessionStart', 'UserPromptSubmit', 'PostToolUse', 'Stop')
@@ -148,18 +161,56 @@ def antigravity(home, change):
     return True, f'{path}: wrote the named hook {ANTIGRAVITY_KEY}'
 
 
-STEPS = {'codex': codex, 'pi': pi, 'antigravity': antigravity}
+def rule_text():
+    """The rule for the model of a session, with the paths of this plugin."""
+    return (
+        'Session title: change ONLY the middle part, `purpose(area): Description #ref`, for example '
+        '`fix(ui): Align photo captions #12`. With a session-title tool, send the full title that the title hook '
+        'gives you, with only that part changed; with `/rename` or a thread-name control, write only that part. Do '
+        'not change the other fields of the title: the hook keeps them correct. Omit `#ref` when none exists. No '
+        'secrets, account identifiers or customer data. For a session that you start for another agent, set its '
+        f"title to the output of `{plugin() / 'bin/ai-title'} format '<purpose(area): Description>' --client "
+        '<its client> --type subagent --who <worker>@<parent> --cwd <its folder>`. '
+        f"See {plugin() / 'docs/session-naming.md'}.")
+
+
+def rule(client):
+    folder, name = RULE_FILES[client]
+
+    def step(home, change):
+        path = home / name
+        if not (home / folder).is_dir():
+            return None, f'no folder ~/{folder}: no title rule'
+        block = f'{RULE_BEGIN}\n{rule_text()}\n{RULE_END}'
+        text = path.read_text(encoding='utf-8') if path.exists() else ''
+        found = RULE_BLOCK.search(text)
+        if found and found.group(0) == block:
+            return True, f'{path}: the title rule is there'
+        if not change:
+            return False, f'{path}: {"the title rule differs" if found else "no title rule"} (run ai-title install)'
+        if found:
+            text = text[:found.start()] + block + text[found.end():]      # a block of an older install is replaced
+        else:
+            text = (text.rstrip('\n') + '\n\n' if text.strip() else '') + block + '\n'
+        write(path, text)
+        return True, f'{path}: wrote the title rule'
+    return step
+
+
+STEPS = {'claude': (rule('claude'),), 'codex': (codex, rule('codex')), 'pi': (pi, rule('pi')),
+         'antigravity': (antigravity, rule('antigravity'))}
 
 
 def main(action, home=None, clients=None, out=sys.stdout):
-    """Install or show the title hooks. Exit 1 when a client that has a home has no correct hook."""
+    """Install or show the title parts. Exit 1 when a client that has a home has a part that is not correct."""
     home = Path(home).expanduser() if home else Path.home()
     bad = False
     for name in clients or CLIENTS:
-        try:
-            ok, line = STEPS[name](home, action == 'install')
-        except (OSError, ValueError) as error:
-            ok, line = False, str(error)
-        bad = bad or ok is False
-        print(f'{name}: {line}', file=out)
+        for step in STEPS[name]:
+            try:
+                ok, line = step(home, action == 'install')
+            except (OSError, ValueError) as error:
+                ok, line = False, str(error)
+            bad = bad or ok is False
+            print(f'{name}: {line}', file=out)
     return 1 if bad else 0
