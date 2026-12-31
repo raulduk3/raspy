@@ -160,7 +160,7 @@ class CodexFolder(Tree):
         (old / 'how').symlink_to(self.raspy / 'plugins/method/skills/how')        # a link of an older install
         (old / 'mine').symlink_to(self.tmp / 'elsewhere')                          # a link of the user
         (old / 'own').mkdir()                                                      # a folder of the user
-        self.assertIn(f'{old / "how"}: an old link of the platform (Codex reads ~/.agents/skills)',
+        self.assertIn(f'{old / "how"}: an old link of raspy (Codex reads ~/.agents/skills)',
                       guardrails.status(self.home, self.release))
         guardrails.link_skills(self.home, self.release)
         self.assertEqual(sorted(path.name for path in old.iterdir()), ['mine', 'own'])

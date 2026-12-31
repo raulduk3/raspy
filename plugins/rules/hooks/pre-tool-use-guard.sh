@@ -6,13 +6,14 @@
 # folder tool_input.cwd), exits 2 with the reason on stderr to block, exits 0 to allow. Blocked, regardless of repository:
 #   - git push to develop, main or master, in any spelling (`git push origin develop`, refspecs
 #     such as HEAD:refs/heads/main, x:main, +ref, `git -C dir push`), except at tier 1, where a
-#     non-force push of main or master is allowed (the git pre-push hook checks fast-forward);
+#     non-force push of main or master is allowed (the git pre-push hook checks fast-forward). A push
+#     of develop is refused at tier 1 also;
 #   - a push of a wip/ branch, at every tier;
 #   - force pushes, and history rewrites of anything shared: push --force*, rebase, reset --hard,
 #     commit --amend, filter-branch;
 #   - git merge while main, master or develop is the current branch, and gh pr merge, ready and
 #     approve, and a gh api call that merges;
-#   - --no-verify on commit or push, and a change of core.hooksPath;
+#   - --no-verify on commit or push, and a change of core.hooksPath (a read passes);
 #   - git branch -D, git worktree remove and git clean aimed at another worktree than the own one;
 #   - checkout, switch, merge, reset, pull, cherry-pick, revert and stash pop/apply in a worktree
 #     where another live Claude Code or Codex process has its working directory (a shared bench);
@@ -24,7 +25,7 @@
 #   - a git worktree or clone in /tmp, /dev/shm or /run/user: memory on the server, and swept.
 # The git and gh rules live in hooks/guard_git.py, and the delete rule and the secret file rule in
 # hooks/guard_files.py. They match command words, not text in quotes.
-# Tier 3 repositories (and a path with no tier) also refuse tool or model attribution and
+# Tier 3 repositories (and a checkout that no source gives a tier) also refuse tool or model attribution and
 # claude/, codex/ and copilot/ branch pushes. The tier comes from lib/raspy_rules/tiers.py.
 # An operator who needs one of these runs it in a terminal, not through the agent. Set
 # RASPY_ALLOW_MUTATIONS=1 in the agent's environment to lift the ssh and docker rules for a
@@ -93,7 +94,7 @@ if [ -n "$desktop_pattern" ] && printf '%s' "$flat" | grep -Eq "$desktop_pattern
   desktop_write_re="(^|[;&|] *)((mkdir|touch|chmod|cp|mv|install|rsync)\b[^;&|]*($desktop_pattern)|(curl|wget)\b[^;&|]*(-o|--output-document=)[^;&|]*($desktop_pattern)|tee\b[^;&|]*($desktop_pattern)|[^;&|>]+>+[^;&|]*($desktop_pattern))"
   desktop_exec_re="(^|[;&|] *)(bash|sh|zsh|python3?|node|bun|npm|npx|pwsh|osascript) +[^;&|]*($desktop_pattern)[^;&|]*\.(sh|py|js|ts|mjs|cjs|ps1|command|applescript|scpt)\b"
   if printf '%s' "$flat" | grep -Eq "$desktop_write_re|$desktop_exec_re"; then
-    refuse "engineering scripts do not live on Desktop; use the project worktree or ledger/artifacts directory"
+    refuse "a command that writes into ~/Desktop or runs a script there is refused; put the file in the folder of the project"
   fi
 fi
 
@@ -105,7 +106,7 @@ if printf '%s' "$flat" | grep -Eq '(^|[;&|] *)git +(worktree +add|clone)\b[^;&|]
 fi
 
 # One place for worktrees: the repository's own .claude/worktrees. ~/dev/wt was the place
-# before 2026-11-02 (commit 20147ba); a worktree there is outside every project folder.
+# before 2026-11-02; a worktree there is outside every project folder.
 if printf '%s' "$flat" | grep -Eq '(^|[;&|] *)git +([^;&|]* +)?worktree +add\b[^;&|]*[ =]["\x27]?(~|\$HOME|/home/[^/ ]+|/Users/[^/ ]+)/[Dd]ev/wt(/|["\x27 ]|$)'; then
   refuse "no worktree in ~/dev/wt; put it in its repository's .claude/worktrees/<name>"
 fi
@@ -125,23 +126,24 @@ if [ "$professional" = "1" ]; then
 fi
 
 if [ "${RASPY_ALLOW_MUTATIONS:-0}" != "1" ]; then
+  lift="run it in a terminal, or the owner starts the client with RASPY_ALLOW_MUTATIONS=1 to turn the docker, systemctl and ssh rules off for one session"
   # Container and service mutations.
   if printf '%s' "$flat" | grep -Eq '(^|[;&|] *)(docker +compose|docker-compose)[^;&|]*\b(up|restart|down|stop|kill|rm)\b'; then
-    refuse "docker compose up/restart/down/stop is refused; deploys and restarts are the owner's, in a terminal"
+    refuse "docker compose up/restart/down/stop is refused, because it starts or stops a service; $lift"
   fi
   if printf '%s' "$flat" | grep -Eq '(^|[;&|] *)docker +(restart|stop|kill|rm|run +[^;&|]*--restart)\b'; then
-    refuse "docker restart/stop/kill/rm is refused"
+    refuse "docker restart/stop/kill/rm is refused; $lift"
   fi
   if printf '%s' "$flat" | grep -Eq '(^|[;&|] *)(sudo +)?systemctl +(restart|stop|start|reload|disable|enable)\b'; then
-    refuse "systemctl mutations are refused"
+    refuse "systemctl start/stop/restart/reload/enable/disable is refused; $lift"
   fi
   # Remote mutations.
   if printf '%s' "$flat" | grep -Eq '(^|[;&|] *)ssh +[^;&|]*\broot@'; then
-    refuse "ssh as root is refused"
+    refuse "ssh as root is refused; $lift"
   fi
   # The remote command is what follows the host (`user@host cmd …`); a user named deploy is fine.
   if printf '%s' "$flat" | grep -Eq '(^|[;&|] *)ssh +[^;&|]*@[^ ]+ +[^;&|]*\b(docker|systemctl|restart|deploy|reboot|shutdown|rm +-rf|compose)\b'; then
-    refuse "an ssh command that restarts, deploys or removes something is refused; read-only diagnostics only"
+    refuse "an ssh command that restarts, deploys or removes something is refused; only a command that reads passes; $lift"
   fi
 fi
 

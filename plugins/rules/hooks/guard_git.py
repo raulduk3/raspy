@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Git and gh rules of the platform guard (hooks/pre-tool-use-guard.sh).
+"""Git and gh rules of the command guard (hooks/pre-tool-use-guard.sh).
 
 Reads one shell command on stdin. Exits 0 to allow. Exits 2 and prints the reason to refuse.
 

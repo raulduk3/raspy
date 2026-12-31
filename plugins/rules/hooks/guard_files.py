@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""File rules of the platform guard: a delete of a home or system folder, and a file with a secret name.
+"""File rules of the command guard: a delete of a home or system folder, and a file with a secret name.
 
 Two callers use this file.
 
   1. hooks/guard_git.py imports it for two shell rules. The rules get command words, not raw text,
      so quoted text and a search pattern never match.
-       rule_delete   `rm` of a refused folder (docs/spec/SRS.md)
+       rule_delete   `rm` of a refused folder (docs/guard-limits.md)
        rule_add      `git add` of a file with a secret name
   2. Claude Code runs it as a PreToolUse hook of the edit tools:
 

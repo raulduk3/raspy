@@ -1,12 +1,14 @@
-"""Guardrails in one home: the platform's skills, Codex rules and session-entry instructions.
+"""Guardrails in one home: the skills, the guards and the session entry of raspy.
 
-Run by each user for their own home (`ai-guardrails install`): the owner, and every agent
-through bootstrap's "guardrails" step. The hooks of Claude Code are not here: they apply to every user
-at once from Claude Code's managed settings, which bootstrap renders from hooks/claude-settings.hooks.json
-(one source) into a root-owned file no user can edit away. Codex and Pi have no such file, so the guard
-of each shell command goes into the home: the hooks file of Codex and the extensions list of Pi.
+Each user runs it for their own home, from a clone of raspy (`ai-guardrails install`). A copy in a plugin cache
+refuses (tree_problem). The hooks of Claude Code go into the settings of the user, but not where the managed settings
+of the machine hold them: a machine layer can make a root-owned file from hooks/claude-settings.hooks.json for each
+user. Codex, Pi and Antigravity have no such file, so the guard of each shell command goes into the home.
 
-What a home gets, all pointing into the activated release so an activation updates it:
+"The release" below is the active release of a machine layer: an optional private tree of one machine (paths.py,
+docs/roles.md). A machine with no such layer has none, and the home gets the skills of the plugins alone.
+
+What a home gets. Each path points into the tree of raspy or into the release, so an update there updates the home:
 
   ~/.claude/skills/NAME, ~/.agents/skills/NAME (Codex and Pi read the shared folder; ~/.codex/skills keeps no link of ours)
         the owner: a link per skill of the release and of each plugin of raspy. A role: the session entry (the
@@ -33,7 +35,7 @@ What a home gets, all pointing into the activated release so an activation updat
   ~/.gemini/antigravity-cli/settings.json   the owner: each entry of hooks/antigravity-deny.json in permissions.deny,
         for the command agy (each other setting stays)
   global core.hooksPath                hooks/git of the plugin rules (pre-push, commit-msg), only when
-        it is unset or already points into a platform install; a value of its own is left alone
+        it is unset or already points into an install of raspy; a value of its own is left alone
   ~/.claude/settings.json              the hooks of Claude Code of the plugin rules with RASPY_HOOKS=settings, only
         where no managed settings of the machine hold them (a machine that is not the server)
 
@@ -91,13 +93,13 @@ def naming_document():
 
 COMMIT_RULE = (
     "Commits, pull requests and issues: where a repository's own commit check rejects tool or "
-    "model attribution (scripts/checks/hygiene.py in repositories made from the platform "
-    "template), add no Co-Authored-By trailer and no generated-with line. The repository's "
+    "model attribution (scripts/checks/hygiene.py in a repository that new-repo "
+    "made), add no Co-Authored-By trailer and no generated-with line. The repository's "
     "check wins over any default.")
 
 NAMING_CORE = (
     "Session title: change ONLY the middle part, `purpose(area): Description #ref`, for example "
-    "`fix(ui): Align photo captions #12`. With a session-title tool, send the full title the platform hook gives "
+    "`fix(ui): Align photo captions #12`. With a session-title tool, send the full title the title hook gives "
     "you, with only that part changed; with `/rename` or a thread-name control, write only that part. Do not "
     "change host, project, who, client, model, type or date: the hook keeps them correct. Omit `#ref` when none exists. No secrets, account "
     "identifiers or customer data. For a session you start for another agent, set its title to the output of "
@@ -186,7 +188,7 @@ def wanted_skills(release, role=None):
 
 
 def _link_into(base, skills, notes):
-    """Make one link for each skill in one skill folder, and remove a platform link whose skill is not wanted."""
+    """Make one link for each skill in one skill folder, and remove a link of ours whose skill is not wanted."""
     base.mkdir(parents=True, exist_ok=True)
     for name, folder in skills.items():
         path = base / name
@@ -203,7 +205,7 @@ def _link_into(base, skills, notes):
         path.symlink_to(folder)
     for path in base.iterdir():
         if path.is_symlink() and _ours(os.readlink(path)) and path.name not in skills:
-            path.unlink()              # a platform skill that is gone, or another role's
+            path.unlink()              # a skill of ours that is gone, or another role's
 
 
 def link_skills(home, release, role=None):
@@ -265,7 +267,7 @@ def codex_rules(home, release):
             path.symlink_to(target)
         return []
     if path.exists() or path.is_symlink():
-        return [f'{path}: rules of its own; left alone (the platform rules are {target})']
+        return [f'{path}: rules of its own; left alone (the rules of raspy are {target})']
     path.symlink_to(target)
     return []
 
@@ -471,21 +473,21 @@ def antigravity_own_skills(home):
 
 
 def antigravity_links(home, release):
-    """Give Antigravity the rules file of Codex and the platform skills. A file, a folder or a link of the owner
+    """Give Antigravity the rules file of Codex and the skills of raspy. A file, a folder or a link of the owner
     in these places stays, with a note."""
     notes = []
     rules, target = home / ANTIGRAVITY_RULES, home / '.codex/AGENTS.md'
     if not rules.exists() and not rules.is_symlink():
         _link_beside(rules, target)
     elif not _same_place(rules, target):
-        notes.append(f'{rules}: a file of its own; left alone (the rules of the platform are in {target})')
+        notes.append(f'{rules}: a file of its own; left alone (the rules of raspy are in {target})')
     skills, shared = home / ANTIGRAVITY_SKILLS, home / SKILL_DIRS[1]
     if not skills.exists() and not skills.is_symlink():
         _link_beside(skills, shared)
     elif antigravity_own_skills(home) is not None:
         _link_into(skills, wanted_skills(release), notes)
     elif not _same_place(skills, shared):
-        notes.append(f'{skills}: a link of its own; left alone (the skills of the platform are in {shared})')
+        notes.append(f'{skills}: a link of its own; left alone (the skills of raspy are in {shared})')
     return notes
 
 
@@ -544,7 +546,7 @@ def antigravity_deny_list(path):
 
 
 def antigravity_deny(home, release):
-    """Keep each deny entry of the platform in the settings of agy (each other setting and entry stays)."""
+    """Keep each deny entry of raspy in the settings of agy (each other setting and entry stays)."""
     path = home / ANTIGRAVITY_SETTINGS
     try:
         data, deny = antigravity_deny_list(path)
@@ -567,7 +569,7 @@ def antigravity_status(home, release):
     out = []
     rules, target = home / ANTIGRAVITY_RULES, home / '.codex/AGENTS.md'
     if not _same_place(rules, target):
-        out.append(f'{rules}: not the rules file of the platform ({target})')
+        out.append(f'{rules}: not the rules file of raspy ({target})')
     skills, shared = home / ANTIGRAVITY_SKILLS, home / SKILL_DIRS[1]
     if antigravity_own_skills(home) is not None:
         for name, folder in wanted_skills(release).items():
@@ -575,7 +577,7 @@ def antigravity_status(home, release):
             if not (path.is_symlink() and os.readlink(path) == str(folder)):
                 out.append(f'{path}: not linked to {folder}')
     elif not _same_place(skills, shared):
-        out.append(f'{skills}: not the skills of the platform ({shared})')
+        out.append(f'{skills}: not the skills of raspy ({shared})')
     path = home / ANTIGRAVITY_HOOK_FILE
     try:
         if _json_object(path).get(ANTIGRAVITY_KEY) != antigravity_guard_hook():
@@ -587,7 +589,7 @@ def antigravity_status(home, release):
         _data, deny = antigravity_deny_list(path)
         missing = [entry for entry in antigravity_deny_entries() if entry not in deny]
         if missing:
-            out.append(f'{path}: {len(missing)} deny entries of the platform are absent ({PLUGIN / ANTIGRAVITY_DENY})')
+            out.append(f'{path}: {len(missing)} deny entries of raspy are absent ({PLUGIN / ANTIGRAVITY_DENY})')
     except ValueError as error:
         out.append(f'{path}: {error}; the deny list cannot be read')
     return out
@@ -660,13 +662,13 @@ def hooks_setting(home, release):
     if current == str(target):
         return []
     if current is not None and not (_ours(current) and current.rstrip('/').endswith('/hooks/git')):
-        return [f'core.hooksPath is {current}; left alone (the platform hooks are {target})']
+        return [f'core.hooksPath is {current}; left alone (the Git hooks of raspy are {target})']
     subprocess.run(['git', 'config', '--file', str(config_file(home)), 'core.hooksPath', str(target)],
                    check=True)
     return []
 
 
-# The hooks of Claude Code. The managed settings of a machine hold them where a bootstrap renders them (the server).
+# The hooks of Claude Code. The managed settings of a machine can hold them (a machine layer makes that file).
 # A machine with no such settings gets them in the settings of the user, with RASPY_HOOKS=settings, so that a plugin
 # that a project enables runs no hook a second time.
 HOOKS_FILE = 'hooks/claude-settings.hooks.json'
@@ -699,7 +701,7 @@ def wanted_hooks():
 
 
 def _our_hook(command):
-    # The last two parts are hooks of an older release: the settings of a user lose them at the next install.
+    # The last two parts name hooks that raspy no longer has. The settings of a user that still hold one lose it here.
     return any(part in command for part in ('/plugins/rules/hooks/', '/plugins/rules/bin/raspy-project',
                                             '/plugins/spec/hooks/'))
 
@@ -896,14 +898,14 @@ def status(home, release, role=None, values=None):
         base = home / rel
         for path in sorted(base.iterdir()) if base.is_dir() else []:
             if path.is_symlink() and _ours(os.readlink(path)):
-                out.append(f'{path}: an old link of the platform (Codex reads ~/.agents/skills)')
+                out.append(f'{path}: an old link of raspy (Codex reads ~/.agents/skills)')
     for name, target in ({} if role else wanted_agents(release)).items():
         path = home / '.claude/agents' / f'{name}.md'
         if not (path.is_symlink() and os.readlink(path) == str(target)):
             out.append(f'{path}: not linked to {target}')
     rules = home / '.codex/rules/default.rules'
     if not (rules.is_symlink() and os.readlink(rules) == str(PLUGIN / 'hooks/codex.rules')):
-        out.append(f'{rules}: not the platform rules')
+        out.append(f'{rules}: not the rules of raspy')
     guard_entry = codex_guard_status(home)
     if guard_entry:
         out.append(guard_entry)
@@ -924,7 +926,7 @@ def status(home, release, role=None, values=None):
     wanted = str(PLUGIN / 'hooks/git')
     current = hooks_path(home)
     if current is None:
-        out.append(f'{config_file(home)}: core.hooksPath is not set (the platform hooks are {wanted})')
+        out.append(f'{config_file(home)}: core.hooksPath is not set (the Git hooks of raspy are {wanted})')
     elif current != wanted:
         out.append(f'{config_file(home)}: core.hooksPath is {current}, not {wanted}')
     if not role:
@@ -952,7 +954,7 @@ def main(argv=None):
         print('ai-guardrails: a role needs a release: its row is in agents/skills.json of the release', file=sys.stderr)
         return 1
     if release is not None and not (release / 'skills').is_dir():
-        print(f'ai-guardrails: no platform release at {release} (--release none equips a home from raspy alone)',
+        print(f'ai-guardrails: no release of a machine layer at {release} (--release none equips a home from raspy alone)',
               file=sys.stderr)
         return 1
     if args.values is not None and not args.values.is_dir():

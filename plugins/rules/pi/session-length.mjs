@@ -1,4 +1,5 @@
-/** Session-length guard for role sessions: warn from turn 20, refuse input after turn 30. */
+/** Session-length guard for a Pi session: warn from turn 20, refuse input after turn 30.
+ *  No installer of raspy loads it. A program that starts Pi sessions can add it to their extensions. */
 export function sessionLengthExtension({ warn = 20, stop = 30 } = {}) {
   return (pi) => pi.on('input', (event, ctx) => {
     if (event.source === 'extension') return { action: 'continue' };

@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
 # One successful repository check per exact HEAD/index/worktree and environment config.
 # Untracked .worker-* notes are not source. Tracked worker files remain in the fingerprint.
-# The check is the command of the project record (work.check), else bin/check, else package.json
-# scripts.check, else scripts/check (new-repo).
+# The check is RASPY_CHECK of the environment file of the repository (~/.config/raspy/env.d/<folder>.sh), else
+# bin/check, else package.json scripts.check, else scripts/check.
 # Usage: check-once.sh [--status|--source|--hash]. Only a call with no option runs the check:
 # --status compares the tree with the pass record; --source prints the check (bin/check, bun run
-# check, scripts/check or the command of the record) and exits 2 when the repository has none (the
-# stop check asks it); --hash prints the hash of the present tree (the batch of a forge writes it
-# as the pass record of the goal worktree when its check passed on the same tree).
+# check, scripts/check or RASPY_CHECK) and exits 2 when the repository has none (the stop check asks
+# it); --hash prints the hash of the present tree.
 set -euo pipefail
 case "${1:-}" in ''|--status|--source|--hash) ;; *) echo 'check-once: expected --status, --source, --hash or no arguments' >&2; exit 2 ;; esac
 root="$(git rev-parse --show-toplevel 2>/dev/null)" || { echo 'check-once: not inside a repository' >&2; exit 2; }

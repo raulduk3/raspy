@@ -63,7 +63,7 @@ def variable(name):
 
 
 def server_host():
-    """The host name of the server that carries the platform, as a client machine reaches it (`ssh HOST`).
+    """The host name of the server of a machine layer, as a client machine reaches it (`ssh HOST`).
     RASPY_SERVER_HOST gives it; the default is server."""
     return variable('SERVER_HOST') or 'server'
 

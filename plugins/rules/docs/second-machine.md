@@ -1,8 +1,10 @@
-# Use raspy on a second machine
+# Equip a home from a clone
 
-This page tells you how to give a second machine the same skills, session entry and guards as the server. A second machine is, for example, a laptop of the owner or a machine of a different person.
+This page tells you how to give a home the skills, the session entry and the guards for Claude Code, Codex, Pi, Antigravity and Git. One clone of raspy and one command do the work. You need no root access and no other program of raspy.
 
-On the server, the bootstrap of the machine layer installs raspy and equips each home. A second machine has no machine layer. One clone of raspy and one command do the same work there.
+For Claude Code alone you do not need this page: the plugin `rules` has its own hooks. See the README of the plugin.
+
+Some owners have a machine layer: a private repository that installs raspy for each user of one machine, for example a server, and gives it their names and rules. No part of raspy makes one. This page calls such a machine "the server" and each different machine "a second machine".
 
 ## What the machine gets
 
@@ -25,7 +27,7 @@ A skill starts by its bare name: `/raspy` in Claude Code, `$raspy` in Codex, `/s
 | A clone of raspy that stays in its place | Each link and each include points into the clone. |
 | The values folder of the owner (optional) | It gives the names for the general terms of the session entry, and the words of the owner. With no folder, the entry keeps its general terms. |
 
-The values folder holds two files: `machine.md` and `owner-words.md`. The owner keeps them in the repository of his machine layer, in `skills/develop/`. Copy that folder to the second machine, for example to `~/.config/raspy/values`. Do not put it in the clone of raspy: raspy is public.
+The values folder holds two files: `machine.md` and `owner-words.md`. `machine.md` is free text: the names for the general terms of the session entry, the report folder and the projects folder of the machine, and rules that only this machine has. `owner-words.md` has the form of `skills/develop/owner-words.md` of the plugin. Make the two files in a folder of your choice, for example `~/.config/raspy/values`. An owner with a machine layer keeps them there, in `skills/develop/`, and copies that folder. Do not put it in the clone of raspy: raspy is public.
 
 ## Steps
 
@@ -35,7 +37,9 @@ The values folder holds two files: `machine.md` and `owner-words.md`. The owner 
 git clone https://github.com/raulduk3/raspy.git ~/dev/raspy
 ```
 
-2. Equip your home:
+   The folder is your choice. The steps below use `~/dev/raspy`.
+
+2. Equip your home. Without a values folder, omit `--values` and its path:
 
 ```bash
 ~/dev/raspy/plugins/rules/bin/ai-guardrails install --release none --values ~/.config/raspy/values
@@ -57,19 +61,25 @@ The command changes nothing when the home is already complete, so you can run it
 
 Codex reports a new or changed guard entry. Approve it one time in the hook review of Codex.
 
+Run the command from the clone, not from the plugin. After `/plugin install rules@raspy` the Bash tool of Claude Code also finds a command `ai-guardrails`, in the plugin cache. That copy prints one line and changes nothing.
+
+The command writes the files of each client, also of a client that you do not have. The Git hooks then apply to each repository of the machine and to a push that you type in a terminal: a repository with no tier refuses a push of `main`. Give each repository of yours its tier; see [source-control.md](source-control.md).
+
 ## Hooks: one owner on each machine
 
 Claude Code runs a hook of a settings file and the same hook of a plugin two times. So each machine has one owner of its hooks:
 
 | Machine | Owner of the hooks | How the plugins know |
 | --- | --- | --- |
-| The server | The managed settings, which the bootstrap writes | The managed settings set `RASPY_HOOKS=settings`. |
+| The server | The managed settings, which the machine layer writes | The managed settings set `RASPY_HOOKS=settings`. |
 | A second machine, equipped as above | `~/.claude/settings.json` | The command sets `RASPY_HOOKS=settings` there. |
 | A machine with only the plugins | The plugins | The variable is not set, so the hooks of the plugins run. |
 
 A repository that `new-repo` made names the marketplace raspy and the plugins rules, implement and method in its `.claude/settings.json`. Claude Code downloads no plugin for a project file. On a machine with no install of raspy, install each plugin one time in the repository:
 
 ```bash
+claude plugin marketplace add raulduk3/raspy
+claude plugin install method@raspy
 ```
 
 Do the same for `rules@raspy` and `implement@raspy`. On a machine whose settings own the hooks, these plugins add their skills, and their hooks do nothing.

@@ -77,4 +77,4 @@ The status prints one line for each link or block that is missing or old. It pri
 
 ## The template
 
-`templates/agents/` of this plugin holds one example of each file: a role table and a role file for the role `engineer`. The role file has the parts of a role and no identity. Copy the folder into the release, give the role its name, and write the text of each part.
+`templates/agents/` of this plugin holds one example of each file: a role table and a role file for the role `engineer`. The role file has the parts of a role and no identity. Copy the folder into the release, give the role its name, and write the text of each part. The table of the template has the general names as keys. Where `roles.json` gives a role a name, give its row that name also: the installer finds a row by the name on the machine.

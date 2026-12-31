@@ -5,8 +5,8 @@ The roles are generic: `assistant` (a personal role with a home of its own), `en
 `~/.config/raspy/roles.json`, for example {"engineer": "NAME", "assistant": "NAME", "ops": "NAME"}.
 A name is a lowercase slug. With no file, a bad file or a bad entry, the generic name stays.
 
-The plugins read the names through this module only: `ai-guardrails --role`, the menu `ai`, the title
-hook, the session index, the conversations and `new-repo`. A shell command runs `python3 roles.py ROLE`.
+The readers are `ai-guardrails --role` and the title hook of the plugin sessions. A shell command runs
+`python3 roles.py ROLE`.
 """
 import json
 from pathlib import Path

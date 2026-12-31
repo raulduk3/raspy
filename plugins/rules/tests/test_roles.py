@@ -49,7 +49,7 @@ class Roles(unittest.TestCase):
         run = subprocess.run([str(ROOT / 'bin/ai-guardrails'), 'status', '--role', 'helper'], env=env,
                              capture_output=True, text=True)
         self.assertNotIn('invalid choice', run.stderr)
-        self.assertIn('no platform release', run.stderr)
+        self.assertIn('no release of a machine layer', run.stderr)
         run = subprocess.run([str(ROOT / 'bin/ai-guardrails'), 'status', '--role', 'assistant'], env=env,
                              capture_output=True, text=True)
         self.assertEqual(run.returncode, 2)

@@ -21,9 +21,9 @@ export function check(command, cwd, guard = GUARD) {
   const result = spawnSync("bash", [guard], { input, encoding: "utf8", timeout: 20000 });
   if (result.status === 0) return null;
   if (result.status === 2) {
-    return { block: true, reason: (result.stderr || "refused by the platform guard").trim() };
+    return { block: true, reason: (result.stderr || "refused by the raspy guard").trim() };
   }
-  return { block: true, reason: "the platform guard could not run, so this command is refused" };
+  return { block: true, reason: "the raspy guard could not run, so this command is refused" };
 }
 
 export default function commandGuard(pi) {

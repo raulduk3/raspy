@@ -26,9 +26,9 @@ if [ -n "$input" ]; then
 fi
 root="$(git rev-parse --show-toplevel 2>/dev/null || true)"
 [ -n "$root" ] || exit 0
-# An orchestrated tree: one orchestrator and its workers share the tree, and the orchestrator
-# runs the full check once for each batch before it pushes. A stop of any session there runs no
-# check. The orchestrator writes the marker; an agent can still run check-once.sh directly.
+# A program that runs many sessions in one tree can run the check itself. It makes the file
+# raspy/orchestrated in the Git folder, and a stop of a session there runs no check. No part of raspy
+# makes the file; an agent can still run check-once.sh directly.
 common="$(cd "$root" && git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
 if [ -n "$common" ] && [ -e "$common/raspy/orchestrated" ]; then
   echo 'raspy: orchestrated tree; the orchestrator runs the check'
