@@ -65,6 +65,17 @@
 *	mine	refuse	git -c core.hooksPath=/dev/null commit -m "fix: x"
 *	mine	refuse	git config core.hooksPath /dev/null
 *	mine	allow	git config --get core.hooksPath
+*	mine	allow	git config core.hooksPath
+*	mine	allow	git config --global core.hooksPath
+*	mine	allow	git config get core.hooksPath
+*	mine	allow	git config -f .gitconfig core.hooksPath
+*	mine	refuse	git config --global core.hooksPath ""
+*	mine	refuse	git config --unset core.hooksPath
+*	mine	refuse	git config --global --unset-all core.hooksPath
+*	mine	refuse	git config unset core.hooksPath
+*	mine	refuse	git config set core.hooksPath /dev/null
+*	mine	refuse	git config --add core.hooksPath /dev/null
+*	mine	refuse	git config --file .git/config core.hooksPath /dev/null
 *	mine	allow	git commit -m "fix(guard): Refuse a forced push"
 *	mine	allow	git reset --soft HEAD~1
 *	mine	allow	git reset HEAD file

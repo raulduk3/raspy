@@ -275,6 +275,12 @@ class Context:
             self.tiers[key] = int(value) if value and value.isdigit() and int(value) > 0 else 3
         return self.tiers[key]
 
+    def note(self, directory):
+        """The tier of the repository at DIRECTORY in one sentence: its source and how the owner changes it. A
+        refusal that depends on the tier ends with it."""
+        value = run([sys.executable, '-I', str(TIERS), '--field', 'note', str(directory)]) if TIERS.is_file() else None
+        return ' ' + value if value else ''
+
     def git_off(self, directory):
         """True when the registry line turns the Git rules off for the repository at DIRECTORY."""
         key = str(directory)
@@ -438,7 +444,8 @@ def rule_push(ctx, gdir, args):
     if not specs:
         if tier == 1:
             return
-        raise Refuse('bare git push is refused; name the branch: git push -u origin <type/short-description>')
+        raise Refuse('bare git push is refused; name the branch: git push -u origin <type/short-description>.'
+                     + ctx.note(gdir))
     for spec in specs:
         name, forced = push_target(spec, current)
         if forced:
@@ -448,9 +455,11 @@ def rule_push(ctx, gdir, args):
         if name in PROTECTED:
             if tier == 1 and name in ('main', 'master'):
                 continue
-            raise Refuse(f'git push to {name} is refused; open a pull request from a type/short-description branch')
+            raise Refuse(f'git push to {name} is refused; open a pull request from a type/short-description branch.'
+                         + ctx.note(gdir))
         if tier == 3 and name.startswith(TOOL_BRANCH):
-            raise Refuse('professional repository: no tool or model attribution reaches the ledger (tool-named branch)')
+            raise Refuse('a branch with the name of a tool (claude/, codex/, copilot/) is refused at tier 3: no tool '
+                         'or model attribution reaches the history.' + ctx.note(gdir))
 
 
 def rule_merge(ctx, gdir, args):
@@ -461,7 +470,7 @@ def rule_merge(ctx, gdir, args):
         return
     if '--ff-only' in args and branch in ('main', 'master') and ctx.tier(gdir) == 1:
         return
-    raise Refuse(f'merging into {branch} is refused; the owner merges')
+    raise Refuse(f'merging into {branch} is refused; the owner merges.' + ctx.note(gdir))
 
 
 def rule_commit(ctx, gdir, args):
@@ -532,10 +541,29 @@ def rule_clean(ctx, gdir, args):
             raise Refuse(f'git clean is refused in {top}; it is not the worktree of this session')
 
 
+# The options of `git config` that take the next word, and the words that make a command a read or a write.
+CONFIG_ARG_OPTIONS = ('-f', '--file', '--blob', '--type', '--default', '--comment', '--value', '--url')
+CONFIG_READS = ('--get', '--get-all', '--list', '-l', '--show-origin')
+CONFIG_WRITES = ('--unset', '--unset-all', '--add', '--replace-all')
+
+
 def rule_config(ctx, gdir, args):
-    if any(a.lower() == 'core.hookspath' for a in args) and not any(
-            a in ('--get', '--get-all', '--list', '-l', '--show-origin') for a in args):
-        raise Refuse('changing core.hooksPath is refused; it carries the platform git hooks')
+    """Refuse a change of core.hooksPath. A read passes: a read option, the subcommand get, or the name alone."""
+    if not any(a.lower() == 'core.hookspath' for a in args) or any(a in CONFIG_READS for a in args):
+        return
+    words, skip = [], False
+    for arg in args:
+        if skip:
+            skip = False
+        elif arg in CONFIG_ARG_OPTIONS:
+            skip = True
+        elif not arg.startswith('-'):
+            words.append(arg)
+    alone = len(words) == 1 and not any(a in CONFIG_WRITES for a in args)
+    if alone or words[:1] == ['get']:
+        return
+    raise Refuse('changing core.hooksPath is refused; it carries the Git hooks of raspy. To read it: '
+                 'git config --get core.hooksPath')
 
 
 def git_segment(ctx, words):
@@ -548,7 +576,7 @@ def git_segment(ctx, words):
             i += 2
         elif arg == '-c' and i + 1 < len(words):
             if words[i + 1].lower().startswith('core.hookspath'):
-                raise Refuse('changing core.hooksPath is refused; it carries the platform git hooks')
+                raise Refuse('changing core.hooksPath is refused; it carries the Git hooks of raspy')
             i += 2
         elif arg in ('--git-dir', '--work-tree', '--namespace', '--exec-path', '--super-prefix', '--config-env'):
             i += 2

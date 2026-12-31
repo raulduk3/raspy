@@ -130,7 +130,7 @@ class PrePush(GitHookFixture):
             self.git(self.repo, 'switch', '-q', '-c', name)
             self.commit(name.replace('/', '-'))
             with self.subTest(name=name):
-                self.refused(self.push('-u', 'origin', name), 'tool-named')
+                self.refused(self.push('-u', 'origin', name), 'the name of a tool')
         self.git(self.repo, 'switch', '-q', '-c', 'feat/ok')
         self.accepted(self.push('-u', 'origin', 'feat/ok'))
         self.git(self.repo, 'switch', '-q', 'main')

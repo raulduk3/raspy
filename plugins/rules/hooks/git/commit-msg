@@ -32,8 +32,10 @@ fi
 if [ "$tier" = 3 ] && [ -f "${1:-}" ]; then
   attribution='co-authored-by:.*(anthropic|openai|claude|codex|copilot|noreply@)|(^|[^a-z])generated with'
   if grep -v '^#' "$1" | grep -Eiq "$attribution"; then
-    printf 'raspy commit-msg: professional repository: no tool or model attribution reaches the ledger\n' >&2
+    printf 'raspy commit-msg: no tool or model attribution reaches the history of a tier 3 repository\n' >&2
     printf 'raspy commit-msg: remove the Co-authored-by line or the generated-with line\n' >&2
+    note="$(env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE python3 -I "$tiers_py" --field note "${top:-.}" 2>/dev/null || true)"
+    [ -z "$note" ] || printf 'raspy commit-msg: %s\n' "$note" >&2
     exit 1
   fi
 fi

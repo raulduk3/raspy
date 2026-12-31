@@ -29,7 +29,17 @@ refuse() {
   exit 1
 }
 
+# A refusal that depends on the tier: the second line gives the tier, its source and how the owner changes it.
+refuse_tier() {
+  printf 'raspy pre-push: %s\n' "$1" >&2
+  local note
+  note="$(env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE python3 -I "$tiers_py" --field note "$top" 2>/dev/null || true)"
+  [ -z "$note" ] || printf 'raspy pre-push: %s\n' "$note" >&2
+  exit 1
+}
+
 tier=3
+top=
 tiers_py="$here/../../lib/raspy_rules/tiers.py"
 if [ -f "$tiers_py" ]; then
   top="$(env -u GIT_DIR -u GIT_WORK_TREE git rev-parse --show-toplevel 2>/dev/null || pwd)"
@@ -74,13 +84,13 @@ while read -r local_ref local_sha remote_ref remote_sha; do
       if [ "$tier" = 1 ] && [ "$name" != develop ]; then
         continue
       fi
-      refuse "push to $name is refused at tier $tier; open a pull request from a type/short-description branch"
+      refuse_tier "push to $name is refused at tier $tier; open a pull request from a type/short-description branch"
       ;;
   esac
 
   if [ "$tier" = 3 ]; then
     case "$name" in
-      claude/*|codex/*|copilot/*) refuse "professional repository: no tool-named branch ($name)" ;;
+      claude/*|codex/*|copilot/*) refuse_tier "a branch with the name of a tool ($name) is refused at tier 3" ;;
     esac
   fi
 done <<< "$input"

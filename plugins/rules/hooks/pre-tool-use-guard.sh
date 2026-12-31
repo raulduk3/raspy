@@ -110,13 +110,15 @@ fi
 
 # Tier 3 repositories: no tool or model attribution reaches the ledger.
 if [ "$professional" = "1" ]; then
-  ghost="professional repository: no tool or model attribution reaches the ledger"
+  # The tier in one sentence: its source and how the owner changes it (lib/raspy_rules/tiers.py, the field note).
+  tier_note() { python3 -I "$tiers_py" --field note "${cwd:-$PWD}" 2>/dev/null || true; }
+  ghost="no tool or model attribution reaches the history of a tier 3 repository"
   attribution='co-authored-by:.*(anthropic|openai|claude|codex|copilot|noreply@)|(^|[^a-z])generated with'
   if printf '%s' "$flat" | grep -Eq '(^|[;&|] *)git +(-C +[^ ]+ +)?commit\b' && printf '%s' "$flat" | grep -Eiq "$attribution"; then
-    refuse "$ghost (commit trailer or generated-with line)"
+    refuse "$ghost: remove the Co-authored-by line or the generated-with line of the commit. $(tier_note)"
   fi
   if printf '%s' "$flat" | grep -Eq '(^|[;&|] *)gh +(pr +(create|edit|comment)|issue +(create|comment|edit))\b' && printf '%s' "$flat" | grep -Eiq "$attribution"; then
-    refuse "$ghost (pull request or issue text)"
+    refuse "$ghost: remove the Co-authored-by line or the generated-with line of the pull request or issue text. $(tier_note)"
   fi
 fi
 
