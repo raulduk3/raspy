@@ -23,6 +23,8 @@
 #     where another live agent process has its working directory (a shared bench);
 #   - rm of the root, a system folder of the first level, the home or the folder of the homes, and of all
 #     the content of one of them; git add of a file with a secret name (.env, a private key, a key store);
+#   - a change of the source control tier: a commit that changes the line `Source control tier` of AGENTS.md, and a
+#     command that writes that line or the registry of the tiers. Only the owner changes a tier;
 #   - a git worktree or clone in /tmp, /dev/shm or /run/user: often memory, and swept;
 #   - each command that a rule of the machine refuses (docs/machine-rules.md).
 # The git and gh rules live in hooks/guard_git.py, and the delete rule and the secret file rule in

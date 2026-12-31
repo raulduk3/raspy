@@ -85,7 +85,9 @@ while read -r local_ref local_sha remote_ref remote_sha; do
       if [ "$tier" = 1 ] && [ "$name" != develop ]; then
         continue
       fi
-      refuse_tier "push to $name is refused at tier $tier; open a pull request from a type/short-description branch"
+      way='open a pull request from a type/short-description branch'
+      [ "$tier" != 4 ] || way='keep the work on a local/* branch'
+      refuse_tier "push to $name is refused at tier $tier; $way"
       ;;
   esac
 

@@ -5,7 +5,10 @@ The tier has two sources, in this sequence:
 
   1. the line of the repository in the registry, ~/.config/raspy/repos.conf (RASPY_REPOS names a different file);
   2. the line `Source control tier: N` (N from 1 to 4) at the start of a line of AGENTS.md in the root of the
-     checkout. `new-repo` of the plugin implement writes that line.
+     checkout, as the commit at HEAD holds it. A line with no commit has no effect. `new-repo` of the plugin implement
+     writes that line.
+
+Only the owner changes a tier. The guards refuse a change of these two sources by an agent (docs/guard-limits.md).
 
 With neither, a Git checkout gets tier 3 and a different folder gets tier 0.
 
@@ -25,8 +28,8 @@ A line without `tier=` gets tier 3. A folder with no Git gets the line of its pa
 nearest folder above it. Tier 3 is the safe default for push and forge rules.
 
 A registry line with a fault is not read. The command prints the fault on the error stream, and the record holds it
-in the field `fault`. A fault can hide the line of this repository, so a checkout that no good line names then gets
-the default tier, and the file AGENTS.md does not change it.
+in the field `fault`. The fault has an effect only on the repository that the line names: that repository gets the
+default tier, and its file AGENTS.md does not change it. Each other repository keeps its tier.
 
   tiers.py [--conf FILE] [--field NAME | --json] PATH|owner/repo
 
@@ -99,8 +102,8 @@ def parse_line(line):
 
 
 def read_conf(conf=None, faults=None):
-    """The entries of the registry. A line with a fault raises ValueError; with a list `faults`, the fault goes
-    into the list and the next lines are read."""
+    """The entries of the registry. A line with a fault raises ValueError; with a list `faults`, the message and the
+    line go into the list as a pair, and the next lines are read."""
     conf = Path(conf) if conf else conf_path()
     entries = []
     if conf.is_file():
@@ -110,7 +113,7 @@ def read_conf(conf=None, faults=None):
             except ValueError as error:
                 if faults is None:
                     raise ValueError(f'{conf}:{number}: {error}') from None
-                faults.append(f'{conf}:{number}: {error}')
+                faults.append((f'{conf}:{number}: {error}', line))
                 continue
             if entry:
                 entries.append(entry)
@@ -127,17 +130,27 @@ def toplevel(path):
     return out.stdout.strip() if out.returncode == 0 and out.stdout.strip() else None
 
 
-def agents_tier(path):
-    """The tier that the line `Source control tier: N` in AGENTS.md of the checkout root gives, or None."""
-    top = toplevel(path)
-    if not top:
-        return None
-    try:
-        text = (Path(top) / AGENTS_FILE).read_text(encoding='utf-8', errors='replace')
-    except OSError:
-        return None
+def line_tier(text):
+    """The tier that the line `Source control tier: N` in TEXT gives, or None."""
     found = AGENTS_LINE.search(text)
     return found.group(1) if found else None
+
+
+def agents_tier(path, revision='HEAD:'):
+    """The tier that AGENTS.md in the root of the checkout gives at REVISION, or None: `HEAD:` is the last commit
+    and `:` is the index. The file in the folder does not count: each agent can write it."""
+    try:
+        out = subprocess.run(['git', '-C', str(path), 'show', revision + AGENTS_FILE], capture_output=True, timeout=10)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return line_tier(out.stdout.decode('utf-8', 'replace')) if out.returncode == 0 else None
+
+
+def change_refusal(conf=None):
+    """The reason to refuse a change of the tier by an agent, with the way that the owner has."""
+    return (f'only the owner changes the source control tier of a repository. The owner writes the line `Source control '
+            f'tier: N` into {AGENTS_FILE} of the repository root and commits it in a terminal that no agent runs, or gives '
+            f'the repository a line in {Path(conf) if conf else conf_path()}')
 
 
 def complete(entry):
@@ -150,18 +163,37 @@ def complete(entry):
     return out
 
 
+def names_target(line, target, path=None, common=None):
+    """True when the registry line LINE, which has a fault, names the repository: by its name TARGET, or by a path of
+    the checkout. A path with a space is a fault, so the text of the line counts also."""
+    words = line.split()
+    if path is None:
+        return target in words
+    text = line.replace('~/', f'{Path.home()}/')
+    if any(str(place) in text for place in (path, toplevel(path)) if place):
+        return True
+    places = [Path(word).expanduser() for word in words if word.startswith(('/', '~/'))]
+    if common:
+        return any(identity(place) == common for place in places)
+    return any(place.resolve() == path or place.resolve() in path.parents for place in places)
+
+
 def resolve(target, conf=None):
     """PATH or owner/repo -> the tier record."""
     faults = []
     entries = read_conf(conf, faults)
-    fault = faults[0] if faults else ''
-    entries = [dict(entry, fault=fault) for entry in entries]
-    rest = dict(tracker='', base='', off='', fault=fault, source='fault' if fault else 'default')
+    entries = [dict(entry, fault=faults[0][0] if faults else '') for entry in entries]
+
+    def rest(**place):
+        own = next((message for message, line in faults if names_target(line, target, **place)), '')
+        return dict(tracker='', base='', off='', fault=own or (faults[0][0] if faults else ''),
+                    source='fault' if own else 'default')
+
     if REPO_RE.fullmatch(target) and not Path(target).exists():
         for entry in entries:
             if entry['repo'] == target:
                 return complete(entry)
-        return dict(rest, repo=target, path='', tier='3')
+        return dict(rest(), repo=target, path='', tier='3')
     path = Path(target).expanduser().resolve()
     common = identity(path)
     if common:
@@ -173,10 +205,9 @@ def resolve(target, conf=None):
         held = [(place, e) for place, e in held if place == path or place in path.parents]
         if held:
             return complete(max(held, key=lambda pair: len(pair[0].parts))[1])
-    written = agents_tier(path) if common and not fault else None
-    if written:
-        return dict(rest, repo='', path=str(path), tier=written, source=AGENTS_FILE)
-    return dict(rest, repo='', path=str(path), tier='3' if common else '0')
+    record = dict(rest(path=path, common=common), repo='', path=str(path), tier='3' if common else '0')
+    written = agents_tier(path) if common and record['source'] != 'fault' else None
+    return dict(record, tier=written, source=AGENTS_FILE) if written else record
 
 
 def note(record, conf=None):
@@ -186,14 +217,18 @@ def note(record, conf=None):
     if source == 'repos.conf':
         where = f'the line of {record["repo"]} in {conf}'
     elif source == AGENTS_FILE:
-        where = f'the line `Source control tier` in {AGENTS_FILE} of the repository root'
+        where = f'the line `Source control tier` in {AGENTS_FILE} of the last commit'
     elif source == 'fault':
         where = f'the default, because a line of the registry has a fault and is not read: {record["fault"]}'
+    elif record['tier'] == '0':
+        where = f'the default for a folder with no Git: no line in {conf}'
     else:
-        where = f'the default: no line in {conf} and no line `Source control tier` in {AGENTS_FILE}'
+        where = f'the default: no line in {conf} and no line `Source control tier` in {AGENTS_FILE} of the last commit'
+        if record.get('fault'):
+            where += f'; a line of the registry has a fault and is not read: {record["fault"]}'
     place = toplevel(record['path']) if record.get('path') else None
     place = place or record.get('path') or '<path>'
-    first = f'This repository is tier {record["tier"]} ({where}).'
+    first = f'This {"folder" if record["tier"] == "0" else "repository"} is tier {record["tier"]} ({where}).'
     if record['tier'] == '1':
         return f'{first} Tier 1 permits a push of main or master and refuses a push of develop.'
     line = f'`me/project {place} tier=1`'
@@ -201,11 +236,13 @@ def note(record, conf=None):
         how = f'The owner corrects that line first. The form of a line is {line}.'
     elif source == 'repos.conf':
         how = f'Only the owner changes the tier: with the key tier= in that line, for example {line}.'
+    elif record['tier'] == '0':
+        how = f'Only the owner gives it a different tier: with a line such as {line} in {conf}.'
     else:
         how = (f'Only the owner changes the tier: with the line `Source control tier: 1` in {AGENTS_FILE} of the '
-               f'repository root, or with a line such as {line} in {conf}.')
-    return (f'{first} {how} Tier 1 is for one person who pushes the base branch; tiers 2 to 4 use a branch and a '
-            'pull request.')
+               f'repository root, committed in a terminal that no agent runs, or with a line such as {line} in {conf}.')
+    return (f'{first} {how} Tier 1 is for one person who pushes the base branch; tiers 2 and 3 use a branch and a '
+            'pull request; tier 4 is a fork, and its work is never pushed upstream.')
 
 
 def main(argv=None):
@@ -218,7 +255,7 @@ def main(argv=None):
     args = p.parse_args(argv)
     record = resolve(args.target, args.conf)
     if record.get('fault'):
-        print(f'tiers: {record["fault"]} (the line is not read)', file=sys.stderr)
+        print(f'tiers: {record["fault"]} (this line is not read)', file=sys.stderr)
     record['note'] = note(record, args.conf)
     if args.field:
         print(record.get(args.field, ''))

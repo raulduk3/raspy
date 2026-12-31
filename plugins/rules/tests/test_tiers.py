@@ -41,8 +41,15 @@ class TierFixture(unittest.TestCase):
         return done.stdout.strip()
 
     def agents(self, tier, folder=None):
+        """Write the tier line. In the repository of the test, commit it also: a line with no commit has no effect."""
         ((folder or self.repo) / 'AGENTS.md').write_text(
             f'# AGENTS.md\n\nSource control tier: {tier} (the line of this repository in `~/.config/raspy/repos.conf`).\n')
+        if folder is None:
+            self.commit_agents()
+
+    def commit_agents(self):
+        self.git(self.repo, 'add', 'AGENTS.md')
+        self.git(self.repo, '-c', 'core.hooksPath=/dev/null', 'commit', '-q', '-m', 'test: tier')
 
     def tiers(self, *args):
         return subprocess.run([sys.executable, '-I', str(TIERS), *args], env=self.env, text=True, capture_output=True,
@@ -79,12 +86,14 @@ class TierSources(TierFixture):
     def test_the_form_of_the_line_is_the_form_of_the_template_of_new_repo(self):
         line = next(line for line in TEMPLATE.read_text().splitlines() if line.startswith('Source control tier:'))
         (self.repo / 'AGENTS.md').write_text('# Project\n\n' + line.replace('@TIER@', '2') + '\n')
+        self.commit_agents()
         self.assertEqual(self.record()['tier'], '2')
 
     def test_a_line_that_is_not_at_the_start_or_names_no_tier_of_a_checkout_gives_no_tier(self):
         for text in ('The text says: Source control tier: 1\n', 'Source control tier: 0\n', 'Source control tier: 7\n',
                      'Source control tier: 12\n', 'source control tier: 1\n'):
             (self.repo / 'AGENTS.md').write_text(text)
+            self.commit_agents()
             self.assertEqual(self.record()['source'], 'default', text)
 
     def test_the_line_in_the_registry_wins_over_the_agents_file(self):
@@ -110,22 +119,52 @@ class TierSources(TierFixture):
 
     def test_a_linked_worktree_reads_its_own_agents_file(self):
         self.agents(1)
-        self.git(self.repo, 'add', 'AGENTS.md')
-        self.git(self.repo, 'commit', '-q', '-m', 'test: tier')
         linked = self.tmp / 'linked'
         self.git(self.repo, 'worktree', 'add', '-q', '-b', 'feat/x', str(linked))
         self.assertEqual(self.record(linked)['tier'], '1')
 
-    def test_a_registry_line_with_a_fault_gives_a_message_and_the_default(self):
+    def test_a_line_with_a_fault_that_names_the_repository_gives_a_message_and_the_default(self):
         self.agents(1)
-        self.conf.write_text('this is no line\n')
-        done = self.tiers('--json', str(self.repo))
-        self.assertEqual(done.returncode, 0)
-        record = json.loads(done.stdout)
-        # A fault can hide the line of this repository, so the file AGENTS.md does not lower the tier.
-        self.assertEqual((record['tier'], record['source']), ('3', 'fault'))
-        self.assertIn(f'{self.conf}:1: expected owner/repo', record['fault'])
-        self.assertIn(f'tiers: {self.conf}:1: expected owner/repo', done.stderr)
+        for line in (f'test/repo {self.repo} tier=9', f'repo {self.repo} tier=2', f'test/repo {self.repo}/ with space'):
+            self.conf.write_text(f'test/other {self.tmp}/other tier=8\n{line}\n')
+            done = self.tiers('--json', str(self.repo))
+            self.assertEqual(done.returncode, 0)
+            record = json.loads(done.stdout)
+            self.assertEqual((record['tier'], record['source']), ('3', 'fault'), line)
+            self.assertIn(f'{self.conf}:2: ', record['fault'])
+            self.assertIn(f'tiers: {self.conf}:2: ', done.stderr)
+        self.conf.write_text('test/repo ~/none tier=9\n')
+        self.assertEqual(self.record('test/repo')['source'], 'fault')
+
+    def test_a_line_with_a_fault_for_a_different_repository_has_no_effect_but_a_message(self):
+        self.agents(1)
+        for line in ('this is no line', f'test/other {self.tmp}/other tier=9'):
+            self.conf.write_text(line + '\n')
+            done = self.tiers('--json', str(self.repo))
+            record = json.loads(done.stdout)
+            self.assertEqual((record['tier'], record['source']), ('1', 'AGENTS.md'), line)
+            self.assertIn(f'tiers: {self.conf}:1: ', done.stderr)
+
+    def test_a_line_with_no_commit_has_no_effect(self):
+        (self.repo / 'AGENTS.md').write_text('Source control tier: 1\n')
+        self.assertEqual(self.record()['source'], 'default')
+        self.git(self.repo, 'add', 'AGENTS.md')
+        self.assertEqual(self.record()['source'], 'default')
+        self.commit_agents()
+        (self.repo / 'AGENTS.md').write_text('Source control tier: 4\n')
+        self.assertEqual(self.record()['tier'], '1')
+        (self.repo / 'AGENTS.md').unlink()
+        self.assertEqual(self.record()['tier'], '1')
+
+    def test_the_advice_for_a_folder_with_no_git_is_a_line_of_the_registry(self):
+        plain = self.tmp / 'plain'
+        plain.mkdir()
+        note = self.tiers('--field', 'note', str(plain)).stdout
+        self.assertIn('This folder is tier 0 (the default for a folder with no Git', note)
+        self.assertIn(f'`me/project {plain} tier=1` in {self.conf}', note)
+        self.assertNotIn('AGENTS.md', note)
+        self.conf.write_text(f'me/project {plain} tier=1\n')
+        self.assertEqual(self.record(plain)['tier'], '1')
 
     def test_a_good_line_of_the_repository_holds_beside_a_line_with_a_fault(self):
         self.conf.write_text(f'this is no line\ntest/repo {self.repo} local tier=1\n')
@@ -179,7 +218,7 @@ class TierInRefusals(TierFixture):
             self.assertNotIn('Source control tier: 1`', done.stderr)
 
     def test_with_a_fault_the_refusal_says_to_correct_the_line_first(self):
-        self.conf.write_text('this is no line\n')
+        self.conf.write_text(f'test/repo {self.repo} tier=9\n')
         done = self.guard('git push')
         self.assertIn('The owner corrects that line first', done.stderr)
         self.assertIn(f'me/project {self.repo} tier=1', done.stderr)

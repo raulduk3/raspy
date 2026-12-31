@@ -4,6 +4,8 @@
 Reads one shell command on stdin. Exits 0 to allow. Exits 2 and prints the reason to refuse.
 
   guard_git.py --cwd DIR
+  guard_git.py --agent-above     print the name of the agent that runs this process, and exit 1 when there is none
+                                 (hooks/git/reference-transaction)
 
 The command is split into words the way a shell does it. Quoted text, comments and heredoc
 bodies never count as commands, so `grep 'gh pr merge' file` passes. A rule applies only to a
@@ -12,6 +14,9 @@ string is read again. The tier of the repository comes from lib/raspy_rules/tier
 
 Two file rules get the same command words (hooks/guard_files.py): `rm` of a home folder or a system
 folder, and `git add` of a file with a secret name.
+
+Only the owner changes the source control tier. A commit that changes the line `Source control tier` of AGENTS.md is
+refused, and so is a shell command that writes that line or the registry of the tiers (docs/guard-limits.md).
 
 A command that moves HEAD or the index (checkout, switch, merge, reset, pull, cherry-pick, revert,
 stash pop and apply) is refused when another live agent process has its working directory in the same
@@ -32,6 +37,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import guard_files  # noqa: E402
+from guard_files import tiers  # noqa: E402
 
 PROTECTED = ('main', 'master', 'develop')
 # The names that tools give to their branches. hooks/git/pre-push has the same list.
@@ -225,10 +231,13 @@ def command_words(words):
     return words[i:]
 
 
-def expand(segments, depth=0):
-    """SEGMENTS with every `bash -c STRING` and `eval STRING` read as commands too."""
+def expand(segments, depth=0, raw=None):
+    """SEGMENTS with every `bash -c STRING` and `eval STRING` read as commands too. The list RAW gets each segment
+    with its redirections."""
     out = []
+    raw = [] if raw is None else raw
     for words in segments:
+        raw.append(words)
         words = command_words(words)
         if not words:
             continue
@@ -237,10 +246,10 @@ def expand(segments, depth=0):
         if depth < 4 and base in SHELLS:
             for k, word in enumerate(words[1:], 1):
                 if word.startswith('-') and not word.startswith('--') and 'c' in word and k + 1 < len(words):
-                    out.extend(expand(parse(words[k + 1]), depth + 1))
+                    out.extend(expand(parse(words[k + 1]), depth + 1, raw))
                     break
         elif depth < 4 and base == 'eval':
-            out.extend(expand(parse(' '.join(words[1:])), depth + 1))
+            out.extend(expand(parse(' '.join(words[1:])), depth + 1, raw))
     return out
 
 
@@ -265,6 +274,7 @@ class Context:
         self.branch = {}
         self.tiers = {}
         self.offs = {}
+        self.staged = False      # True after a `git add` in this command
         self.own = self.toplevel(self.cwd)
 
     def resolve(self, base, path):
@@ -443,6 +453,27 @@ def live_agents():
     return found
 
 
+def agent_above():
+    """The name of the agent that runs this process: a parent with a record or with a known name. None when a person
+    runs it in a terminal."""
+    recorded = recorded_agents()
+    for pid in ancestors() - {os.getpid()}:
+        try:
+            exe = os.readlink(f'/proc/{pid}/exe')
+        except OSError:
+            exe = ''
+        name = recorded.get(pid) or agent_name(exe, (proc_words(pid) or [''])[0])
+        if name:
+            return name
+    return None
+
+
+def new_repo_above():
+    """True when the program `new-repo` runs this process: it writes the tier that its caller chose."""
+    return any(os.path.basename(word) == 'new-repo' and not re.search(r'\s', word)
+               for pid in ancestors() for word in proc_words(pid)[:2])
+
+
 def other_agent_in(ctx, top):
     """(pid, name, cwd) of a live agent, not this one, whose cwd is in the worktree TOP."""
     mine = ancestors()
@@ -516,11 +547,11 @@ def rule_push(ctx, gdir, args):
         raise Refuse('force push is refused; nothing pushed for review is rewritten')
     specs = positional[1:]
     current = ctx.current_branch(gdir)
-    if not specs:
-        if tier == 1:
-            return
-        raise Refuse('bare git push is refused; name the branch: git push -u origin <type/short-description>.'
-                     + ctx.note(gdir))
+    if not specs and tier != 1:
+        way = 'name the branch' if tier == 4 else 'name the branch: git push -u origin <type/short-description>'
+        raise Refuse(f'bare git push is refused; {way}.' + ctx.note(gdir))
+    if not specs and current:     # tier 1: Git pushes the current branch
+        specs = [current]
     for spec in specs:
         name, forced = push_target(spec, current)
         if forced:
@@ -530,8 +561,9 @@ def rule_push(ctx, gdir, args):
         if name in PROTECTED:
             if tier == 1 and name in ('main', 'master'):
                 continue
-            raise Refuse(f'git push to {name} is refused; open a pull request from a type/short-description branch.'
-                         + ctx.note(gdir))
+            way = ('keep the work on a local/* branch' if tier == 4 else
+                   'open a pull request from a type/short-description branch')
+            raise Refuse(f'git push to {name} is refused; {way}.' + ctx.note(gdir))
         if tier == 3 and name.startswith(TOOL_BRANCH):
             raise Refuse(f'a branch with the name of a tool ({name.split("/")[0]}/) is refused at tier 3: no tool '
                          'or model attribution reaches the history.' + ctx.note(gdir))
@@ -558,6 +590,58 @@ def rule_commit(ctx, gdir, args):
             raise Refuse('--no-verify is refused; fix the cause of the hook failure')
     if '--amend' in args:
         raise Refuse('history rewrite is refused (rebase, reset --hard, commit --amend, filter-branch)')
+
+
+def rule_commit_tier(ctx, gdir, args):
+    """Refuse a commit that changes the line `Source control tier` of AGENTS.md. The Git hook reference-transaction
+    has the same rule for each way to make a commit; this one also works where that hook is not installed."""
+    top = ctx.toplevel(gdir) if Path(gdir).is_dir() else None
+    if not top:
+        return
+    good = {tiers.agents_tier(top)}
+    if git(top, 'rev-parse', '-q', '--verify', 'MERGE_HEAD'):
+        good.add(tiers.agents_tier(top, 'MERGE_HEAD:'))
+    found = [tiers.agents_tier(top, ':')]
+    if ctx.staged or '--all' in args or any('a' in short_commit_flags(arg) or
+                                            os.path.basename(arg) == tiers.AGENTS_FILE for arg in args):
+        try:
+            found.append(tiers.line_tier((Path(top) / tiers.AGENTS_FILE).read_text(errors='replace')))
+        except OSError:
+            found.append(None)
+    if any(tier not in good for tier in found):
+        raise Refuse(f'this commit changes a tier, and {tiers.change_refusal()}. Commit your work without that change')
+
+
+# A text that can change the tier line.
+TIER_TEXT = re.compile(r'control tier|tier: ?[0-9]', re.I)
+
+
+def written_files(raw):
+    """The files that one simple command writes: the target of a redirection, and the arguments of a program that
+    writes files. RAW is the segment with its redirections."""
+    out = []
+    for k, word in enumerate(raw):
+        found = re.fullmatch(r'[^\s>]*>{1,2}([^\s>&]*)', word)
+        if found:
+            out.append(found.group(1) or ''.join(raw[k + 1:k + 2]))
+    words = command_words(raw)
+    base = os.path.basename(words[0]) if words else ''
+    names = [word for word in words[1:] if not word.startswith('-')]
+    if base in ('tee', 'truncate', 'patch', 'ed', 'ex') or base in ('sed', 'gsed', 'perl') and any(
+            word.startswith('--in-place') or 'i' in short_letters(word) for word in words[1:]):
+        out += names
+    elif base in ('cp', 'mv', 'install', 'ln', 'rsync'):
+        out += names[-1:]
+    return out
+
+
+def rule_tier_files(ctx, raw, command):
+    """Refuse a shell command that writes the registry of the tiers, or the tier line into AGENTS.md."""
+    for name in written_files(raw):
+        path = os.path.realpath(ctx.resolve(ctx.dir, guard_files.expand_home(name, str(Path.home()))))
+        if path == os.path.realpath(tiers.conf_path()) or (os.path.basename(path) == tiers.AGENTS_FILE and
+                                                           TIER_TEXT.search(command)):
+            raise Refuse(f'this command writes {name}, and {tiers.change_refusal()}')
 
 
 def short_commit_flags(arg):
@@ -670,6 +754,7 @@ def git_segment(ctx, words):
     if sub in HEAD_MOVERS or (sub == 'stash' and args[:1] in (['pop'], ['apply'])):
         rule_shared_worktree(ctx, gdir, sub, args)
     if sub in ('add', 'stage'):
+        ctx.staged = True
         refuse_with(guard_files.rule_add(args))   # a secret file: at each tier, also where the Git rules are off
     if sub in ('push', 'merge', 'commit', 'rebase', 'filter-branch', 'reset', 'branch') and ctx.git_off(gdir):
         return   # the Git rules of this project are off; the rules for a second session and for the hooks stay
@@ -681,6 +766,7 @@ def git_segment(ctx, words):
         rule_merge(ctx, gdir, args)
     elif sub == 'commit':
         rule_commit(ctx, gdir, args)
+        rule_commit_tier(ctx, gdir, args)
     elif sub in ('rebase', 'filter-branch'):
         raise Refuse('history rewrite is refused (rebase, reset --hard, commit --amend, filter-branch)')
     elif sub == 'reset' and '--hard' in args:
@@ -726,7 +812,11 @@ def gh_segment(ctx, words):
 
 def check(command, cwd):
     ctx = Context(cwd)
-    for words in expand(parse(command)):
+    raw = []
+    commands = expand(parse(command), raw=raw)
+    for words in raw:
+        rule_tier_files(ctx, words, command)
+    for words in commands:
         base = os.path.basename(words[0])
         if base == 'cd' or base == 'pushd':
             target = words[1] if len(words) > 1 else str(Path.home())
@@ -741,6 +831,10 @@ def check(command, cwd):
 
 
 def main(argv):
+    if '--agent-above' in argv:
+        name = None if new_repo_above() else agent_above()
+        print(name or '')
+        return 0 if name else 1
     cwd = argv[argv.index('--cwd') + 1] if '--cwd' in argv else ''
     record_client()
     try:
