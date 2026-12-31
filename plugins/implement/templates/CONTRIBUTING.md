@@ -1,23 +1,23 @@
 # Contributing
 
-This is the working policy for the repository. It applies to people and to automated contributors alike. It is short on purpose: one branch, one pull request, one reviewer, one deploy owner.
+This is the working policy for the repository. It applies to people and to automated contributors alike. It is short on purpose: one branch, one review, one owner of deploys.
 
 ## How work happens
 
 1. **One change, one branch, one PR.** Cut a branch from `develop` named `type/short-description`, make the change, open a pull request to `develop`. No cumulative integration branches and no stacked pull requests. Change branches are deleted on merge.
-2. **Small and complete.** A PR does one thing end to end: the code, its tests, and the documentation it changes.
-3. **The PR is the record.** The description follows the template: what changed and why, verification, deploy impact, review notes.
+2. **Small and complete.** A change does one thing end to end: the code, its tests, and the documentation it changes.
+3. **The record.** Where the tier has a pull request, its description follows the template: what changed and why, verification, deploy impact, review notes. Where it has none, the commit message is the record.
 4. **Human review merges.** The owner reviews and merges with a merge commit. An automated contributor never merges, never approves its own work, and never pushes to `develop` or `main`.
 
-Commit messages use `type(scope): summary`. Types: `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `chore`, `ci`. Commits and changed source lines carry no process words, people, tools, models, sessions or run identifiers; `scripts/check` enforces it.
+Commit messages use `type(scope): summary`. Types: `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `chore`, `ci`. Commits and changed source lines carry no process words, people, tools, models, sessions or run identifiers; `scripts/check` enforces it. The file `.hygiene-allow` permits a word that the product needs, and the issue files in `docs/tasks/` are not scanned.
 
 ## Tasks
 
-Planned work is on the issue tracker: one issue for a goal and one issue for each small change.
+Planned work is on the tracker: one issue for a goal and one issue for each small change. The tracker is the issues of the forge, or the files in `docs/tasks/`.
 
 ## What gates a merge
 
-- `scripts/check` on the exact PR head: commit/source hygiene, version derivation and any project-specific executable `scripts/check-local`. CI runs the same command.
+- `scripts/check` on the exact head of the change: commit/source hygiene, version derivation and any project-specific executable `scripts/check-local`. CI runs the same command.
 - Human review by the owner. Automated review findings are evidence to reproduce and disposition, not approval.
 - New commits invalidate earlier checks and approvals.
 
@@ -35,4 +35,4 @@ Deploys, restarts, credential rotation and destructive history operations requir
 
 ## Decisions
 
-The owner accepts a change of behavior before it is built. The goal on the issue tracker holds the choice, and the commit message gives the reason.
+The owner accepts a change of behavior before it is built. The goal on the tracker holds the choice, and the commit message gives the reason.

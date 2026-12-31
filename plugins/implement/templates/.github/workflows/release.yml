@@ -2,7 +2,7 @@
 #
 # Every push to main (a merge of develop) opens or updates one release pull request that writes
 # the changelog section from the conventional commits since the last tag and proposes the next
-# version. Merging that pull request is not a release by itself: the engineering owner then creates
+# version. Merging that pull request is not a release by itself: the owner then creates
 # the annotated vX.Y.Z tag and pushes it. The tag and the GitHub release are deliberately not
 # created here (skip-github-release), because a tag created with the workflow token cannot trigger
 # another workflow, and the tag push is the production authorization act. No secret is read; the
