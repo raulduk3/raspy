@@ -7,7 +7,7 @@ The guards stop a mistake of an agent before it causes damage. They are not a sa
 | Guard | Reads | Does not read |
 | --- | --- | --- |
 | The command guard (`hooks/pre-tool-use-guard.sh`) | Each shell command of an agent in Claude Code (the Bash tool, and the terminal tool of the desktop application), in Codex, in Pi and in Antigravity (the tool `run_command`). | A command that the user types. A command of a different tool that starts a shell. The edit tools. A command of Codex before the owner approves the hook entry. A command of Antigravity when the wrapper of the guard cannot start or exceeds its time, and input into its open terminal. |
-| The file guard (`hooks/guard_files.py`) | The edit tools of Claude Code: Edit, Write, MultiEdit and NotebookEdit. | The edit tools of Codex, of Pi and of Antigravity. A shell command that writes a file. A read of a secret file, in each client: the Read tool and `cat .env` pass. A home that got its guard from `ai-title-bundle` of the plugin `sessions`: that command adds the command guard only. |
+| The file guard (`hooks/guard_files.py`) | The edit tools of Claude Code: Edit, Write, MultiEdit and NotebookEdit. | The edit tools of Codex, of Pi and of Antigravity. A shell command that writes a file. A read of a secret file, in each client: the Read tool and `cat .env` pass. |
 | The Git hooks (`hooks/git/`) | Each commit and each push on the machine, from an agent and from a terminal. | An operation that is no commit and no push. A repository that sets a hooks path of its own. |
 | The Codex rules (`hooks/codex.rules`) | The first words of a command of Codex, as literal text. | An option before the subcommand, a folder option and a ref with a `+` sign. The hook entry covers these forms. |
 | The Antigravity deny list (`hooks/antigravity-deny.json`) | The first words of a command of `agy`, word by word. | The app and the editor of Antigravity. A folder option and a form that is not in the list. The guard hook covers these forms. |
@@ -23,16 +23,15 @@ These rules do not see:
 - a delete through a different program, for example `find` with its delete option, or an interpreter;
 - a file that a wide path stages: `git add .`, `git add -A` and `git commit -a`;
 - a rebase that `git pull --rebase` does;
-- a live agent of Pi or Antigravity in the same worktree: the rule for a second agent finds the processes of Claude Code and Codex only.
+- a second live agent in the same worktree that the guard does not know. The rule needs no list of clients: each client that runs the guard gets a record of its process at its first shell command (`~/.local/state/raspy/agents`). A client with no record counts only when its process has a name that the guard knows (`AGENTS` in `hooks/guard_git.py`). So an unknown client counts from its first command, and a client with no guard does not count. An agent of a different user or of a different machine does not count.
 
-The text rules for services, remote hosts, the Desktop folder and the checkout folders do not read quotes. Quoted text after `;`, `&` or `|` can match such a rule, and the guard then refuses a command that changes nothing.
+The rule for a checkout in memory and the attribution rule do not read quotes. Quoted text after `;`, `&` or `|` can match such a rule, and the guard then refuses a command that changes nothing. A rule of the machine has the limits of its own program.
 
-Four rules refuse more than they must:
+Three rules refuse more than they must:
 
 - The staging rule and the file guard refuse each file with the ending `.pem`, also a public certificate.
 - The rebase rule refuses `git rebase --abort`, which changes no history.
 - The rule for `core.hooksPath` lets a read pass, but not a read by the name alone with a redirection, for example `2>/dev/null`. Use `git config --get core.hooksPath`.
-- The Desktop rule reads the full text of the command. It refuses a text that names the Desktop folder after an interpreter, also when the command writes to a different place.
 
 ## How a guard fails
 
@@ -43,7 +42,7 @@ Four rules refuse more than they must:
 | The file guard gets an input that it cannot read | The tool call is permitted. |
 | A tier lookup fails, or a folder has no tier | The rules of tier 3 apply. |
 | The registry has a line with a fault | The good lines apply. A repository with no good line gets tier 3, and the refusal gives the fault. |
-| The transcript of a session cannot be read | The session length limit does not apply. |
+| A rule of the machine cannot run | Each command is refused, and the message names the rule. |
 
 ## Unattended work
 

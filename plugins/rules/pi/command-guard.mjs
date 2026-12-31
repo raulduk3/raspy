@@ -1,8 +1,8 @@
 /** command_guard: the guard of each shell command of a Pi session.
  *
  *  Claude Code runs hooks/pre-tool-use-guard.sh before every shell command; Pi has no hooks, so
- *  without this a Pi session could push to a protected branch, rewrite history, merge into the
- *  base or restart a service. Every call of a shell tool (`bash`, `powershell`) is shown to the same
+ *  without this a Pi session could push to a protected branch, rewrite history or merge into
+ *  the base. Every call of a shell tool (`bash`, `powershell`) is shown to the same
  *  script with the same input shape, and refused when it refuses. A call that a script of the
  *  `codemode` tool makes is a tool call too. If the script cannot run, the command is refused:
  *  a guard that fails open is no guard. A `!` command is the user's own command, not a tool call,
