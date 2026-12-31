@@ -8,7 +8,7 @@ The tool needs Python 3 and Git. It uses no package outside the standard library
 
 | Part | What it does |
 | --- | --- |
-| `bin/raspy-spec` | The command. A Claude Code session that has the plugin finds it on its path. In a terminal, write its full path: `python3 <this folder>/bin/raspy-spec`. |
+| `bin/raspy-spec` | The command. It works the same from a terminal, a pipeline and each agent client. Some clients put the `bin` folder of a plugin on the command path. Where the command is not found, write its full path: `python3 <this folder>/bin/raspy-spec`. |
 | `skills/spec-lint` | Check a specification against its conventions before a change merges. |
 | `templates/SRS.md`, `templates/SDD.md` | The first two documents of a specification. |
 | `templates/unittest_junit.py` | A test command for a repository that uses unittest. |
@@ -46,11 +46,10 @@ The plain check fails on a fault of the structure only: a link to an item that d
 
 No setting is necessary for the two documents `docs/spec/SRS.md` and `docs/spec/SDD.md`. A command looks in its folder, then in each folder above it up to the top of the repository. In each folder it takes the config file `spec-tree.json`, else the two documents.
 
-You can give the settings in three other ways:
+You can give the settings in two other ways:
 
 1. Arguments: `--layout`, with `--srs`, `--sdd` and `--spec-root` (or `--sdd` and `--tdd` for the [old names](docs/spec-names.md)). The tool reads no config file. `--root` gives the folder.
-2. A config file at a different place: `--config FILE`.
-3. A project name: `raspy-spec check NAME` reads `~/.config/raspy/projects/NAME.json`, a config file that you or a second tool keeps outside the repository. The variable `RASPY_PROJECTS` gives a different folder.
+2. A config file at a different place: `--config FILE`. The file can be outside the repository; its field `path` then names the repository.
 
 ### The config file
 

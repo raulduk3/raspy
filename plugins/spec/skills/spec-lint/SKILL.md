@@ -17,8 +17,8 @@ Read each tree in its own vocabulary ([docs/spec-names.md](../../docs/spec-names
    setup: they find the config file `spec-tree.json`, else the two documents in `docs/spec/`. Each line
    `file:line: problem` is a finding. Exit code 4 says that the folder has no specification: report that
    and stop. Exit code 2 is a problem of the settings: report its lines.
-2. Run each specification check that the instructions of the repository name (`AGENTS.md`, `CLAUDE.md` or
-   `CONTRIBUTING.md`), in its sequence. A check that they name and that does not exist is a finding. With
+2. Run each specification check that the instructions of the repository name (for example
+   `AGENTS.md` or `CONTRIBUTING.md`), in its sequence. A check that they name and that does not exist is a finding. With
    no such file, or with no such check in it, go to step 3.
 3. Compare the branch with its base. A change of code or tests with no change of the specification item
    that it implements is a finding, and so is the reverse.

@@ -21,15 +21,15 @@ How the specification tool is built to meet each requirement of [SRS.md](SRS.md)
 
 ## 1. Specification tree
 
-One module, `lib/raspy_spec/spectree.py`, holds the compiler. `bin/raspy-spec` only starts it. The module reads the config, makes one record for each repository (its SRS items, its SDD items, the paths that they name, the kept test results), joins the optional top document to the SRS items, and writes the page and the JSON tree from that one data structure.
+One module, `lib/raspy_spec/spectree.py`, holds the compiler. `bin/raspy-spec` only starts it. The module reads the config, makes one data structure for each repository (its SRS items, its SDD items, the paths that they name, the kept test results), joins the optional top document to the SRS items, and writes the page and the JSON tree from that one data structure.
 
 #### SDD-1.1 The config
 
 <!-- id: SDD-1.1 | implements: SRS-ST-15 | code: lib/raspy_spec/spectree.py#load_config, lib/raspy_spec/spectree.py#ConfigError, lib/raspy_spec/spectree.py#main | tests: tests/test_spec_tree.py -->
 
-- `main` refuses a command with two of these: a project name, `--config`, `--layout`.
+- `main` refuses a command with `--config` and `--layout`.
 - `load_config` reads one JSON object. The necessary fields are `schema`, `name` and `repositories`.
-- `SCHEMAS` lists the four accepted schema names (SDD-1.12).
+- `SCHEMAS` lists the accepted schema names: `spec-tree@1` and `spec-tree@2` (SDD-1.12).
 - It collects each problem: an unknown field, a missing field, a wrong type, a folder that does not exist.
 - It raises one `ConfigError` with one line for each problem; `main` prints the lines and exits with the code of the error, 2.
 - `top` is `null`, a path, or an object with `path`, `prefix` and `repository`.
@@ -39,14 +39,12 @@ One module, `lib/raspy_spec/spectree.py`, holds the compiler. `bin/raspy-spec` o
 | --- | --- |
 | `name`, `path`, `layout` | Necessary. `path` is relative to the folder of the config; `~` is the home folder. `layout` is `single`, `domains`, `sections` or `none`. |
 | `srs`, `sdd` | The places of the two documents, in schema `@2`. Schema `@1` has `sdd` and `tdd`. Necessary for `sections`. |
-| `source` | `checkout` (the default) or a Git ref (SDD-1.9). |
 | `test`, `prepare` | The test command, and a command that runs before it (SDD-1.8). |
 | `result_prefixes` | Folders to put before a file name of the test report. |
-| `code_endings`, `not_counted` | The file endings that are code, and the folders that the list of files with no owner leaves out. |
+| `code_endings`, `not_counted` | The file endings that are code, and the starts of the paths that the list of files with no owner leaves out. The default leaves out `docs/`, `node_modules/` and each hidden folder. |
 | `interface_names`, `flag_words` | Code names that a requirement can hold, and words that the page counts. |
 | `spec_root` | A side folder (SDD-3.10). |
 | `title` | The name on the page. |
-| `remote`, `git`, `work`, `reasons` | Settings of other tools. The compiler accepts them and does not read them. |
 
 #### SDD-1.2 The three layouts
 
@@ -129,15 +127,12 @@ One module, `lib/raspy_spec/spectree.py`, holds the compiler. `bin/raspy-spec` o
 - pytest writes that attribute with the option `junit_family=xunit1`. The template `unittest_junit.py` writes it for unittest.
 - `results_valid` accepts a report of the compiled revision, and a report of an earlier revision when `git diff` shows no change outside the two specification paths.
 
-#### SDD-1.9 The source of a repository
+#### SDD-1.9 The revision of a repository
 
-<!-- id: SDD-1.9 | implements: SRS-ST-10, SRS-ST-23, SRS-PJ-06 | code: lib/raspy_spec/spectree.py#source_root, lib/raspy_spec/spectree.py#hide_worktree | tests: tests/test_spec_tree.py -->
+<!-- id: SDD-1.9 | implements: SRS-ST-10 | code: lib/raspy_spec/spectree.py#load_repo | tests: tests/test_spec_tree.py -->
 
-- With the source `checkout`, the compiler reads the primary checkout.
-- With a ref, `source_root` fetches the branch when the ref starts with the name of a remote, and keeps a detached worktree at `.claude/worktrees/spec-tree` of the repository at the commit of the ref.
-- It runs `git worktree add --detach` one time and `git checkout --detach` in that worktree after that.
-- `hide_worktree` adds the line of that worktree to `info/exclude` of the repository when no ignore rule holds already.
-- It runs no other command that changes a repository.
+- `load_repo` reads the files of the checkout as they are.
+- It keeps the branch, the revision and the count of uncommitted paths for the page and for the JSON tree.
 
 #### SDD-1.10 The command
 
@@ -163,25 +158,25 @@ One module, `lib/raspy_spec/spectree.py`, holds the compiler. `bin/raspy-spec` o
 <!-- id: SDD-1.11 | implements: SRS-ST-18 | code: lib/raspy_spec/specexport.py#neutral, lib/raspy_spec/specexport.py#main, lib/raspy_spec/specexport.py#SOURCES | tests: tests/test_spec_tree.py -->
 
 - `specexport.main` writes a folder: the command file with the given name (default `spec-tree`), a module folder with `spectree.py` and `specnames.py` (`SOURCES`), and `MANIFEST.json` with the commit of the source and the SHA-256 of each file.
-- `neutral` takes the part between the two export marks out of the source (the `export` command itself) and replaces the name of the schema, the prefix of the environment variables, the name raspy in each folder, and the name of the command and of the package.
+- `neutral` takes the part between the two export marks out of the source (the `export` command itself) and replaces the prefix of the environment variable, the name raspy in each folder, and the name of the command and of the package.
 - `FORBIDDEN` lists the words that a copy cannot hold; the export looks for them in each file of the copy and in the given name, and writes nothing when one is left.
-- `spectree.SCHEMAS` accepts the neutral schema name beside the name with raspy, so that the plugin and a copy read the same config.
+- The schema names do not change, so that the plugin and a copy read the same config.
 
 #### SDD-1.12 The two sets of names
-<!-- id: SDD-1.12 | implements: SRS-ST-19, SRS-ST-20 | code: lib/raspy_spec/specnames.py#vocabulary, lib/raspy_spec/specnames.py#kind, lib/raspy_spec/specnames.py#to_new, lib/raspy_spec/specnames.py#rewrite_ids, lib/raspy_spec/specnames.py#PLACES, lib/raspy_spec/specnames.py#RECORD_FIELDS, lib/raspy_spec/spectree.py#revision_paths, lib/raspy_spec/spectree.py#tree_vocabulary, lib/raspy_spec/spectree.py#record_fields, lib/raspy_spec/spectree.py#repo_fields | tests: tests/test_spec_names.py, tests/test_spec_tree.py -->
+<!-- id: SDD-1.12 | implements: SRS-ST-19, SRS-ST-20 | code: lib/raspy_spec/specnames.py#vocabulary, lib/raspy_spec/specnames.py#kind, lib/raspy_spec/specnames.py#to_new, lib/raspy_spec/specnames.py#rewrite_ids, lib/raspy_spec/specnames.py#PLACES, lib/raspy_spec/specnames.py#CONFIG_FIELDS, lib/raspy_spec/spectree.py#tree_paths, lib/raspy_spec/spectree.py#tree_vocabulary, lib/raspy_spec/spectree.py#place_fields, lib/raspy_spec/spectree.py#repo_fields | tests: tests/test_spec_names.py, tests/test_spec_tree.py -->
 
 - `specnames` is the one module that spells the names of the two documents.
-- `PREFIX`, `DESIGN_LINK`, `TOP_LINK`, `PLACES` and `RECORD_FIELDS` hold each name for the constants `OLD` and `NEW`.
+- `PREFIX`, `DESIGN_LINK`, `TOP_LINK`, `PLACES` and `CONFIG_FIELDS` hold each name for the constants `OLD` and `NEW`.
 - `vocabulary` takes the paths of a tree and gives `NEW` when a path is an SRS file or lies in an SRS folder outside `NOT_THE_TREE` (templates, vendored code, installed packages).
 - `kind` gives the level of an identifier: with a vocabulary, its prefix decides; with none, the shape rule decides, so a cite in an old commit has one meaning.
 - `to_new` and `rewrite_ids` change identifiers to the new names in one pass.
-- `tree_vocabulary` in the compiler reads the paths of the compiled revision with `revision_paths` (`git ls-tree` for a ref, `git ls-files` for a checkout) and sets the default places of the layout.
-- `record_fields` and `repo_fields` give the fields of a config from its schema; `load_config` always gives the settings in one internal form, so that each reader has one set of keys.
+- `tree_vocabulary` in the compiler reads the paths of the folder with `tree_paths` (`git ls-files`, or each file of a folder outside Git). `default_places` sets the places of the layout from the result.
+- `place_fields` and `repo_fields` give the fields of a config from its schema; `load_config` always gives the settings in one internal form, so that each reader has one set of keys.
 
 #### SDD-1.14 The specification that a command finds
 <!-- id: SDD-1.14 | implements: SRS-ST-26, SRS-ST-27 | code: lib/raspy_spec/spectree.py#found_config, lib/raspy_spec/spectree.py#search_folders, lib/raspy_spec/spectree.py#no_specification, lib/raspy_spec/spectree.py#CONFIG_NAME, lib/raspy_spec/spectree.py#NO_SPECIFICATION | tests: tests/test_spec_tree.py -->
 
-- `main` calls `found_config` when the command has no project name, no `--config` and no `--layout`. `--root` gives a different start folder.
+- `main` calls `found_config` when the command has no `--config` and no `--layout`. `--root` gives a different start folder.
 - `search_folders` gives the start folder and each folder above it up to the top of its Git repository. Outside Git it gives the start folder only.
 - In each folder, `found_config` takes `spec-tree.json` first.
 - With no such file, it takes the layout `single` when the two documents of one vocabulary exist: `SRS.md` and `SDD.md`, or `SDD.md` and `TDD.md`, in `docs/spec`.
@@ -251,21 +246,12 @@ The checks of area SP are functions of the same module, `lib/raspy_spec/spectree
 <!-- id: SDD-2.6 | implements: SRS-SP-19 | code: skills/spec-lint/SKILL.md | tests: tests/test_spec_tree.py -->
 
 - The skill `spec-lint` is a list of steps for an agent that reviews a branch. It edits nothing.
-- The first step runs `check` and `form` with no project name.
+- The first step runs `check` and `form` with no settings.
 - The other steps are the rules that need a reader: a change of code with no change of its item, a closed gap, a decision record, a name of a person or a session.
 
 ## 3. The settings of a project
 
-The compiler reads the settings from the specification that it finds (SDD-1.14), from arguments, from a config file or from a record. The tool changes no specification file: a person or an agent edits the files, and `check` finds the faults.
-
-#### SDD-3.5 The project record
-<!-- id: SDD-3.5 | implements: SRS-PJ-02, SRS-PJ-22 | code: lib/raspy_spec/spectree.py#projects_dir, lib/raspy_spec/spectree.py#find_config, lib/raspy_spec/spectree.py#native_config, lib/raspy_spec/spectree.py#NATIVE_KEYS, lib/raspy_spec/spectree.py#RECORD_PARTS | tests: tests/test_spec_tree.py -->
-
-- `projects_dir` is the folder of the variable `RASPY_PROJECTS`, else `~/.config/raspy/projects`.
-- `find_config` takes `<name>.json` from it. The file has the form of a config (SDD-1.1). No command of the tool writes it.
-- For a record with the field `config`, `native_config` reads that file from the first repository: from the checkout, or with `git show` from the source ref.
-- It copies the keys of `NATIVE_KEYS` and `top` into the record before the usual checks.
-- A record can hold `note`, `control`, `reasons` and the list `parts`. A list `parts` with no `tree` stops each command; the compiler does not read the other fields.
+The compiler reads the settings from the specification that it finds (SDD-1.14), from arguments or from a config file. The tool changes no specification file: a person or an agent edits the files, and `check` finds the faults.
 
 #### SDD-3.10 The side folder
 <!-- id: SDD-3.10 | implements: SRS-PJ-10 | code: lib/raspy_spec/spectree.py#load_repo, lib/raspy_spec/spectree.py#load_config | tests: tests/test_spec_tree.py -->
@@ -273,7 +259,7 @@ The compiler reads the settings from the specification that it finds (SDD-1.14),
 - A repository of a config can hold `spec_root`; the argument is `--spec-root`.
 - `load_config` makes it an absolute path and refuses a path that is no folder, or that is below the top folder of a Git repository.
 - `load_repo` keeps two folders: `root` and `spec_root`.
-- `root` is the checkout or the worktree of the compiler. `resolve_paths` looks there for the code paths and the test paths.
+- `root` is the checkout. `resolve_paths` looks there for the code paths and the test paths.
 - `spec_root` is the side folder, or else `root`. Each parser, the capability catalogue, the top document and `touched_lines` read it.
 
 #### SDD-3.13 The settings as arguments

@@ -83,7 +83,7 @@ A specification tree joins the levels of a project's specification, from the top
 **ST-06.** The compiler MUST NOT write to a file that a repository tracks.
 <!-- id: SRS-ST-06 | sdd: SDD-1.7 -->
 
-- Behavior: the compiler writes only the page and the JSON tree in the folder of ST-11, and the files of its own state folder and its own worktree. It writes no status into a document.
+- Behavior: the compiler writes only the page and the JSON tree in the folder of ST-11, and the files of its own state folder. It writes no status into a document. It makes no commit, no branch and no worktree.
 - Verified by: a test that compares each tracked file of the fixture before and after a compile.
 
 **ST-07.** Where a trace comment holds a declared status, the page MUST show it beside the computed status and list each item where the two disagree.
@@ -109,11 +109,11 @@ A specification tree joins the levels of a project's specification, from the top
 - Observable: the head of the page shows the compiled revision, the revision of the test result, and if the result is valid.
 - Verified by: a fixture with a result for the same revision, for a revision that differs only in the specification, and for a revision that differs in code.
 
-**ST-10.** The compiler MUST compile one exact revision of each repository.
+**ST-10.** The compiler MUST read the checkout of each repository as it is, and show its revision.
 <!-- id: SRS-ST-10 | sdd: SDD-1.9 -->
 
-- Behavior: the config gives the source of each repository. For the source `checkout`, the compiler reads the primary checkout as it is, and the head of the page shows the count of its uncommitted paths. For a ref of a remote, the compiler keeps one detached worktree of its own inside the repository, fetches the ref and moves only that worktree.
-- Verified by: a test with a fixture repository that has a second branch and a dirty checkout.
+- Observable: the head of the page shows the branch, the revision and the count of the uncommitted paths. To compile a different revision, the operator makes a checkout of it.
+- Verified by: a test with a dirty checkout.
 
 **ST-11.** When an operator compiles a project, the compiler MUST write one page and one data file into the Git folder of the repository.
 <!-- id: SRS-ST-11 | sdd: SDD-1.7 -->
@@ -143,13 +143,13 @@ A specification tree joins the levels of a project's specification, from the top
 **ST-14.** The page MUST list each tracked code file and each tracked test file that no SDD item names.
 <!-- id: SRS-ST-14 | sdd: SDD-1.4 -->
 
-- Behavior: the config gives the file endings that are code and the folders that are not counted. A folder that an SDD item names owns each file in it.
-- Verified by: a fixture with one owned file, one owned folder and one file with no owner.
+- Behavior: the config gives the file endings that are code and the folders that are not counted. With no such setting, the files of each hidden folder are not counted, so that the settings of no agent client count as code. A folder that an SDD item names owns each file in it.
+- Verified by: a fixture with one owned file, one owned folder and one file with no owner, and a fixture with hidden folders.
 
 **ST-15.** The tool MUST refuse a command that gives more than one source of the settings.
 <!-- id: SRS-ST-15 | sdd: SDD-1.1 -->
 
-- Behavior: the sources are the arguments, a config file and a project name. With none of them, the command finds the specification (ST-26).
+- Behavior: the sources are the arguments and a config file. With none of them, the command finds the specification (ST-26).
 - On failure: a config with an unknown field, a missing field or a path that does not exist stops the command with one line for each problem.
 - Verified by: a test with two sources, and tests for each kind of config problem.
 
@@ -175,7 +175,7 @@ A specification tree joins the levels of a project's specification, from the top
 **ST-19.** The compiler MUST read a tree with the old names and a tree with the new names, and give the same tree for both.
 <!-- id: SRS-ST-19 | sdd: SDD-1.12 -->
 
-- Behavior: with the new names, the SRS holds the requirements. With the old names, the requirements and the design have the names that they had before 2026-11-24.
+- Behavior: with the new names, the SRS holds the requirements. With the old names, the requirements and the design have the names SDD and TDD.
 - Behavior: a tree with an SRS file or an SRS folder uses the new names. Each other tree uses the old names. An SRS file in a template, in vendored code or in an installed package does not count.
 - Behavior: the names of the tree give the files of each layout, the prefix of each identifier, and the field of the link to the design.
 - Observable: the page and the messages use the new names for each tree. An identifier shows as its file writes it.
@@ -184,15 +184,9 @@ A specification tree joins the levels of a project's specification, from the top
 **ST-20.** A config MUST name the place of the requirements and the place of the design with the fields of its schema.
 <!-- id: SRS-ST-20 | sdd: SDD-1.12 -->
 
-- Behavior: schema `spec-tree@2` has the fields `srs` (the requirements) and `sdd` (the design). Schema `spec-tree@1` has the fields `sdd` (the requirements) and `tdd` (the design). Each schema can have the prefix `raspy.` with the same meaning.
-- Behavior: a config of each schema gives the same settings.
+- Behavior: schema `spec-tree@2` has the fields `srs` (the requirements) and `sdd` (the design). Schema `spec-tree@1` has the fields `sdd` (the requirements) and `tdd` (the design).
+- Behavior: a config of each schema gives the same settings. A tree with the old names can use each schema.
 - Verified by: a test of the two schemas.
-
-**ST-23.** The compiler MUST NOT change the checkout or a worktree of the user.
-<!-- id: SRS-ST-23 | sdd: SDD-1.9 -->
-
-- Behavior: the compiler makes no commit, no branch and no push in any repository.
-- Verified by: a test with a fixture repository that has a second branch and a dirty checkout.
 
 **ST-24.** The check command MUST NOT fail because of a measure or a gap.
 <!-- id: SRS-ST-24 | sdd: SDD-1.10 -->
@@ -209,7 +203,7 @@ A specification tree joins the levels of a project's specification, from the top
 
 - Behavior: the tool looks in the folder of the command, then in each folder above it, up to the top of the repository. The first folder with a specification is the one that it uses.
 - Behavior: in each folder, the config file of the repository comes first. With no config file, the two documents at the default places of the layout `single` are the specification, with the new or the old names.
-- Behavior: this holds for the commands `check`, `form`, `compile` and `test`.
+- Behavior: this holds for the commands `check`, `form`, `compile` and `test`. It is the same for a person, for a pipeline and for each agent client.
 - Verified by: tests with a config file, with the two documents, with the old names, and from a folder below the top.
 
 **ST-27.** If a folder has no specification, then the tool MUST print one line and exit with the code 4.
@@ -354,23 +348,17 @@ One form for the specification of each project. The form check measures it, the 
 
 A repository with the two documents at their default places needs no settings. The items of this area are for each other case.
 
-**PJ-02.** Where a record names a config file of the repository, the tool MUST take the specification settings from that file.
-<!-- id: SRS-PJ-02 | sdd: SDD-3.5 -->
-
-- Behavior: the tool reads the file at the revision that the compiler reads. Its values take the place of the values of the record.
-- Verified by: a test with a record that names the config of the repository.
-
 **PJ-06.** The tool MUST hide each file that it writes in a checkout with no change of a tracked file.
-<!-- id: SRS-PJ-06 | sdd: SDD-1.7, SDD-1.9 -->
+<!-- id: SRS-PJ-06 | sdd: SDD-1.7 -->
 
-- Behavior: the local exclude file of the repository hides the worktree of the compiler. An own ignore file hides a page folder in a working tree (ST-11). The default page folder is inside the Git folder and needs neither.
-- Verified by: a test that shows a clean status after a compile of a ref, and one after a compile into a folder of the checkout.
+- Behavior: an own ignore file hides a page folder in a working tree (ST-11). The default page folder is inside the Git folder and needs neither.
+- Verified by: a test that shows a clean status after a compile, and after a compile into a folder of the checkout.
 
 **PJ-09.** The commands MUST accept the settings of a repository as arguments.
 <!-- id: SRS-PJ-09 | sdd: SDD-3.13 -->
 
-- Behavior: with a layout in the arguments, the tool reads no config file and no record.
-- On failure: a layout together with a project name or a config file, and a place with no layout, stop the command with one line.
+- Behavior: with a layout in the arguments, the tool reads no config file.
+- On failure: a layout together with a config file, and a place with no layout, stop the command with one line.
 - Verified by: tests that run the command with arguments only.
 
 **PJ-10.** Where a config names a side folder, the tool MUST read the specification in that folder only.
@@ -379,11 +367,3 @@ A repository with the two documents at their default places needs no settings. T
 - Behavior: this is for a repository that cannot hold a specification. The SRS and the SDD are in the side folder. The code paths and the test paths of the SDD items are in the checkout.
 - On failure: a side folder that does not exist, or that is a folder below the top of a Git repository, stops the command with one line.
 - Verified by: a test that compiles a tree from a side folder and a checkout.
-
-**PJ-22.** Where an operator gives a project name, the tool MUST read the record of that name in the projects folder.
-<!-- id: SRS-PJ-22 | sdd: SDD-3.5 -->
-
-- Behavior: a record is a config file outside the repository. A person or a second tool writes it; this tool writes no record and needs none.
-- Behavior: a record can hold settings of other tools. The compiler accepts the known ones and does not read them.
-- On failure: a name with no record stops the command with one line.
-- Verified by: a test with a record, a test with a name that has no record, and a test with settings of other tools.

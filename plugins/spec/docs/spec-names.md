@@ -35,8 +35,6 @@ The levels (ISO/IEC/IEEE 29148), from the top:
 | Link from a top document item (`CO`) down | `sdd:` | `srs:` |
 | Config schema | `spec-tree@1`, fields `sdd` and `tdd` | `spec-tree@2`, fields `srs` and `sdd` |
 
-The tool also accepts the schema names `raspy.spec-tree@1` and `raspy.spec-tree@2`, with the same meaning.
-
 ## The vocabulary of a tree
 
 Each spec tree uses one vocabulary. The files of the tree show which one:
