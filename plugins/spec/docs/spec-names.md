@@ -2,7 +2,7 @@
 
 <!-- spec-names: keep-file -->
 
-On 2026-11-24 the owner gave the two spec documents the names of their standards. During a transition period, a repository uses the old names or the new names. This page gives the two vocabularies and the rules to read them.
+The two documents of a specification have the names of their standards. An older repository can use an earlier set of names. The tool reads the two sets. This page gives the two vocabularies and the rules to read an identifier.
 
 ## The two documents
 
@@ -13,8 +13,8 @@ In the old vocabulary, the requirements document had the name "SDD" and the desi
 
 The levels (ISO/IEC/IEEE 29148), from the top:
 
-1. StRS: the top document. Only Acme has one: `spec/COMPANY.md`, prefix `CO`.
-2. SyRS: the chapter "SY. System requirements" of the SRS. Its IDs (`SYS-PL-01`) do not change.
+1. StRS: the top document. It is optional, for a project with more than one repository. The config gives its path and its prefix, for example `CO`.
+2. SyRS: the first chapter of the SRS, the system requirements. Its IDs (`SYS-PL-01`) are the same in the two vocabularies.
 3. SRS.
 4. SDD.
 5. The code and the tests.
@@ -33,8 +33,9 @@ The levels (ISO/IEC/IEEE 29148), from the top:
 | Link from a design item to its requirement | `implements: SDD-SC-01` | `implements: SRS-SC-01` |
 | Section comment | `section: SDD-SC \| sys: SYS-PL-01` | `section: SRS-SC \| sys: SYS-PL-01` |
 | Link from a top document item (`CO`) down | `sdd:` | `srs:` |
-| Project record schema | `raspy.spec-tree@1`, fields `sdd` and `tdd` | `raspy.spec-tree@2`, fields `srs` and `sdd` |
-| Amendment ledger | `SPEC-AMENDMENTS.md` | `SPEC-AMENDMENTS.md` (no change) |
+| Config schema | `spec-tree@1`, fields `sdd` and `tdd` | `spec-tree@2`, fields `srs` and `sdd` |
+
+The tool also accepts the schema names `raspy.spec-tree@1` and `raspy.spec-tree@2`, with the same meaning.
 
 ## The vocabulary of a tree
 
@@ -43,9 +44,9 @@ Each spec tree uses one vocabulary. The files of the tree show which one:
 - A tree with an SRS file or an SRS folder (`SRS.md`, `srs.md` or `SRS/`) uses the new names.
 - All other trees use the old names. A tree with only an `SDD.md` is old: a new tree always has an SRS.
 
-In one tree there is no ambiguity. The record of the project gives the layout (`single`, `domains`, `sections` or `none`). The files give the vocabulary.
+In one tree there is no ambiguity. The settings give the layout (`single`, `domains`, `sections` or `none`). The files give the vocabulary. An SRS file in a folder `templates`, `vendor` or `node_modules` does not count.
 
-Write new items in the vocabulary of the tree. Do not mix the two vocabularies in one tree. Do not rename files or IDs by hand: use `raspy-spec migrate`.
+Write new items in the vocabulary of the tree. Do not mix the two vocabularies in one tree. To change a tree to the new names, change all its files and IDs in one commit, then run `raspy-spec check`.
 
 ## Cites across time
 
@@ -57,20 +58,9 @@ Old commits, branches, issues and task files can cite IDs in the two vocabularie
 
 Only the vocabulary of the tree resolves these exceptions:
 
-- Lock names and section names. For example, voice-agent-server uses `spec-lock: SDD-2.1` for requirement section 2.1, and `TDD-FRONT`.
+- Section names, for example `section: SDD-2.1` for section 2.1 of the requirements of an old tree.
 - Placeholders, for example `TDD-x.y.z`.
-
-## Transition
-
-1. Phase 0: a dual-read release of the platform. The `raspy-spec` tool, the global Git hooks and the guards read the two vocabularies. A project record with the schema `@2` has the fields `srs` and `sdd`. A record with the schema `@1` keeps the old meaning: `sdd` is the requirements and `tdd` is the design.
-2. Phase 1: raspy and the personal repositories.
-3. Phase 2: the Acme repositories. Each gets one draft PR, and the owner merges it.
-4. Phase 3: voice-agent-server, only on the word of the owner.
-
-`raspy-spec migrate` converts one checkout in one commit. It is deterministic and idempotent. With `--dry-run` it shows the change and writes nothing. It refuses a tree with uncommitted changes. It calculates the lock hashes again. It can convert an open branch before its merge.
-
-After all phases, the tool continues to read the old names, because the history uses them. It gives a warning about old names in new commits.
 
 ## Not renamed
 
-`skills/tdd` keeps its name. There, "TDD" means test-driven development, not a spec document.
+The skill `tdd` of the plugin `method` keeps its name. There, "TDD" means test-driven development, not a specification document.
