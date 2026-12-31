@@ -47,9 +47,8 @@ class Fixture(unittest.TestCase):
         status = self.tmp / 'status'
         status.unlink(missing_ok=True)
         script = f'({command}) > {self.tmp}/out 2>&1; echo $? > {status}.new; mv {status}.new {status}'
-        subprocess.run([sys.executable, '-c', 'import os, sys\nif os.fork() == 0:\n    os.setsid()\n    if os.fork() == 0:\n'
-                        '        while os.getppid() != 1 and os.path.exists("/proc/%d/cmdline" % os.getppid()) and '
-                        'b"os.setsid" in open("/proc/%d/cmdline" % os.getppid(), "rb").read(): pass\n'
+        subprocess.run([sys.executable, '-c', 'import os, sys\nif os.fork() == 0:\n    os.setsid()\n    middle = os.getpid()\n    if os.fork() == 0:\n'
+                        '        while os.getppid() == middle: pass\n'
                         '        os.execvp("bash", ["bash", "-c", sys.argv[1]])\n', script],
                        cwd=self.repo, env=self.env, check=True, timeout=60)
         end = time.monotonic() + 60
