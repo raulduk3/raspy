@@ -209,7 +209,8 @@ def note(record, conf=None):
         where = f'the default, because a line of the registry has a fault and is not read: {record["fault"]}'
     else:
         where = f'the default: no line in {conf} and no line `Source control tier` in {AGENTS_FILE}'
-    place = record.get('path') or '<path>'
+    place = toplevel(record['path']) if record.get('path') else None
+    place = place or record.get('path') or '<path>'
     return (f'This repository is tier {record["tier"]} ({where}). Only the owner changes the tier: with the line '
             f'`Source control tier: 1` in {AGENTS_FILE} of the repository root, or with a line such as '
             f'`me/project {place} local tier=1` in {conf}. Tier 1 is for one person who pushes the base branch; '

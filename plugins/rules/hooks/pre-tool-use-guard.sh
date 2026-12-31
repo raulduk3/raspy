@@ -41,7 +41,9 @@ cwd="$(printf '%s' "$input" | python3 -c 'import json,sys; d=json.load(sys.stdin
 
 # The tier of the repository. Tier 3 gets the professional rules. A path with no tier, and a
 # lookup that fails, count as tier 3.
-guard_dir="$(dirname "$(readlink -f "$0")")"
+# macOS before 12.3 has no `readlink -f`.
+real_path() { readlink -f "$1" 2>/dev/null || python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$1"; }
+guard_dir="$(dirname "$(real_path "$0")")"
 tiers_py="$guard_dir/../lib/raspy_rules/tiers.py"
 tier=3
 if [ -f "$tiers_py" ]; then

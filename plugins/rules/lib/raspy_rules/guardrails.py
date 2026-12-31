@@ -140,6 +140,22 @@ def _ours(target):
         bool(RELEASES and text.startswith(f'{RELEASES}/')) or bool(share and text.startswith(f'{share}/'))
 
 
+def tree_problem():
+    """Why this copy of the plugin cannot equip a home, as one line, or None.
+
+    A home gets paths into the tree that holds plugins/rules. A plugin cache (<cache>/raspy/rules/<version>) has no
+    such tree, and the client deletes the folder of an old version. Paths into it would give a home a guard that does
+    not run, and RASPY_HOOKS=settings would also stop the hooks of the plugin."""
+    if (_FOUND.parent.name, _FOUND.name) != ('plugins', 'rules'):
+        return (f'this copy is in a plugin cache ({_FOUND}), which holds no tree for a home; run it from a clone of raspy: '
+                'git clone https://github.com/raulduk3/raspy.git ~/raspy && '
+                '~/raspy/plugins/rules/bin/ai-guardrails install --release none. '
+                'In Claude Code the plugin needs no install: its hooks already run')
+    if not (raspy_home() / 'plugins/rules/hooks' / GUARD_SCRIPT).is_file():
+        return f'no plugin rules in the tree {raspy_home()}, which RASPY_HOME names; correct the variable or remove it'
+    return None
+
+
 class NoSkill(Exception):
     """An entry of the role table names no skill."""
 
@@ -946,6 +962,10 @@ def main(argv=None):
         wanted_skills(release, args.role)       # a wrong role table stops the command before it changes the home
     except NoSkill as fault:
         print(f'ai-guardrails: {fault}', file=sys.stderr)
+        return 1
+    problem = tree_problem()
+    if problem:
+        print(f'ai-guardrails: {problem}', file=sys.stderr)
         return 1
     if args.command == 'install':
         for note in install(args.home, release, args.role, args.values):

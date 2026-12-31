@@ -10,7 +10,9 @@
 #   - at tier 3, a branch named claude/*, codex/* or copilot/*.
 # Then the hook runs the repository's own pre-push hook, so a global hooksPath does not turn it off.
 set -u
-here="$(dirname "$(readlink -f "$0")")"
+# macOS before 12.3 has no `readlink -f`.
+real_path() { readlink -f "$1" 2>/dev/null || python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$1"; }
+here="$(dirname "$(real_path "$0")")"
 input="$(cat)"
 
 chain() {

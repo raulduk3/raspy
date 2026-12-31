@@ -123,6 +123,8 @@ class TierSources(TierFixture):
         self.assertIn('Source control tier: 1', note)
         self.assertIn(f'{self.repo} local tier=1', note)
         self.assertIn(str(self.conf), note)
+        (self.repo / 'src').mkdir()
+        self.assertIn(f'me/project {self.repo} local', self.tiers('--field', 'note', str(self.repo / 'src')).stdout)
         self.agents(2)
         self.assertIn('tier 2 (the line `Source control tier` in AGENTS.md', self.tiers('--field', 'note', str(self.repo)).stdout)
         self.conf.write_text(f'test/repo {self.repo} local tier=2\n')

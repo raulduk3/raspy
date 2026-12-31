@@ -6,7 +6,9 @@
 # "generated with" line. It uses the same pattern as hooks/pre-tool-use-guard.sh.
 # Then it runs the repository's own commit-msg hook, so a global hooksPath does not turn it off.
 set -u
-here="$(dirname "$(readlink -f "$0")")"
+# macOS before 12.3 has no `readlink -f`.
+real_path() { readlink -f "$1" 2>/dev/null || python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$1"; }
+here="$(dirname "$(real_path "$0")")"
 
 chain() {
   local common hook
