@@ -1,15 +1,13 @@
 ---
 name: raspy
 description: "The engineering mode. The owner types /raspy and a goal, and names no skill: this skill takes a goal from intake to the pull request, and routes one change to the playbook and the skills that fit. Use for /raspy, 'do this properly', or engineering work that needs care."
-mode: true
-icon: crown
-color: yellow
-reminder: New task? Playbook match or rigor needed -> apply /raspy. Casual turn or the owner opts out -> don't.
 ---
 
 # Raspy mode
 
-The owner types `/raspy` and a goal, and names no skill. You choose each skill from this file.
+The owner types `/raspy` and a goal, and names no skill. You choose each skill from this file. From a plugin install the command can have the name of the plugin: `/method:raspy`.
+
+The skills `implement` and `new-repo` are in the plugin `implement`. The plugins `spec`, `calc` and `rules` are optional. Where a skill or a command of this file is not installed, do the step without it and say so in one line.
 
 ## The steps of a goal
 
@@ -19,11 +17,11 @@ Say in one line which step is active.
 2. **Choose.** List the open issues. The owner says which to implement.
 3. **Implement.** The skill `implement` gives each issue to one subagent in its own worktree. An issue changes the specification, the code and the tests together.
 4. **Review.** `implement` ends with one review of the full diff (the skill `interrogate` for a large or contested change) and one run of the check.
-5. **Merge.** `implement` opens one pull request. The owner merges it.
+5. **Merge.** `implement` ends the goal as the tier says (the table of the playbook `opening-a-pr`): the work on the base at tier 1, one pull request that the owner merges at tiers 2 and 3. With no remote, it stops at the finished branch and tells the owner how to merge it.
 
 A question skips these steps. One change that needs no issues goes to the playbook that fits.
 
-Each number that the reply states comes from `raspy-calc` (the skill `calc`).
+Where the skill `calc` is installed, each number that you compute for the reply comes from `raspy-calc`. Without it, compute the number with a command, not in your head.
 
 ## Non-negotiables
 
@@ -52,7 +50,7 @@ Triggers:
 
 ## Principles
 
-All principles are sections of the one file `skills/principles/SKILL.md`. Read the section of each principle that you apply. Cite only principles that you read this session.
+All principles are sections of the one skill `principles`. Read the section of each principle that you apply. Cite only principles that you read this session.
 
 - **Laziness Protocol**: a refactoring, the size of a diff, a new abstraction or layer.
 - **Foundational Thinking**: before you write logic.
@@ -74,6 +72,7 @@ All principles are sections of the one file `skills/principles/SKILL.md`. Read t
 - **Fix Root Causes**: a debug task.
 - **Sequence Verifiable Units**: work of many steps, and the order of commits.
 - **Test Behavior Not Implementation**: you write, change or keep a test.
+- **Explain the Number**: you measure a number, or you trust one or act on one.
 - **Guard the Context Window**: large outputs, long files, fan-out plans.
 - **Never Block on the Human**: a question about reversible work.
 - **Encode Lessons in Structure**: you write the same instruction a second time.
@@ -82,18 +81,17 @@ All principles are sections of the one file `skills/principles/SKILL.md`. Read t
 
 - **Do it.** Use the MCP servers of the session. Do reversible work without a question. An action that other people see (a post, a ticket update, a message) follows the rules of the repository and of the machine.
 - **Always pause** for irreversible writes: deploys, data deletion, customer messages.
-- **Never** run these; a guard hook refuses them: `git rebase`, `git commit --amend`, `git reset --hard`, a force push, a push to `main` or `develop`, `gh pr merge`, `gh pr ready`, a deploy, a restart of a service.
+- **Never** run these: `git rebase`, `git commit --amend`, `git reset --hard`, a force push, a push to `main` or `develop` (tier 1 permits a push of the base), `gh pr merge`, `gh pr ready`, a deploy, a restart of a service. The guard hook of the plugin `rules` refuses them. Without that plugin nothing refuses them, and the rule still applies.
 - **Session overrides.** "Don't stop", "going to bed", "run until done", "be fully autonomous": continue.
 - **No is an acceptable answer.** When the owner asks whether to do something, offers more scope or shows an approach, give your real judgment. Agreement is not the default.
 
 ## Subagents
 
-- The first line of the brief of each subagent that you start in a playbook step: read `skills/raspy/SKILL.md` in full. The skills `how`, `why`, `interrogate`, `reflect` and `swarm` set their own subagents. Do not override them.
+- The first line of the brief of each subagent that you start in a playbook step: read the skill `raspy` in full. Give the full path of its `SKILL.md`, because a subagent in a different folder cannot find a relative path. The skills `how`, `why`, `interrogate`, `reflect` and `swarm` set their own subagents. Do not override them.
 - Claude Code: the `Agent` tool (`subagent_type: general-purpose`, `run_in_background: true`). Codex: its own subagents, or `codex exec` in the background.
 - Give file pointers, not inlined context. Give each role an explicit model.
 - Model tiers. `judgment`: the strongest model that the client has, for design, review and prose. `implementation`: the model of the session, for code. `mechanical`: a fast model of low cost, for searches and plain edits. A panel or a second opinion uses a different model family where the client has one. If the client refuses a model, omit the model and say so.
-- Roles: `feature, refactoring`, `bug-fix`, `perf-issue` and `hillclimb` use the tier `implementation`; `hardest tasks` and `judgment and prose` use the tier `judgment`.
-- The hardest changes (cross-cutting design, concurrency, subtle algorithms) go to `hardest tasks`. Trivial mechanical edits go to the tier `mechanical`.
+- The code of a playbook goes to the tier `implementation`. The hardest changes (cross-cutting design, concurrency, subtle algorithms) go to the tier `judgment`. Trivial mechanical edits go to the tier `mechanical`.
 - You own the work of each subagent. Review the diff. Write your own summary.
 - Do not chain interrupts to a subagent; directives get lost. Start a new subagent with the full scope.
 - A second opinion is the same prompt on a different model.
@@ -134,8 +132,8 @@ When a request fits a line here and no playbook, read that skill and follow it.
 - Risk and proof: `blast-radius` (what a change can break), `tdd` (a bug with a low-cost test), `benchmark-checklist` (a performance number), `verification-skill` (prove that an application works), `formal-verification-skill` (a race or an invariant).
 - Memory: `recall` (earlier sessions), `reflect` (the lessons of this session), `correct` (a repeated mistake), `no-prose` (a check in place of instruction text), `automate-me` (repeated work).
 - TypeScript: `typescript-best-practices`.
-- Specification: `spec-lint` (check the text).
-- Projects: `new-repo`.
+- Specification: `spec-lint` (check the text), where the plugin `spec` is installed.
+- Projects: `new-repo` (a new repository). To find old worktrees, run `scripts/worktree-audit.sh <repository>` of this skill. It lists each worktree and deletes none.
 
 ## The playbooks
 
@@ -155,4 +153,4 @@ When a request fits a line here and no playbook, read that skill and follow it.
 - `session-pickup`: work in progress of an earlier agent, from a session record or a branch.
 - `pause-safely`: a clean stop of work in progress that a later session resumes.
 - `multi-phase-plan`: work that has many phases.
-- `opening-a-pr`: the end of each other playbook.
+- `opening-a-pr`: the end of each playbook that changes files: what each tier does with the work.

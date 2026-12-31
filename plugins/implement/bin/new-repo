@@ -191,7 +191,7 @@ if [ "$register" = 1 ]; then
 elif awk -v p="$root" '$2==p {found=1} END {exit !found}' "$repos_conf" 2>/dev/null; then
   echo "new-repo: already listed in $repos_conf"
 else
-  echo "new-repo: to give the guardrails its tier, add this line to $repos_conf:"
+  echo "new-repo: AGENTS.md holds the tier. To name also the base and the tracker, add this line to $repos_conf:"
   printf '  %s\n' "$line"
   echo "new-repo: new-repo --register writes this line next time"
 fi

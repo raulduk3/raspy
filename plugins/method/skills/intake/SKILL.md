@@ -24,16 +24,19 @@ Find each open decision before you write. The owner makes the decisions. You fin
 
 ## The tracker
 
-Read the tier and the tracker of the repository from its line in `~/.config/raspy/repos.conf`.
+The tracker is the place of the goal and the issues. Read it from the line of the repository in
+`~/.config/raspy/repos.conf`, where that line exists.
 
 - `tracker=github`: the goal is one GitHub issue, and each issue is one GitHub issue (`gh issue create`).
 - `tracker=files`, or a repository with no line: the goal and each issue are files
-  `docs/tasks/<number>-<slug>.md`.
+  `docs/tasks/<number>-<slug>.md`. The number is the next free number of the folder.
+
+The skill `implement` reads the tier, not this skill.
 
 ## 1. The goal
 
-Read the code that the change touches before you write. Where the repository has a specification (the
-plugin `spec`, `raspy-spec check <project>`), read the items that the change touches. Use the words of the
+Read the code that the change touches before you write. Where the repository has a specification,
+read the items that the change touches (`raspy-spec check` of the plugin `spec` finds and compiles it). Use the words of the
 project.
 
 Write these parts:

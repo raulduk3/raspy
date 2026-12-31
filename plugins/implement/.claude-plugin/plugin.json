@@ -1,7 +1,7 @@
 {
   "name": "implement",
   "version": "0.1.0",
-  "description": "Build the issues of one goal with subagents on one integration branch, and make new repositories from templates.",
+  "description": "Build the issues of one goal with subagents on one goal branch, and make new repositories from templates.",
   "author": {
     "name": "raspy contributors"
   },
