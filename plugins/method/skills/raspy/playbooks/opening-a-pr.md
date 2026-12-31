@@ -17,4 +17,4 @@ With no remote at tiers 2 and 3, stop at the finished branch. Tell the owner the
 - **Commits.** Commit small and often in your own worktree. A correction is a new commit. One goal has one branch.
 - **Text.** Write in plain technical English (ASD-STE100). The title is `type(scope): subject`, with type `feat`, `fix`, `docs`, `refactor`, `test`, `chore` or `perf`. Run the skill `no-comments` before review.
 - **Description.** Write a briefing, not a history. Use these sections in sequence and omit an empty one: `## Why`, `## Scope`, `## Tradeoffs`, `## Blast Radius`, `## Verification`. A performance change gives one primary number with its unit.
-- **Forge.** Use `gh` only when the tier requires it. Make one call for each fact, with `--json` and `-q`. Do not poll CI. Post no status comment. Edit the description.
+- **Forge.** Use the command of the forge (for example `gh` on GitHub) only when the tier requires it. Make one call for each fact, and ask only for the fields that you need. Do not poll CI. Post no status comment. Edit the description.

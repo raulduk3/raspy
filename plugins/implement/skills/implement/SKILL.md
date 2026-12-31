@@ -5,7 +5,8 @@ description: "Implement the issues of one goal: one subagent for each issue in i
 
 # implement
 
-Build the issues of one goal on one goal branch. You coordinate. Subagents write the code.
+Build the issues of one goal on one goal branch. You coordinate. Subagents write the code. Where the client
+has no subagents, build the issues yourself, one after the other, and do the review of step 6 in a new session.
 
 1. **Read.** Read the goal and its issues on the tracker of the repository (the skill `intake` says
    where they are). Keep only the issues that the owner selected, that an agent can finish alone and that
@@ -24,7 +25,8 @@ Build the issues of one goal on one goal branch. You coordinate. Subagents write
    - Run the check of the repository before the report.
    - Commit on the branch of the worktree. Do not push.
    - Report done or blocked, with the output of the check.
-4. **Join.** Merge each finished branch into the goal branch, one at a time. Run the check after
+4. **Join.** Where an issue asks for a review of the owner, show the result and wait for the yes. Merge each
+   finished branch into the goal branch, one at a time. Run the check after
    each merge. Send a conflict or a failed check back to a subagent with the output.
 5. **Repeat** steps 3 and 4 for the issues that are now free, until none remains.
 6. **Review.** Start one new subagent that did not write the code. It reads the full diff of the

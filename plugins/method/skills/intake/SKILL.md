@@ -24,11 +24,12 @@ Find each open decision before you write. The owner makes the decisions. You fin
 
 ## The tracker
 
-The tracker is the place of the goal and the issues. Read it from the line of the repository in
-`~/.config/raspy/repos.conf`, where that line exists.
+The tracker is the place of the goal and the issues. Find it: the `tracker=` field of the line of
+the repository in `~/.config/raspy/repos.conf`, else the line `Issue tracker: <name>` of `AGENTS.md` in the
+repository root, else `files`.
 
-- `tracker=github`: the goal is one GitHub issue, and each issue is one GitHub issue (`gh issue create`).
-- `tracker=files`, or a repository with no line: the goal and each issue are files
+- `github`: the goal is one GitHub issue, and each issue is one GitHub issue (`gh issue create`).
+- `files`: the goal and each issue are files
   `docs/tasks/<number>-<slug>.md`. The number is the next free number of the folder.
 
 The skill `implement` reads the tier, not this skill.

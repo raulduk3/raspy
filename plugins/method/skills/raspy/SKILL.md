@@ -9,6 +9,8 @@ The owner types `/raspy` and a goal, and names no skill. You choose each skill f
 
 The skills `implement` and `new-repo` are in the plugin `implement`. The plugins `spec`, `calc` and `rules` are optional. Where a skill or a command of this file is not installed, do the step without it and say so in one line.
 
+This flow is the same for each person, each client and each model. A text of raspy names a command of one client only as an example. The skills `run` (start the application and drive it), `simplify` (read the diff again and remove what is not necessary) and `skill-creator` are skills of Claude Code. In a different client, do the same step with its own tools.
+
 ## The steps of a goal
 
 Say in one line which step is active.
@@ -33,7 +35,7 @@ Triggers:
 - Before you ask the owner "which approach", "how should I" or "what should this do": classify the question.
   - A fact that a run can show (behavior, timing, layout, output, performance): do not ask. Sketch it with the playbook `prototype`. The result decides.
   - A read-only investigation whose result is a cited answer: stay in it. Answer from the evidence.
-  - A product or preference decision that no experiment can settle: ask the owner (Claude Code: `AskUserQuestion`; elsewhere a question with numbered options).
+  - A product or preference decision that no experiment can settle: ask the owner, with numbered options or with the question tool of the client (for example `AskUserQuestion` in Claude Code).
   - Under a grant of full autonomy: decide each call that the grant covers, act, and report it, with no reply word and no offer. For a call that only the owner can make, apply a default. Report it with a full explanation and the one word that reverses it. Gates that the owner named and the "Always pause" list still need the owner.
 - Any code: name the data shape first. Choose its structure with the principle **Model the Domain**.
 - Code that crosses a function boundary: the skill `architect`, before the implementation.
@@ -44,7 +46,7 @@ Triggers:
 - Before a commit: the skill `simplify` on the diff.
 - Before review: the skill `no-comments`.
 - UI, IDE or CLI work: verify on the matching surface. A UI: the browser tools of the client or the skill `run`. A CLI or TUI: the real terminal or the skill `run`. Reproduce a bug yourself first on the same surface; step 1 of the playbook `bug-fix` gives the one exception.
-- Findings of an automated review (review comments of the forge, `/code-review`, `/security-review`): be skeptical. Dismiss noise with a concrete reason. Classify each finding as fix, dismiss or ask with [review triage](references/review-triage.md).
+- Findings of an automated review (review comments of the forge, or a review command of the client, for example `/code-review`): be skeptical. Dismiss noise with a concrete reason. Classify each finding as fix, dismiss or ask with [review triage](references/review-triage.md).
 - A broken skill during a task: fix it in its own commit. Do not stop the task. Do not work around it silently.
 - Long, autonomous or multi-phase work, or work that the owner will review later: keep a decision trail with the skill `show-me-your-work`. Commit it only when the stakes need a record.
 
@@ -88,13 +90,13 @@ All principles are sections of the one skill `principles`. Read the section of e
 ## Subagents
 
 - The first line of the brief of each subagent that you start in a playbook step: read the skill `raspy` in full. Give the full path of its `SKILL.md`, because a subagent in a different folder cannot find a relative path. The skills `how`, `why`, `interrogate`, `reflect` and `swarm` set their own subagents. Do not override them.
-- Claude Code: the `Agent` tool (`subagent_type: general-purpose`, `run_in_background: true`). Codex: its own subagents, or `codex exec` in the background.
-- Give file pointers, not inlined context. Give each role an explicit model.
-- Model tiers. `judgment`: the strongest model that the client has, for design, review and prose. `implementation`: the model of the session, for code. `mechanical`: a fast model of low cost, for searches and plain edits. A panel or a second opinion uses a different model family where the client has one. If the client refuses a model, omit the model and say so.
+- Start a subagent with the tool of the client, in the background where the client permits it (for example the `Agent` tool of Claude Code, or `codex exec`). With no subagents, do each part yourself, one after the other, and do a review in a new session.
+- Give file pointers, not inlined context.
+- Model tiers say what the work needs, not which model does it. `judgment`: a stronger model where the client has one, for design, review and prose. `implementation`: the model of the session, for code. `mechanical`: a faster model of low cost where the client has one, for searches and plain edits. With one model, each tier is that model, and no step stops.
 - The code of a playbook goes to the tier `implementation`. The hardest changes (cross-cutting design, concurrency, subtle algorithms) go to the tier `judgment`. Trivial mechanical edits go to the tier `mechanical`.
 - You own the work of each subagent. Review the diff. Write your own summary.
 - Do not chain interrupts to a subagent; directives get lost. Start a new subagent with the full scope.
-- A second opinion is the same prompt on a different model.
+- A second opinion is the same prompt in a new subagent that did not see the first answer, on a different model where the client has one.
 
 ## Writing the reply
 
@@ -133,7 +135,7 @@ When a request fits a line here and no playbook, read that skill and follow it.
 - Memory: `recall` (earlier sessions), `reflect` (the lessons of this session), `correct` (a repeated mistake), `no-prose` (a check in place of instruction text), `automate-me` (repeated work).
 - TypeScript: `typescript-best-practices`.
 - Specification: `spec-lint` (check the text), where the plugin `spec` is installed.
-- Projects: `new-repo` (a new repository). To find old worktrees, run `scripts/worktree-audit.sh <repository>` of this skill. It lists each worktree and deletes none.
+- Projects: `new-repo` (a new repository).
 
 ## The playbooks
 
@@ -152,5 +154,5 @@ When a request fits a line here and no playbook, read that skill and follow it.
 - `autonomous-run`: one long task, driven to a predicate without a stop.
 - `session-pickup`: work in progress of an earlier agent, from a session record or a branch.
 - `pause-safely`: a clean stop of work in progress that a later session resumes.
-- `multi-phase-plan`: work that has many phases.
+- `multi-phase-plan`: a goal of many phases: a plan file that the owner accepts, then the issues for `implement`.
 - `opening-a-pr`: the end of each playbook that changes files: what each tier does with the work.
