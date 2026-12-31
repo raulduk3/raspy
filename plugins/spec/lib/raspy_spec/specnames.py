@@ -1,7 +1,7 @@
 # <!-- spec-names: keep-file -->
 """The names of the two specification documents, in the old and the new vocabulary (docs/spec-names.md).
 
-Old: the SDD holds the requirements and the TDD holds the design. New (2026-11-24): the SRS holds the
+Old: the SDD holds the requirements and the TDD holds the design. New: the SRS holds the
 requirements and the SDD holds the design. Each tree of files is in one vocabulary: a tree with an SRS file
 or folder is new, and each other tree is old. Inside one tree no name is ambiguous.
 
@@ -35,11 +35,9 @@ PLACES = {
     'sections': {OLD: {REQ: 'SDD', DESIGN: 'TDD'}, NEW: {REQ: 'SRS', DESIGN: 'SDD'}},
 }
 
-# The fields of a repository in a project record. Schema @1 has the old meaning; schema @2 the new one.
-SCHEMA_V1 = 'raspy.spec-tree@1'
-SCHEMA_V2 = 'raspy.spec-tree@2'
-RECORD_FIELDS = {SCHEMA_V1: {REQ: 'sdd', DESIGN: 'tdd'}, 'spec-tree@1': {REQ: 'sdd', DESIGN: 'tdd'},
-                 SCHEMA_V2: {REQ: 'srs', DESIGN: 'sdd'}, 'spec-tree@2': {REQ: 'srs', DESIGN: 'sdd'}}
+# The fields of a repository in a config that give the two places. Schema @1 has the old meaning; schema @2 the new one.
+SCHEMA_V1, SCHEMA_V2 = 'spec-tree@1', 'spec-tree@2'
+CONFIG_FIELDS = {SCHEMA_V1: {REQ: 'sdd', DESIGN: 'tdd'}, SCHEMA_V2: {REQ: 'srs', DESIGN: 'sdd'}}
 
 # An ID in any text: the prefix and the rest. The rest starts with a letter, a digit, or a placeholder in angle
 # brackets (`TDD-<section>.<n>` in the conventions of a document).

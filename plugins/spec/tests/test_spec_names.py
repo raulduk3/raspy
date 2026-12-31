@@ -85,9 +85,9 @@ class RewriteTest(unittest.TestCase):
 
 
 class FieldsTest(unittest.TestCase):
-    def test_the_record_schema_gives_the_meaning_of_the_fields(self):
-        self.assertEqual(n.RECORD_FIELDS[n.SCHEMA_V1], {n.REQ: 'sdd', n.DESIGN: 'tdd'})
-        self.assertEqual(n.RECORD_FIELDS[n.SCHEMA_V2], {n.REQ: 'srs', n.DESIGN: 'sdd'})
+    def test_the_schema_gives_the_meaning_of_the_fields(self):
+        self.assertEqual(n.CONFIG_FIELDS[n.SCHEMA_V1], {n.REQ: 'sdd', n.DESIGN: 'tdd'})
+        self.assertEqual(n.CONFIG_FIELDS[n.SCHEMA_V2], {n.REQ: 'srs', n.DESIGN: 'sdd'})
 
     def test_the_link_fields(self):
         self.assertEqual((n.DESIGN_LINK[n.OLD], n.DESIGN_LINK[n.NEW]), ('tdd', 'sdd'))

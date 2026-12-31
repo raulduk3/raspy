@@ -7,15 +7,14 @@
     raspy-spec test        run the test command of the config and keep the results
 
 With no other argument, each command finds the specification of the folder: the config file spec-tree.json, else
-the two documents in docs/spec (found_config()). --layout gives the settings as arguments, --config FILE names a
-config file, and a project name takes the record of that name from the projects folder.
+the two documents in docs/spec (found_config()). --layout gives the settings as arguments, and --config FILE names a
+config file.
 
 The exit codes: 0 no finding, 1 a finding, 2 a problem of the settings or of the test command, 3 a test run is in
 progress, 4 the folder has no specification.
 
 The levels: an optional top document, the requirements, the design, and the code and test paths that the
-design items name. The compiler reads; it writes only the page, the JSON tree, its state folder and its
-own worktree. It rewrites no requirement and writes no status into a document.
+design items name. The compiler reads; it writes only the page, the JSON tree and its state folder. It rewrites no requirement and writes no status into a document.
 
 The names of the two documents (lib/raspy_spec/specnames.py): a tree is old (the SDD holds the requirements
 and the TDD the design) or new (the SRS holds the requirements and the SDD the design). The compiler finds the
@@ -40,13 +39,8 @@ import xml.etree.ElementTree as ET
 
 from . import specnames as sn
 
-SCHEMA = 'raspy.spec-tree@1'
-# The schema @2 names the places of the documents with the new names (fields srs and sdd); @1 with the old (sdd and tdd).
-SCHEMA_V2 = SCHEMA[:-1] + '2'
-# A config that a repository owns does not need the name raspy: it can use the neutral name of the schema (SRS-ST-18).
-SCHEMAS = (SCHEMA, 'spec-tree@1', SCHEMA_V2, 'spec-tree@2')
+SCHEMA, SCHEMA_V2 = SCHEMAS = (sn.SCHEMA_V1, sn.SCHEMA_V2)
 LAYOUTS = ('single', 'domains', 'sections', 'none')
-WORKTREE = '.claude/worktrees/spec-tree'
 # The config file that a repository can hold at its top or in the folder of the command.
 CONFIG_NAME = 'spec-tree.json'
 # The exit code of a command in a folder with no specification.
@@ -97,28 +91,22 @@ NOT_EARS = re.compile(r'(After|Before|Unless|Whenever|Once|Until|Upon|As soon as
 ID_FORM = re.compile(r'[A-Z]{2}-\d{2,}[a-z]?$')
 SYS_COMMENT = re.compile(r'\s*<!--.*?\bsys:\s*([^|>]*?)\s*(?:\||-->)')
 
-# The fields of a repository in a record of the schema @1: `sdd` is the place of the requirements and `tdd` the place of
-# the design. A record of the schema @2 has `srs` and `sdd` in their place (repo_fields()). The loaded config keeps
-# the meaning of @1 for each record: repo['sdd'] is the requirements, repo['tdd'] the design.
+# The fields of a repository in a config of the schema @1: `sdd` is the place of the requirements and `tdd` the place of
+# the design. A config of the schema @2 has `srs` and `sdd` in their place (repo_fields()). The loaded config keeps
+# the meaning of @1 for each schema: repo['sdd'] is the requirements, repo['tdd'] the design.
 REPO_FIELDS = {
     'name': (str, None), 'path': (str, None), 'layout': (str, None),
-    'title': (str, ''), 'source': (str, 'checkout'), 'sdd': (str, ''), 'tdd': (str, ''),
+    'title': (str, ''), 'sdd': (str, ''), 'tdd': (str, ''),
     'test': ((str, type(None)), None), 'prepare': ((str, type(None)), None),
     'code_endings': (list, ['.ts', '.tsx', '.js', '.mjs', '.py', '.sh', '.sql']),
-    'not_counted': (list, ['docs/', '.claude/', 'node_modules/']),
+    # A path that starts with one of these is not counted. '.' is each hidden folder: the settings of tools and clients.
+    'not_counted': (list, ['.', 'docs/', 'node_modules/']),
     'flag_words': (list, []), 'result_prefixes': (list, []), 'interface_names': (list, []),
-    # Settings of other tools that a record can hold. The compiler accepts them and does not read them.
-    'remote': (str, ''), 'git': (dict, {}), 'work': (dict, {}),
     # A side folder outside the repository holds the two documents, and the code paths and test paths of the design
     # items are in the checkout (SRS-PJ-10).
     'spec_root': (str, ''),
-    # The reason of each setting of the repository. The compiler does not read it.
-    'reasons': (dict, {}),
 }
-TOP_FIELDS = {'schema': str, 'name': str, 'top': (str, dict, type(None)), 'repositories': list, 'note': str,
-              'control': bool, 'page': str, 'parts': list, 'config': str, 'reasons': dict}
-# The parts that the list `parts` of a record can turn on. The compiler reads only the part `tree`.
-RECORD_PARTS = ('git', 'check', 'tree', 'control')
+TOP_FIELDS = {'schema': str, 'name': str, 'top': (str, dict, type(None)), 'repositories': list, 'page': str}
 PAGE, DATA = 'tree.html', 'tree.data.json'
 
 
@@ -148,13 +136,8 @@ def git(root, *args):
     return r.stdout.strip() if r.returncode == 0 else ''
 
 
-def variable(name):
-    """The value of the tool variable RASPY_<name>, or None."""
-    return os.environ.get('RASPY_' + name)
-
-
 def state_root():
-    return Path(variable('STATE') or Path.home() / '.local/state/raspy') / 'spec'
+    return Path(os.environ.get('RASPY_STATE') or Path.home() / '.local/state/raspy') / 'spec'
 
 
 def is_test(path):
@@ -209,12 +192,10 @@ def said(status):
 
 # ---------- the vocabulary of a tree (lib/raspy_spec/specnames.py) ----------
 
-def revision_paths(folder, ref=None):
-    """The relative paths of the files that the compiler reads in a folder: the files of REF, else the tracked and the
-    untracked files that Git does not ignore, else (a folder outside Git) each file below the folder."""
+def tree_paths(folder):
+    """The relative paths of the files that the compiler reads in a folder: the tracked and the untracked files that Git
+    does not ignore, else (a folder outside Git) each file below the folder."""
     folder = str(folder)
-    if ref:
-        return git(folder, 'ls-tree', '-r', '--name-only', ref).splitlines()
     if not os.path.isdir(folder):
         return []
     if git(folder, 'rev-parse', '--is-inside-work-tree') == 'true':
@@ -226,43 +207,32 @@ def revision_paths(folder, ref=None):
     return out
 
 
-def tree_vocabulary(folder, ref=None):
-    """sn.OLD or sn.NEW for the files of a folder or of a revision."""
-    return sn.vocabulary(revision_paths(folder, ref))
+def tree_vocabulary(folder):
+    """sn.OLD or sn.NEW for the files of a folder."""
+    return sn.vocabulary(tree_paths(folder))
 
 
-def record_fields(schema):
-    """{sn.REQ: field, sn.DESIGN: field}: the fields of the places in a record of this schema. A schema that ends in
-    @2 has the new meaning; each other schema the old (an exported copy renames the schema, SRS-ST-18)."""
-    return sn.RECORD_FIELDS[sn.SCHEMA_V2 if isinstance(schema, str) and schema.endswith('@2') else sn.SCHEMA_V1]
-
-
-def renamed(keys, schema):
-    """The keys of a table of the old fields (REPO_FIELDS, NATIVE_KEYS) with the names of the place fields of SCHEMA."""
-    old, new = record_fields(SCHEMA), record_fields(schema)
-    names = {old[sn.REQ]: new[sn.REQ], old[sn.DESIGN]: new[sn.DESIGN]}
-    return [names.get(k, k) for k in keys]
+def place_fields(schema):
+    """{sn.REQ: field, sn.DESIGN: field}: the fields of the places in a config of this schema."""
+    return sn.CONFIG_FIELDS.get(schema, sn.CONFIG_FIELDS[SCHEMA])
 
 
 def repo_fields(schema=SCHEMA):
-    """REPO_FIELDS for a record of SCHEMA: with @2 the fields srs and sdd stand where @1 has sdd and tdd."""
-    return dict(zip(renamed(REPO_FIELDS, schema), REPO_FIELDS.values()))
-
-
-def native_keys(schema=SCHEMA):
-    """NATIVE_KEYS for a config file of SCHEMA in the repository of a native project."""
-    return tuple(renamed(NATIVE_KEYS, schema))
+    """REPO_FIELDS for a config of SCHEMA: with @2 the fields srs and sdd stand where @1 has sdd and tdd."""
+    old, new = place_fields(SCHEMA), place_fields(schema)
+    names = {old[level]: new[level] for level in (sn.REQ, sn.DESIGN)}
+    return {names.get(key, key): value for key, value in REPO_FIELDS.items()}
 
 
 def internal_key(key, schema):
-    """The key of the loaded config for a field of a record of SCHEMA: the place fields get the meaning of @1."""
-    fields = record_fields(schema)
+    """The key of the loaded config for a field of a config of SCHEMA: the place fields get the meaning of @1."""
+    fields = place_fields(schema)
     return 'sdd' if key == fields[sn.REQ] else 'tdd' if key == fields[sn.DESIGN] else key
 
 
 def default_places(repo, vocab):
-    """Set the places of the two documents that the record does not give: the default of the layout and vocabulary."""
-    given = repo.setdefault('given_places', {'sdd': repo.get('sdd') or '', 'tdd': repo.get('tdd') or ''})
+    """Set the places of the two documents that the config does not give: the default of the layout and vocabulary."""
+    given = {'sdd': repo.get('sdd') or '', 'tdd': repo.get('tdd') or ''}
     layout = repo.get('layout')
     if layout == 'single':
         repo['sdd'] = given['sdd'] or sn.PLACES['single'][vocab][sn.REQ]
@@ -287,7 +257,7 @@ def arguments_config(folder, layout, sdd=None, tdd=None, spec_root=None, srs=Non
     if srs and tdd:
         raise ConfigError(['give the places with the new names (srs, sdd) or with the old names (sdd, tdd), not both'])
     schema = SCHEMA_V2 if srs else SCHEMA
-    fields = record_fields(schema)
+    fields = place_fields(schema)
     repo = {'name': folder.name, 'path': '.', 'layout': layout}
     req, design = (srs, sdd) if srs else (sdd, tdd)
     for key, value in ((fields[sn.REQ], req), (fields[sn.DESIGN], design), ('spec_root', spec_root)):
@@ -314,7 +284,7 @@ class PlaceArgument(argparse.Action):
 def settings_arguments(parser):
     """The settings of a folder as arguments of a command (SRS-PJ-09)."""
     parser.add_argument('--layout', choices=LAYOUTS, help='the settings as arguments: the layout of the specification; '
-                        'no record and no config file is read')
+                        'no config file is read')
     parser.add_argument('--srs', action=PlaceArgument, help='with --layout: the SRS (the requirements) file or folder, '
                         'relative to the checkout or to --spec-root')
     parser.add_argument('--sdd', action=PlaceArgument, help='with --layout: the SDD (the design) file or folder; '
@@ -362,7 +332,7 @@ def found_config(start):
 
 
 def load_config(path, data=None):
-    """Read and validate one project config. Raises ConfigError with one line for each problem.
+    """Read and validate one config. Raises ConfigError with one line for each problem.
     With data, PATH is only the label of the problems and its folder is the base of the relative paths."""
     path = Path(path).expanduser().resolve()
     if data is None:
@@ -386,18 +356,11 @@ def load_config(path, data=None):
             problems.append(f'{path}: {key} has the wrong type')
     if data.get('schema') not in (None, *SCHEMAS):
         problems.append(f'{path}: schema is {data.get("schema")!r}, not {SCHEMA} or {SCHEMA_V2}')
-    problems += native_config(path, data)
-    # The fields of the places follow the schema of the record: @1 sdd and tdd, @2 srs and sdd.
+    # The fields of the places follow the schema of the config: @1 sdd and tdd, @2 srs and sdd.
     schema = data.get('schema') if isinstance(data.get('schema'), str) else SCHEMA
-    fields, places = repo_fields(schema), record_fields(schema)
+    fields, places = repo_fields(schema), place_fields(schema)
     base = path.parent
-    parts = data.get('parts') if isinstance(data.get('parts'), list) else None
-    for part in parts or []:
-        if part not in RECORD_PARTS:
-            problems.append(f'{path}: parts: unknown part: {part}; the parts are {", ".join(RECORD_PARTS)}')
-    # A record with a list of parts states each part that is on. With no list, each part is on.
-    conf = {'file': str(path), 'base': str(base), 'name': data.get('name', ''), 'top': None, 'parts': parts,
-            'control': ('control' in parts) if parts is not None else data.get('control') is True, 'page': data.get('page'),
+    conf = {'file': str(path), 'base': str(base), 'name': data.get('name', ''), 'top': None, 'page': data.get('page'),
             'repositories': []}
     top = data.get('top')
     if isinstance(top, str):
@@ -450,16 +413,10 @@ def load_config(path, data=None):
         layout = repo.get('layout')
         if layout == 'sections' and (not repo.get('sdd') or not repo.get('tdd')):
             problems.append(f'{where}: the sections layout needs the fields {places[sn.REQ]} and {places[sn.DESIGN]}')
-        # The vocabulary of the files that the compiler reads gives the default places (load_repo reads it again
-        # after the fetch of a ref).
+        # The vocabulary of the files that the compiler reads gives the default places.
         vocab = sn.OLD
         if layout in ('single', 'domains', 'sections') and repo.get('checkout'):
-            if repo.get('spec_root'):
-                vocab = tree_vocabulary(repo['spec_root'])
-            elif isinstance(repo.get('source'), str) and repo['source'] != 'checkout':
-                vocab = tree_vocabulary(repo['checkout'], repo['source'] + '^{commit}')
-            else:
-                vocab = tree_vocabulary(repo['checkout'])
+            vocab = tree_vocabulary(repo.get('spec_root') or repo['checkout'])
         default_places(repo, vocab)
         conf['repositories'].append(repo)
     if conf['top'] and conf['top']['repository'] is not None and conf['top']['repository'] not in names:
@@ -467,104 +424,6 @@ def load_config(path, data=None):
     if problems:
         raise ConfigError(problems)
     return conf
-
-
-# The settings of the specification that a native project keeps in a config file of its own repository (schema @1;
-# native_keys() gives the keys of @2).
-NATIVE_KEYS = ('layout', 'sdd', 'tdd', 'test', 'prepare', 'code_endings', 'not_counted', 'flag_words', 'interface_names', 'result_prefixes')
-
-
-def native_config(path, data):
-    """A record of a native project names a config file in its repository (the field `config`). That file is the one
-    source of the specification settings: its values take the place of the values of the record. Returns the problems."""
-    name = data.get('config')
-    repos = data.get('repositories')
-    if not isinstance(name, str):
-        return []
-    if not isinstance(repos, list) or not repos or not isinstance(repos[0], dict) or not isinstance(repos[0].get('path'), str):
-        return [f'{path}: config needs a first repository with a path']
-    checkout = (Path(path).parent / Path(repos[0]['path']).expanduser()).resolve()
-    source = repos[0].get('source') or 'checkout'
-    if source == 'checkout':
-        file = checkout / name
-        text = read(file) if file.is_file() else ''
-    else:   # the same revision that the compiler reads: the config of the ref, not of the branch of the checkout
-        text = git(checkout, 'show', f'{source}:{name}')
-    if not text:
-        return [f'{path}: config: {name} is not in the repository at {checkout} ({source})']
-    try:
-        own = json.loads(text)
-    except ValueError as error:
-        return [f'{path}: config: {name}: {error}']
-    theirs = own.get('repositories') if isinstance(own, dict) and isinstance(own.get('repositories'), list) else []
-    # The file and the record can have different schemas: a place field goes to the field of the record with its meaning.
-    mine, their_fields = record_fields(data.get('schema')), record_fields(own.get('schema') if isinstance(own, dict) else None)
-    target = {their_fields[sn.REQ]: mine[sn.REQ], their_fields[sn.DESIGN]: mine[sn.DESIGN]}
-    for entry in repos:
-        match = next((r for r in theirs if isinstance(r, dict) and r.get('name') == entry.get('name')), None) \
-            or (theirs[0] if len(theirs) == 1 and len(repos) == 1 and isinstance(theirs[0], dict) else None)
-        if match is None:
-            return [f'{path}: config: {name} holds no repository with the name {entry.get("name")}']
-        values = {target.get(key, key): match[key] for key in native_keys(own.get('schema')) if key in match}
-        entry.update(values)
-    if isinstance(own.get('top'), (str, dict)):
-        data['top'] = own['top']
-    return []
-
-
-def projects_dir():
-    """The folder of the project records: a person or a second tool can keep a config there under a project name (SRS-PJ-22)."""
-    return Path(variable('PROJECTS') or Path.home() / '.config/raspy/projects')
-
-
-def find_config(project):
-    """The config of a named project: its record in the projects folder."""
-    record = projects_dir() / f'{project}.json'
-    if record.is_file():
-        return record
-    raise ConfigError([f'no project named {project}: no file {record}; with no project name, the command uses the specification of this folder'])
-
-
-# ---------- the source of a repository (SRS-ST-10) ----------
-
-def hide_worktree(checkout):
-    """The local exclude file of the repository hides the worktree of the compiler; no tracked file changes (SRS-PJ-06)."""
-    if subprocess.run(['git', '-C', checkout, 'check-ignore', '-q', WORKTREE + '/'], capture_output=True).returncode != 1:
-        return   # an ignore rule holds already
-    exclude = Path(checkout, git(checkout, 'rev-parse', '--git-path', 'info/exclude'))
-    exclude.parent.mkdir(parents=True, exist_ok=True)
-    text = read(exclude) if exclude.is_file() else ''
-    line = '/' + git(checkout, 'rev-parse', '--show-prefix') + WORKTREE + '/'
-    exclude.write_text(text + ('\n' if text and not text.endswith('\n') else '') + line + '\n', encoding='utf-8')
-
-
-def source_root(repo, fetch=True):
-    """The folder to compile. 'checkout' is the primary checkout as it is; a ref is the compiler's own worktree."""
-    checkout = repo['checkout']
-    if repo['source'] == 'checkout':
-        return checkout, None
-    ref = repo['source']
-    tree = os.path.join(checkout, WORKTREE)
-    note = None
-    if fetch and '/' in ref:
-        remote, branch = ref.split('/', 1)
-        if remote in git(checkout, 'remote').split():
-            r = subprocess.run(['git', '-C', checkout, 'fetch', '-q', remote, branch], capture_output=True, text=True)
-            if r.returncode != 0:
-                note = f'the fetch of {ref} failed; the last fetched revision is compiled'
-    commit = git(checkout, 'rev-parse', '--verify', '-q', ref + '^{commit}')
-    if not commit:
-        raise ConfigError([f'{repo["name"]}: the source {ref} is no revision of {checkout}'])
-    hide_worktree(checkout)
-    if not os.path.isdir(tree):
-        r = subprocess.run(['git', '-C', checkout, 'worktree', 'add', '-q', '--detach', tree, commit], capture_output=True, text=True)
-        if r.returncode != 0:
-            raise ConfigError([f'{repo["name"]}: cannot make the worktree {tree}: {r.stderr.strip()}'])
-    elif git(tree, 'rev-parse', 'HEAD') != commit:
-        r = subprocess.run(['git', '-C', tree, 'checkout', '-q', '--detach', commit], capture_output=True, text=True)
-        if r.returncode != 0:
-            raise ConfigError([f'{repo["name"]}: cannot move the worktree {tree}: {r.stderr.strip()}'])
-    return tree, note
 
 
 # ---------- the top document (SRS-ST-04) ----------
@@ -905,7 +764,7 @@ def keep_results(conf, junit):
     if not os.path.isfile(junit):
         raise ConfigError([f'--junit: {junit} is no file'])
     repo = repos[0]
-    root, _ = source_root(repo)
+    root = repo['checkout']
     try:
         ET.parse(junit)
     except ET.ParseError as error:
@@ -938,7 +797,7 @@ def run_tests(conf):
     for repo in conf['repositories']:
         if not repo.get('test') or repo['layout'] == 'none':
             continue
-        root, _ = source_root(repo)
+        root = repo['checkout']
         xml, rev_file, lock = result_files(conf['name'], repo['name'])
         xml.parent.mkdir(parents=True, exist_ok=True)
         with open(lock, 'w') as handle:
@@ -972,22 +831,17 @@ def run_tests(conf):
 
 # ---------- one repository: parse, join, measure, resolve ----------
 
-def load_repo(project, conf, fetch=True):
-    root, note = (conf['checkout'], None) if conf['layout'] == 'none' else source_root(conf, fetch)
-    if conf['layout'] != 'none' and conf['source'] != 'checkout' and not conf.get('spec_root'):
-        # The fetch can bring a revision with the other vocabulary: the files of the compiled revision decide.
-        vocab = tree_vocabulary(root)
-        if vocab != conf.get('vocab'):
-            default_places(conf, vocab)
+def load_repo(project, conf):
+    root = conf['checkout']
     vocab = conf.get('vocab') or sn.OLD
     name = conf['name']
-    # The folder of the specification files: the checkout, or the side folder of a ghost project.
+    # The folder of the specification files: the checkout, or the side folder.
     spec_root = conf.get('spec_root') or root
     repo = {'name': name, 'title': conf['title'] or conf['path'], 'path': conf['path'], 'root': root, 'spec_root': spec_root,
             'layout': conf['layout'],
-            'source': conf['source'], 'note': note, 'sdd': {}, 'tdd': {}, 'groups': [], 'faults': [], 'deferred': set(),
+            'sdd': {}, 'tdd': {}, 'groups': [], 'faults': [], 'deferred': set(),
             'areas': {}, 'catalog': [], 'head': git(root, 'rev-parse', 'HEAD'),
-            'branch': conf['source'] if conf['source'] != 'checkout' else git(root, 'rev-parse', '--abbrev-ref', 'HEAD'),
+            'branch': git(root, 'rev-parse', '--abbrev-ref', 'HEAD'),
             'dirty': len(git(root, 'status', '--porcelain').splitlines()), 'results': None, 'results_rev': None,
             'results_valid': False, 'unowned_code': [], 'unowned_tests': [], 'tracked_code': 0, 'tracked_tests': 0, 'rows': {}, 'one_sided': [],
             'files': {}, 'tdd_groups': [], 'sys': [], 'vocab': vocab}
@@ -1397,8 +1251,8 @@ def differs(item):
 
 # ---------- the build ----------
 
-def build(conf, fetch=True):
-    repos = collections.OrderedDict((c['name'], load_repo(conf['name'], c, fetch)) for c in conf['repositories'])
+def build(conf):
+    repos = collections.OrderedDict((c['name'], load_repo(conf['name'], c)) for c in conf['repositories'])
     tree = {'conf': conf, 'repos': repos, 'sections': [], 'reqs': [], 'front': [], 'faults': [], 'gaps': [], 'top': None}
     if conf['top']:
         top = conf['top']
@@ -1813,7 +1667,7 @@ def render(tree):
     h.append('<li><a href="#form">The item form of the standard</a></li><li><a href="#measures">Measures</a></li>'
              '<li><a href="#unnamed">Files that no SDD item names</a></li></ul></nav>')
 
-    h.append('<h2 id="summary">Summary</h2><table><thead><tr><th>Repository</th><th>Source</th><th>Revision</th>'
+    h.append('<h2 id="summary">Summary</h2><table><thead><tr><th>Repository</th><th>Branch</th><th>Revision</th>'
              '<th>Uncommitted paths</th><th>Layout</th><th>Test result</th></tr></thead><tbody>')
     for r in repos.values():
         kept = r.get('results_kept')
@@ -1824,8 +1678,7 @@ def render(tree):
             rev = r['results_rev'][0][:9] if r['results_rev'] else 'an unknown revision'
             res = f'{len(kept)} test files: {total[0]} pass, {total[1]} fail, {total[2]} skipped; the tests ran on {rev}; '
             res += 'valid for this revision' if r['results_valid'] else 'NOT VALID for this revision: code changed after the test run'
-        note = f' ({e(r["note"])})' if r.get('note') else ''
-        h.append(f'<tr><td>{e(r["title"])}</td><td>{e(r["branch"])}{note}</td>'
+        h.append(f'<tr><td>{e(r["title"])}</td><td>{e(r["branch"])}</td>'
                  f'<td><code>{e(r["head"][:9])}</code></td><td>{r["dirty"]}</td><td>{e(r["layout"])}</td><td>{e(res)}</td></tr>')
     h.append('</tbody></table>')
     h.append('<table><thead><tr><th>Repository</th><th>SRS items</th>' + ''.join(f'<th>{said(k)}</th>' for k in reversed(ORDER))
@@ -1896,7 +1749,7 @@ def as_json(tree):
             'top': [{'section': s['title'], 'requirements': [item(r, ('id', 'text', 'line', 'domain', 'features', 'area_list', 'sdd', 'applies',
                                                                        'carried', 'groups', 'items', 'outside', 'file')) for r in s['reqs']]}
                     for s in tree['sections']],
-            'repositories': {n: {'head': r['head'], 'source': r['branch'], 'dirty': r['dirty'], 'layout': r['layout'],
+            'repositories': {n: {'head': r['head'], 'branch': r['branch'], 'dirty': r['dirty'], 'layout': r['layout'],
                                  'results_revision': r['results_rev'][0] if r['results_rev'] else None, 'results_valid': r['results_valid'],
                                  'groups': r['groups'],
                                  'sdd': {i: item(s, ('title', 'file', 'line', 'group', 'tdd', 'status', 'declared', 'has_must', 'code_names',
@@ -1984,12 +1837,10 @@ def main(argv=None):
         return specexport.main(argv[1:])
     # export-end
     ap = argparse.ArgumentParser(prog='raspy-spec', description='Compile a project\'s specification tree: top document > SRS > SDD > code and tests.',
-                                 epilog='The tool changes no specification file. Edit the files, then run check.')
+                                 epilog='With no other argument, a command uses the specification of this folder: spec-tree.json, else docs/spec. '
+                                 'The tool changes no specification file. Edit the files, then run check.')
     ap.add_argument('command', choices=('compile', 'check', 'test', 'form'))
-    ap.add_argument('project', nargs='?', help='the name of a project that has a record in the projects folder; '
-                    'with no name, the specification of this folder: spec-tree.json, else docs/spec')
     ap.add_argument('--config', help='the path of a config file')
-    ap.add_argument('--no-fetch', action='store_true', help='do not fetch the source ref of a repository')
     ap.add_argument('--base', help='form: examine only the items whose lines differ from this revision')
     ap.add_argument('--junit', help='test: keep this JUnit report of a pipeline as the result of the present revision; run no test')
     ap.add_argument('--proved', action='store_true',
@@ -1998,21 +1849,19 @@ def main(argv=None):
     settings_arguments(ap)
     args = ap.parse_args(argv)
     try:
-        if sum(map(bool, (args.project, args.config, args.layout))) > 1:
-            raise ConfigError(['give a project name, --config FILE or --layout, not two of them'])
+        if args.config and args.layout:
+            raise ConfigError(['give --config FILE or --layout, not two of them'])
         if args.layout:
             conf = arguments_config(args.root or os.getcwd(), args.layout, args.sdd, args.tdd, args.spec_root)
         elif args.srs or args.sdd or args.tdd or args.spec_root:
             raise ConfigError(['--srs, --sdd, --tdd and --spec-root need --layout'])
-        elif not args.config and not args.project:
-            conf = found_config(args.root or os.getcwd())
+        elif args.config:
+            conf = load_config(args.config)
         else:
-            conf = load_config(args.config or find_config(args.project))
-        if conf['parts'] is not None and 'tree' not in conf['parts']:
-            raise ConfigError([f'the tree is off for the project {conf["name"]}: its record does not list the part "tree"'])
+            conf = found_config(args.root or os.getcwd())
         if args.command == 'test':
             return keep_results(conf, args.junit) if args.junit else run_tests(conf)
-        tree = build(conf, fetch=not args.no_fetch)
+        tree = build(conf)
     except ConfigError as error:
         for line in error.problems:
             print(f'raspy-spec: {line}', file=sys.stderr)

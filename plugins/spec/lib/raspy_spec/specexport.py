@@ -1,7 +1,7 @@
 """raspy-spec export DIR [--name NAME]: a copy of the tool for a repository that owns it (docs/spec/SRS.md, ST-18).
 
 For a repository that keeps the tool in its own tree, so that its pipeline needs no plugin. The copy does not hold the name raspy:
-the command, the module, the schema, the variables and the folders get the neutral name. The copy has no `export`
+the command, the module, the variables and the folders get the neutral name. The copy has no `export`
 command. A manifest holds the hash of each file, so that a review can see that a copy is not changed by hand.
 
     DIR/NAME                 the command
@@ -36,8 +36,7 @@ def neutral(text, name):
     module = name.replace('-', '_')
     text = re.sub(r'\n[ \t]*# export-begin.*?# export-end[^\n]*', '', text, flags=re.S)
     # The copy does not hold the name raspy.
-    for old, new in (('raspy.spec-tree@1', f'{name}@1'), ('raspy.spec-tree@2', f'{name}@2'),
-                     ('RASPY_', module.upper() + '_'), ('raspy_spec', module), ('raspy-spec', name), ('raspy', name)):
+    for old, new in (('RASPY_', module.upper() + '_'), ('raspy_spec', module), ('raspy-spec', name), ('raspy', name)):
         text = text.replace(old, new)
     return text
 

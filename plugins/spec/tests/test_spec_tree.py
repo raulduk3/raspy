@@ -73,8 +73,8 @@ TDD = '''\
 
 
 def sh(cwd, *args):
-    # No Git configuration of the machine: its hooks path would put the hooks and the project records of the machine
-    # between a test and its own repository.
+    # No Git configuration of the machine: its hooks path would put the hooks of the machine between a test and its
+    # own repository.
     env = {**os.environ, 'GIT_CONFIG_GLOBAL': os.devnull, 'GIT_CONFIG_NOSYSTEM': '1'}
     return subprocess.run(args, cwd=cwd, check=True, capture_output=True, text=True, env=env).stdout.strip()
 
@@ -564,26 +564,6 @@ The store MUST keep the call.
 
 
 class Source(Fixture):
-    def test_a_ref_is_compiled_in_the_compilers_own_worktree(self):   # SRS-ST-10
-        first = sh(self.repo, 'git', 'rev-parse', 'HEAD')
-        sh(self.repo, 'git', 'branch', 'release')
-        self.write('docs/spec/SDD.md', SDD.replace('The service must answer.', 'The service must answer fast.'))
-        second = self.commit('main moves')
-        self.write('src/dirty.ts', 'export const dirty = 1\n')   # the session's checkout is dirty and must stay as it is
-        self.entry['source'] = 'release'
-        self.save()
-        repo = self.tree()['repositories']['r']
-        self.assertEqual(repo['head'], first)
-        self.assertEqual(repo['sdd']['AA-01']['title'], 'The service must answer.')
-        self.assertEqual(repo['dirty'], 0)
-        self.assertTrue((self.repo / '.claude/worktrees/spec-tree/docs/spec/SDD.md').is_file())
-        self.assertEqual(sh(self.repo, 'git', 'rev-parse', 'HEAD'), second)
-        self.assertEqual(sh(self.repo, 'git', 'rev-parse', '--abbrev-ref', 'HEAD'), 'main')
-        self.assertTrue((self.repo / 'src/dirty.ts').is_file())
-        sh(self.repo, 'git', 'branch', '-f', 'release', second)   # the ref moves; only the compiler's worktree follows
-        self.assertEqual(self.tree()['repositories']['r']['head'], second)
-        self.assertEqual(sh(self.repo, 'git', 'for-each-ref', '--format=%(refname:short)', 'refs/heads'), 'main\nrelease')
-
     def test_the_checkout_source_counts_uncommitted_paths(self):   # SRS-ST-10
         self.write('src/dirty.ts', 'export const dirty = 1\n')
         self.assertEqual(self.tree()['repositories']['r']['dirty'], 1)
@@ -596,49 +576,40 @@ class Config(Fixture):
                                            'repositories': [{'name': 'r', 'path': 'nowhere', 'layout': 'tables', 'colour': 'red'}]}))
         done = self.run_cli('compile', expected=2)
         problems = [line.split(': ', 2)[2] for line in done.stderr.splitlines()]
-        self.assertEqual(problems, ['unknown field: extra', "schema is 'other', not raspy.spec-tree@1 or raspy.spec-tree@2",
+        self.assertEqual(problems, ['unknown field: extra', "schema is 'other', not spec-tree@1 or spec-tree@2",
                                     'repository 1: unknown field: colour', "repository 1: layout is 'tables'; use one of single, domains, sections, none",
                                     f'repository 1: no folder at {self.tmp}/nowhere'])
         self.assertFalse((self.tmp / 'tree.html').exists())
 
-    def test_a_record_can_hold_the_reasons_of_its_settings(self):   # SRS-PJ-22
-        self.entry['reasons'] = {'layout': 'the files of the specification show the layout single'}
-        self.save(reasons={'name': 'the name of the folder in small letters'})
-        self.run_cli('compile')   # the compiler accepts the object at the two levels and does not read it
-        self.entry['reasons'] = ['no object']
-        self.save()
-        self.assertIn('repository 1: reasons has the wrong type', self.run_cli('compile', expected=2).stderr)
+    def test_a_setting_of_a_second_tool_is_an_unknown_field(self):   # SRS-ST-15
+        for field, value in (('remote', 'a/b'), ('git', {}), ('work', {}), ('reasons', {}), ('source', 'main')):
+            self.entry[field] = value
+            self.save(parts=['tree'], control=True, config='x', note='x')
+            done = self.run_cli('check', expected=2)
+            for name in (field, 'parts', 'control', 'config', 'note'):
+                self.assertIn(f'unknown field: {name}', done.stderr)
+            del self.entry[field]
 
-    def test_a_project_record_of_the_platform_names_the_repository_and_the_page(self):   # SRS-PJ-22, SRS-PJ-06, SRS-ST-11
-        projects = self.tmp / 'projects'
-        projects.mkdir()
-        (projects / 'fixture.json').write_text(json.dumps({
-            'schema': spectree.SCHEMA, 'name': 'fixture', 'top': None,
-            'repositories': [{'name': 'r', 'path': str(self.repo), 'layout': 'single'}]}))
-        env = dict(self.env, RASPY_PROJECTS=str(projects))
-        done = subprocess.run([sys.executable, '-I', str(CLI), 'compile', 'fixture'], env=env, capture_output=True, text=True)
-        self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertTrue((self.repo / '.git/raspy/tree.html').is_file())   # scoped to the repository, in its Git folder
-        self.assertFalse((projects / 'tree.html').exists())
+    def test_a_config_names_the_folder_of_the_page(self):   # SRS-PJ-06, SRS-ST-11
+        self.entry['path'] = str(self.repo)
+        def compile_to(page=None):
+            data = {'schema': 'spec-tree@1', 'name': 'fixture', 'repositories': [self.entry]}
+            self.config.write_text(json.dumps(data | ({'page': str(page)} if page else {})))
+            return self.run_cli('compile')
+        compile_to()
+        self.assertTrue((self.repo / '.git/raspy/tree.html').is_file())   # with no field: the Git folder of the repository
         self.assertEqual(sh(self.repo, 'git', 'status', '--porcelain', '--ignored'), '')   # the compiler writes no file into the working tree
         sh(self.repo, 'git', 'worktree', 'add', '-q', '--detach', str(self.tmp / 'second'))
         self.assertEqual(sh(self.tmp / 'second', 'git', 'status', '--porcelain', '--ignored'), '')   # a second worktree shares the Git folder
-        record = json.loads((projects / 'fixture.json').read_text())
-        (projects / 'fixture.json').write_text(json.dumps(dict(record, page=str(self.tmp / 'elsewhere'))))
-        done = subprocess.run([sys.executable, '-I', str(CLI), 'compile', 'fixture'], env=env, capture_output=True, text=True)
-        self.assertTrue((self.tmp / 'elsewhere/tree.html').is_file(), done.stderr)   # the record can name a different folder
+        compile_to(self.tmp / 'elsewhere')
+        self.assertTrue((self.tmp / 'elsewhere/tree.html').is_file())
         self.assertFalse((self.tmp / 'elsewhere/.gitignore').exists())
         # A folder in the working tree, for example for a CI job: its own ignore file hides it; no file of the repository changes.
-        (projects / 'fixture.json').write_text(json.dumps(dict(record, page=str(self.repo / 'out/spec'))))
-        done = subprocess.run([sys.executable, '-I', str(CLI), 'compile', 'fixture'], env=env, capture_output=True, text=True)
-        self.assertEqual(done.returncode, 0, done.stderr)
+        done = compile_to(self.repo / 'out/spec')
         self.assertTrue((self.repo / 'out/spec/tree.html').is_file())
         self.assertEqual((self.repo / 'out/spec/.gitignore').read_text().splitlines()[-1], '*')
         self.assertEqual(sh(self.repo, 'git', 'status', '--porcelain'), '')
         self.assertIn('a formatter or a check of the repository can still read it', done.stdout)
-        done = subprocess.run([sys.executable, '-I', str(CLI), 'compile', 'other'], env=self.env, capture_output=True, text=True)
-        self.assertEqual(done.returncode, 2)
-        self.assertIn('no project named other', done.stderr)
 
     def test_the_command_uses_the_standard_library_only(self):   # SRS-ST-16
         done = subprocess.run([sys.executable, '-I', '-S', str(CLI), '--help'], capture_output=True, text=True)
@@ -650,8 +621,8 @@ class Config(Fixture):
 
 
 
-class Native(Fixture):
-    """A repository that owns its tool and its config: the pipeline runs the copy (SRS-ST-17, SRS-ST-18, SRS-PJ-02)."""
+class Pipeline(Fixture):
+    """A pipeline keeps its report, uses the proof gate and runs a copy of the tool (SRS-ST-08, SRS-ST-17, SRS-ST-18)."""
 
     def test_a_junit_file_of_a_pipeline_is_kept_as_the_result_and_no_test_runs(self):   # SRS-ST-08
         self.entry['test'] = f'touch {self.tmp}/ran && false'
@@ -677,33 +648,7 @@ class Native(Fixture):
         self.commit('one proved item and one gap that names its task')
         self.assertIn('0 SRS items are not proved and name no gap', self.run_cli('check', '--proved').stdout)
 
-    def test_a_record_of_a_native_project_takes_the_settings_from_the_config_of_the_repository(self):   # SRS-PJ-02
-        own = {'schema': 'spec-tree@1', 'name': 'fixture', 'top': None,
-               'repositories': [{'name': 'r', 'path': '.', 'layout': 'single', 'flag_words': ['service']}]}
-        self.write('spec-tree.json', json.dumps(own))
-        self.commit('the repository owns its config')
-        projects = self.tmp / 'projects'
-        projects.mkdir()
-        record = {'schema': spectree.SCHEMA, 'name': 'fixture', 'config': 'spec-tree.json', 'page': str(self.tmp),
-                  'repositories': [{'name': 'r', 'path': str(self.repo), 'flag_words': ['button']}]}
-        (projects / 'fixture.json').write_text(json.dumps(record))
-        env = dict(self.env, RASPY_PROJECTS=str(projects))
-        run = lambda *args: subprocess.run([sys.executable, '-I', str(CLI), *args], env=env, capture_output=True, text=True)
-        done = run('compile', 'fixture')
-        self.assertEqual(done.returncode, 0, done.stderr)
-        repo = json.loads((self.tmp / 'tree.data.json').read_text())['repositories']['r']
-        self.assertEqual(len(repo['sdd']), 6)                                     # the layout came from the config of the repository
-        self.assertIn('service', repo['sdd']['AA-01'].get('flag_words', {}))      # and its value wins over the value of the record
-        sh(self.repo, 'git', 'branch', 'spec')            # the compiler reads a ref: it takes the config of that ref
-        sh(self.repo, 'git', 'rm', '-q', 'spec-tree.json')
-        self.commit('this branch has no config')
-        self.assertIn('spec-tree.json is not in the repository', run('compile', 'fixture').stderr)
-        record['repositories'][0]['source'] = 'spec'
-        (projects / 'fixture.json').write_text(json.dumps(record))
-        (self.repo / '.git/info/exclude').write_text('.claude/\n')
-        self.assertEqual(run('compile', 'fixture', '--no-fetch').returncode, 0)
-
-    def test_an_exported_copy_names_no_platform_and_compiles_a_tree(self):   # SRS-ST-18
+    def test_an_exported_copy_does_not_hold_the_name_raspy_and_compiles_a_tree(self):   # SRS-ST-18
         out = self.tmp / 'tools'
         done = subprocess.run([sys.executable, '-I', str(CLI), 'export', str(out)], env=self.env, capture_output=True, text=True)
         self.assertEqual(done.returncode, 0, done.stderr)
@@ -712,7 +657,7 @@ class Native(Fixture):
         for rel, digest in manifest['files'].items():
             text = (out / rel).read_text()
             self.assertEqual(hashlib.sha256(text.encode()).hexdigest(), digest)
-            for word in ('raspy', 'dev-platform', 'raspy-spec', 'DEV_PLATFORM', 'RASPY_', 'export-begin'):
+            for word in ('raspy', 'RASPY_', 'export-begin'):
                 self.assertNotIn(word, text, rel)
         self.write('spec-tree.json', json.dumps({'schema': 'spec-tree@1', 'name': 'fixture', 'top': None,
                                                  'repositories': [{'name': 'r', 'path': '.', 'layout': 'single'}]}))
@@ -859,7 +804,7 @@ class Names(unittest.TestCase):
         xml.write_text(JUNIT)
         rev.write_text(sh(repo, 'git', 'rev-parse', 'HEAD') + ' 0\n')
         data = {'schema': schema, 'name': 'twin', 'top': top, 'repositories': [dict(entry, name='r', path=str(repo))]}
-        tree = spectree.build(spectree.load_config(self.tmp / 'record.json', data), fetch=False)
+        tree = spectree.build(spectree.load_config(self.tmp / 'record.json', data))
         out = json.loads(spectree.as_json(tree))
         for r in out['repositories'].values():
             del r['head'], r['results_revision']
@@ -922,7 +867,7 @@ class Names(unittest.TestCase):
         self.assertEqual(reqs['SYS-ID-01']['groups'], [['r', 'section/2']])
         self.assertEqual(new['repositories']['r']['sdd']['RI-1']['named_by'], ['SYS-ID-01', 'SYS-ID-02'])
 
-    def test_a_record_of_schema_1_and_a_record_of_schema_2_give_the_same_config(self):
+    def test_a_config_of_schema_1_and_a_config_of_schema_2_give_the_same_config(self):
         repo = self.repository('old', SINGLE)
         label = self.tmp / 'record.json'
         for layout, one, two in (('single', {'sdd': 'docs/spec/SDD.md', 'tdd': 'docs/spec/TDD.md'},
@@ -951,60 +896,6 @@ class Names(unittest.TestCase):
             parser.parse_args(['--srs', 'a', '--tdd', 'b'])
         self.assertEqual(spectree.arguments_config(repo, 'sections', 'spec/SDD', 'spec/TDD'),
                          spectree.arguments_config(repo, 'sections', sdd='spec/TDD', srs='spec/SDD'))
-
-    def test_a_native_config_of_schema_2_gives_its_places_to_a_record_of_schema_1(self):
-        repo = self.repository('new', new_twin(SECTIONS))
-        (repo / 'spec-tree.json').write_text(json.dumps({'schema': 'spec-tree@2', 'name': 'p', 'repositories': [
-            {'name': 'r', 'path': '.', 'layout': 'sections', 'srs': 'spec/SRS', 'sdd': 'spec/SDD'}]}))
-        conf = spectree.load_config(self.tmp / 'record.json', {'schema': spectree.SCHEMA, 'name': 'p', 'config': 'spec-tree.json',
-                                                               'repositories': [{'name': 'r', 'path': str(repo)}]})
-        found = conf['repositories'][0]
-        self.assertEqual((found['sdd'], found['tdd'], found['vocab']), ('spec/SRS', 'spec/SDD', specnames.NEW))
-
-
-class OlderName(Fixture):
-    """The tools read no name before raspy: not a tool variable, not a folder and not an identifier of a record."""
-
-    def setUp(self):
-        super().setUp()
-        clean = {k: v for k, v in os.environ.items() if not k.startswith(('RASPY_', 'DEV_PLATFORM_'))}
-        patch = mock.patch.dict(os.environ, clean, clear=True)
-        patch.start()
-        self.addCleanup(patch.stop)
-
-    def test_only_the_variable_with_the_prefix_raspy_is_read(self):
-        os.environ['DEV_PLATFORM_STATE'] = '/older'
-        os.environ['DEV_PLATFORM_PROJECTS'] = '/older/projects'
-        self.assertNotEqual(spectree.state_root(), Path('/older/spec'))
-        os.environ['RASPY_STATE'] = '/new'
-        os.environ['RASPY_PROJECTS'] = '/new/projects'
-        self.assertEqual((spectree.state_root(), spectree.projects_dir()), (Path('/new/spec'), Path('/new/projects')))
-
-    def test_the_folders_have_the_name_raspy_only(self):
-        home = self.tmp / 'home'
-        (home / '.local/state/dev-platform').mkdir(parents=True)
-        (home / '.config/dev-platform').mkdir(parents=True)
-        os.environ['HOME'] = str(home)
-        self.assertEqual(spectree.state_root(), home / '.local/state/raspy/spec')
-        self.assertEqual(spectree.projects_dir(), home / '.config/raspy/projects')
-
-    def test_a_record_with_the_older_identifier_of_the_schema_is_refused(self):
-        for schema in ('raspy.spec-tree@1', 'spec-tree@1'):
-            conf = spectree.load_config(self.config, {'schema': schema, 'name': 'fixture', 'top': None, 'repositories': [self.entry]})
-            self.assertEqual(conf['name'], 'fixture')
-        self.assertNotIn('dev-platform.spec-tree@1', specnames.RECORD_FIELDS)
-        with self.assertRaises(Exception):
-            spectree.load_config(self.config, {'schema': 'dev-platform.spec-tree@1', 'name': 'fixture', 'top': None,
-                                               'repositories': [self.entry]})
-
-    def test_the_page_folder_is_raspy_in_the_git_folder(self):
-        conf = spectree.load_config(self.config, {'schema': 'spec-tree@1', 'name': 'fixture', 'top': None,
-                                                  'repositories': [dict(self.entry, path=str(self.repo))]})
-        (self.repo / '.git/dev-platform').mkdir()
-        self.assertEqual(spectree.output_paths(conf)[0], self.repo / '.git/raspy/tree.html')
-
-if __name__ == '__main__':
-    unittest.main()
 
 
 SRS_NEW = '''\
@@ -1045,7 +936,7 @@ class Discovery(unittest.TestCase):
         self.repo = self.tmp / 'repo'
         self.repo.mkdir()
         sh(self.tmp, 'git', 'init', '-q', '-b', 'main', str(self.repo))
-        self.env = dict(os.environ, RASPY_STATE=str(self.tmp / 'state'), RASPY_PROJECTS=str(self.tmp / 'projects'),
+        self.env = dict(os.environ, RASPY_STATE=str(self.tmp / 'state'),
                         HOME=str(self.tmp), GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM='1')
 
     def write(self, rel, text):
@@ -1070,7 +961,22 @@ class Discovery(unittest.TestCase):
         self.assertIn('repo: 1 SRS (1 test not run); 1 SDD (1 test not run)', done.stdout)
         done = self.cli('check', '--layout', 'single', '--root', str(self.repo), cwd=self.tmp)
         self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertEqual(self.cli('check', 'name', '--layout', 'single').returncode, 2)
+
+    def test_a_project_name_is_refused(self):   # SRS-ST-15
+        self.tree_files()
+        done = self.cli('check', 'name')
+        self.assertEqual(done.returncode, 2)
+        self.assertIn('unrecognized arguments: name', done.stderr)
+
+    def test_the_files_of_a_hidden_folder_are_not_counted_as_code(self):   # SRS-ST-14
+        self.tree_files()
+        for folder in ('.claude', '.codex', '.any-client'):
+            self.write(f'{folder}/hook.py', 'x = 1\n')
+        self.write('src/alone.py', 'x = 1\n')
+        sh(self.repo, 'git', 'add', '-A')
+        self.assertEqual(self.cli('compile').returncode, 0)
+        repo = json.loads((self.repo / '.git/raspy/tree.data.json').read_text())['repositories']['repo']
+        self.assertEqual(repo['code_no_tdd'], ['src/alone.py'])
 
     def test_no_argument_finds_the_two_documents_of_the_single_layout(self):   # SRS-ST-26
         self.tree_files()
@@ -1138,7 +1044,7 @@ class Discovery(unittest.TestCase):
     def test_two_sources_of_the_settings_are_refused(self):   # SRS-ST-15
         self.tree_files()
         self.write('spec-tree.json', '{}')
-        done = self.cli('check', 'name', '--config', 'spec-tree.json')
+        done = self.cli('check', '--layout', 'single', '--config', 'spec-tree.json')
         self.assertEqual(done.returncode, 2)
         self.assertIn('not two of them', done.stderr)
 
@@ -1189,13 +1095,13 @@ class Discovery(unittest.TestCase):
         page = (self.repo / '.git/raspy/tree.html').read_text()
         self.assertIn('SDD-1.2', page.split('SDD items that implement no SRS item')[1])
 
-    def test_no_text_of_the_plugin_needs_a_project_record_or_an_absent_command(self):   # SRS-SP-19, SRS-ST-26
+    def test_no_text_of_the_plugin_names_a_client_a_project_record_or_an_absent_command(self):   # SRS-SP-19, SRS-ST-26
         skill = (PLATFORM / 'skills/spec-lint/SKILL.md').read_text()
         self.assertIn('`raspy-spec check`', skill)
         self.assertIn('decision record', skill)
         for path in [*PLATFORM.glob('skills/**/*.md'), *PLATFORM.glob('templates/*.md'), *PLATFORM.glob('docs/**/*.md'), PLATFORM / 'README.md']:
             text = path.read_text()
-            for word in ('raspy-spec check <project>', 'raspy-spec migrate', 'raspy-spec lock', 'raspy-spec test    PROJECT', 'no\n   project record'):
+            for word in ('Claude', 'Codex', 'project record', 'projects folder', 'raspy-spec check <project>', 'raspy-spec migrate', 'raspy-spec lock'):
                 self.assertNotIn(word, text, str(path))
 
     def test_the_test_command_says_that_the_settings_name_no_test_command(self):   # SRS-ST-28
@@ -1220,14 +1126,5 @@ class Discovery(unittest.TestCase):
         self.assertIn('repo: 1 SRS (1 proved)', done.stdout)
 
 
-class Hidden(Fixture):
-    def test_the_worktree_of_the_compiler_is_hidden_from_git_with_no_change_of_a_tracked_file(self):   # SRS-PJ-06
-        sh(self.repo, 'git', 'branch', 'release')
-        self.entry['source'] = 'release'
-        self.save()
-        self.run_cli('check')
-        self.assertTrue((self.repo / '.claude/worktrees/spec-tree').is_dir())
-        self.assertEqual(sh(self.repo, 'git', 'status', '--porcelain'), '')
-        self.run_cli('check')
-        lines = (self.repo / '.git/info/exclude').read_text().splitlines()
-        self.assertEqual(lines.count('/.claude/worktrees/spec-tree/'), 1)
+if __name__ == '__main__':
+    unittest.main()
