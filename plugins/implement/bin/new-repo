@@ -14,7 +14,9 @@
 #                 Necessary when gh is not logged in and --github is not given.
 #   --github      Create the repository with gh, push its branches and apply the
 #                 branch rules of the tier (github/rulesets/). Without --github
-#                 nothing leaves the machine: the repository is local.
+#                 nothing leaves the machine: the repository is local. Where a Git
+#                 hook refuses the first push, nothing goes to GitHub, and the
+#                 command prints the steps that remain for the owner.
 #   --register    For a machine that has a registry of its repositories: add the
 #                 line of this repository to repos.conf.
 #
@@ -24,7 +26,10 @@
 # Settings: RASPY_OWNER_NAME is the name of the owner in the text of the new
 # repository (default "The owner"). RASPY_TIME_ZONE is the zone of the Dependabot
 # schedule (default Etc/UTC). RASPY_REPOS is the path of repos.conf (default
-# ~/.config/raspy/repos.conf). Exit 0 on success.
+# ~/.config/raspy/repos.conf).
+#
+# Exit codes: 0 success, 2 a wrong option or no Git identity, 3 the local repository
+# is complete and a Git hook refused the push to GitHub.
 set -euo pipefail
 
 # Resolve a link to this file, so that the templates are those of this plugin and not a folder beside the link.
@@ -35,7 +40,8 @@ OWNER_NAME="${RASPY_OWNER_NAME:-The owner}"
 owner_name_sed="$(printf '%s' "$OWNER_NAME" | sed 's/[&|\\]/\\&/g')"
 
 # The usage text is the comment block at the top of this file.
-usage() { awk 'NR > 1 && !/^#/ {exit} NR > 1 {sub(/^# ?/, ""); print}' "${BASH_SOURCE[0]}"; exit 2; }
+help() { awk 'NR > 1 && !/^#/ {exit} NR > 1 {sub(/^# ?/, ""); print}' "${BASH_SOURCE[0]}"; }
+usage() { help >&2; exit 2; }
 
 directory=""
 owner=""
@@ -52,7 +58,7 @@ while [ $# -gt 0 ]; do
     --register) register=1; shift ;;
     --personal) personal=1; shift ;;
     --tier) tier="${2:?--tier needs a number from 1 to 4}"; shift 2 ;;
-    -h|--help) usage ;;
+    -h|--help) help; exit 0 ;;
     -*) echo "new-repo: unknown option $1" >&2; usage ;;
     *) [ -z "$directory" ] || usage; directory="$1"; shift ;;
   esac
@@ -74,7 +80,19 @@ if [ -e "$directory" ] && [ -n "$(ls -A "$directory" 2>/dev/null)" ]; then
 fi
 name="$(basename "$directory")"
 
+# Git must know who commits before the command writes a file. The question is asked in the new repository, because the
+# configuration of Git can give a different identity for each folder.
+made=0; [ -d "$directory" ] || made=1
 mkdir -p "$directory"
+git -C "$directory" init -q -b main
+if ! { git -C "$directory" var GIT_AUTHOR_IDENT && git -C "$directory" var GIT_COMMITTER_IDENT; } >/dev/null 2>&1; then
+  rm -rf -- "$directory/.git"
+  [ "$made" = 0 ] || rmdir -- "$directory"
+  echo "new-repo: Git has no name or email for a commit; nothing was made. Set them, then run the command again:" >&2
+  echo '  git config --global user.name "Your Name"' >&2
+  echo '  git config --global user.email you@example.com' >&2
+  exit 2
+fi
 cp -R "$TEMPLATES/." "$directory/"
 sed -i '' "s/@OWNER/@$owner/" "$directory/.github/CODEOWNERS" 2>/dev/null || sed -i "s/@OWNER/@$owner/" "$directory/.github/CODEOWNERS"
 mkdir -p "$directory/src" "$directory/tests/checks"
@@ -85,11 +103,20 @@ tracker=files; [ -z "$github" ] || tracker=github
 sedi "s/@TRACKER@/$tracker/" "$directory/AGENTS.md"
 # The zone of the Dependabot schedule (RASPY_TIME_ZONE); the default is UTC.
 sedi "s|@TIME_ZONE@|${RASPY_TIME_ZONE:-Etc/UTC}|" "$directory/.github/dependabot.yml"
+# The way of work of the tier. The template has the text of tier 3.
+way=""
+case "$tier" in
+  1) way='Work on `main`. A goal with parallel issues uses one local goal branch named `type/short-description`, which is never pushed; then `main` moves to it by a fast-forward.' ;;
+  2) way='One goal, one branch cut from `main`, one pull request to `main`. Branch name `type/short-description`. A goal is one change or a set of issues; the branch of each issue merges into the goal branch. No stacked pull requests.' ;;
+  4) way='One goal, one branch cut from `main` named `local/short-description`. A goal is one change or a set of issues; the branch of each issue merges into the goal branch. Never push it upstream.' ;;
+esac
+if [ -n "$way" ]; then
+  sedi "s|^- One goal, one branch cut from .*|- $way|" "$directory/AGENTS.md"
+  sedi "s|^1\. \*\*One goal, one branch, one pull request\.\*\*.*|1. **The way of work.** $way|" "$directory/CONTRIBUTING.md"
+fi
 if [ "$tier" != 3 ]; then
   # Tiers 1, 2 and 4 have main and release tags only: no develop branch in the text or in the CI.
-  sedi '/^- One change, one branch cut from `develop`/c\- One goal, one branch cut from `main` (none at tier 1: work on `main`). Branch name `type/short-description`. @OWNER_NAME@ lands it. See the tier line above.' "$directory/AGENTS.md"
   sedi 's/^- Push to `develop` or `main`\./- Push to `main`, unless the tier line above allows it./' "$directory/AGENTS.md"
-  sedi '/^1\. \*\*One change, one branch, one PR\.\*\*/c\1. **One goal, one branch.** Cut one goal branch from `main` named `type/short-description` (tier 1: work on `main`). @OWNER_NAME@ lands it. No stacked branches. Goal branches are deleted after the land.' "$directory/CONTRIBUTING.md"
   sedi 's/never pushes to `develop` or `main`/never pushes to `main`, unless the tier permits it/' "$directory/CONTRIBUTING.md"
   sedi 's/1\.2\.4-develop\.3/1.2.4-main.3/' "$directory/docs/VERSIONING.md"
   sedi 's/`develop`/`main`/g; s/(a merge of develop)/(a landed goal)/' "$directory/CONTRIBUTING.md" "$directory/docs/VERSIONING.md" \
@@ -144,7 +171,6 @@ def test_counterexample_commit_subject_is_rejected():
 PY
 
 cd "$directory"
-git init -q -b main
 git add -A
 git commit -q -m "chore(repo): initialize to the standard"
 git tag -a v0.1.0 -m "initial version" -q 2>/dev/null || git tag -a v0.1.0 -m "initial version"
@@ -156,22 +182,52 @@ fi
 python3 scripts/version.py >/dev/null
 echo "new-repo: $directory initialized on main (tagged v0.1.0), tier $tier, on $base"
 
-if [ -n "$github" ]; then
-  gh repo create "$github" "$visibility" --source=. --remote=origin --description "$name" >/dev/null
-  git push -q -u origin main
-  [ "$base" != develop ] || git push -q -u origin develop
-  gh api -X PATCH "repos/$github" -f default_branch="$base" -F allow_squash_merge=false -F allow_rebase_merge=false -F delete_branch_on_merge=true >/dev/null
-  # The branch rules of the tier. Tier 1 permits a push of the base. Tiers 2 and 4 need a pull request and the checks,
-  # and no approval, because one person cannot approve their own pull request. Tier 3 needs an approval of a code owner.
+# One step of the work on GitHub: run it, or print it for the owner.
+show=0
+step() {
+  if [ "$show" = 1 ]; then printf ' ' >&2; printf ' %q' "$@" >&2; echo >&2; else "$@" >/dev/null; fi
+}
+verify=()   # the owner adds --no-verify by hand, after a hook refused the push
+publish() {
+  step gh repo create "$github" "$visibility" --source=. --remote=origin --description "$name"
+  step git push -q ${verify[@]+"${verify[@]}"} -u origin main
+  [ "$base" != develop ] || step git push -q ${verify[@]+"${verify[@]}"} -u origin develop
+  step gh api -X PATCH "repos/$github" -f default_branch="$base" -F allow_squash_merge=false -F allow_rebase_merge=false -F delete_branch_on_merge=true
+  # The branch rules of the tier, after the push, because they refuse a direct push of the base. Tier 1 permits a push
+  # of the base. Tiers 2 and 4 need a pull request and the checks, and no approval, because one person cannot approve
+  # their own pull request. Tier 3 needs an approval of a code owner.
   case "$tier" in 1) rulesets=main-tier1 ;; 3) rulesets="develop main" ;; *) rulesets=main-tier2 ;; esac
   for ruleset in $rulesets; do
-    if gh api -X POST "repos/$github/rulesets" --input "$RULESETS/$ruleset.json" >/dev/null 2>&1; then
-      echo "new-repo: ruleset $ruleset applied"
+    if step gh api -X POST "repos/$github/rulesets" --input "$RULESETS/$ruleset.json" 2>&3; then
+      [ "$show" = 1 ] || echo "new-repo: ruleset $ruleset applied"
     else
       echo "new-repo: ruleset $ruleset NOT applied (the plan may not allow rulesets on a private repository); apply it later with: gh api -X POST repos/$github/rulesets --input $RULESETS/$ruleset.json" >&2
     fi
   done
-  echo "new-repo: https://github.com/$github created; default branch $base"
+}
+
+# Ask the Git hooks of the machine about the first push before anything is on GitHub: a dry run to an empty local
+# repository starts the pre-push hook with the same branches.
+status=0
+if [ -n "$github" ]; then
+  probe="$(mktemp -d)"
+  git init -q --bare "$probe"
+  refs=main; [ "$base" != develop ] || refs="main develop"
+  # shellcheck disable=SC2086
+  if git push -q --dry-run "$probe" $refs; then
+    publish 3>/dev/null
+    echo "new-repo: https://github.com/$github created; default branch $base"
+  else
+    status=3
+    {
+      echo "new-repo: a Git hook of this machine refused the first push (its message is above)."
+      echo "new-repo: the local repository is complete, and nothing is on GitHub. The hook protects the base branch, so the"
+      echo "new-repo: first push is a decision of the owner. The owner runs these commands in a terminal, in $(pwd -P):"
+    } >&2
+    show=1; verify=(--no-verify)
+    publish 3>&2
+  fi
+  rm -rf -- "$probe"
 fi
 
 root="$(pwd -P)"
@@ -192,3 +248,4 @@ elif [ -f "$repos_conf" ]; then
   printf '  %s\n' "$line"
   echo "new-repo: new-repo --register writes this line next time"
 fi
+exit "$status"

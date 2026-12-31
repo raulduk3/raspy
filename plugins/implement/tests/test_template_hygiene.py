@@ -82,6 +82,14 @@ class Repository(unittest.TestCase):
         self.assertEqual(hygiene.tier_of(self.repo), 3)
         (self.repo / 'AGENTS.md').write_text('# Rules\n\nSource control tier: 2 (a line). Read the tier.\n')
         self.assertEqual(hygiene.tier_of(self.repo), 2)
+        (self.repo / 'AGENTS.md').write_text('Source control tier: 0 (no tier of a checkout).\n')
+        self.assertEqual(hygiene.tier_of(self.repo), 3)
+
+    def test_the_subject_of_a_paused_commit_passes(self):
+        playbook = (ROOT.parent / 'method/skills/raspy/playbooks/pause-safely.md').read_text()
+        self.assertNotIn('`wip:`', playbook)
+        self.assertIn('`chore(wip): ', playbook)
+        self.assertEqual(hygiene.check_message('abcdef0', 'chore(wip): Pause the count of words'), [])
 
     def test_the_allow_file_gives_the_permitted_words(self):
         self.assertEqual(hygiene.allowed_tokens(self.repo), frozenset())

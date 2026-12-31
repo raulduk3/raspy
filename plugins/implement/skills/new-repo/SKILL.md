@@ -31,7 +31,8 @@ It commits on `main`, tags `v0.1.0`, and writes the source control tier and the 
      `CODEOWNERS`.
    - With `--github <owner>/<name> [--private|--public]` it also creates the GitHub repository,
      pushes the branches and applies the branch rules of the tier. That leaves the machine: confirm first, and
-     never for a professional repository without the owner's word.
+     never for a professional repository without the owner's word. When the command ends with code 3, a Git hook refused
+     the first push of the base. Nothing is on GitHub. Give the owner the printed commands; do not run them yourself.
    - `--register` is for a machine that has a registry of its repositories. `AGENTS.md` is sufficient
      without it. It adds the line `<owner>/<name> <path> local|owner <base> tier=N tracker=files|github`
      to `~/.config/raspy/repos.conf`. The base is `main`, or `develop` at tier 3.

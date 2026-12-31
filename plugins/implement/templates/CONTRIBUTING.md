@@ -4,7 +4,7 @@ This is the working policy for the repository. It applies to people and to autom
 
 ## How work happens
 
-1. **One change, one branch, one PR.** Cut a branch from `develop` named `type/short-description`, make the change, open a pull request to `develop`. No cumulative integration branches and no stacked pull requests. Change branches are deleted on merge.
+1. **One goal, one branch, one pull request.** Cut one goal branch from `develop` named `type/short-description` and open one pull request to `develop`. A goal is one change or a set of issues; the branch of each issue merges into the goal branch. No stacked pull requests. Goal branches are deleted on merge.
 2. **Small and complete.** A change does one thing end to end: the code, its tests, and the documentation it changes.
 3. **The record.** Where the tier has a pull request, its description follows the template: what changed and why, verification, deploy impact, review notes. Where it has none, the commit message is the record.
 4. **Human review merges.** The owner reviews and merges with a merge commit. An automated contributor never merges, never approves its own work, and never pushes to `develop` or `main`.
