@@ -1,8 +1,8 @@
 /** session_title: every Pi session gets a title in the platform format (docs/session-naming.md).
  *
  *  On session_start and on the first input, a name that does not pass `ai-title check` is replaced.
- *  `bin/ai-title` is the only formatter; this file adds the Pi context (client, provider/model,
- *  who). A name that already conforms, such as one the owner set, is never changed. The agent also
+ *  `bin/ai-title` is the only formatter and the only reader of a prompt; this file adds the Pi context
+ *  (client, provider/model, who). The title has the fields that RASPY_TITLE_FIELDS selects. A name that already conforms, such as one the owner set, is never changed. The agent also
  *  gets a `session_title` tool, so it can set `purpose(area): Description #ref` when the task is clear. */
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -36,7 +36,7 @@ export function providerModel(ctx) {
   };
 }
 
-export function formatTitle(what, ctx, who, bin) {
+export function formatTitle(what, ctx, who, bin, fromPrompt = false) {
   const { provider, model } = providerModel(ctx);
   const args = ["format", "--client", "pi", "--cwd", ctx?.cwd ?? process.cwd()];
   if (provider) args.push("--provider", provider);
@@ -44,6 +44,7 @@ export function formatTitle(what, ctx, who, bin) {
   if (process.env.RASPY_SESSION_WHO || who) args.push("--who", process.env.RASPY_SESSION_WHO || who);
   const branch = spawnSync("git", ["-C", ctx?.cwd ?? process.cwd(), "branch", "--show-current"], { encoding: "utf8", timeout: 3000 });
   if (branch.status === 0 && branch.stdout.trim()) args.push("--branch", branch.stdout.trim());
+  if (fromPrompt) args.push("--from-prompt");   // ai-title reads the prompt: one reader and one limit for each client
   args.push("--", what || "");
   const r = run(args, bin);
   return r.ok && r.out ? r.out : null;
@@ -54,8 +55,8 @@ const terminal = (ctx, title) => { try { ctx.ui?.setTitle?.(title); } catch { /*
 
 /** `who` is the role (assistant, ops, engineer) when the launcher gave none. */
 export default function sessionTitle(pi, { who } = {}) {
-  const apply = (ctx, what) => {
-    const title = formatTitle(what, ctx, who);
+  const apply = (ctx, what, fromPrompt = false) => {
+    const title = formatTitle(what, ctx, who, undefined, fromPrompt);
     if (title) { pi.setSessionName(title); terminal(ctx, title); }
     return title;
   };
@@ -70,15 +71,15 @@ export default function sessionTitle(pi, { who } = {}) {
     if (first && event.source !== "extension") {
       first = false;
       const current = pi.getSessionName();
-      const line = String(event.text ?? "").split("\n")[0].trim().slice(0, 70);
-      if (line && (!current || PLACEHOLDER.test(current))) apply(ctx, line);
+      const text = String(event.text ?? "").slice(0, 4000);
+      if (text.trim() && (!current || PLACEHOLDER.test(current))) apply(ctx, text, true);
     }
     return { action: "continue" };
   });
   pi.registerTool?.({
     name: "session_title",
     label: "Session title",
-    description: "Name this session once the task is clear: purpose(area): Description #ref, for example fix(ui): Align photo captions #12. Omit #ref when there is none. Host, who, client, model, type and date are added for you.",
+    description: "Name this session once the task is clear: purpose(area): Description #ref, for example fix(ui): Align photo captions #12. Omit #ref when there is none. The other fields of the title are added for you.",
     parameters: { type: "object", properties: { what: { type: "string", minLength: 3, maxLength: 80 } }, required: ["what"], additionalProperties: false },
     async execute(_id, params, _signal, _update, ctx) {
       const title = apply(ctx, String(params.what));

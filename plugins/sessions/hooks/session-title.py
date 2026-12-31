@@ -31,7 +31,7 @@ for candidate in (Path(os.environ.get('RASPY_HOME') or HERE.parents[3]) / 'plugi
         sys.path.append(str(candidate))
         break
 
-PROMPT_MAX = 60
+PROMPT_MAX = 60     # naming.DESCRIPTION_MAX: the Codex hook and the Pi extension use the same limit
 # The roles of the owner's account (agents/<role>/role.md): a main session started with
 # `claude --agent ROLE` is that role's, so "who" is the role, not the Unix user. The names of the
 # engineering and the operations role on a machine come from the settings file roles.json, through

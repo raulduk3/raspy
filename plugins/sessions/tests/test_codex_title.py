@@ -35,6 +35,11 @@ def make_home(tmp, rows):
     db.close()
 
 
+class OneLimit(unittest.TestCase):
+    def test_the_first_line_has_the_limit_of_the_description(self):
+        self.assertLessEqual(len(hook.first_line('Align the photo captions ' * 6)), naming.DESCRIPTION_MAX)
+
+
 class FakeServer(threading.Thread):
     """Just enough of the app-server: WebSocket upgrade, then JSON-RPC replies."""
     def __init__(self, path):

@@ -11,6 +11,15 @@ from raspy_sessions import naming  # noqa: E402
 
 
 class NamingTest(unittest.TestCase):
+    def test_format_from_a_prompt_takes_the_first_line_that_describes_the_task(self):
+        # One limit and one reader of a prompt for each client: the Pi extension passes the prompt with --from-prompt.
+        text = 'You are operating in a git worktree.\n<system-reminder>x</system-reminder>\n' + 'Align the photo captions ' * 6
+        done = subprocess.run([sys.executable, str(ROOT / 'bin/ai-title'), 'format', '--client', 'pi', '--from-prompt',
+                               '--', text], capture_output=True, text=True, timeout=20)
+        description = naming.parse(done.stdout.strip())['description']
+        self.assertTrue(description.startswith('Align the photo captions'), description)
+        self.assertLessEqual(len(description), naming.DESCRIPTION_MAX)
+
     def test_format_round_trips(self):
         title = naming.format_title('feat(platform): Unify session naming', client='claude-desktop', who='owner',
                                     host='server', project='raspy', date='2026-11-06',

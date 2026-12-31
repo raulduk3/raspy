@@ -19,7 +19,7 @@ sys.path[:0] = [str(root / 'lib')]
 from raspy_sessions import codex_control, naming  # noqa: E402
 
 
-def first_line(text, limit=70):
+def first_line(text, limit=naming.DESCRIPTION_MAX):
     return naming.describe_prompt(text, limit) or ''
 
 

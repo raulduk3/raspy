@@ -152,7 +152,7 @@ _ANY_TAG = re.compile(r'<[^>]{1,80}>')
 _PASSWORD = re.compile(r'(?i)\b(?:password|passwd|secret|token|api[_-]?key|bearer)\b\s*[=:]?\s*\S+|\b[A-Za-z0-9+/_-]{32,}\b')
 
 
-def describe_prompt(text, limit=60):
+def describe_prompt(text, limit=60):     # 60 is DESCRIPTION_MAX: one limit for each client
     """First line of a prompt that describes the task: no injected text, markup, URLs or secrets."""
     if not isinstance(text, str):
         return None
@@ -396,6 +396,8 @@ def main(argv=None):
     f.add_argument('--type', dest='kind', choices=TYPES)
     f.add_argument('--purpose', choices=PURPOSES, help='used when what has no purpose(area): prefix and no guess fits')
     f.add_argument('--branch', help='git branch; its kind and slug help guess purpose and area')
+    f.add_argument('--from-prompt', action='store_true',
+                   help='what is the raw text of a prompt: use its first line that describes the task')
     g = sub.add_parser('guess', help='print the guessed purpose and area for a text and branch')
     g.add_argument('text')
     g.add_argument('--branch')
@@ -411,6 +413,8 @@ def main(argv=None):
     sub.add_parser('fields', help='print the fields that a title has on this machine (RASPY_TITLE_FIELDS)')
     args = p.parse_args(argv)
     if args.cmd == 'format':
+        if args.from_prompt:
+            args.what = describe_prompt(args.what, DESCRIPTION_MAX) or UNTITLED
         print(format_title(args.what, client=args.client, cwd=args.cwd or os.getcwd(), who=args.who,
                            host=args.host, project=args.project, date=args.date, account=args.account,
                            provider=args.provider, model=args.model, kind=args.kind, purpose=args.purpose,
