@@ -16,7 +16,7 @@ The context is in two records:
 
 1. **Route.** One specific earlier session to resume: the playbook `session-pickup` of the skill `raspy`. Habits to make into a skill: the skill `automate-me`. If the owner gave a full state (paths, branch, the change), use it and skip the search.
 2. **Fix the scope before you search.** Set the window ("recent" is a real range, default the last 7 days), the topic if named and the workspace (default the active one; never a different project unless asked). State the scope to the owner. Never change "all" to "recent N" silently.
-3. **Search the session records.** Start parallel subagents on a fast, low-cost model (the tier `mechanical`), each with one part of the records. For one or two sessions, search directly. The raw records stay in the subagents. Tell each subagent to:
+3. **Search the session records.** Start parallel subagents, each with one part of the records, on a fast, low-cost model where the client has one (the tier `mechanical`). For one or two sessions, or with no subagent tool, search directly. The raw records stay in the subagents. Tell each subagent to:
    - order candidates by modification time (`ls -t`), never by file name;
    - search for the topic first, then read only the matching sessions, and only their relevant regions;
    - skip the current session and noise (subagent, eval and test sessions);

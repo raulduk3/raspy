@@ -1,11 +1,11 @@
 ---
 name: interrogate
-description: "Start reviewers on different models that challenge a diff or a branch, then give one verdict. Use for 'interrogate', 'adversarial review', 'challenge this', 'stress test this code' or 'find blind spots'."
+description: "Start independent reviewers that challenge a diff or a branch, then give one verdict. Use for 'interrogate', 'adversarial review', 'challenge this', 'stress test this code' or 'find blind spots'."
 ---
 
 # Interrogate
 
-Start one reviewer for each configured model. Each gets the same prompt and rubric. The adversarial signal comes from the different models, not from assigned personas. With one model family, the review still runs; say in the verdict that one family made it.
+Start several independent reviewers. Each gets the same prompt and rubric and no result of the others. The signal comes from independent reads, not from assigned personas. Different models make the reads more independent: use them where the client has them. With one model the review also works.
 
 The result is one synthesized verdict. Do not apply changes. Do not push. Do not open a pull request.
 
@@ -28,17 +28,11 @@ Collect two more inputs, each its own axis:
 
 ## Step 3. Start the reviewers
 
-Start all reviewers in one message, one for each row of this table. Add or remove rows to fit the models that the client has.
+Start all reviewers in one message. The default is three: A and B on the tier `judgment`, C on the tier `implementation`.
 
-| Subagent | Default model |
-|----------|---------------|
-| Reviewer A | `judgment` |
-| Reviewer B | `judgment` (a second family) |
-| Reviewer C | `implementation` |
-
-- Claude Code: `Agent` with `subagent_type: general-purpose`, `run_in_background: true`. Codex: its own subagents, or `codex exec` in the background. A different client: its own subagent tool. With no subagent tool, do the work in sequence and say so.
-- Choose the model of each role by its tier (the skill `raspy`, part "Subagents"). Give each reviewer a different model family where the client has one.
-- If the client refuses a model, omit the model for that reviewer. Name the refused model in the report. Do not stop the review for it.
+- A subagent is a helper agent that the client starts, in the background where it can (for example the `Agent` tool in Claude Code, `codex exec` in Codex). With no such tool, do each part yourself in sequence and say so.
+- The model tiers are in the skill `raspy`, part "Subagents". A client with one model uses it for each tier.
+- If the client refuses a model, omit the model and say so. Do not stop the review for it.
 - Each reviewer only reads. Tell it to change no file.
 
 Fill the template in [references/reviewer-prompt.md](references/reviewer-prompt.md) with:
@@ -54,10 +48,10 @@ Send the same filled template to each reviewer.
 ## Step 4. Synthesize
 
 1. Parse the findings of each reviewer.
-2. Mark consensus: a finding from 2 or more models independently is the strongest signal.
-3. Mark findings from one model only. Read them, with less weight.
-4. Merge duplicates and record which models raised each.
-5. Record disagreements: one model flags a thing and a different model says the opposite.
+2. Mark consensus: a finding from 2 or more reviewers independently is the strongest signal.
+3. Mark findings from one reviewer only. Read them, with less weight.
+4. Merge duplicates and record which reviewers raised each.
+5. Record disagreements: one reviewer flags a thing and a different reviewer says the opposite.
 
 ## Step 5. Lead judgment
 
@@ -70,7 +64,7 @@ Put each finding in one category:
 - **Noted**. Valid but not actionable: depends on context, premature optimization, or low impact at this stage.
 - **Dismissed**. Wrong, a nitpick, or made without context. Give a short reason.
 
-For each finding give: the models that raised it, the category, one line of rationale.
+For each finding give: the reviewers that raised it, the category, one line of rationale.
 
 ## Output format
 
@@ -78,13 +72,13 @@ For each finding give: the models that raised it, the category, one line of rati
 > [The intent paragraph from Step 2]
 
 ### Reviewers
-- Reviewer [label]: [model name], [N findings] (one bullet for each reviewer)
+- Reviewer [label]: [model, if known], [N findings] (one bullet for each reviewer)
 
 ### Act On
-[For each finding: description, which models raised it, why it matters.]
+[For each finding: description, which reviewers raised it, why it matters.]
 
 ### Consider
-[For each finding: description, which models raised it, the tradeoff.]
+[For each finding: description, which reviewers raised it, the tradeoff.]
 
 ### Noted
 [Valid but low priority. Short list.]
@@ -96,4 +90,4 @@ For each finding give: the models that raised it, the category, one line of rati
 [One line for each axis: pass, or its worst finding. Never let a pass on one axis hide a failure on the other.]
 
 ### Agreement Map
-[Where the models agreed, where they diverged, and what that pattern shows.]
+[Where the reviewers agreed, where they diverged, and what that pattern shows.]

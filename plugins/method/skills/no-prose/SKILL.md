@@ -37,7 +37,7 @@ Follow the playbook `eval` of the skill `raspy` for the rules of a blind trial a
    - B: only the instructions of the domain.
    - C: minimal root instructions, no skills and no other documents.
 4. Read the record of each run for the files that the agent opened and for leaks. A file in the context is not a file that the agent opened. Flag each read of git history, of a branch of a different condition, or of a different run.
-5. Grade only blind diffs and built results. Remove branch names, commit ids and agent notes first. Use the probe tests and a judge on a different model family where the client has one. For a comparison of two, change the sequence between runs.
+5. Grade only blind diffs and built results. Remove branch names, commit ids and agent notes first. Use the probe tests and a judge that did not do the runs, on a different model where the client has one. For a comparison of two, change the sequence between runs.
 
 ## 4. Report, remove by the rule, and encode failures
 

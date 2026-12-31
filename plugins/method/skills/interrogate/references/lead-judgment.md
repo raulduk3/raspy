@@ -23,11 +23,11 @@ You have the full conversation. Use it.
 
 Do not dismiss a finding because it is uncomfortable. A finding needs attention when:
 
-- more than one model flags it independently;
+- more than one reviewer flags it independently;
 - it shows a concrete execution path, not a hypothesis;
 - it shows a gap in your model of the code.
 
-Examine security findings and correctness bugs with more care, also when only one model raised them.
+Examine security findings and correctness bugs with more care, also when only one reviewer raised them.
 
 ## Verdict calibration
 

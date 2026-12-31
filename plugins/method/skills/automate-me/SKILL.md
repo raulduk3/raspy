@@ -11,7 +11,7 @@ The output is one `<handle>-mode` skill that tells agents how the owner works. F
 
 Search at each depth for `<handle>-mode/SKILL.md` in `.claude/skills/`, `.agents/skills/`, `~/.claude/skills/` and `~/.agents/skills/`.
 
-If one exists and the owner did not say "update", ask the owner (Claude Code: `AskUserQuestion`; elsewhere numbered options):
+If one exists and the owner did not say "update", ask the owner, with the question tool of the client or with numbered options:
 
 1. Update the existing skill (the default).
 2. Start again. Ask for the reason first.
@@ -75,7 +75,7 @@ Write the skill with the playbook `authoring-a-skill`.
 - Path: keep the category folder of an existing mode skill. For a new skill, use `.claude/skills/<handle>-mode/SKILL.md`, or `.claude/skills/<handle>/<handle>-mode/` if the repository has a folder for that handle. Use `~/.claude/skills/<handle>-mode/` if the owner prefers a personal skill.
 - Handle: the first name of the owner, or an identifier that the owner selects.
 - `description`: one double-quoted YAML line. It triggers on the handle, `/<handle>-mode` and "work in their style", not on general words such as "write code".
-- `disable-model-invocation: true` by default. Omit it only if the owner wants the mode in each turn.
+- Where the client has a field that stops an automatic start (for example `disable-model-invocation: true`), set it by default. Omit it only if the owner wants the mode in each turn.
 
 ## 5. Revise the prose
 

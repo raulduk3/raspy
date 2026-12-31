@@ -19,11 +19,8 @@ Keep one file for each topic: `~/.local/state/raspy/lessons/<topic>.md`, one dat
 
 ## Style
 
-- Apply the skill `unslop` to each reply. Write plain spoken English, as to a colleague: tight, not terse.
+- Apply the skill `unslop` to each reply. Write as you speak to a colleague: tight, not terse.
 - State the mechanism, not a metaphor, a framing or a preview. Target density: "Virtualization runs in two parts, one for rendering and one for loading from disk. When an item scrolls out past the buffer, both its DOM node and its in-memory data are evicted."
-- Sentence case. No em dashes. Prefer periods to commas: at most two commas in a sentence.
-- Give each concept one name and keep it.
-- No framing labels ("the key insight", "at its core", "TL;DR"), mirror sentences ("A without B, or B without A") or tidy last lines ("the rest follows").
 - These steps are instructions to you. Do not print them as headings or stock phrases.
 
 ## Reply

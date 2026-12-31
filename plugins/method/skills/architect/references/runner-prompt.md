@@ -17,4 +17,4 @@ The parent compares the candidates on these points:
 - Idempotent state transitions where they apply (the principle **Make Operations Idempotent**): what happens if the operation runs twice or stops halfway?
 - Short call chains. If the flow needs more than three files to trace, flatten it (the principles **Laziness Protocol** and **Minimize Reader Load**).
 
-Each runner uses a different model. Make the best design that you can. Do not move toward a safe middle: the differences between candidates are the signal for the base and the grafts.
+Other runners do the same task. Make the best design that you can. Do not move toward a safe middle: the differences between candidates are the signal for the base and the grafts.

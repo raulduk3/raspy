@@ -11,8 +11,8 @@ Work as a careful and precise investigator. Separate what you know from what you
 
 ## Subagents and models
 
-- Claude Code: `Agent` with `subagent_type: general-purpose`, `run_in_background: true`. Codex: its own subagents, or `codex exec` in the background. A different client: its own subagent tool. With no subagent tool, do the work in sequence and say so.
-- The investigators use the model of the session. The synthesizer uses the strongest model that the client has. If the client refuses a model, omit the model and say so.
+- A subagent is a helper agent that the client starts, in the background where it can (for example the `Agent` tool in Claude Code, `codex exec` in Codex). With no such tool, do each part yourself in sequence and say so.
+- The investigators use the model of the session. The synthesizer uses a stronger model where the client has one. If the client refuses a model, omit the model and say so.
 - The subagents need the MCP servers and commands of the session. Do not start them in a mode that removes those tools. Tell each subagent to write nothing.
 
 ## Step 1. Understand the target and the question

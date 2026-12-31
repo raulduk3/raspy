@@ -22,21 +22,19 @@ Take the candidate whose first owner message contains the first prompt of this c
 
 ## 2. Start three reviewers in parallel
 
-Start three subagents in one message (Claude Code: `Agent`, `subagent_type: general-purpose`, `run_in_background: true`; Codex: its own subagents or `codex exec` in the background; a different client: its own subagent tool, and with none, apply the three lenses yourself in sequence and say so). Do not start them read-only: they need the MCP servers of the session for context.
+Start three subagents in one message (for example the `Agent` tool in Claude Code, `codex exec` in Codex). With no such tool, apply the three lenses yourself in sequence and say so. Do not start them read-only: they need the MCP servers of the session for context.
 
-| Lens | Tier | Prompt file |
-|---|---|---|
-| Judgment | `judgment` | [judgment-reviewer.md](references/judgment-reviewer.md) |
-| Tooling | `judgment` (a second family, where the client has one) | [tooling-reviewer.md](references/tooling-reviewer.md) |
-| Divergent | `judgment` | [divergent-reviewer.md](references/divergent-reviewer.md) |
+- Judgment: [judgment-reviewer.md](references/judgment-reviewer.md)
+- Tooling: [tooling-reviewer.md](references/tooling-reviewer.md)
+- Divergent: [divergent-reviewer.md](references/divergent-reviewer.md)
 
-Choose the model of each role by its tier (the skill `raspy`, part "Subagents"). If the client refuses a model, omit the model and say so.
+Use the tier `judgment` for each (the skill `raspy`, part "Subagents"), with a different model for one of them where the client has one. If the client refuses a model, omit the model and say so.
 
 Send each prompt file word for word, with the record path or the digest in its slot.
 
 ## 3. Synthesize
 
-Start one subagent with the model of the Judgment row, also with MCP access. Send [synthesizer.md](references/synthesizer.md) word for word, with the full output of each reviewer in its slot. It returns an Accepted, Rejected and Backlog list.
+Start one subagent on the tier `judgment`, also with MCP access. Send [synthesizer.md](references/synthesizer.md) word for word, with the full output of each reviewer in its slot. It returns an Accepted, Rejected and Backlog list.
 
 ## 4. Structure check
 

@@ -5,7 +5,7 @@ description: "Sketch types, signatures and module structure before code, then fi
 
 # Architect
 
-Design before you implement. Sketch types, signatures and module boundaries with `not implemented` bodies and pseudocode. Synthesize the sketches of several models, then write the code against the result. If the code proves the sketch wrong, discard it and design again.
+Design before you implement. Sketch types, signatures and module boundaries with `not implemented` bodies and pseudocode. Synthesize the sketches of several runners, then write the code against the result. If the code proves the sketch wrong, discard it and design again.
 
 Make a task list with one entry for each phase: Ground, Sketch, Agree, Implement, Scrap.
 

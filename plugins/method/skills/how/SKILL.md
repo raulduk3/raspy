@@ -9,8 +9,8 @@ Answer "how does X work?" from the code. Write for a senior engineer who is new 
 
 ## Subagents and models
 
-- Claude Code: `Agent` with `subagent_type: general-purpose`, `run_in_background: true`. Codex: its own subagents, or `codex exec` in the background. A different client: its own subagent tool. With no subagent tool, do the work in sequence and say so.
-- Choose the model of each role by its tier (the skill `raspy`, part "Subagents").
+- A subagent is a helper agent that the client starts, in the background where it can (for example the `Agent` tool in Claude Code, `codex exec` in Codex). With no such tool, do each part yourself in sequence and say so.
+- The model tiers are in the skill `raspy`, part "Subagents". A client with one model uses it for each tier.
 - If the client refuses a model, omit the model and say so.
 - Each subagent only reads. Tell it to change no file.
 

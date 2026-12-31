@@ -111,6 +111,26 @@ class MethodSkills(unittest.TestCase):
                         self.assertRegex(line, r'[Ww]here the plugin `(?:calc|implement)` is installed')
                         self.assertRegex(line, r'[Ee]lse|[Ww]ith no')
 
+    def test_no_skill_requires_a_client_a_provider_or_a_model(self):
+        # raspy gives a development flow. The user selects the client, the provider and the model.
+        for path in OWN:
+            rel = str(path.relative_to(ROOT))
+            for line in path.read_text().splitlines():
+                with self.subTest(path=rel, line=line[:60]):
+                    if re.search(r'`Agent`|`codex exec`|AskUserQuestion|subagent_type', line):
+                        self.assertIn('for example', line)
+                    if re.search(r'model famil|second family|different famil', line):
+                        self.assertRegex(line, r'where the client has')
+                    if 'refuses a model' in line:
+                        self.assertIn('If the client refuses a model, omit the model and say so.', line)
+                    self.assertNotRegex(line, r'\b(?:Opus|Sonnet|Haiku|Fable|GPT|Gemini|Anthropic|OpenAI)\b')
+
+    def test_the_texts_name_no_product_for_an_outside_source(self):
+        # A source is a category (tracker, documents, chat). The session shows which product it has.
+        for path in OWN:
+            with self.subTest(path=str(path.relative_to(ROOT))):
+                self.assertNotRegex(path.read_text(), r'\b(?:Linear|Notion|Slack|Datadog|Sentry|Databricks|Jira|Grafana)\b')
+
     def test_the_folder_rule_of_the_session_records_is_the_same(self):
         # Claude Code writes each `/` and each `.` of the workspace path as `-`.
         for path in OWN:

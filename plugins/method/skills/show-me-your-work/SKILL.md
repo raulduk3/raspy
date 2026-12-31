@@ -41,19 +41,11 @@ Log decisions and checkpoints, not each action:
 - a gate that you corrected;
 - in a loop run, one row for each iteration.
 
-## Runs and `start` rows
-
-A run is one agent conversation, with its later turns and each summary of it. A pickup, a replacement agent or a new conversation starts a new run.
-
-- When a run adds to a log that has rows, its first row has the phase `start`.
-- Its first row after a `start` row of a different run also has the phase `start`. Thus, when you return to a log in a later turn, read its last rows first.
-- A `start` row names the `ts` range of the rows before it that this run did not write. Its evidence names this run, for example its agent id.
-- Use the phase `start` for nothing else.
-
 ## Location and rules
 
 - Default: `decisions.tsv` in the work folder, or `.audit/<task-slug>.tsv` when many efforts run at the same time. Keep it out of git.
 - Commit the log only when a reviewer needs it to trust a large result.
+- When a new conversation continues a log, its first row has the phase `start` and names the last row that it did not write.
 - Only append. A wrong decision gets a new row that supersedes it. Never edit or delete a row.
 - Prefer evidence from committed scripts to evidence made by hand (the principle **Encode Lessons in Structure**).
 
@@ -62,18 +54,14 @@ A run is one agent conversation, with its later turns and each summary of it. A 
 Do this at the end of the run, before you return the work.
 
 1. Read the session record of this run, only in the active workspace. Claude Code: `~/.claude/projects/<workspace path with / and . as ->/*.jsonl`. Codex: `~/.codex/sessions/<yyyy>/<mm>/<dd>/*.jsonl`, filtered by `cwd`. With no record that you can read, audit against the conversation and say so.
-2. Find the stretches of this run. A stretch starts at a `start` row of this run, or at the first row if this run made the log. It ends at the next `start` row of a different run.
-3. Check that each row of the stretches is a real decision or action.
-4. Check that the evidence of each row resolves and shows what the row says.
-5. Add a row for each fork, pivot or abandoned approach that changed the work and has no row.
+2. Check that each row of this run is a real decision or action, and that its evidence resolves and shows what the row says.
+3. Add a row for each fork, pivot or abandoned approach that changed the work and has no row.
 
 Correct the log, not the story. Never edit or remove a row, also not an invented row. For a row that is not real, or has a wrong claim or wrong evidence, add a row that supersedes it. That row tells what occurred and has a pointer that resolves.
 
-Do not audit rows outside the stretches of this run. If the work of this run shows that such a row is wrong, supersede it.
+## Independent review
 
-## Review by a different model family
-
-Before you return the work, start a subagent on a model family different from the family that did the work. Your own review is not sufficient. Where the client has one family, use a different model of that family, or a new subagent with no model named, and say so after the model name.
+Before you return the work, start a new subagent that did not do the work, on a different model where the client has one. With no subagent tool, review the log yourself and say so.
 
 The subagent reads the log and the session record. It does not do the work again. It flags:
 
@@ -82,7 +70,7 @@ The subagent reads the log and the session record. It does not do the work again
 - decisions that look risky now: too early, outside the scope, or a repair of a symptom;
 - gaps that the owner will not see in a fast read.
 
-End each reply for a run that has a log with a section "Attention". Its first line is `reviewed by <model>`; the model name is mandatory. Then list each flag with a pointer to rows or moments. "No flags" is a valid value.
+End each reply for a run that has a log with a section "Attention". Say who reviewed the log (a subagent, or you). Then list each flag with a pointer to rows or moments. "No flags" is a valid value.
 
 ## Read the log
 

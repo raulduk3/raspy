@@ -4,7 +4,7 @@
 
 The skills are adapted from pstack by Lauren Tan and from the skills of Matt Pocock (both MIT). See [NOTICE](NOTICE).
 
-The plugin works alone. A skill that can use a part of a different plugin (`raspy-calc` of `calc`, the skill `implement`) says what to do without it. The skills that start subagents give the call for Claude Code and Codex; with a different client, the agent uses the subagent tool of that client or does the work in sequence.
+The plugin works alone. A skill that can use a part of a different plugin (`raspy-calc` of `calc`, the skill `implement`) says what to do without it. No skill requires one client, one provider or one model. A skill that starts subagents gives the call of a client only as an example, and says what to do with no subagent tool or with one model.
 
 ## The skills
 
@@ -24,7 +24,7 @@ Each line is the first sentence of the description of the skill.
 | `figure-it-out` | Design a playbook that a reviewer can audit when no playbook of /raspy fits, then run it as a loop of experiments with a decision log. |
 | `formal-verification-skill` | Make, or bring back in line with the code, a skill of the project that formally verifies the code where a bug costs the most and tests reach the least: a race, an invariant, a state machine, a parser. |
 | `how` | Explain how a subsystem works: architecture, runtime flow, where things live, and which layer or package owns a piece of code. |
-| `interrogate` | Start reviewers on different models that challenge a diff or a branch, then give one verdict. |
+| `interrogate` | Start independent reviewers that challenge a diff or a branch, then give one verdict. |
 | `ketchup` | Tell the owner what changed in this conversation since their last message, in plain words and small pictures, and list each item that waits for them with what they need to decide it. |
 | `no-comments` | Start a subagent that deletes comments and flags workaround code, then fix the accepted findings and offer to encode each constraint comment. |
 | `no-prose` | Examine the text that agents read, replace each rule that a check can enforce with code, types, lints or tests, and remove the remaining text that a blind trial does not justify. |
