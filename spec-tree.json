@@ -5,7 +5,8 @@
     {
       "name": "spec",
       "path": "plugins/spec",
-      "layout": "single"
+      "layout": "single",
+      "test": "python3 templates/unittest_junit.py tests {out}"
     }
   ]
 }
