@@ -83,15 +83,13 @@ class NewRepo(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertFalse((self.tmp / 'game').exists())
 
-    def test_the_repository_names_the_marketplace_and_three_plugins_of_raspy(self):
-        """The project settings turn the plugins on; a person installs them one time on a new machine."""
+    def test_the_repository_depends_on_no_account_and_no_client(self):
+        """No file of a new repository names the account that publishes raspy, and no settings file turns on plugins."""
         self.assertEqual(self.new_repo().returncode, 0)
-        settings = json.loads((self.tmp / 'game/.claude/settings.json').read_text())
-        self.assertEqual(settings['extraKnownMarketplaces'],
-                         {'raspy': {'source': {'source': 'github', 'repo': 'raulduk3/raspy'}}})
-        self.assertEqual(settings['enabledPlugins'], {'rules@raspy': True, 'implement@raspy': True, 'method@raspy': True})
-        tracked = subprocess.run(['git', 'ls-files', '.claude'], cwd=self.tmp / 'game', capture_output=True, text=True)
-        self.assertEqual(tracked.stdout.split(), ['.claude/settings.json'])
+        game = self.tmp / 'game'
+        self.assertFalse((game / '.claude').exists())
+        found = subprocess.run(['git', 'grep', '-l', '-i', 'raulduk3'], cwd=game, capture_output=True, text=True)
+        self.assertEqual(found.stdout, '')
 
     def test_skeleton_is_language_neutral_and_versioned(self):
         result = self.new_repo()
@@ -151,12 +149,6 @@ class NewRepo(unittest.TestCase):
                 self.assertIn('Ana merges', (target / 'AGENTS.md').read_text())
                 self.assertNotIn('@OWNER_NAME@', (target / 'AGENTS.md').read_text())
 
-    def test_the_marketplace_is_a_setting(self):
-        self.env['RASPY_MARKETPLACE'] = 'other/tools'
-        self.assertEqual(self.new_repo().returncode, 0)
-        settings = json.loads((self.tmp / 'game/.claude/settings.json').read_text())
-        self.assertEqual(settings['extraKnownMarketplaces']['raspy']['source']['repo'], 'other/tools')
-
     def test_the_template_names_no_platform_and_installs_no_unused_package(self):
         self.new_repo()
         game = self.tmp / 'game'
@@ -165,37 +157,67 @@ class NewRepo(unittest.TestCase):
                 self.assertNotRegex(path.read_text(), r'(?i)platform|engineering owner|jsonschema')
 
     def github(self, *args):
-        """Run new-repo --github with a stand-in for gh that records each call and makes a bare remote."""
-        log = self.tmp / 'gh.log'
-        fake = self.tmp / 'fake'
-        fake.mkdir(exist_ok=True)
+        """Run new-repo --github with a stand-in for gh. It makes a bare remote and keeps the JSON of each branch rule.
+        Return the rules by the branch that they protect."""
+        fake, sent = self.tmp / 'fake', self.tmp / 'sent'
+        fake.mkdir()
+        sent.mkdir()
         (fake / 'gh').write_text(
             '#!/bin/sh\n'
-            'echo "$*" >> "$GH_LOG"\n'
             'if [ "$1 $2" = "repo create" ]; then\n'
             '  git init -q --bare "$GH_REMOTE" && git remote add origin "$GH_REMOTE"\n'
-            'fi\n')
+            'fi\n'
+            'case "$*" in *"/rulesets --input "*) for last; do :; done; cp "$last" "$GH_SENT/";; esac\n')
         (fake / 'gh').chmod(0o755)
-        env = dict(self.env, PATH=f'{fake}:/usr/bin:/bin', GH_LOG=str(log), GH_REMOTE=str(self.tmp / 'remote.git'))
+        env = dict(self.env, PATH=f'{fake}:/usr/bin:/bin', GH_SENT=str(sent), GH_REMOTE=str(self.tmp / 'remote.git'))
         result = subprocess.run([str(self.tmp / 'bin/new-repo'), str(self.tmp / 'game'), '--github', 'someone/game', *args],
                                 capture_output=True, text=True, env=env)
         self.assertEqual(result.returncode, 0, result.stderr)
-        return [line.rsplit('/', 1)[-1] for line in log.read_text().splitlines() if '/rulesets --input' in line]
+        rules = {}
+        for path in sent.iterdir():
+            body = json.loads(path.read_text())
+            self.assertEqual((body['target'], body['enforcement']), ('branch', 'active'))
+            (branch,) = body['conditions']['ref_name']['include']
+            rules[branch.removeprefix('refs/heads/')] = {rule['type']: rule.get('parameters') for rule in body['rules']}
+        return rules
 
-    def test_tier_1_on_github_gets_rules_that_permit_a_push_of_the_base(self):
-        self.assertEqual(self.github('--tier', '1'), ['main-tier1.json'])
-        rules = json.loads((ROOT / 'github/rulesets/main-tier1.json').read_text())
-        self.assertEqual(sorted(rule['type'] for rule in rules['rules']), ['deletion', 'non_fast_forward'])
+    def test_tier_1_on_github_permits_a_push_of_the_base(self):
+        rules = self.github('--tier', '1')
+        self.assertEqual(list(rules), ['main'])
+        self.assertEqual(sorted(rules['main']), ['deletion', 'non_fast_forward'])
 
-    def test_tier_2_on_github_gets_rules_that_one_person_can_satisfy(self):
-        self.assertEqual(self.github('--personal'), ['main-tier2.json'])
-        rules = json.loads((ROOT / 'github/rulesets/main-tier2.json').read_text())
-        pull = next(rule for rule in rules['rules'] if rule['type'] == 'pull_request')['parameters']
-        self.assertEqual(pull['required_approving_review_count'], 0)
-        self.assertFalse(pull['require_code_owner_review'])
+    def test_tier_2_on_github_lets_one_person_merge_their_own_pull_request(self):
+        rules = self.github('--personal')
+        self.assertEqual(list(rules), ['main'])
+        pull = rules['main']['pull_request']
+        self.assertEqual((pull['required_approving_review_count'], pull['require_code_owner_review'],
+                          pull['require_last_push_approval']), (0, False, False))
+        self.assertIn('required_status_checks', rules['main'])
 
-    def test_tier_3_on_github_keeps_the_review_rules_on_both_branches(self):
-        self.assertEqual(self.github(), ['develop.json', 'main.json'])
+    def test_tier_3_on_github_needs_the_approval_of_a_code_owner_on_both_branches(self):
+        rules = self.github()
+        self.assertEqual(sorted(rules), ['develop', 'main'])
+        for branch in rules:
+            pull = rules[branch]['pull_request']
+            self.assertEqual((pull['required_approving_review_count'], pull['require_code_owner_review']), (1, True))
+
+    def test_the_registry_line_of_a_github_repository_has_only_the_kept_fields(self):
+        self.github('--personal', '--register')
+        game = (self.tmp / 'game').resolve()
+        self.assertEqual((self.config / 'repos.conf').read_text(), f'someone/game {game} owner main tier=2 tracker=github\n')
+
+    def test_the_repository_states_its_tracker_so_that_no_registry_is_necessary(self):
+        self.new_repo('--personal')
+        self.assertIn('\nIssue tracker: files (', (self.tmp / 'game/AGENTS.md').read_text())
+
+    def test_the_tracker_of_a_github_repository_is_github(self):
+        self.github('--personal')
+        self.assertIn('\nIssue tracker: github (', (self.tmp / 'game/AGENTS.md').read_text())
+
+    def test_a_machine_with_no_registry_gets_no_word_about_one(self):
+        result = self.new_repo('--personal')
+        self.assertNotIn('repos.conf', result.stdout + result.stderr)
+        self.assertFalse(self.config.exists())
 
     def test_an_already_listed_repository_is_not_told_to_add_itself(self):
         self.config.mkdir()

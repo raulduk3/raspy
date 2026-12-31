@@ -5,7 +5,8 @@
 #            [--github <owner>/<name>] [--private|--public]
 #
 # Copies templates/ into the directory, writes a .gitignore and a README stub, commits on main,
-# tags v0.1.0 so that the version derives, and writes the source control tier into AGENTS.md.
+# tags v0.1.0 so that the version derives, and writes the source control tier and the issue
+# tracker (files when local, github with --github) into AGENTS.md.
 #
 #   --tier N      1 solo trunk, 2 personal shared, 3 protected company, 4 fork.
 #                 The default is 2 with --personal, else 3.
@@ -14,17 +15,16 @@
 #   --github      Create the repository with gh, push its branches and apply the
 #                 branch rules of the tier (github/rulesets/). Without --github
 #                 nothing leaves the machine: the repository is local.
-#   --register    Add the line of the repository to repos.conf, with tier=N and
-#                 a tracker (files when local, github with --github).
+#   --register    For a machine that has a registry of its repositories: add the
+#                 line of this repository to repos.conf.
 #
 # Tiers 1, 2 and 4 have main and release tags only. Tier 3 also gets a develop
 # branch, and the checkout stays on develop.
 #
 # Settings: RASPY_OWNER_NAME is the name of the owner in the text of the new
 # repository (default "The owner"). RASPY_TIME_ZONE is the zone of the Dependabot
-# schedule (default Etc/UTC). RASPY_MARKETPLACE is the GitHub repository of the
-# plugins in .claude/settings.json (default raulduk3/raspy). RASPY_REPOS is the
-# path of repos.conf (default ~/.config/raspy/repos.conf). Exit 0 on success.
+# schedule (default Etc/UTC). RASPY_REPOS is the path of repos.conf (default
+# ~/.config/raspy/repos.conf). Exit 0 on success.
 set -euo pipefail
 
 # Resolve a link to this file, so that the templates are those of this plugin and not a folder beside the link.
@@ -33,7 +33,6 @@ TEMPLATES="$PLUGIN/templates"
 RULESETS="$PLUGIN/github/rulesets"
 OWNER_NAME="${RASPY_OWNER_NAME:-The owner}"
 owner_name_sed="$(printf '%s' "$OWNER_NAME" | sed 's/[&|\\]/\\&/g')"
-MARKETPLACE="${RASPY_MARKETPLACE:-raulduk3/raspy}"
 
 # The usage text is the comment block at the top of this file.
 usage() { awk 'NR > 1 && !/^#/ {exit} NR > 1 {sub(/^# ?/, ""); print}' "${BASH_SOURCE[0]}"; exit 2; }
@@ -63,8 +62,6 @@ if [ -z "$tier" ]; then
   if [ "$personal" = 1 ]; then tier=2; else tier=3; fi
 fi
 case "$tier" in 1|2|3|4) ;; *) echo "new-repo: --tier must be 1, 2, 3 or 4" >&2; exit 2 ;; esac
-case "$MARKETPLACE" in */*) ;; *) echo "new-repo: RASPY_MARKETPLACE must be <owner>/<name>" >&2; exit 2 ;; esac
-case "$MARKETPLACE" in *[!A-Za-z0-9._/-]*) echo "new-repo: RASPY_MARKETPLACE must be <owner>/<name>" >&2; exit 2 ;; esac
 if [ "$tier" = 3 ]; then base=develop; else base=main; fi
 if [ -z "$owner" ]; then
   owner="${github%%/*}"
@@ -84,7 +81,8 @@ mkdir -p "$directory/src" "$directory/tests/checks"
 
 sedi() { sed -i "" "$@" 2>/dev/null || sed -i "$@"; }
 sedi "s/@TIER@/$tier/" "$directory/AGENTS.md"
-sedi "s|\"repo\": \"[^\"]*\"|\"repo\": \"$MARKETPLACE\"|" "$directory/.claude/settings.json"
+tracker=files; [ -z "$github" ] || tracker=github
+sedi "s/@TRACKER@/$tracker/" "$directory/AGENTS.md"
 # The zone of the Dependabot schedule (RASPY_TIME_ZONE); the default is UTC.
 sedi "s|@TIME_ZONE@|${RASPY_TIME_ZONE:-Etc/UTC}|" "$directory/.github/dependabot.yml"
 if [ "$tier" != 3 ]; then
@@ -178,7 +176,6 @@ fi
 
 root="$(pwd -P)"
 mode=local; [ -z "$github" ] || mode=owner
-tracker=files; [ -z "$github" ] || tracker=github
 line="$(printf '%s %s %s %s tier=%s tracker=%s' "${github:-$owner/$name}" "$root" "$mode" "$base" "$tier" "$tracker")"
 repos_conf="${RASPY_REPOS:-$HOME/.config/raspy/repos.conf}"
 if [ "$register" = 1 ]; then
@@ -190,8 +187,8 @@ if [ "$register" = 1 ]; then
   fi
 elif awk -v p="$root" '$2==p {found=1} END {exit !found}' "$repos_conf" 2>/dev/null; then
   echo "new-repo: already listed in $repos_conf"
-else
-  echo "new-repo: AGENTS.md holds the tier. To name also the base and the tracker, add this line to $repos_conf:"
+elif [ -f "$repos_conf" ]; then
+  echo "new-repo: this machine has a registry; to list the repository there, add this line to $repos_conf:"
   printf '  %s\n' "$line"
   echo "new-repo: new-repo --register writes this line next time"
 fi

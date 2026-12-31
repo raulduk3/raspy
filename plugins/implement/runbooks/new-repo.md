@@ -13,9 +13,10 @@ new-repo <directory> [--owner <login>] [--personal] [--tier N] [--register] [--g
 - Writes a `.gitignore`, a `README.md` stub and a tiny hygiene test. Project-specific build/test commands belong in executable `scripts/check-local`, not in the skeleton.
 - Creates the repository on `main` and tags `v0.1.0` on the first commit so the version derives. At tier 3 it also creates `develop`; tiers 1, 2 and 4 use `main` and release tags only.
 - With `--github`, creates the GitHub repository with `gh`, pushes its branches and applies the branch rules of the tier (`github/rulesets/`). Tier 1 (`main-tier1.json`) permits a push of `main`. Tiers 2 and 4 (`main-tier2.json`) need a pull request and the checks, and no approval, because one person cannot approve their own pull request. Tier 3 (`main.json`, `develop.json`) needs the approval of a code owner, so it needs a second person.
-- The variables `RASPY_OWNER_NAME`, `RASPY_TIME_ZONE` and `RASPY_MARKETPLACE` set the name of the owner in the text, the zone of Dependabot and the GitHub repository of the plugins. `new-repo --help` gives their defaults.
+- The variables `RASPY_OWNER_NAME` and `RASPY_TIME_ZONE` set the name of the owner in the text and the zone of Dependabot. `new-repo --help` gives their defaults.
 
-- `--register` adds the repository to `~/.config/raspy/repos.conf` (`local`, or `owner` with `--github`); `--tier N` writes its source control tier on that line (default 2 with `--personal`, else 3).
+- `--tier N` sets the source control tier (default 2 with `--personal`, else 3). `AGENTS.md` of the new repository states the tier and the issue tracker, and no other file is necessary.
+- `--register` is for a machine that has a registry of its repositories: it adds the line of the repository to `~/.config/raspy/repos.conf`.
 
 Next, the skill `intake` turns the goal into issues, and the skill `implement` builds them.
 

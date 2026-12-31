@@ -6,6 +6,8 @@ These instructions apply to every contributor, human or automated. `CONTRIBUTING
 
 Source control tier: @TIER@ (a line of this repository in `~/.config/raspy/repos.conf` has precedence, where one exists). Read the tier before you change a file.
 
+Issue tracker: @TRACKER@ (`github`: the issues of the repository on GitHub; `files`: the files in `docs/tasks/`). It holds the goals and the issues.
+
 ## Build and test
 
 The repository skeleton is language-neutral. `scripts/check` is the required check and `scripts/version.py` derives the SemVer string from git. Add project-specific checks in `scripts/check-local` when this repository gains a concrete runtime, language or build system.
@@ -52,7 +54,6 @@ At tier 3 a commit, a pull request and an issue hold no attribution trailer and 
 - `README.md` says what the repository contains and how to use it.
 - `docs/VERSIONING.md` defines the SemVer/git graph contract.
 - `docs/` holds the contracts.
-- The tracker holds the goals and the issues: the issues of the forge, or the files in `docs/tasks/`.
 
 If code and contract disagree, say so with evidence and fix the one that is wrong. Do not improvise a local workaround.
 
