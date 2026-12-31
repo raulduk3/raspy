@@ -1,17 +1,21 @@
-"""The one account registry, the one resolver, and the one usage record.
+"""The reader of the one account registry, the one resolver, and the reader of the one usage record.
+
+This module holds no data and makes none. A machine layer supplies each file that it reads (`needs`); the
+names `ol-login-root` and `ol-status` below are the commands of one such layer, as examples.
 
 Registry: which accounts exist (stable ID, provider, kind, clients, expected
 identity, default flag, quota source). Never a credential. The template is
-config/accounts.json; the machine's copy is /var/lib/raspy/accounts/registry.json,
-where ol-login-root records the identity each account was first signed in as.
+config/accounts.json of the release of the machine layer; the machine's copy is
+/var/lib/raspy/accounts/registry.json, where the sign-in command of the machine layer (ol-login-root)
+records the identity each account was first signed in as.
 
 Credentials live only in the root store (/etc/raspy/accounts/ID.CLIENT, 0600).
 Nothing here reads them. What a non-root caller can know is the sign-in record
-ol-login-root leaves beside the registry: ID.CLIENT.json with who the client said
+that the sign-in command leaves beside the registry: ID.CLIENT.json with who the client said
 it was, whether that matched, and when.
 
-Usage: one reading per account in /var/lib/raspy/usage/ID.json, written by
-ol-status (Claude, from the status line) and ol-login-root (Codex rate limits,
+Usage: one reading per account in /var/lib/raspy/usage/ID.json, written by the status line
+command of the machine layer (ol-status: Claude) and its sign-in command (Codex rate limits,
 OpenRouter credits). Unknown is not zero.
 
 Billing is per account and client (the owner's launch model, 2026-10-05): a

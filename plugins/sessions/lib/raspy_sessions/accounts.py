@@ -1,23 +1,26 @@
-"""ai-account: the account registry's command, and the launch guards every launcher shares.
+"""ai-account: the command of the account registry, and the launch guards every launcher shares.
 
-The registry, the resolver and the usage record are registry.py. Credentials are only
-in the root store and only ol-login-root touches them (sign-in: ol-login). This module
-keeps the old verbs working over that one registry:
+These commands need a machine layer. This plugin holds the reader of the registry and the resolver. It holds
+no registry, no sign-in command, no writer of the usage record and no launcher (README.md, `registry.needs`).
+The reader, the resolver and the usage record are registry.py. Credentials are only in the root store, and only
+the sign-in command of the machine layer touches them.
 
-  ai-account list | status [--table|--json]
-  ai-account resolve --provider P --client C [--account ID] [--who NAME] [--json]
-  ai-account run --client claude|codex [--account ID] [--model M] [--cwd DIR] -- ARGS
+  ai-account list | status [--table|--json] | monitor
+  ai-account options                       each harness, then each account that serves it (for a launch menu)
+  ai-account resolve --provider P --client C [--account ID] [--who NAME] [--json] [--metered-ok]
+  ai-account run --client claude|codex --model M [--account ID] [--cwd DIR] -- ARGS
+                                           --model is necessary: this plugin has no model file
   ai-account select ID | select --clear [--provider P]
                                            the owner names an account for a provider: every
                                            launch through this user's resolver uses it or fails
-  ai-account selected | status ID          (old loop verbs; selected = the resolver's choice)
+  ai-account selected | status ID          (older verbs with a JSON result; selected = the resolver's choice)
   ai-account session                       the account of the Claude session that starts the
                                            command (its email); a launch with no named account
                                            uses it before the owner's selection
 
-`run` starts the session through the launcher (`agent USER CWD -- ARGS`), which hands the session
-its credential: no login lives in anyone's home. USER is RASPY_LAUNCH_USER, else the user
-that runs the command.
+`run` starts the session through the launcher of the machine layer (`agent USER CWD -- ARGS`), which hands
+the session its credential: no login lives in anyone's home. USER is RASPY_LAUNCH_USER, else the user
+that runs the command. With no command `agent` on PATH, `run` refuses.
 """
 import argparse
 import getpass
@@ -144,7 +147,7 @@ def runtime(account):
 
 
 # A Claude desktop session sets the default Anthropic address. A value equal to the
-# provider's own default routes nowhere else, so it is no override (bin/ai drops it too).
+# provider's own default routes nowhere else, so it is no override (a launch menu of a machine layer drops it too).
 DEFAULT_ADDRESSES = {'ANTHROPIC_BASE_URL': 'https://api.anthropic.com'}
 
 

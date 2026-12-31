@@ -1,8 +1,9 @@
 """ai-usage: what each account has left, from the one usage record.
 
-Readings live in /var/lib/raspy/usage/ACCOUNT.json (registry.paths()['usage']):
-Claude from the status line of a running session (ol-status), Codex rate limits and
-OpenRouter credits from ol-login-root. A Claude reading is a snapshot with an age; it
+Readings live in /var/lib/raspy/usage/ACCOUNT.json (registry.paths()['usage']). A machine layer
+writes them, and this plugin holds no writer: Claude from the status line of a running session
+(for example `ol-status`), Codex rate limits and OpenRouter credits from the sign-in command.
+The one writer here copies a newer reading of an OpenRig seat, where ~/.openrig exists. A Claude reading is a snapshot with an age; it
 updates only while a session runs on that account. A window whose reset has passed is
 not current. Unknown reads as unknown, never as zero. Account switches are in
 rotations.log in the accounts folder (root's).

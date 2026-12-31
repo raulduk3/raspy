@@ -1,7 +1,7 @@
 {
   "name": "sessions",
   "version": "0.1.0",
-  "description": "Session titles in one format for Claude Code, Codex and Pi, and the account resolver with its usage record.",
+  "description": "Session titles for Claude Code, Codex and Pi, with a setting that selects the fields. Also a reader and a resolver for the account registry of a machine layer; the titles do not need them.",
   "author": {
     "name": "raspy contributors"
   },
