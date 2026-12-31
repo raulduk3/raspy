@@ -1,18 +1,17 @@
-/** session_title: every Pi session gets a title in the platform format (docs/session-naming.md).
+/** session_title: every Pi session gets a title in the one title format (docs/session-naming.md).
  *
  *  On session_start and on the first input, a name that does not pass `ai-title check` is replaced.
  *  `bin/ai-title` is the only formatter and the only reader of a prompt; this file adds the Pi context
- *  (client, provider/model, who). The title has the fields that RASPY_TITLE_FIELDS selects. A name that already conforms, such as one the owner set, is never changed. The agent also
+ *  (client, provider/model, who). The title has the fields that RASPY_TITLE_FIELDS selects. A name that already conforms, such as one that a person set, is never changed. The agent also
  *  gets a `session_title` tool, so it can set `purpose(area): Description #ref` when the task is clear. */
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const CANDIDATES = [path.resolve(HERE, "../bin/ai-title"), "/opt/raspy/current/plugins/sessions/bin/ai-title",
-  path.join(os.homedir(), ".local/share/raspy-naming/bin/ai-title")];
+const INSTALLED = "";   // `ai-title install` writes the path of ai-title here in the copy that it installs
+const CANDIDATES = [INSTALLED, path.resolve(HERE, "../bin/ai-title")].filter(Boolean);
 
 export function aiTitle() {
   if (process.env.AI_TITLE_BIN) return process.env.AI_TITLE_BIN;
@@ -53,7 +52,7 @@ export function formatTitle(what, ctx, who, bin, fromPrompt = false) {
 const PLACEHOLDER = /Untitled session/;
 const terminal = (ctx, title) => { try { ctx.ui?.setTitle?.(title); } catch { /* no terminal */ } };
 
-/** `who` is the role (assistant, ops, engineer) when the launcher gave none. */
+/** `who` is the name that a launcher gives; with none, ai-title uses the user. */
 export default function sessionTitle(pi, { who } = {}) {
   const apply = (ctx, what, fromPrompt = false) => {
     const title = formatTitle(what, ctx, who, undefined, fromPrompt);
@@ -64,7 +63,7 @@ export default function sessionTitle(pi, { who } = {}) {
   pi.on("session_start", (event, ctx) => {
     const current = pi.getSessionName();
     if (conforms(current)) return terminal(ctx, current);
-    // Only a new session is named here; a resumed or forked one keeps its title (bulk rename owns history).
+    // Only a new session is named here; a resumed or forked one keeps its title .
     if (event?.reason === "startup" || event?.reason === "new") apply(ctx, current || "");
   });
   pi.on("input", (event, ctx) => {

@@ -15,7 +15,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 os.environ['RASPY_TITLE_FIELDS'] = 'full'   # these tests examine the full form, whatever the setting of the tester
-sys.path[:0] = [str(ROOT / 'lib'), str(Path(os.environ.get('RASPY_HOME') or ROOT.parents[1]) / 'plugins/rules/lib')]
+sys.path.insert(0, str(ROOT / 'lib'))
 sys.path.insert(0, str(ROOT / 'hooks'))
 from raspy_sessions import codex_control, naming  # noqa: E402
 import importlib.util  # noqa: E402
@@ -85,9 +85,17 @@ class CodexTitle(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.tmp)
-        for name in ('RASPY_SESSION_WHO', 'RASPY_SESSION_PROVIDER', 'RASPY_SESSION_MODEL', 'RASPY_SESSION_TYPE',
-                     'DEV_SESSION_WHO', 'DEV_SESSION_PROVIDER', 'DEV_SESSION_MODEL', 'DEV_SESSION_TYPE'):
+        for name in ('RASPY_SESSION_WHO', 'RASPY_SESSION_PROVIDER', 'RASPY_SESSION_MODEL', 'RASPY_SESSION_TYPE'):
             os.environ.pop(name, None)
+
+    def test_a_thread_with_no_provider_gets_no_assumed_provider(self):
+        make_home(self.tmp, [('n1', 'cli', 'user', None, '', 'local-model', None, str(ROOT), 'x', 1793977732, None),
+                             ('n2', 'cli', 'user', None, '', None, None, str(ROOT), 'x', 1793977732, None)])
+        fields = naming.parse(codex_control.title_for('n1', 'fix(ui): Align the captions', home=self.tmp))
+        self.assertEqual(fields['model'], 'local-model')
+        title = codex_control.title_for('n2', 'fix(ui): Align the captions', home=self.tmp)
+        self.assertIsNone(naming.parse(title)['model'])
+        self.assertEqual(naming.problems(title), [])
 
     def test_client_and_type_come_from_the_thread_source(self):
         self.assertEqual(codex_control.client_of('cli'), 'codex-cli')

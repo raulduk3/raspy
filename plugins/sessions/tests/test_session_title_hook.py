@@ -9,14 +9,8 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 os.environ['RASPY_TITLE_FIELDS'] = 'full'   # these tests examine the full form, whatever the setting of the tester
 HOOK = ROOT / 'hooks/session-title.py'
-sys.path[:0] = [str(ROOT / 'lib'), str(Path(os.environ.get('RASPY_HOME') or ROOT.parents[1]) / 'plugins/rules/lib')]
+sys.path.insert(0, str(ROOT / 'lib'))
 from raspy_sessions import naming  # noqa: E402
-# guardrails and the settings fragment of the hooks are parts of the plugin rules.
-RULES = Path(os.environ.get('RASPY_HOME') or ROOT.parents[1]) / 'plugins/rules'
-try:
-    from raspy_rules import guardrails  # noqa: E402
-except ImportError:
-    guardrails = None
 
 GOOD = '[server/raspy] feat(platform): Unify session naming · owner · claude-desktop · anthropic/opus-5-5 · interactive · 2026-11-06'
 
@@ -291,8 +285,8 @@ class SessionTitleHook(unittest.TestCase):
         self.assertIn('Fix the call transfer routing', out['sessionTitle'])
 
     def test_a_title_comes_out_with_no_transcript_and_no_model_on_a_command_line(self):
-        # 2026-11-17: under the stop hook the claude process is more than five processes up, so
-        # no --model is found; the hook then opened a transcript path of None and printed nothing.
+        # Under the stop hook the claude process can be more than five processes up, so no --model is
+        # found. A transcript path of None must not stop the hook.
         probe = ("import importlib.util, sys; s = importlib.util.spec_from_file_location('h', sys.argv[1]); "
                  "h = importlib.util.module_from_spec(s); s.loader.exec_module(h); "
                  "print(h.read_jsonl_head(None), h.last_assistant_model(None), h.read_jsonl_head(''))")
@@ -330,28 +324,27 @@ class SessionTitleHook(unittest.TestCase):
         fields = naming.parse(out['sessionTitle'])
         self.assertEqual((fields['who'], fields['type'], fields['model']), ('assistant', 'seat', 'openai/gpt-5'))
 
-    def test_a_role_session_of_the_owner_is_the_roles(self):
-        # Decision of 2026-11-24: `claude --agent engineer` runs as owner; the hook input names the role.
-        import tempfile
-        home = Path(tempfile.mkdtemp())   # the role names of the machine are not read
-        self.addCleanup(__import__('shutil').rmtree, home)
-
+    def test_a_session_of_a_named_agent_has_the_name_of_the_agent(self):
+        # `claude --agent NAME` starts a main session of that agent; the hook input names it in agent_type.
         def who(**extra):
-            out = run(prompt('Fix the login bug', **extra), CLAUDE_CODE_ENTRYPOINT='cli', LOGNAME='owner', USER='owner',
-                      HOME=str(home))
+            out = run(prompt('Fix the login bug', **extra), CLAUDE_CODE_ENTRYPOINT='cli', LOGNAME='owner', USER='owner')
             return naming.parse(out['sessionTitle'])['who']
         self.assertEqual(who(agent_type='engineer'), 'engineer')
-        (home / '.config/raspy').mkdir(parents=True)
-        (home / '.config/raspy/roles.json').write_text('{"engineer": "builder"}')
-        self.assertEqual(who(agent_type='builder'), 'builder')     # the machine's name of the role
-        self.assertEqual(who(agent_type='engineer'), 'owner')
-        (home / '.config/raspy/roles.json').unlink()
-        self.assertEqual(who(agent_type='ops'), 'ops')
+        self.assertEqual(who(agent_type='code-reviewer'), 'code-reviewer')      # each agent name is permitted
         self.assertEqual(who(), 'owner')
-        self.assertEqual(who(agent_type='code-reviewer'), 'owner')               # not a role of the owner
-        self.assertEqual(who(agent_type='ops', agent_id='a1'), 'owner')         # a subagent, not the role's session
+        self.assertEqual(who(agent_type='ops', agent_id='a1'), 'owner')         # a subagent, not the session of the agent
         out = run(prompt('Fix the login bug', agent_type='engineer'), RASPY_SESSION_WHO='assistant', LOGNAME='owner', USER='owner')
-        self.assertEqual(naming.parse(out['sessionTitle'])['who'], 'assistant')   # the launcher's who wins (SE-37)
+        self.assertEqual(naming.parse(out['sessionTitle'])['who'], 'assistant')   # the who of a launcher wins
+
+    def test_the_hook_assumes_no_provider_and_no_model(self):
+        def model(**extra):
+            out = run(prompt('Fix the login bug', **extra), CLAUDE_CODE_ENTRYPOINT='cli', HOME='/nonexistent')
+            return naming.parse(out['sessionTitle'])['model']
+        self.assertEqual(model(model='claude-opus-5-5'), 'anthropic/opus-5-5')      # the model name shows the provider
+        self.assertEqual(model(model='kimi-k2.6'), 'kimi-k2.6')                     # a different model: no provider
+        self.assertEqual(model(model='qwen3', ), 'qwen3')
+        out = run(prompt('Fix the login bug', model='kimi-k2.6'), RASPY_SESSION_PROVIDER='openrouter')
+        self.assertEqual(naming.parse(out['sessionTitle'])['model'], 'openrouter/kimi-k2.6')
 
     def test_bad_input_prints_nothing_and_exits_zero(self):
         for bad in ('', 'not json', '[]', '{"hook_event_name":"UserPromptSubmit","prompt":5}'):
@@ -359,12 +352,6 @@ class SessionTitleHook(unittest.TestCase):
 
 
 class Wiring(unittest.TestCase):
-    @unittest.skipUnless((RULES / 'hooks/claude-settings.hooks.json').is_file(), 'needs the plugin rules')
-    def test_one_owner_registers_the_hook(self):
-        # bin/ai-title-bundle's installer registers the hook; the settings fragment must not add a second copy.
-        self.assertNotIn('session-title.py', (RULES / 'hooks/claude-settings.hooks.json').read_text())
-        self.assertTrue(os.access(HOOK, os.X_OK))
-
     def test_the_plugin_registers_the_hook_once_for_each_event(self):
         hooks = json.loads((ROOT / 'hooks/hooks.json').read_text())['hooks']
         self.assertEqual(sorted(hooks), ['PostToolUse', 'SessionStart', 'Stop', 'UserPromptSubmit'])
@@ -375,12 +362,6 @@ class Wiring(unittest.TestCase):
                              event)
         self.assertEqual(hooks['PostToolUse'][0]['matcher'], 'mcp__ccd_session_mgmt__set_session_title')
         self.assertTrue(os.access(HOOK, os.X_OK))
-
-    @unittest.skipIf(guardrails is None, 'needs the module guardrails of the plugin rules')
-    def test_guardrails_block_carries_the_naming_rule(self):
-        block = guardrails.block('claude', Path('/opt/dev-platform/current'))
-        self.assertIn('purpose(area): Description #ref', block)
-        self.assertTrue(block.endswith(guardrails.END))
 
 
 if __name__ == '__main__':

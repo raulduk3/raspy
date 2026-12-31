@@ -19,35 +19,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-HERE = Path(__file__).resolve()
-for candidate in (HERE.parents[1] / 'lib', Path('/opt/raspy/current/plugins/sessions/lib')):
-    if (candidate / 'raspy_sessions' / 'naming.py').is_file():
-        sys.path.insert(0, str(candidate))
-        break
-# The role names come from the plugin rules (raspy_rules.roles): RASPY_HOME, or the tree of this plugin.
-for candidate in (Path(os.environ.get('RASPY_HOME') or HERE.parents[3]) / 'plugins/rules/lib',
-                  Path('/opt/raspy/current/plugins/rules/lib')):
-    if (candidate / 'raspy_rules' / 'roles.py').is_file():
-        sys.path.append(str(candidate))
-        break
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'lib'))
 
-PROMPT_MAX = 60     # naming.DESCRIPTION_MAX: the Codex hook and the Pi extension use the same limit
-# The roles of the owner's account (agents/<role>/role.md): a main session started with
-# `claude --agent ROLE` is that role's, so "who" is the role, not the Unix user. The names of the
-# engineering and the operations role on a machine come from the settings file roles.json, through
-# raspy_rules.roles as in the menu `ai`; with no file, or with no plugin rules, the generic names stay.
-
-
-def role_names():
-    try:
-        from raspy_rules import roles
-        names = roles.role_names()
-    except Exception:  # a title hook must never fail
-        names = {'engineer': 'engineer', 'ops': 'ops'}
-    return (names['engineer'], names['ops'])
-
-
-ROLES = role_names()
+PROMPT_MAX = 60     # naming.DESCRIPTION_MAX: each client uses the same limit
 ENTRYPOINTS = {'cli': 'claude-cli', 'claude-desktop': 'claude-desktop', 'claude-vscode': 'claude-vscode'}
 
 
@@ -226,24 +200,30 @@ def stop_block_wanted(naming):
     return value is not False and str(value).strip().lower() not in ('0', 'off', 'false', 'no')
 
 
-def role_of(data):
-    """The role of a main session that Claude Code started with `--agent ROLE`, else None. The hook
-    input names it in agent_type; a subagent also has agent_id and is not the role's session."""
-    role = data.get('agent_type')
-    return role if role in ROLES and not data.get('agent_id') else None
+def agent_of(data):
+    """The agent of a main session that Claude Code started with `--agent NAME`, else None. The hook
+    input names it in agent_type; a subagent also has agent_id and is not the session of that agent."""
+    name = data.get('agent_type')
+    return name if isinstance(name, str) and name and not data.get('agent_id') else None
+
+
+def provider_of(model):
+    """The provider that the model name shows, else None. The hook assumes no provider."""
+    return 'anthropic' if 'claude' in str(model or '').lower() else None
 
 
 def full_title(data, naming, what, who=None):
     """`what` with every field the hook adds: host, project, who, client, model, type and date."""
-    who = who or (None if os.environ.get('RASPY_SESSION_WHO') else role_of(data))   # the launcher's who wins
+    who = who or (None if os.environ.get('RASPY_SESSION_WHO') else agent_of(data))   # the launcher's who wins
     client, kind = client_and_kind(entrypoint_of(data), data)
     if who and '@' in who and kind is None:
         kind = 'subagent'
     if kind != 'subagent' and os.environ.get('RASPY_SESSION_TYPE'):
         kind = None                  # the launcher's type wins; format_title reads it
+    model = os.environ.get('RASPY_SESSION_MODEL') or model_of(data)
     return naming.format_title(what, client=client, cwd=data.get('cwd') or os.getcwd(), kind=kind, branch=branch_of(data),
-                               who=who, provider=None if os.environ.get('RASPY_SESSION_PROVIDER') else 'anthropic',
-                               model=None if os.environ.get('RASPY_SESSION_MODEL') else model_of(data))
+                               who=who, provider=os.environ.get('RASPY_SESSION_PROVIDER') or provider_of(model),
+                               model=model)
 
 
 def frame(data, naming, who=None):
@@ -296,7 +276,7 @@ def rename_check(data, naming):
                 ' again with session_id "self" and this title, with a fixed middle part: `' + frame(data, naming, who)
                 + '`. The standard: ' + naming.STYLE)
     elif sent.translate(naming.WHO_SIGNS) != want:      # the full-width sign in worker@parent is the same title
-        note = ('The title must keep every platform field. Call ' + RENAME_TOOL + ' again with session_id "self" '
+        note = ('The title must keep each field. Call ' + RENAME_TOOL + ' again with session_id "self" '
                 'and exactly this title: `' + want + '`. Do not mention this to the user.')
     else:
         return None
@@ -334,7 +314,7 @@ def build(data, naming):
         return None
     nudge = None
     if not part and event == 'UserPromptSubmit' and client == 'claude-desktop' and kind != 'subagent':
-        nudge = ('The platform hook titled this session from the first prompt: '
+        nudge = ('The title hook titled this session from the first prompt: '
                  f'{naming.parse(title)["what"] if naming.parse(title) else what}\n'
                  'When the task is clear, rename the session. Change ONLY the middle part: load the deferred tool '
                  + RENAME_TOOL + ' with ToolSearch and call it with session_id "self" and exactly this title, with '

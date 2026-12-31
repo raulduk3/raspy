@@ -3,8 +3,10 @@
     [host/project] purpose(area): Description #ref · who · client · provider/model · type · YYYY-MM-DD
 
 `what` is `purpose(area): Description #ref`. `who` is the person or agent that started the
-session. `client` is the program, with `:account` for a non-default account. `model` is the
-provider and model family. `type` says how the session runs.
+session. `client` is the program, with `:account` when a launcher names an account. `model` is
+information only: the provider and the model that the client reports. Each client, each provider and
+each model is permitted. When the client reports no provider, the field is the model. When it reports
+no model, the field is absent. `type` says how the session runs.
 
 That is the full form, and it is the default. A person selects fewer fields with the variable
 RASPY_TITLE_FIELDS or the file ~/.config/raspy/title.json (`title_fields`). `what` is in each form.
@@ -21,20 +23,17 @@ import sys
 
 SEP = ' · '
 WHAT_MAX = 80
-# ASCII, not U+2026: the Claude desktop app stores `…` as `...`, and a title that changes on the
-# round trip makes the hook and the app write two versions back and forth, over any rename.
+# ASCII, not U+2026: a client can store `…` as `...`, and a title that changes when the client
+# stores it never becomes stable.
 ELLIPSIS = '...'
 UNTITLED = 'chat(misc): Untitled session'
 PURPOSES = ('feat', 'fix', 'refactor', 'docs', 'test', 'chore', 'loop', 'review', 'spike', 'forensics', 'ops',
             'chat', 'plan', 'research', 'write', 'admin', 'learn', 'personal')
 TYPES = ('interactive', 'headless', 'subagent', 'seat', 'loop', 'scheduled', 'web', 'cloud')
-CLIENTS = ('claude-cli', 'claude-desktop', 'claude-sdk', 'claude-vscode', 'claude-ai', 'codex-cli',
-           'codex-exec', 'codex-vscode', 'codex-app', 'chatgpt', 'pi', 'zed', 'copilot', 'vscode',
-           'openrig', 'tmux')
 _TOKEN = r'[A-Za-z0-9][A-Za-z0-9._@#:+-]*'
-_MODEL = r'[a-z0-9][a-z0-9.-]*(?:/[A-Za-z0-9][A-Za-z0-9._:+-]*)?'
+_MODEL = r'[A-Za-z0-9][A-Za-z0-9._:+-]*(?:/[A-Za-z0-9][A-Za-z0-9._:+-]*)?'
 TITLE = re.compile(rf'^\[(?P<host>{_TOKEN})/(?P<project>{_TOKEN})\] (?P<what>.+?) · (?P<who>{_TOKEN}) · '
-                   rf'(?P<client>{_TOKEN}) · (?P<model>{_MODEL}) · (?P<type>[a-z]+) · (?P<date>\d{{4}}-\d{{2}}-\d{{2}})$')
+                   rf'(?P<client>{_TOKEN})(?: · (?P<model>{_MODEL}))? · (?P<type>[a-z]+) · (?P<date>\d{{4}}-\d{{2}}-\d{{2}})$')
 WHAT = re.compile(r'^(?P<purpose>[a-z]+)\((?P<area>[a-z0-9][a-z0-9-]*)\): (?P<description>\S.*?)(?: (?P<ref>#\d+))?$')
 # The fields that a setting can select, in the sequence of the title. `what` is always there.
 FIELDS = ('host', 'project', 'who', 'client', 'model', 'type', 'date')
@@ -73,7 +72,7 @@ def title_fields():
     return tuple(name for name in FIELDS if name in names) or FIELDS
 
 
-_PARTS = {'who': _TOKEN, 'client': _TOKEN, 'model': _MODEL, 'type': '[a-z]+', 'date': r'\d{4}-\d{2}-\d{2}'}
+_PARTS = {'who': _TOKEN, 'client': _TOKEN, 'type': '[a-z]+', 'date': r'\d{4}-\d{2}-\d{2}'}
 _PATTERNS = {FIELDS: TITLE}
 
 
@@ -82,7 +81,8 @@ def title_pattern(fields=None):
     fields = tuple(fields) if fields is not None else title_fields()
     if fields not in _PATTERNS:
         head = '/'.join(f'(?P<{name}>{_TOKEN})' for name in ('host', 'project') if name in fields)
-        tail = ''.join(f' · (?P<{name}>{_PARTS[name]})' for name in FIELDS[2:] if name in fields)
+        tail = ''.join(f'(?: · (?P<model>{_MODEL}))?' if name == 'model' else f' · (?P<{name}>{_PARTS[name]})'
+                       for name in FIELDS[2:] if name in fields)
         _PATTERNS[fields] = re.compile((rf'^\[{head}\] ' if head else '^') + r'(?P<what>.+?)' + tail + '$')
     return _PATTERNS[fields]
 
@@ -96,33 +96,31 @@ def title_form(fields=None):
             + ''.join(SEP + names.get(name, name) for name in FIELDS[2:] if name in fields))
 
 
-# First-guess purpose rules, most specific first. A renamer that can read the transcript or
-# ask a model should correct this guess; it must never be the only evidence for `chat`.
+# The first guess of the purpose from the words of a prompt, a title or a branch. The model of the
+# session knows the task and corrects the guess.
 _PURPOSE_RULES = (
     ('review', r'\b(review|pr #?\d+|pull request|audit)\b'),
     ('forensics', r'\b(diagnos\w*|root cause|forensic\w*|incident|outage|why (is|does|did)|logs?)\b'),
-    ('fix', r'\b(fix\w*|bug\w*|broken|error\w*|crash\w*|fail\w*|regression|repair|stuck|not working|hold\w*)\b'),
-    ('ops', r'\b(deploy\w*|release\w*|restart\w*|install\w*|configur\w*|server setup|dns|ssh|webhook|'
-            r'credential\w*|login|account\w*|backup\w*|upgrade\w*|provision\w*|host|readiness|go[- ]live)\b'),
+    ('fix', r'\b(fix\w*|bug\w*|broken|error\w*|crash\w*|fail\w*|regression|repair|stuck|not working)\b'),
+    ('ops', r'\b(deploy\w*|release\w*|restart\w*|install\w*|configur\w*|dns|ssh|webhook|credential\w*|'
+            r'login|backup\w*|upgrade\w*|provision\w*)\b'),
     ('test', r'\b(tests?|testing|coverage|e2e|qa)\b'),
-    ('refactor', r'\b(refactor\w*|clean ?up|consolidat\w*|centrali[sz]\w*|restructur\w*|align\w*|rename\w*|unif\w*|simplif\w*)\b'),
+    ('refactor', r'\b(refactor\w*|clean ?up|consolidat\w*|restructur\w*|rename\w*|simplif\w*)\b'),
     ('docs', r'\b(docs?|documentation|readme|runbook)\b'),
-    ('plan', r'\b(plan\w*|design\w*|architect\w*|roadmap|spec\w*|proposal|strateg\w*|scope)\b'),
+    ('plan', r'\b(plan\w*|design\w*|architect\w*|roadmap|spec\w*|proposal|scope)\b'),
     ('research', r'\b(research\w*|compar\w*|evaluat\w*|options|inventory|investigat\w*|explor\w*)\b'),
     ('write', r'\b(draft\w*|letter|announcement|blog post|reply to|write (an?|the) \w+|writing)\b'),
-    ('admin', r'\b(invoice\w*|billing|harvest|timesheet|tax\w*|payment\w*|subscription\w*)\b'),
+    ('admin', r'\b(invoice\w*|billing|tax\w*|payment\w*|subscription\w*)\b'),
     ('learn', r'^(how|what|explain|teach)\b|\b(how do i|what is)\b'),
-    ('feat', r'\b(add\w*|build\w*|implement\w*|creat\w*|support\w*|new|feature|workflow|integrat\w*|enable\w*|'
-             r'smart|launch\w*|automat\w*|presentation|format\w*|polish\w*|improv\w*|identif\w*|hydrat\w*)\b'),
+    ('feat', r'\b(add\w*|build\w*|implement\w*|creat\w*|support\w*|new|feature|enable\w*|automat\w*|'
+             r'improv\w*)\b'),
     ('chat', r'\b(status|question|update|check)\b'),
 )
 _VERBS = re.compile(r'(fix|add|build|make|implement|create|support|review|investigate|plan|design|research|'
-                    r'refactor|align|unify|rename|update|check|write|draft|improve|enable|centralize|centralization)\w*')
+                    r'refactor|rename|update|check|write|draft|improve|enable)\w*')
 _BRANCH_PREFIX = re.compile(r'^(?:claude|codex|wip|worktree|agent|users?/[^/]+)/')
 _STOP = set('a an the and or for to of in on with from into via by at as is are be my our this that it its '
-            'new add fix build make use using live local session sessions request job visit app web stop smart polish '
-            'project business date personal description application dynamic unbound reply only task ok please '
-            .split())
+            'new use using session sessions app task ok please only'.split())
 
 
 def infer_purpose(text, branch=None, default='chat'):
@@ -252,24 +250,21 @@ def default_who():
 def client_label(client, account=None):
     client = token(client, 'unknown')
     account = account if account is not None else os.environ.get('RASPY_SESSION_ACCOUNT')
-    if not account:
-        config = os.environ.get('CLAUDE_CONFIG_DIR', '')
-        if client.startswith('claude') and '/.claude-accounts/' in config:
-            account = Path(config).name
     return f'{client}:{token(account, "")}' if account and token(account, '') else client
 
 
 def model_label(provider=None, model=None):
+    """`provider/model`, the model only, the provider only, or None: only what the client reports.
+    The title shows the two values as information. No provider and no model is a default."""
     provider = provider or os.environ.get('RASPY_SESSION_PROVIDER')
     model = model or os.environ.get('RASPY_SESSION_MODEL')
     if not provider and model and '/' in model:
         provider, model = model.split('/', 1)
-    provider = re.sub(r'[^a-z0-9.-]+', '-', (provider or 'unknown').lower()).strip('-.') or 'unknown'
+    provider = re.sub(r'[^a-z0-9.-]+', '-', (provider or '').lower()).strip('-.')
     if model:
         model = re.sub(r'^(claude-|models/)', '', model.rsplit('/', 1)[-1])
-        model = re.sub(r'-\d{8}$', '', model)
-        model = token(model, '')
-    return f'{provider}/{model}' if model else provider
+        model = token(re.sub(r'-\d{8}$', '', model), '')
+    return '/'.join(part for part in (provider, model) if part) or None
 
 
 def format_title(what, *, client, cwd=None, who=None, host=None, project=None, date=None, account=None,
@@ -289,17 +284,9 @@ def format_title(what, *, client, cwd=None, who=None, host=None, project=None, d
              'client': lambda: client_label(client, account),
              'model': lambda: model_label(provider, model), 'type': lambda: kind, 'date': lambda: date}
     head = '/'.join(value[name]() for name in ('host', 'project') if name in fields)
+    tail = [value[name]() for name in FIELDS[2:] if name in fields]
     return ((f'[{head}] ' if head else '') + clean_what(what, purpose, branch)
-            + ''.join(SEP + value[name]() for name in FIELDS[2:] if name in fields))
-
-
-def short_title(what, project, purpose='chat'):
-    """tmux window name: `project:purpose(area)`. Accepts a `what` or a full title."""
-    parsed = parse(what)
-    what = parsed['what'] if parsed else clean_what(what, purpose)
-    match = WHAT.match(what)
-    head = f"{match['purpose']}({match['area']})" if match else f'{purpose}(misc)'
-    return f'{token(project, "none")}:{head}'
+            + ''.join(SEP + part for part in tail if part))       # no model that is known: no model field
 
 
 def parse(title, fields=None):
@@ -389,7 +376,7 @@ def main(argv=None):
     sub = p.add_subparsers(dest='cmd', required=True)
     f = sub.add_parser('format', help='print a title for the current or given context')
     f.add_argument('what', nargs='?', default=UNTITLED)
-    f.add_argument('--client', required=True)
+    f.add_argument('--client', required=True, help='the name of the program; each name is permitted')
     f.add_argument('--cwd', default=None)
     for name in ('who', 'host', 'project', 'date', 'account', 'provider', 'model'):
         f.add_argument(f'--{name}')
@@ -401,10 +388,6 @@ def main(argv=None):
     g = sub.add_parser('guess', help='print the guessed purpose and area for a text and branch')
     g.add_argument('text')
     g.add_argument('--branch')
-    t = sub.add_parser('short', help='print the tmux window name project:purpose(area)')
-    t.add_argument('what')
-    t.add_argument('--project', required=True)
-    t.add_argument('--purpose', default='chat', choices=PURPOSES)
     c = sub.add_parser('check', help='exit 1 and list problems when a title does not conform')
     c.add_argument('title')
     c.add_argument('--json', action='store_true')
@@ -425,9 +408,6 @@ def main(argv=None):
         return 0
     if args.cmd == 'guess':
         print(json.dumps(dict(zip(('purpose', 'area'), infer_purpose(args.text, args.branch)))))
-        return 0
-    if args.cmd == 'short':
-        print(short_title(args.what, args.project, args.purpose))
         return 0
     if args.cmd == 'parse':
         parsed = parse(args.title)

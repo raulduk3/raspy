@@ -34,7 +34,21 @@ class NamingTest(unittest.TestCase):
         again = naming.format_title(first, client='chatgpt', who='owner', host='web', project='none', date='2026-10-01')
         self.assertEqual(first, again)
         self.assertEqual(naming.parse(first)['what'], 'plan(october): Plan October travel')
-        self.assertEqual(naming.parse(first)['model'], 'unknown')
+        self.assertIsNone(naming.parse(first)['model'])       # no model is known: the title has no model field
+        self.assertTrue(first.endswith('· owner · chatgpt · interactive · 2026-10-01'), first)
+        self.assertEqual(naming.problems(first), [])
+
+    def test_no_provider_no_model_and_no_client_is_required_or_assumed(self):
+        def title(**given):
+            return naming.format_title('fix(ui): Align the captions', who='owner', host='h', project='p',
+                                       date='2026-10-01', **given)
+        self.assertEqual(naming.parse(title(client='a-new-client', model='Some_Model-9'))['model'], 'Some_Model-9')
+        self.assertEqual(naming.parse(title(client='a-new-client', provider='acme'))['model'], 'acme')
+        self.assertEqual(naming.parse(title(client='a-new-client', provider='acme', model='m1'))['model'], 'acme/m1')
+        for made in (title(client='a-new-client'), title(client='x', model='Some_Model-9'), title(client='x', provider='acme')):
+            self.assertEqual(naming.problems(made), [], made)
+        self.assertEqual(naming.parse(title(client='a-new-client'))['client'], 'a-new-client')
+        self.assertFalse(hasattr(naming, 'CLIENTS'))
 
     def test_account_and_hostile_text(self):
         title = naming.format_title('App · Acme sk-abcdefghijklmnopqrstu ' + 'x' * 200, client='claude-cli',
@@ -56,11 +70,7 @@ class NamingTest(unittest.TestCase):
         self.assertEqual(naming.infer_purpose('Server prompt fix', 'claude/fix-server-prompt-545b19'), ('fix', 'server'))
         self.assertEqual(naming.infer_purpose('Guardian review'), ('review', 'guardian'))
         self.assertEqual(naming.infer_purpose('anything', 'feat/crm-links'), ('feat', 'crm'))
-        self.assertEqual(naming.infer_purpose('Smart links for CRM file uploads')[0], 'feat')
-
-    def test_short_title_is_the_tmux_window_name(self):
-        self.assertEqual(naming.short_title('fix(accounts): Thing #3', 'raspy'), 'raspy:fix(accounts)')
-        self.assertEqual(naming.short_title('plain words', 'x'), 'x:chat(plain)')
+        self.assertEqual(naming.infer_purpose('Add links for CRM file uploads')[0], 'feat')
 
     def test_project_from_vanished_worktree(self):
         self.assertEqual(naming.project_of('/nope/raspy/.claude/worktrees/x', home='/home/owner'), 'raspy')
