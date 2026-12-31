@@ -7,8 +7,8 @@ The guards stop a mistake of an agent before it causes damage. They are not a sa
 | Guard | Reads | Does not read |
 | --- | --- | --- |
 | The command guard (`hooks/pre-tool-use-guard.sh`) | Each shell command of an agent in Claude Code (the Bash tool, and the terminal tool of the desktop application), in Codex, in Pi and in Antigravity (the tool `run_command`). | A command that the user types. A command of a different tool that starts a shell. The edit tools. A command of Codex before the owner approves the hook entry. A command of Antigravity when the wrapper of the guard cannot start or exceeds its time, and input into its open terminal. |
-| The file guard (`hooks/guard_files.py`) | The edit tools of Claude Code: Edit, Write, MultiEdit and NotebookEdit. | The edit tools of Codex, of Pi and of Antigravity. A shell command that writes a file. A read of a secret file, in each client: the Read tool and `cat .env` pass. |
-| The Git hooks (`hooks/git/`) | Each commit and each push on the machine, from an agent and from a terminal. | An operation that is no commit and no push. A repository that sets a hooks path of its own. |
+| The file guard (`hooks/guard_files.py`) | The edit tools of Claude Code: Edit, Write, MultiEdit and NotebookEdit. It refuses a change of a secret file and a change of a tier. | The edit tools of Codex, of Pi and of Antigravity. A shell command that writes a file. A read of a secret file, in each client: the Read tool and `cat .env` pass. |
+| The Git hooks (`hooks/git/`) | Each commit and each push on the machine, from an agent and from a terminal. The hook `reference-transaction` sees each new commit of a branch, and it stops an agent only. | An operation that is no commit and no push. A repository that sets a hooks path of its own. A Git older than 2.28 does not run `reference-transaction`. |
 | The Codex rules (`hooks/codex.rules`) | The first words of a command of Codex, as literal text. | An option before the subcommand, a folder option and a ref with a `+` sign. The hook entry covers these forms. |
 | The Antigravity deny list (`hooks/antigravity-deny.json`) | The first words of a command of `agy`, word by word. | The app and the editor of Antigravity. A folder option and a form that is not in the list. The guard hook covers these forms. |
 
@@ -33,6 +33,24 @@ Three rules refuse more than they must:
 - The rebase rule refuses `git rebase --abort`, which changes no history.
 - The rule for `core.hooksPath` lets a read pass, but not a read by the name alone with a redirection, for example `2>/dev/null`. Use `git config --get core.hooksPath`.
 
+## The protection of the tier
+
+Only the owner changes the tier of a repository. Four parts make this rule true:
+
+1. `tiers.py` reads the line `Source control tier: N` from the last commit. A change of `AGENTS.md` with no commit has no effect.
+2. The file guard refuses an edit that changes the line in `AGENTS.md` of a repository root, or a tier in the registry.
+3. The command guard refuses a command that writes the line into `AGENTS.md`, a command that writes the registry, and a `git commit` that takes a change of the line.
+4. The Git hook `reference-transaction` stops each new commit with a change of the line when an agent runs Git: `commit`, `merge`, `cherry-pick`, `am`, and `update-ref` after `commit-tree`, also in a script. An agent is a process above Git that has a record or a known name, as in the rule for a second live agent.
+
+The limits:
+
+- Without the Git hooks (the plugin alone), only parts 1 to 3 apply. They do not see a commit that a script makes, or one command that writes the file in a hidden way and commits it.
+- Part 4 does not see an agent that has no record and no known name, or a process that an agent detaches from itself.
+- A program can write the registry, and no Git hook sees that file. `new-repo` is such a program: it writes the tier that its caller chose, into the first commit of a new repository and into the registry.
+- A commit that comes with a fetch or a clone counts as the work of its author. So the line of a cloned repository gives its tier until your registry has a line for it.
+- The line must be in a real file `AGENTS.md`. When `AGENTS.md` is a link, the repository has no line.
+- The owner must use a terminal that no agent runs. The shell line of an agent client, for example `!`, counts as the agent.
+
 ## How a guard fails
 
 | Case | Result |
@@ -41,7 +59,8 @@ Three rules refuse more than they must:
 | The guard cannot run in a Pi session | The extension refuses the command. |
 | The file guard gets an input that it cannot read | The tool call is permitted. |
 | A tier lookup fails, or a folder has no tier | The rules of tier 3 apply. |
-| The registry has a line with a fault | The good lines apply. A repository with no good line gets tier 3, and the refusal gives the fault. |
+| The registry has a line with a fault | The good lines apply. The repository that the line names gets tier 3, and the refusal gives the fault. |
+| The hook `reference-transaction` cannot run its check | The commit is permitted. A refusal there would stop each Git command of the machine. |
 | A rule of the machine cannot run | Each command is refused, and the message names the rule. |
 
 ## Unattended work

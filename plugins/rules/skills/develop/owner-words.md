@@ -1,6 +1,6 @@
 # The words of the owner: one meaning for each word
 
-This file shows the form of a word list. It is an example: the installer does not put it into an instruction file. The owner of a machine keeps the real list in the repository of the machine, as `skills/develop/owner-words.md`, and the installer gives that list to each client.
+This file shows the form of a word list. It is an example: the installer does not put it into an instruction file. The owner of a machine keeps the real list as the file `owner-words.md` in a values folder of the machine. `ai-guardrails install --values <folder>` gives that list to each client.
 
 A word list applies to the prompts of the owner in all projects, on all machines and in all agents. A project can add words in its own instructions. A project cannot change a meaning in the list.
 

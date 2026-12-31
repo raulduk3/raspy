@@ -20,13 +20,13 @@ Start a new session. Then:
 - The guards refuse a change and a `git add` of a file with a secret name, for example `.env`. They do not refuse a read: `cat .env` runs.
 - At a stop in a changed tree, the full check of the repository runs one time, when the repository has one.
 
-A repository starts at tier 3, the strictest tier: no push of `main`, and no commit that names a tool as an author. If you work alone and push `main` yourself, put this line into `AGENTS.md` in the root of the repository:
+A repository starts at tier 3, the strictest tier: no push of `main`, and no commit that names a tool as an author. If you work alone and push `main` yourself, put this line into `AGENTS.md` in the root of the repository, and commit it in a terminal:
 
 ```
 Source control tier: 1
 ```
 
-[docs/source-control.md](docs/source-control.md) gives the tiers and the second place for the tier.
+Only you change a tier. The line has an effect after the commit, and the guards refuse an agent that writes or commits it. [docs/source-control.md](docs/source-control.md) gives the tiers and the second place for the tier.
 
 The plugin alone does not install the Git hooks and does not guard a different client. The installer `ai-guardrails` does that, from a clone of raspy: [docs/second-machine.md](docs/second-machine.md). The Git hooks also apply to a push that you type in a terminal, in each repository of the machine. The copy of `ai-guardrails` that the plugin puts on the command path refuses, because a plugin cache holds no tree that a home can point to.
 
@@ -34,13 +34,13 @@ The plugin alone does not install the Git hooks and does not guard a different c
 
 | Part | What it does |
 | --- | --- |
-| `bin/ai-guardrails` | From a clone of raspy, put the guard and the session entry into the home of each client that has no plugin install (Codex, Pi, Antigravity), and turn on the Git hooks. A person can select a part. |
+| `bin/ai-guardrails` | From a clone of raspy, put the guard and the session entry into the home of each client that has no plugin install (Codex, Pi, Antigravity), turn on the Git hooks and link the commands. A person can select a part. |
 | `bin/raspy-private` | The private check of a public repository: it fails on a home path of a person, a private network address, an account address or a word of the word list of the owner. It prints only the place of a hit. |
 | `lib/raspy_rules/tiers.py` | The source control tier of a repository, from its line in `repos.conf`, else from `AGENTS.md`. The hooks call it. |
 | `hooks/pre-tool-use-guard.sh` | A hook before each shell command. It refuses a command that the tier forbids, for example a push of a protected branch. |
 | `hooks/guard_git.py` | The Git rules of the guard. |
-| `hooks/guard_files.py` | The file rules of the guard: a delete of a home folder or a system folder, the staging of a file with a secret name, and, as a hook of the edit tools of Claude Code, a change of an existing secret file. |
-| `hooks/git/` | Git hooks for `core.hooksPath`: `pre-push`, `pre-commit` and `commit-msg`. |
+| `hooks/guard_files.py` | The file rules of the guard: a delete of a home folder or a system folder, the staging of a file with a secret name, and, as a hook of the edit tools of Claude Code, a change of an existing secret file or of a tier. |
+| `hooks/git/` | Git hooks for `core.hooksPath`: `pre-push`, `pre-commit`, `commit-msg` and `reference-transaction` (no agent commits a change of the tier). |
 | `hooks/stop-check.sh`, `hooks/check-once.sh` | At a stop, run the full check of a changed tree one time. |
 | `hooks/session-start.py` | At the start of a session with the plugin alone, give the agent the tier and the rules of the guards. |
 | `hooks/hooks.json` | The hooks of the plugin for Claude Code. |

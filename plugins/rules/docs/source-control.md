@@ -21,10 +21,16 @@ The guards have the same rules at tiers 2 and 4. The rule "never push upstream" 
 `lib/raspy_rules/tiers.py` finds the tier in this sequence:
 
 1. the line of the repository in the registry, `~/.config/raspy/repos.conf`;
-2. the line `Source control tier: N` in `AGENTS.md` in the root of the repository, with N from 1 to 4;
+2. the line `Source control tier: N` in `AGENTS.md` in the root of the repository, with N from 1 to 4, as the last commit holds it;
 3. the default: tier 3 for a Git checkout, tier 0 for a folder with no Git.
 
-Only the owner changes a tier. An agent does not write these lines without the word of the owner.
+Only the owner changes a tier, and the guards enforce this rule. An agent cannot write or commit the line, or write the registry. To set the tier, write the line and commit it in a terminal that no agent runs:
+
+```bash
+echo 'Source control tier: 1' >> AGENTS.md && git add AGENTS.md && git commit -m 'docs: Set the source control tier'
+```
+
+A line with no commit has no effect. [guard-limits.md](guard-limits.md) gives the limits of this protection.
 
 Before you work in a repository of a different person, read its `AGENTS.md`: its line gives the tier when your registry has no line for the repository. A line in your registry wins.
 
@@ -59,7 +65,7 @@ The form is `owner/repo checkout [base] [key=value ...]`:
 
 The guards read the path, `tier` and `off`. A line can hold more: a word `local`, `owner` or `bot` after the checkout, and other keys. The reader ignores them, so a line of an older release stays good.
 
-A line with a fault is not read. `tiers.py` prints the fault with the file and the line number, and each refusal that depends on the tier gives it also. The good lines still apply. While the registry has a fault, a repository with no good line gets tier 3, also when its `AGENTS.md` gives a different tier, because the fault can hide its line.
+A line with a fault is not read. `tiers.py` prints the fault with the file and the line number, and each refusal that depends on the tier gives it also. The good lines still apply. A repository that the line with the fault names gets tier 3, also when its `AGENTS.md` gives a different tier. The fault changes no other repository.
 
 ### Find the tier of a folder
 

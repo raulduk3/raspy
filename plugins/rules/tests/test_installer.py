@@ -26,6 +26,9 @@ class Home(unittest.TestCase):
         self.bin.mkdir()
         for name in ('git', 'python3'):
             (self.bin / name).symlink_to(shutil.which(name))
+        # The commands of raspy are on the command path already, as with an install of a machine.
+        for path in sorted(ROOT.parent.glob('*/bin/*')):
+            (self.bin / path.name).symlink_to(path)
         self.env = {'HOME': str(self.home), 'PATH': str(self.bin), 'GIT_CONFIG_NOSYSTEM': '1', 'PYTHONDONTWRITEBYTECODE': '1'}
 
     def run_command(self, *args):
@@ -40,7 +43,7 @@ class Parts(Home):
         done = self.run_command('install')
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(self.tree(), ['.gitconfig'])
-        self.assertIn(': git', done.stderr)
+        self.assertIn(': git, commands', done.stderr)
         self.assertEqual((self.run_command('status').returncode, self.run_command('status').stdout), (0, ''))
 
     def test_each_client_that_is_there_gets_its_files_and_no_other_client(self):
@@ -86,6 +89,41 @@ class Parts(Home):
         before = {name: (self.home / name).lstat().st_mtime_ns for name in self.tree()}
         self.run_command('install')
         self.assertEqual({name: (self.home / name).lstat().st_mtime_ns for name in self.tree()}, before)
+
+
+class Commands(Home):
+    def setUp(self):
+        super().setUp()
+        for path in ROOT.parent.glob('*/bin/*'):
+            (self.bin / path.name).unlink()
+        self.folder = self.home / '.local/bin'
+
+    def test_each_command_of_each_plugin_gets_a_link_and_runs(self):
+        self.env['PATH'] += f':{self.folder}'
+        done = self.run_command('install', 'commands')
+        self.assertEqual((done.returncode, done.stderr), (0, f'ai-guardrails: equipped {self.home}: commands\n'))
+        names = {path.name for path in ROOT.parent.glob('*/bin/*')}
+        self.assertEqual({path.name for path in self.folder.iterdir()}, names)
+        self.assertLessEqual({'raspy-spec', 'raspy-calc'}, names)
+        self.assertEqual(self.run_command('status', 'commands').stdout, '')
+        self.assertEqual(subprocess.run(['/bin/sh', '-c', 'raspy-calc --help'], env={**self.env, 'PATH': f'{self.env["PATH"]}:/usr/bin:/bin'},
+                                        capture_output=True, text=True, timeout=60).returncode, 0)
+
+    def test_a_folder_that_is_not_on_the_path_gives_a_note(self):
+        done = self.run_command('install')
+        self.assertIn(f'{self.folder} is not on the command path', done.stderr)
+        self.assertIn('export PATH="$HOME/.local/bin:$PATH"', done.stderr)
+
+    def test_a_file_of_the_user_stays_and_a_link_of_a_command_that_is_gone_goes(self):
+        self.folder.mkdir(parents=True)
+        (self.folder / 'raspy-calc').write_text('mine')
+        (self.folder / 'raspy-gone').symlink_to(ROOT.parent / 'calc/bin/raspy-gone')
+        (self.folder / 'other').symlink_to('/bin/true')
+        done = self.run_command('install', 'commands')
+        self.assertIn('raspy-calc: a file or a folder of its own; left alone', done.stderr)
+        self.assertEqual((self.folder / 'raspy-calc').read_text(), 'mine')
+        self.assertFalse((self.folder / 'raspy-gone').is_symlink())
+        self.assertTrue((self.folder / 'other').is_symlink())
 
 
 class Skills(Home):

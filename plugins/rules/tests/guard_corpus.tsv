@@ -36,6 +36,10 @@
 *	mine	refuse	git push -uf origin feat/mine
 *	mine	refuse	git push origin wip/draft
 *	mine	refuse	git push origin HEAD:wip/draft
+*	mine	refuse	git switch -c wip/draft && git push
+*	mine	refuse	git switch -c wip/draft && git push -u origin
+1	mine	refuse	git switch -c develop && git push origin
+1	mine	allow	git push
 2	mine	refuse	git push
 3	mine	refuse	git push
 2	mine	refuse	git push origin

@@ -4,7 +4,8 @@
   ai-guardrails status  [PART ...] [--values DIR] [--home DIR]
 
 Run it from a clone of raspy (tree_problem refuses a plugin cache). Claude Code is no part: its plugin `rules` has its
-own hooks. With no PART, the command takes each client that the machine has, and git. It writes no file for a client
+own hooks. With no PART, the command takes each client that the machine has, git
+and commands. It writes no file for a client
 that the machine does not have.
 
   codex         ~/.codex/hooks.json           the guard of each shell command (each other hook stays)
@@ -17,6 +18,8 @@ that the machine does not have.
                 ~/.gemini/AGENTS.md           a link to the file of Codex when that part is there, else the marked block
                 ~/.gemini/config/skills       a link to ~/.agents/skills. A real folder there gets a link per skill
   git           the global core.hooksPath     hooks/git, only when it is unset or names an install of raspy
+  commands      ~/.local/bin/NAME             a link for each command of each plugin that the command path does not
+                                              give already: the skills name the commands by their bare name
 
 Each client part also gets ~/.agents/skills/NAME, a link for each skill of each plugin: Codex and Pi read that folder.
 
@@ -41,10 +44,11 @@ from pathlib import Path
 
 from . import paths
 
-PARTS = ('codex', 'pi', 'antigravity', 'git')
+PARTS = ('codex', 'pi', 'antigravity', 'git', 'commands')
 CLIENTS = PARTS[:3]
 NAMES = {'codex': 'Codex', 'pi': 'Pi', 'antigravity': 'Antigravity'}
 SHARED_SKILLS = '.agents/skills'
+COMMANDS = '.local/bin'
 BEGIN = '<!-- raspy guardrails: begin (managed by ai-guardrails; edit outside this block) -->'
 END = '<!-- raspy guardrails: end -->'
 # A home gets the stable path of this plugin (paths.stable_tree): in a release install, <root>/current, not the folder
@@ -85,7 +89,7 @@ def is_ours(target):
     <somewhere>/plugins/<a plugin of raspy>/. A clone that moved leaves such links."""
     text = str(target)
     names = '|'.join(re.escape(path.name) for path in raspy_home().glob('plugins/*') if path.is_dir()) or 'rules'
-    return text.startswith(f'{raspy_home()}/') or bool(re.search(rf'/plugins/({names})/(skills|hooks)/', text))
+    return text.startswith(f'{raspy_home()}/') or bool(re.search(rf'/plugins/({names})/(skills|hooks|bin)/', text))
 
 
 def tree_problem():
@@ -113,7 +117,7 @@ def present(home, part):
     if part == 'antigravity':    # ~/.gemini can also belong to a different program
         return any((home / '.gemini').glob('antigravity*')) or (home / ANTIGRAVITY_HOOK_FILE).is_file() or \
             any(shutil.which(name) for name in ('agy', 'antigravity'))
-    return shutil.which('git') is not None
+    return part == 'commands' or shutil.which('git') is not None
 
 
 def wanted_skills():
@@ -136,7 +140,7 @@ def link_into(base, skills, notes, ours=is_ours):
                 continue
             path.unlink()
         elif path.exists():
-            notes.append(f'{path}: a folder of its own; left alone')
+            notes.append(f'{path}: a file or a folder of its own; left alone')
             continue
         path.symlink_to(folder)
     for path in base.iterdir():
@@ -147,6 +151,35 @@ def link_into(base, skills, notes, ours=is_ours):
 def links_status(base, skills):
     return [f'{base / name}: not linked to {folder}' for name, folder in skills.items()
             if not ((base / name).is_symlink() and os.readlink(base / name) == str(folder))]
+
+
+def wanted_commands(home):
+    """name -> file, for each command of each plugin that no other folder of the command path gives: a plugin install
+    or the install of a machine can have the commands there."""
+    own = home / COMMANDS
+    others = os.pathsep.join(folder for folder in os.environ.get('PATH', '').split(os.pathsep)
+                             if folder and not _same_place(Path(folder), own))
+    out = {}
+    for path in sorted(raspy_home().glob('plugins/*/bin/*')):
+        found = shutil.which(path.name, path=others)
+        if path.is_file() and os.access(path, os.X_OK) and not (found and _same_place(Path(found), path)):
+            out.setdefault(path.name, path)
+    return out
+
+
+def commands(home):
+    """Link the commands into the folder of the user, and say when that folder is not on the command path."""
+    notes, wanted, folder = [], wanted_commands(home), home / COMMANDS
+    if wanted or folder.is_dir():
+        link_into(folder, wanted, notes)
+    if wanted and not any(_same_place(Path(one), folder) for one in os.environ.get('PATH', '').split(os.pathsep) if one):
+        notes.append(f'{folder} is not on the command path, so a client does not find {", ".join(wanted)}; add this line '
+                     'to the profile of your shell: export PATH="$HOME/' + COMMANDS + ':$PATH"')
+    return notes
+
+
+def commands_status(home):
+    return links_status(home / COMMANDS, wanted_commands(home))
 
 
 def codex_rules(home):
@@ -570,6 +603,8 @@ def install(home, parts, values=None):
         notes += antigravity_links(home) + antigravity_hook(home) + antigravity_deny(home)
     if 'git' in parts:
         notes += hooks_setting(home)
+    if 'commands' in parts:
+        notes += commands(home)
     return notes
 
 
@@ -589,6 +624,8 @@ def status(home, parts, values=None):
         out += antigravity_status(home)
     if 'git' in parts:
         out += hooks_status(home)
+    if 'commands' in parts:
+        out += commands_status(home)
     return out
 
 
@@ -596,7 +633,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog='ai-guardrails', description=__doc__.split('\n')[0])
     parser.add_argument('command', choices=('install', 'status'))
     parser.add_argument('parts', nargs='*', metavar='PART',
-                        help=f'{", ".join(PARTS)} (default: each client that this machine has, and git)')
+                        help=f'{", ".join(PARTS)} (default: each client that this machine has, git and commands)')
     parser.add_argument('--home', type=Path, default=Path.home())
     parser.add_argument('--values', type=Path, default=None,
                         help='a folder with machine.md (names, folders and rules of this machine) and owner-words.md')
