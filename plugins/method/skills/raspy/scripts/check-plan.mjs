@@ -17,12 +17,18 @@ const SUB_BLOCKS = [
 	"Merge.",
 ];
 const PROGRAM_H3 = ["Arm the program", "Spawn owners", "PR mechanics", "Verdict and merge", "Boot recipe"];
-const PROGRAM_MARKERS = ["/goal", "git show origin/main:", /30[- ]minute/, "status message"];
+// A marker is a text, or a pattern with the name that a problem line prints.
+const PROGRAM_MARKERS = [
+	"/goal",
+	{ name: "git show origin/<base>:", pattern: /git show origin\/[^:\s]+:/ },
+	{ name: "30-minute", pattern: /30[- ]minute/ },
+	"status message",
+];
 const HOW_TO_READ_MARKERS = [
 	"One box is one unit of work",
 	"names the evidence",
 	"Check a box only when its evidence exists",
-	"playbooks/",
+	"the skill `implement`",
 	RULE,
 ];
 const PERF_ITEMS = ["Metric.", "Probe.", "Baseline.", "Rule."];
@@ -94,8 +100,8 @@ else {
 		else cursor = at + 1;
 	}
 	for (const marker of PROGRAM_MARKERS) {
-		const ok = marker instanceof RegExp ? marker.test(bodyText(program)) : bodyText(program).includes(marker);
-		if (!ok) fail(program.n, `Program checklist lacks "${marker}"`);
+		const ok = marker.pattern ? marker.pattern.test(bodyText(program)) : bodyText(program).includes(marker);
+		if (!ok) fail(program.n, `Program checklist lacks "${marker.name ?? marker}"`);
 	}
 }
 

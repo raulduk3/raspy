@@ -2,15 +2,15 @@
 
 **You own the plan, not the code. A worker runs the plan box by box. The owner audits it from the evidence.** Do not implement.
 
-In this form, a PR is one task of `docs/tasks/` that folds into the goal branch as one commit. In the plan file, "the operator" is the owner. The check script requires both words.
+In this form, a PR is one issue of the goal (the skill `intake`), and its branch merges into the goal branch. It is not a pull request on the forge: the goal has at most one of those (the playbook `opening-a-pr`). In the plan file, "the operator" is the owner, and "the coordinator" is the agent that runs the skill `implement`. The check script requires the word "operator".
 
 1. If the change is one or two files with an obvious approach, write no plan. Say so and stop.
 2. Answer each open question with the playbook `prototype` first. Keep the branch, the SHA and the screenshots for Appendix A. Ask the owner only about a product or preference decision, with options (the principle **Never Block on the Human**).
-3. Explore in subagents (the principle **Guard the Context Window**). Each brief starts: read `skills/raspy/SKILL.md` in full. Give each an explicit model tier. Each returns pointers, conventions, test commands and entry points, not file contents.
+3. Explore in subagents (the principle **Guard the Context Window**). Each brief starts: read the skill `raspy` in full, with the full path of its `SKILL.md`. Give each an explicit model tier. Each returns pointers, conventions, test commands and entry points, not file contents.
 4. Copy the skeleton below and fill each placeholder. Unless the owner names a path, write the file in the work folder of the session. Keep each heading and block in sequence. One section is one PR: one change with its own evidence (the principle **Sequence Verifiable Units**).
 5. Write with the skill `technical-writing`, then the skill `unslop`. Each heading states the task or the finding. Use no long dash, no curly quote and no colon in the middle of a sentence.
-6. Run `node scripts/check-plan.mjs <plan.md>` from the folder of the skill `raspy`. Correct each line that it prints (the principle **Encode Lessons in Structure**).
-7. Give the plan path and the script output to the owner, then stop. The work starts on the explicit go of the owner, with the skill `implement`. The owner merges the pull request.
+6. Run `node <folder of the skill raspy>/scripts/check-plan.mjs <plan.md>`. The client shows the folder when it loads the skill. Correct each line that it prints (the principle **Encode Lessons in Structure**).
+7. Give the plan path and the script output to the owner, then stop. The work starts on the explicit go of the owner, with the skill `implement`. The plan adds its lanes, its verdicts and its audit tick to the steps of that skill. The goal ends as the playbook `opening-a-pr` says.
 
 Rules for the blocks of each PR section (the principle **Prove It Works**):
 
@@ -27,9 +27,9 @@ Rules for the blocks of each PR section (the principle **Prove It Works**):
 
 ## How to read this
 
-One box is one unit of work. Each box names the evidence that checks it. A nested box is a sub-step of the box above it. Check a box only when its evidence exists, a file, a log line, a screenshot, a test run, or a SHA. A PR is one task of `docs/tasks/` that folds into the goal branch as one commit.
+One box is one unit of work. Each box names the evidence that checks it. A nested box is a sub-step of the box above it. Check a box only when its evidence exists, a file, a log line, a screenshot, a test run, or a SHA. A PR is one issue of the goal, and its branch merges into the goal branch.
 
-The program runs with the skill `implement`. The owner is the operator and merges the pull request of the goal. <Which PR ids wait for the review of the operator.>
+The program runs with the skill `implement` and the additions of this plan. The owner is the operator and accepts the goal at the end. <Which PR ids wait for the review of the operator.>
 
 Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
@@ -38,20 +38,21 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 ### Arm the program
 
 - [ ] Give this plan to the operator, then stop. Start only on the explicit go of the operator.
-- [ ] On the go, arm a `/goal` in the client with this exact text. "<The plan path, the PR ids in sequence, the verification rule, who lands, and the done condition.>"
+- [ ] On the go, arm a `/goal` with this exact text. In a client with no such command, write the text as the first row of the decision trail. "<The plan path, the PR ids in sequence, the verification rule, who lands, and the done condition.>"
 - [ ] Read these at program start. Read them again at each tick.
-  - [ ] `skills/swarm/SKILL.md`
-  - [ ] `skills/raspy/playbooks/opening-a-pr.md`
-  - [ ] `git show origin/main:<path>` for each repository document that the program uses
+  - [ ] The skill `implement`
+  - [ ] The skill `swarm`
+  - [ ] The playbook `opening-a-pr` of the skill `raspy`
+  - [ ] `git show origin/<base>:<path>` for each repository document that the program uses (with no remote, `git show <base>:<path>`)
   - [ ] <Each other skill that the program uses.>
 - [ ] Arm the 30-minute audit tick with Claude Code `/loop` or a background watcher.
-- [ ] Use this tick prompt, verbatim. "Read the execution playbook and the armed /goal again. Audit the operation against both and correct drift now. Probe each active lane and judge progress only by side effects. Stop a stuck lane and dispatch its replacement. Send a short status message to the operator only for a tracked change that no earlier status message reported (a unit ready, a round started or closed, a verdict, a fold, a stuck agent and the action taken, a blocker added or cleared, a decision for the operator). Name each such change and nothing else. With no such change, end the turn with no reply text. Log the row of this tick in the decision trail, with the items reported or none."
+- [ ] Use this tick prompt, verbatim. "Read this plan, the skill implement and the armed /goal again. Audit the operation against both and correct drift now. Probe each active lane and judge progress only by side effects. Stop a stuck lane and dispatch its replacement. Send a short status message to the operator only for a tracked change that no earlier status message reported (a unit ready, a round started or closed, a verdict, a merge into the goal branch, a stuck agent and the action taken, a blocker added or cleared, a decision for the operator). Name each such change and nothing else. With no such change, end the turn with no reply text. Log the row of this tick in the decision trail, with the items reported or none."
 - [ ] On a hold or stand-down from the operator, send each worker a zero-writes order immediately.
 
 ### Spawn owners
 
-- [ ] Give each PR one worker with the full sequence of the execution playbook.
-- [ ] Obey this dependency graph. Start dependent work only after its parent folds into the goal branch.
+- [ ] Give each PR one worker, with the brief that the skill `implement` names and the section of the PR in this plan.
+- [ ] Obey this dependency graph. Start dependent work only after its parent merges into the goal branch.
   - [ ] <PR id> and <PR id> are independent and first.
   - [ ] <PR id> after <PR id>.
 - [ ] Hold the file boundaries. <PR id or class> touches only `<glob>`.
@@ -59,8 +60,8 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 
 ### PR mechanics, for every PR
 
-- [ ] Find the tier in the line of the repository in `~/.config/raspy/repos.conf`. Use `gh` only when the tier requires it.
-- [ ] Open no ready pull request and make no stack. At tier 3 the goal gets one draft pull request. In each other case the worker writes `.worker-pr.md`.
+- [ ] Find the tier. It is the line of the repository in `~/.config/raspy/repos.conf`, else the line `Source control tier: N` of `AGENTS.md` in the repository root, else tier 3. Use `gh` only when the tier requires it.
+- [ ] A worker opens no pull request and pushes nothing. It reports to the coordinator. At the end the goal gets what the playbook `opening-a-pr` gives for the tier. Make no stack.
 - [ ] Run the lint and the typecheck of the repository one time before the report. Keep the hooks on.
 - [ ] Run the skill `simplify` on the diff before each commit and the skill `no-comments` before review.
 - [ ] Triage each review comment (forge, `/code-review`, `/security-review`). Fix it, dismiss it with a reason, or ask.
@@ -68,9 +69,9 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 
 ### Verdict and merge, for every PR
 
-- [ ] At the code-ready head SHA, and at each later commit that changes the patch, run the swarm as `skills/swarm/SKILL.md` says. One gates lane. The ten live lanes of the **Verify, live** block. The perf lane of the **Verify, perf** block. Two or more audit lanes, each with its own focus, that read the diff and the receipts and distrust the description. The coordinator audits the receipts before the verdict.
+- [ ] At the code-ready head SHA, and at each later commit that changes the patch, run the swarm as the skill `swarm` says. One gates lane. The ten live lanes of the **Verify, live** block. The perf lane of the **Verify, perf** block. Two or more audit lanes, each with its own focus, that read the diff and the receipts and distrust the description. The coordinator audits the receipts before the verdict.
 - [ ] Clean only when each lane is `PASS`. Findings go back to the worker, also a defect that a lane filed as a note. A new head gets a new swarm and a new verdict, unless `git patch-id --stable` of the base-to-head diff did not change.
-- [ ] Merge only a branch with a clean verdict at its exact head into the integration branch. The owner merges the pull request of the goal.
+- [ ] Merge only a branch with a clean verdict at its exact head into the goal branch. The owner merges the goal.
 
 ### Boot recipe, for every live lane
 
@@ -114,23 +115,23 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 - [ ] Baseline. Record the base <value> first.
 - [ ] Rule. <Head against base, with the number that fails. If the scenarios differ, give absolute budgets for the added work and the end state, not a ratio.>
 
-**Review gate.** The operator reviews before the fold.
+**Review gate.** The operator reviews before the merge into the goal branch.
 
 - [ ] Copy the screenshots of lane <n> to `<media path>/<pr-id>-review-<slug>.png`.
 - [ ] Record a video of the change, 30 to 60 seconds, in a lane worktree. Save it as `<media path>/<pr-id>-review.mp4`.
-- [ ] Show the screenshots and the video in chat. Stop at ready to fold. Wait for the word of the operator.
+- [ ] Show the screenshots and the video in chat. Stop before the merge. Wait for the word of the operator.
 
 **Merge.**
 
 - [ ] Clean verdict of the coordinator at the exact head SHA.
 - [ ] Triage of the review comments done.
 - [ ] Patch-id unchanged after the verdict. No rebase.
-- [ ] The task folds into the goal branch. The operator lands the goal.
+- [ ] The branch of the PR merges into the goal branch.
 
 ## Close the program
 
 - [ ] Each box above is checked with its evidence.
-- [ ] Reply to the operator with the report that the execution playbook names.
+- [ ] End the goal as the playbook `opening-a-pr` says for the tier. Reply to the operator with the report that the skill `implement` names.
 
 ## Appendix A. Prototype evidence
 
