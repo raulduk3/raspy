@@ -5,6 +5,9 @@
 `what` is `purpose(area): Description #ref`. `who` is the person or agent that started the
 session. `client` is the program, with `:account` for a non-default account. `model` is the
 provider and model family. `type` says how the session runs.
+
+That is the full form, and it is the default. A person selects fewer fields with the variable
+RASPY_TITLE_FIELDS or the file ~/.config/raspy/title.json (`title_fields`). `what` is in each form.
 """
 import datetime
 import getpass
@@ -33,8 +36,64 @@ _MODEL = r'[a-z0-9][a-z0-9.-]*(?:/[A-Za-z0-9][A-Za-z0-9._:+-]*)?'
 TITLE = re.compile(rf'^\[(?P<host>{_TOKEN})/(?P<project>{_TOKEN})\] (?P<what>.+?) · (?P<who>{_TOKEN}) · '
                    rf'(?P<client>{_TOKEN}) · (?P<model>{_MODEL}) · (?P<type>[a-z]+) · (?P<date>\d{{4}}-\d{{2}}-\d{{2}})$')
 WHAT = re.compile(r'^(?P<purpose>[a-z]+)\((?P<area>[a-z0-9][a-z0-9-]*)\): (?P<description>\S.*?)(?: (?P<ref>#\d+))?$')
+# The fields that a setting can select, in the sequence of the title. `what` is always there.
+FIELDS = ('host', 'project', 'who', 'client', 'model', 'type', 'date')
+PRESETS = {'full': FIELDS, 'short': ('project',), 'none': ()}
+FIELDS_VARIABLE = 'RASPY_TITLE_FIELDS'
+SETTINGS_FILE = '.config/raspy/title.json'
+WHO_SIGNS = str.maketrans({'\uff20': '@'})    # a client can store the full-width sign for `@` in worker@parent
 _SECRET = re.compile(r'(sk-[A-Za-z0-9_-]{12,}|gh[pousr]_[A-Za-z0-9]{20,}|xox[abp]-|AKIA[0-9A-Z]{16}|'
                      r'-----BEGIN|eyJ[A-Za-z0-9_-]{20,}\.)')
+
+
+def title_settings():
+    """The settings file of the titles of one user as a dict; empty when it is absent or not valid."""
+    try:
+        found = json.loads((Path.home() / SETTINGS_FILE).read_text(encoding='utf-8'))
+    except (OSError, ValueError, RuntimeError):
+        return {}
+    return found if isinstance(found, dict) else {}
+
+
+def title_fields():
+    """The fields of a title on this machine, in the sequence of FIELDS.
+
+    The variable RASPY_TITLE_FIELDS wins over `fields` of the settings file. A value is `full`, `short`
+    (the project only), `none`, or names of FIELDS with commas. A name that is no field is ignored.
+    No setting, or a setting with no good name, gives the full form: a title hook must never fail."""
+    value = os.environ.get(FIELDS_VARIABLE) or title_settings().get('fields')
+    if isinstance(value, (list, tuple)):
+        value = ','.join(str(name) for name in value)
+    if not isinstance(value, str) or not value.strip():
+        return FIELDS
+    value = value.strip().lower()
+    if value in PRESETS:
+        return PRESETS[value]
+    names = {name.strip() for name in value.split(',')}
+    return tuple(name for name in FIELDS if name in names) or FIELDS
+
+
+_PARTS = {'who': _TOKEN, 'client': _TOKEN, 'model': _MODEL, 'type': '[a-z]+', 'date': r'\d{4}-\d{2}-\d{2}'}
+_PATTERNS = {FIELDS: TITLE}
+
+
+def title_pattern(fields=None):
+    """The pattern of a title that has these fields."""
+    fields = tuple(fields) if fields is not None else title_fields()
+    if fields not in _PATTERNS:
+        head = '/'.join(f'(?P<{name}>{_TOKEN})' for name in ('host', 'project') if name in fields)
+        tail = ''.join(f' · (?P<{name}>{_PARTS[name]})' for name in FIELDS[2:] if name in fields)
+        _PATTERNS[fields] = re.compile((rf'^\[{head}\] ' if head else '^') + r'(?P<what>.+?)' + tail + '$')
+    return _PATTERNS[fields]
+
+
+def title_form(fields=None):
+    """The form of a title with these fields, in words for a message."""
+    fields = tuple(fields) if fields is not None else title_fields()
+    head = '/'.join(name for name in ('host', 'project') if name in fields)
+    names = {'model': 'provider/model', 'date': 'YYYY-MM-DD'}
+    return ((f'[{head}] ' if head else '') + 'purpose(area): Description #ref'
+            + ''.join(SEP + names.get(name, name) for name in FIELDS[2:] if name in fields))
 
 
 # First-guess purpose rules, most specific first. A renamer that can read the transcript or
@@ -119,6 +178,10 @@ def contextual_part(title):
     has to write host, project, client, model, type or date; `format_title` adds them."""
     if not isinstance(title, str):
         return None
+    title = title.translate(WHO_SIGNS)
+    parsed = parse(title)
+    if parsed and parsed['purpose'] and title_fields() != FIELDS:
+        return parsed['what'], parsed['who']     # a title in the selected form: its who is the field who, or none
     text = re.sub(r'^\[[^\]]*\]\s*', '', title.strip())
     parts = [part.strip() for part in text.split(SEP)]
     if not WHAT.match(parts[0]):
@@ -128,6 +191,7 @@ def contextual_part(title):
 
 
 def token(value, fallback):
+    value = str(value or '').translate(WHO_SIGNS)
     value = re.sub(r'[^A-Za-z0-9._@#:+-]+', '-', str(value or '')).strip('-.')
     return value[:40] or fallback
 
@@ -136,7 +200,7 @@ def clean_what(text, default_purpose=None, branch=None):
     """Normalise free text into the `what` field; never raise on untrusted input."""
     if not isinstance(text, str):
         return UNTITLED
-    parsed = TITLE.match(text.strip())
+    parsed = TITLE.match(text.strip()) or title_pattern().match(text.strip())
     if parsed:
         text = parsed['what']
     text = ' '.join(text.replace('·', '-').split())
@@ -209,7 +273,8 @@ def model_label(provider=None, model=None):
 
 
 def format_title(what, *, client, cwd=None, who=None, host=None, project=None, date=None, account=None,
-                 provider=None, model=None, kind=None, purpose=None, branch=None):
+                 provider=None, model=None, kind=None, purpose=None, branch=None, fields=None):
+    """One title. `fields` names the fields; None means the setting of this machine (`title_fields`)."""
     date = date or datetime.date.today().isoformat()
     if isinstance(date, (int, float)):
         date = datetime.datetime.fromtimestamp(date / 1000 if date > 1e11 else date).date().isoformat()
@@ -217,10 +282,15 @@ def format_title(what, *, client, cwd=None, who=None, host=None, project=None, d
     kind = kind or os.environ.get('RASPY_SESSION_TYPE') or 'interactive'
     if kind not in TYPES:
         kind = 'interactive'
-    return (f'[{token((host or socket.gethostname().split(".")[0]).lower(), "host")}/'
-            f'{token(project or project_of(cwd), "none")}] {clean_what(what, purpose, branch)}{SEP}'
-            f'{token(who or default_who(), "unknown")}{SEP}{client_label(client, account)}{SEP}'
-            f'{model_label(provider, model)}{SEP}{kind}{SEP}{date}')
+    fields = tuple(fields) if fields is not None else title_fields()
+    value = {'host': lambda: token((host or socket.gethostname().split(".")[0]).lower(), "host"),
+             'project': lambda: token(project or project_of(cwd), "none"),
+             'who': lambda: token(who or default_who(), "unknown"),
+             'client': lambda: client_label(client, account),
+             'model': lambda: model_label(provider, model), 'type': lambda: kind, 'date': lambda: date}
+    head = '/'.join(value[name]() for name in ('host', 'project') if name in fields)
+    return ((f'[{head}] ' if head else '') + clean_what(what, purpose, branch)
+            + ''.join(SEP + value[name]() for name in FIELDS[2:] if name in fields))
 
 
 def short_title(what, project, purpose='chat'):
@@ -232,11 +302,13 @@ def short_title(what, project, purpose='chat'):
     return f'{token(project, "none")}:{head}'
 
 
-def parse(title):
-    match = TITLE.match(title or '') if isinstance(title, str) else None
-    if not match:
+def parse(title, fields=None):
+    """The fields of a title in the form of this machine, or None. A field that the form does not hold is None."""
+    selected = tuple(fields) if fields is not None else title_fields()
+    match = title_pattern(selected).match(title.translate(WHO_SIGNS)) if isinstance(title, str) else None
+    if not match or (selected != FIELDS and SEP.strip() in match['what']):
         return None
-    fields = match.groupdict()
+    fields = dict(dict.fromkeys(('host', 'project', 'what', 'who', 'client', 'model', 'type', 'date')), **match.groupdict())
     what = WHAT.match(fields['what'])
     fields.update(what.groupdict() if what else {'purpose': None, 'area': None, 'description': None, 'ref': None})
     return fields
@@ -291,12 +363,12 @@ def problems(title):
     found = []
     parsed = parse(title)
     if not parsed:
-        return ['does not match [host/project] purpose(area): Description #ref · who · client · provider/model · type · YYYY-MM-DD']
+        return ['does not match ' + title_form()]
     if not parsed['purpose']:
         found.append('what is not purpose(area): Description')
     elif parsed['purpose'] not in PURPOSES:
         found.append(f"purpose {parsed['purpose']} is not one of {', '.join(PURPOSES)}")
-    if parsed['type'] not in TYPES:
+    if parsed['type'] is not None and parsed['type'] not in TYPES:
         found.append(f"type {parsed['type']} is not one of {', '.join(TYPES)}")
     if parsed['what'] == UNTITLED:
         found.append('what is still a placeholder')
@@ -305,7 +377,7 @@ def problems(title):
     if len(parsed['what']) > WHAT_MAX:
         found.append(f'what is longer than {WHAT_MAX} characters')
     try:
-        datetime.date.fromisoformat(parsed['date'])
+        datetime.date.fromisoformat(parsed['date'] or '2000-01-01')
     except ValueError:
         found.append('date is not a real date')
     return found
@@ -336,12 +408,16 @@ def main(argv=None):
     c.add_argument('--json', action='store_true')
     a = sub.add_parser('parse', help='print the fields of a conforming title as JSON')
     a.add_argument('title')
+    sub.add_parser('fields', help='print the fields that a title has on this machine (RASPY_TITLE_FIELDS)')
     args = p.parse_args(argv)
     if args.cmd == 'format':
         print(format_title(args.what, client=args.client, cwd=args.cwd or os.getcwd(), who=args.who,
                            host=args.host, project=args.project, date=args.date, account=args.account,
                            provider=args.provider, model=args.model, kind=args.kind, purpose=args.purpose,
                            branch=args.branch))
+        return 0
+    if args.cmd == 'fields':
+        print(','.join(title_fields()) or 'none')
         return 0
     if args.cmd == 'guess':
         print(json.dumps(dict(zip(('purpose', 'area'), infer_purpose(args.text, args.branch)))))

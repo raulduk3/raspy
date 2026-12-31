@@ -18,6 +18,7 @@ function fake({ name, who } = {}) {
 }
 
 delete process.env.RASPY_SESSION_WHO; delete process.env.RASPY_SESSION_PROVIDER; delete process.env.RASPY_SESSION_MODEL;
+process.env.RASPY_TITLE_FIELDS = "full";   // this check examines the full form
 
 let s = fake({ who: "ops" });
 await s.handlers.session_start({ reason: "startup" }, s.ctx);

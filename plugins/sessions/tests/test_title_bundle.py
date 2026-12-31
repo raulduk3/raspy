@@ -8,6 +8,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
+os.environ['RASPY_TITLE_FIELDS'] = 'full'   # these tests examine the full form, whatever the setting of the tester
 # The installer packs files of the plugin rules: guardrails, the guard and the Git hooks.
 RULES = Path(os.environ.get('RASPY_HOME') or ROOT.parents[1]) / 'plugins/rules'
 NEEDS_RULES = unittest.skipUnless((RULES / 'lib/raspy_rules/guardrails.py').is_file(), 'needs the plugin rules')

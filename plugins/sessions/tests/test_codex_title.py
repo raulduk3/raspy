@@ -14,6 +14,7 @@ import threading
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
+os.environ['RASPY_TITLE_FIELDS'] = 'full'   # these tests examine the full form, whatever the setting of the tester
 sys.path[:0] = [str(ROOT / 'lib'), str(Path(os.environ.get('RASPY_HOME') or ROOT.parents[1]) / 'plugins/rules/lib')]
 sys.path.insert(0, str(ROOT / 'hooks'))
 from raspy_sessions import codex_control, naming  # noqa: E402
