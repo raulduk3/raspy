@@ -21,7 +21,7 @@ Say in one line which step is active.
 4. **Review.** `implement` ends with one review of the full diff (the skill `interrogate` for a large or contested change) and one run of the check.
 5. **Merge.** `implement` ends the goal as the tier says (the table of the playbook `opening-a-pr`): the work on the base at tier 1, one pull request that the owner merges at tiers 2 and 3. With no remote, it stops at the finished branch and tells the owner how to merge it.
 
-A question skips these steps. One change that needs no issues goes to the playbook that fits.
+The tracker is the plan. A large goal goes to `intake` also, with the playbook `prototype` for an open question that a run can answer. Write no plan file. A question skips these steps. One change that needs no issues goes to the playbook that fits.
 
 Where the skill `calc` is installed, each number that you compute for the reply comes from `raspy-calc`. Without it, compute the number with a command, not in your head.
 
@@ -48,7 +48,7 @@ Triggers:
 - UI, IDE or CLI work: verify on the matching surface. A UI: the browser tools of the client or the skill `run`. A CLI or TUI: the real terminal or the skill `run`. Reproduce a bug yourself first on the same surface; step 1 of the playbook `bug-fix` gives the one exception.
 - Findings of an automated review (review comments of the forge, or a review command of the client, for example `/code-review`): be skeptical. Dismiss noise with a concrete reason. Classify each finding as fix, dismiss or ask with [review triage](references/review-triage.md).
 - A broken skill during a task: fix it in its own commit. Do not stop the task. Do not work around it silently.
-- Long, autonomous or multi-phase work, or work that the owner will review later: keep a decision trail with the skill `show-me-your-work`. Commit it only when the stakes need a record.
+- Long or autonomous work, or work that the owner will review later: keep a decision trail with the skill `show-me-your-work`. Commit it only when the stakes need a record.
 
 ## Principles
 
@@ -154,5 +154,4 @@ When a request fits a line here and no playbook, read that skill and follow it.
 - `autonomous-run`: one long task, driven to a predicate without a stop.
 - `session-pickup`: work in progress of an earlier agent, from a session record or a branch.
 - `pause-safely`: a clean stop of work in progress that a later session resumes.
-- `multi-phase-plan`: a goal of many phases: a plan file that the owner accepts, then the issues for `implement`.
 - `opening-a-pr`: the end of each playbook that changes files: what each tier does with the work.

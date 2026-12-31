@@ -32,6 +32,10 @@ repository root, else `files`.
 - `files`: the goal and each issue are files
   `docs/tasks/<number>-<slug>.md`. The number is the next free number of the folder.
 
+The tracker is the plan, and it holds the state of the work. A goal is an issue that tracks its issues. Write no
+plan file and no phases. A goal that is too large for one branch splits into goals, and the field "Parent" of each
+names the larger goal.
+
 The skill `implement` reads the tier, not this skill.
 
 ## 1. The goal
@@ -46,10 +50,13 @@ Write these parts:
 - **Solution.** What that person can do after the change.
 - **User stories.** A numbered list: "As a <person>, I want <feature>, so that <benefit>".
 - **Choices.** The modules that change, their interfaces, the data shapes and the choices that the
-  owner made. Give no file paths and no code: they become old.
+  owner made. Also each open question that a prototype answered, with its evidence, and each alternative that
+  lost, with the reason. Give no file paths of the code and no code: they become old.
 - **Specification.** The items of the specification that change, by identifier, and the new items.
 - **Tests.** Which behavior gets a test, and which earlier tests show the form.
 - **Out of scope.** What this change does not do.
+- **Issues.** The list of the issues of this goal, added when they exist. A larger goal lists its goals.
+- **Parent.** The larger goal, only where one exists.
 
 Show the goal to the owner. Write it to the tracker after the owner says yes. Write no decision record:
 the specification and Git hold the result and the reason.
@@ -62,7 +69,10 @@ the specification and Git hold the result and the reason.
 2. Mark each issue: an agent can finish it alone, or it needs a person (a decision, an access, a review).
 3. Show the list to the owner: title, kind, the issues that block it, the user stories that it covers.
    Ask if the size is correct and if an issue must split or join. Repeat until the owner says yes.
-4. Write the issues in the sequence of their dependencies, so that an issue can name its blockers.
+4. Write the issues in the sequence of their dependencies, so that an issue can name its blockers. Then add
+   each issue to the list of the goal.
+5. Give each acceptance criterion the command or the observation that proves it. A change that a person sees or
+   uses needs a proof on the real surface (the application, the terminal, the browser). Tests alone do not prove it.
 
 An issue has these parts:
 
@@ -81,12 +91,18 @@ The items that this issue changes or adds, by identifier. "None" where the repos
 
 ## Acceptance criteria
 
-- [ ] One statement that a test or a command proves.
+- [ ] One statement, and the command or the observation that proves it.
 
 ## Blocked by
 
 #<issue>, or "None: can start now".
+
+## Status
+
+open, done, or blocked with the reason. An agent can finish it alone, or it needs a person: <for what>.
 ```
+
+On GitHub, a closed issue is done, and the section holds only the reason and the need for a person.
 
 A simple change that the code already makes clear needs one issue and no goal.
 
