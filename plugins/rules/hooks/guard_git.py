@@ -470,6 +470,8 @@ def rule_merge(ctx, gdir, args):
         return
     if '--ff-only' in args and branch in ('main', 'master') and ctx.tier(gdir) == 1:
         return
+    if branch in ('main', 'master') and ctx.tier(gdir) == 1:
+        raise Refuse(f'merging into {branch} with a merge commit is refused; use git merge --ff-only.' + ctx.note(gdir))
     raise Refuse(f'merging into {branch} is refused; the owner merges.' + ctx.note(gdir))
 
 

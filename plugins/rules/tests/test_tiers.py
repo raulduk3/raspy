@@ -152,6 +152,24 @@ class TierInRefusals(TierFixture):
         self.git(self.repo, 'checkout', '-q', 'main')
         self.assertIn('tier 3 (the default', self.guard('git merge feat/x').stderr)
 
+    def test_at_tier_1_the_refusal_does_not_advise_tier_1(self):
+        self.agents(1)
+        self.git(self.repo, 'branch', 'feat/x')
+        for command, part in (('git push origin develop', 'git push to develop is refused'),
+                              ('git merge feat/x', 'use git merge --ff-only')):
+            done = self.guard(command)
+            self.assertEqual(done.returncode, 2, command)
+            self.assertIn(part, done.stderr)
+            self.assertIn('tier 1 (the line `Source control tier` in AGENTS.md', done.stderr)
+            self.assertNotIn('Source control tier: 1`', done.stderr)
+
+    def test_with_a_fault_the_refusal_says_to_correct_the_line_first(self):
+        self.conf.write_text('this is no line\n')
+        done = self.guard('git push')
+        self.assertIn('The owner corrects that line first', done.stderr)
+        self.assertIn(f'me/project {self.repo} local tier=1', done.stderr)
+        self.assertNotIn('Source control tier: 1`', done.stderr)
+
     def test_a_refusal_that_no_tier_changes_has_no_tier_text(self):
         done = self.guard('git push --force')
         self.assertEqual(done.returncode, 2)

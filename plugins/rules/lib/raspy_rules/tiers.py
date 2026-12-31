@@ -211,10 +211,19 @@ def note(record, conf=None):
         where = f'the default: no line in {conf} and no line `Source control tier` in {AGENTS_FILE}'
     place = toplevel(record['path']) if record.get('path') else None
     place = place or record.get('path') or '<path>'
-    return (f'This repository is tier {record["tier"]} ({where}). Only the owner changes the tier: with the line '
-            f'`Source control tier: 1` in {AGENTS_FILE} of the repository root, or with a line such as '
-            f'`me/project {place} local tier=1` in {conf}. Tier 1 is for one person who pushes the base branch; '
-            f'tiers 2 to 4 use a branch and a pull request.')
+    first = f'This repository is tier {record["tier"]} ({where}).'
+    if record['tier'] == '1':
+        return f'{first} Tier 1 permits a push of main or master and refuses a push of develop.'
+    line = f'`me/project {place} local tier=1`'
+    if source == 'fault':
+        how = f'The owner corrects that line first. The form of a line is {line}.'
+    elif source == 'repos.conf':
+        how = f'Only the owner changes the tier: with the key tier= in that line, for example {line}.'
+    else:
+        how = (f'Only the owner changes the tier: with the line `Source control tier: 1` in {AGENTS_FILE} of the '
+               f'repository root, or with a line such as {line} in {conf}.')
+    return (f'{first} {how} Tier 1 is for one person who pushes the base branch; tiers 2 to 4 use a branch and a '
+            'pull request.')
 
 
 def main(argv=None):
