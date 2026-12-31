@@ -26,7 +26,7 @@ RETIRED = {
     r'<loop skill>': '<implement skill>',
     r'\b(?:plugin|plugins) `loop`': 'the plugin `implement`',
     r'\bplugins/loop\b': 'plugins/implement',
-    r'\braspy-loop\b': 'raspy-implement',
+    r'\braspy-loop\b': 'the skill `implement`',
     r'\bEngineer\b': 'the engineering role',
 }
 # The faults that are known and not corrected, each as the file and the name. The list is empty: task #54 corrected
@@ -115,7 +115,7 @@ def message(fault):
             'retired': f'the term `{name}` is retired'}[kind]
     if kind == 'retired':
         new = next(new for term, new in RETIRED.items() if re.fullmatch(term, name))
-        text += f'; write `{new}`'
+        text += f'; write {new}' if '`' in new else f'; write `{new}`'
     return f'{rel}:{number}: {text}'
 
 

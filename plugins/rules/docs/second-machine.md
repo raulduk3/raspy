@@ -10,6 +10,7 @@ A client with a plugin install of raspy needs no installer. Claude Code is such 
 | `pi` | The guard extension in the `extensions` list of `~/.pi/agent/settings.json`, and the block in `~/.pi/agent/APPEND_SYSTEM.md`. |
 | `antigravity` | The hook `raspy-guard` in `~/.gemini/config/hooks.json`, the deny list of `agy` in `~/.gemini/antigravity-cli/settings.json`, the link `~/.gemini/config/skills`, and `~/.gemini/AGENTS.md`: a link to the file of Codex, or the block when there is no part `codex`. |
 | `git` | The global `core.hooksPath`, when it is not set. |
+| `commands` | A link in `~/.local/bin` for each command of each plugin, for example `raspy-spec`: the skills name the commands by their bare name. A command that the path gives already gets no link. |
 
 Each client part also makes a link for each skill in `~/.agents/skills`.
 
@@ -31,10 +32,10 @@ git clone https://github.com/raulduk3/raspy.git ~/dev/raspy
 ~/dev/raspy/plugins/rules/bin/ai-guardrails install
 ```
 
-   To select a part, name it. This example equips Codex and leaves Git as it is:
+   To select a part, name it. This example equips Codex, links the commands and leaves Git as it is:
 
 ```bash
-~/dev/raspy/plugins/rules/bin/ai-guardrails install codex
+~/dev/raspy/plugins/rules/bin/ai-guardrails install codex commands
 ```
 
 3. Check the result. The command prints nothing when the home is complete:
@@ -51,6 +52,8 @@ git -C ~/dev/raspy pull
 
 Codex reports a new or changed guard entry. Approve it one time in the hook review of Codex.
 
+When `~/.local/bin` is not on the command path, the command says so and gives the line for the profile of your shell.
+
 The Git hooks apply to each repository of the machine and to a push that you type in a terminal: a repository with no tier refuses a push of `main`. Give each repository of yours its tier; see [source-control.md](source-control.md).
 
 Run the command from the clone, not from the plugin. The Bash tool of Claude Code also finds a command `ai-guardrails` in the plugin cache. That copy prints one line and changes nothing.
@@ -60,7 +63,7 @@ Run the command from the clone, not from the plugin. The Bash tool of Claude Cod
 The session entry uses general terms, such as "the owner". A values folder gives them your names. It can hold two files, and each one is optional:
 
 - `machine.md`: free text with the names, the report folder, the projects folder and the rules of this machine;
-- `owner-words.md`: the meaning of your short words, in the form of `skills/develop/owner-words.md`.
+- `owner-words.md`: the meaning of your short words, in the form of the example `skills/develop/owner-words.md`.
 
 Make the folder outside the clone, because raspy is public, and name it in each call:
 
@@ -82,6 +85,6 @@ A cloud session reads no file of the machine. For a client with cloud sessions a
 
 | Option | Meaning |
 | --- | --- |
-| `codex`, `pi`, `antigravity`, `git` | The parts. With none, each client that the machine has, and `git`. |
+| `codex`, `pi`, `antigravity`, `git`, `commands` | The parts. With none, each client that the machine has, `git` and `commands`. |
 | `--values` | The folder with `machine.md` and `owner-words.md`. |
 | `--home` | The home to equip. The default is your home. |

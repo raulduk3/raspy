@@ -25,6 +25,11 @@ class PluginAlone(unittest.TestCase):
         self.repo = self.tmp / 'repo'
         subprocess.run(['git', 'init', '-q', '-b', 'main', str(self.repo)], env=self.env, check=True)
 
+    def commit_tier(self, tier):
+        (self.repo / 'AGENTS.md').write_text(f'Source control tier: {tier}\n')
+        for args in (('add', '.'), ('-c', 'user.name=T', '-c', 'user.email=t@example.invalid', 'commit', '-qm', 'test: tier')):
+            subprocess.run(['git', '-C', str(self.repo), *args], env=self.env, check=True)
+
     def run_hook(self, event, given, **env):
         """Each hook of the plugin for one event, as Claude Code starts it."""
         done = []
@@ -70,11 +75,19 @@ class SessionStart(PluginAlone):
         self.assertLess(len(text), 4000)
 
     def test_the_text_follows_the_tier(self):
-        (self.repo / 'AGENTS.md').write_text('Source control tier: 1\n')
+        self.commit_tier(1)
         text = self.text()
         self.assertIn('This repository is tier 1', text)
         self.assertIn('is permitted', text)
         self.assertNotIn('Co-Authored-By', text)
+
+    def test_at_tier_4_the_text_says_never_push_upstream_and_asks_for_no_pull_request(self):
+        self.commit_tier(4)
+        text = self.text()
+        self.assertIn('never push upstream', text)
+        self.assertIn('tier 4 is a fork', text)
+        self.assertNotIn('git push -u origin', text)
+        self.assertNotIn('and open a pull request', text)
 
     def test_a_repository_with_the_git_rules_off_gets_no_git_rule(self):
         conf = self.home / '.config/raspy/repos.conf'

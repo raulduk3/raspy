@@ -27,6 +27,7 @@ COMMON = (
 GIT = (
     'a force push, git rebase, git reset --hard, git commit --amend, and --no-verify',
     'a push of a wip/ branch, and a change of core.hooksPath',
+    'a change of the tier: the line `Source control tier` of AGENTS.md and the registry of the tiers belong to the owner',
     'gh pr merge, ready and approve: the owner does these',
     'a move of HEAD in a worktree where a different live agent works, and a delete of the worktree or branch of a '
     'different session',
@@ -34,6 +35,8 @@ GIT = (
 BRANCHES = (
     'a push of main, master or develop, a git push with no branch name, and a merge into one of these branches. Make a '
     'branch type/short-description, push it with git push -u origin <branch>, and open a pull request. The owner merges')
+FORK = ('a push of main, master or develop, a git push with no branch name, and a merge into one of these branches. This '
+        'repository is a fork: keep the work on one local/* patch branch, never push upstream and open no pull request')
 TRUNK = ('a push of develop, and a merge into main or master that is not --ff-only. At this tier a push of main or master '
          'is permitted')
 ATTRIBUTION = ('a commit, a pull request or an issue with a Co-Authored-By line of a tool or a generated-with line, and a '
@@ -51,7 +54,7 @@ def text(folder):
         if off:
             parts.append('The Git rules are off for this repository (off=git in the registry).')
         else:
-            rules += [TRUNK if tier == '1' else BRANCHES, *GIT] + ([ATTRIBUTION] if tier == '3' else [])
+            rules += [{'1': TRUNK, '4': FORK}.get(tier, BRANCHES), *GIT] + ([ATTRIBUTION] if tier == '3' else [])
     parts.append('The guards refuse:\n' + '\n'.join(f'- {rule}.' for rule in (*rules, *COMMON)))
     if any(folder.is_dir() and any(folder.glob('*.rule')) for folder in MACHINE_RULES):
         parts.append('This machine adds its own rules. The refusal gives the reason.')
