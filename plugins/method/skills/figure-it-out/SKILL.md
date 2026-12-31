@@ -1,6 +1,6 @@
 ---
 name: figure-it-out
-description: "Designs a playbook that a reviewer can audit when no playbook of /raspy fits, then runs it as a loop of experiments with a decision log. Use for a large migration or a change with many parts."
+description: "Design a playbook that a reviewer can audit when no playbook of /raspy fits, then run it as a loop of experiments with a decision log. Use for a large migration or a change with many parts."
 ---
 
 # Figure it out
@@ -47,7 +47,7 @@ Each step of the design is an experiment:
 
 ## Phase D: Keep the audit trail
 
-Log the run with the skill `show-me-your-work`: one row when each step lands. Commit the log for the reviewer.
+Log the run with the skill `show-me-your-work`: one row when each step lands. Commit the log only when a reviewer needs it to trust the result.
 
 ## Phase E: Verify and return
 

@@ -1,11 +1,11 @@
 ---
 name: interrogate
-description: "Starts reviewers on different models that challenge a diff or a branch on this machine, then gives one verdict. Use for 'interrogate', 'adversarial review', 'challenge this', 'stress test this code' or 'find blind spots'."
+description: "Start reviewers on different models that challenge a diff or a branch, then give one verdict. Use for 'interrogate', 'adversarial review', 'challenge this', 'stress test this code' or 'find blind spots'."
 ---
 
 # Interrogate
 
-Start one reviewer for each configured model. Each gets the same prompt and rubric. The adversarial signal comes from the different models, not from assigned personas.
+Start one reviewer for each configured model. Each gets the same prompt and rubric. The adversarial signal comes from the different models, not from assigned personas. With one model family, the review still runs; say in the verdict that one family made it.
 
 The result is one synthesized verdict. Do not apply changes. Do not push. Do not open a pull request.
 
@@ -19,7 +19,7 @@ Package the diff or the file contents with the context files that the reviewers 
 
 ## Step 2. State the intent
 
-Write one clear paragraph of intent before you start reviewers. Take it from the message of the owner, the commit messages, the description of the branch (`.worker-pr.md` or a pull request, where one exists) and the code. If you are not sure of the intent, ask the owner.
+Write one clear paragraph of intent before you start reviewers. Take it from the message of the owner, the commit messages, the description of the branch (a description file or a pull request, where one exists) and the code. If you are not sure of the intent, ask the owner.
 
 Collect two more inputs, each its own axis:
 
@@ -28,7 +28,7 @@ Collect two more inputs, each its own axis:
 
 ## Step 3. Start the reviewers
 
-Start all reviewers in one message, one for each entry of the role `interrogate reviewers`. Add or remove labels to fit the entry count.
+Start all reviewers in one message, one for each row of this table. Add or remove rows to fit the models that the client has.
 
 | Subagent | Default model |
 |----------|---------------|
@@ -36,9 +36,9 @@ Start all reviewers in one message, one for each entry of the role `interrogate 
 | Reviewer B | `judgment` (a second family) |
 | Reviewer C | `implementation` |
 
-- Claude Code: `Agent` with `subagent_type: general-purpose`, `run_in_background: true`. Codex: its own subagents, or `codex exec` in the background.
+- Claude Code: `Agent` with `subagent_type: general-purpose`, `run_in_background: true`. Codex: its own subagents, or `codex exec` in the background. A different client: its own subagent tool. With no subagent tool, do the work in sequence and say so.
 - Choose the model of each role by its tier (the skill `raspy`, part "Subagents"). Give each reviewer a different model family where the client has one.
-- If the client refuses a model, run that reviewer on the default of Reviewer A. Name the refused model in the report. Do not stop the review for it.
+- If the client refuses a model, omit the model for that reviewer. Name the refused model in the report. Do not stop the review for it.
 - Each reviewer only reads. Tell it to change no file.
 
 Fill the template in [references/reviewer-prompt.md](references/reviewer-prompt.md) with:

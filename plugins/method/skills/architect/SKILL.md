@@ -1,6 +1,6 @@
 ---
 name: architect
-description: "Sketches types, signatures and module structure before code, then fills in the code against the sketch. Use for /architect, 'architect this', 'design this', or work where code written first can fix the wrong shape."
+description: "Sketch types, signatures and module structure before code, then fill in the code against the sketch. Use for /architect, 'architect this', 'design this', or work where code written first can fix the wrong shape."
 ---
 
 # Architect
@@ -18,8 +18,8 @@ Skip Phase A only when no system exists around the new code.
 
 ## Phase B: Sketch
 
-1. Run the skill `arena` with the design task and the Phase A grounding. Give each runner [references/runner-prompt.md](references/runner-prompt.md).
-2. Use the role `architect runners` in place of `arena runners`: default `judgment`, `judgment` (a second family), `implementation`.
+1. Run the skill `arena` with the design task and the Phase A grounding. Give each runner [references/runner-prompt.md](references/runner-prompt.md) and the absolute path of this file.
+2. Use the default runners of `arena`.
 3. Each candidate makes a design package in the form of [references/rationale-template.md](references/rationale-template.md).
 4. Get at least two candidates with different whole shapes, also when the first looks sufficient (the principle **Exhaust the Design Space**). A point correction inside one shape does not count.
 5. Reject or revise each candidate that shows a flag from [references/design-red-flags.md](references/design-red-flags.md).

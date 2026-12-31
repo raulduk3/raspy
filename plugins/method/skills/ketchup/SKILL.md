@@ -1,6 +1,6 @@
 ---
 name: ketchup
-description: "Tell the owner what changed in this conversation since their last message, in plain words and small pictures, and list each item that waits for them with what they need to decide it."
+description: "Tell the owner what changed in this conversation since their last message, in plain words and small pictures, and list each item that waits for them with what they need to decide it. Use for /ketchup, 'catch me up on this conversation' or 'what waits for me'."
 ---
 
 # Ketchup
@@ -13,11 +13,11 @@ With the word `video` after the command, also follow [references/video.md](refer
 
 ## Collect what changed
 
-Keep this turn read-only. Make pictures only from what you have: change no code, start no application or job, and post nothing. Collect your own work since that message, the reports of subagents and the messages of other sessions. Read the current state of each branch, pull request, loop goal or agent that this conversation touched. Check each number that you show against its source, and say so when you correct one.
+Keep this turn read-only. Make pictures only from what you have: change no code, start no application or job, and post nothing. Collect your own work since that message, the reports of subagents and the messages of other sessions. Read the current state of each branch, pull request, task or agent that this conversation touched. Check each number that you show against its source, and say so when you correct one.
 
-An action item is a decision or a step that only the owner can take: a product choice, an approval, a fold, a landing, a push, an action that cannot be undone, or access that you do not have. Include each one that still waits, also from before their last message. Work that you can do is not an action item. Never invent a decision. A step that the owner did not ask for and the work does not need is not an action item, unless it cannot be undone and it waits for the owner: give it one line and no picture.
+An action item is a decision or a step that only the owner can take: a product choice, an approval, a merge, a push, an action that cannot be undone, or access that you do not have. Include each one that still waits, also from before their last message. Work that you can do is not an action item. Never invent a decision. A step that the owner did not ask for and the work does not need is not an action item, unless it cannot be undone and it waits for the owner: give it one line and no picture.
 
-One decision can apply to many items, for example each task of a goal that waits for a fold. For each item, collect its link, what it changes for users, the evidence for your choice, its risk and your choice. Write "unknown" for a fact that the decision needs and you do not know. Give no link that you do not have.
+One decision can apply to many items, for example each task that waits for a merge. For each item, collect its link, what it changes for users, the evidence for your choice, its risk and your choice. Write "unknown" for a fact that the decision needs and you do not know. Give no link that you do not have.
 
 ## Write the reply
 
@@ -27,7 +27,7 @@ Start with one short sentence that names what waits for the owner, or says that 
 
 Then show what occurred, pictures first: the screenshots and recordings that the work made, then a diagram that explains a change. Then one short bullet for each thing that the owner asked for: the result, and if it is done, still in work, failed or not checked. Write each line as you say it: "Search was slow because an index was missing", not "Search review: done". Name each bug that you found and fixed. Each line must be true when read alone. Never mark as done a thing that still waits for the owner. Below the summary, give at most three short lines that change what the owner knows or must do. Then name in one line the work that remains and that you can do.
 
-Then list the action items. Ask the decision that the owner owns (fold, land, approve, select) and give your choice. A step that must occur first, and a step that cannot be undone, go into your choice. Give the number or the link of each pull request, task or agent that a decision is about.
+Then list the action items. Ask the decision that the owner owns (merge, approve, select) and give your choice. A step that must occur first, and a step that cannot be undone, go into your choice. Give the number or the link of each pull request, task or agent that a decision is about.
 
 Fit the form to the decision:
 

@@ -1,11 +1,11 @@
 ---
 name: automate-me
-description: "Writes or updates one personal `<handle>-mode` skill from the owner's work habits, with evidence from the session records and direct questions. Use for \"automate me\" or \"update my mode skill\"."
+description: "Write or update one personal `<handle>-mode` skill from the owner's work habits, with evidence from the session records and direct questions. Use for \"automate me\" or \"update my mode skill\"."
 ---
 
 # Automate me
 
-The output is one `<handle>-mode` skill that tells agents how the owner works. For a skill about one task or one narrow workflow, use only the playbook `authoring-a-skill` of `/raspy`.
+The output is one `<handle>-mode` skill that tells agents how the owner works. For a skill about one task or one narrow workflow, use only the playbook `authoring-a-skill` of the skill `raspy` (the file `playbooks/authoring-a-skill.md` in its folder).
 
 ## 0. Find an existing mode skill
 
@@ -18,7 +18,7 @@ If one exists and the owner did not say "update", ask the owner (Claude Code: `A
 
 For an update:
 
-- Step 1 reads only the records after the last edit (`git log -1 --format=%cI <path>`).
+- Step 1 reads only the records after the last edit (`git log -1 --format=%cI <path>`, or the modification time of the file where it is in no repository).
 - Step 2 asks what changed and what is missing.
 - Step 4 edits the file in place. Keep each section that the owner did not contradict. Revise a section that has new evidence. Add a section only for a new rule.
 
@@ -26,8 +26,9 @@ For an update:
 
 Read only the records of the active workspace. Other workspaces hold private conversations.
 
-- Claude Code: `~/.claude/projects/<workspace path with / as ->/*.jsonl`
+- Claude Code: `~/.claude/projects/<workspace path with / and . as ->/*.jsonl`
 - Codex: `~/.codex/sessions/<yyyy>/<mm>/<dd>/*.jsonl`, filtered by `cwd`
+- A different client: its records, where you can find and read them. With no records, skip this step, say so, and get the habits from step 2.
 
 1. Divide the last 2 to 4 weeks into 3 slices.
 2. Start one subagent for each slice, in parallel. Give each the record path and the signal list.
@@ -82,9 +83,9 @@ Write the skill with the playbook `authoring-a-skill`.
 2. Show the draft to the owner. Revise it from the answer. Repeat.
 3. Remove text that does not change what an agent does.
 
-## 6. Make it ready to land
+## 6. Save it
 
-Follow the tier of the repository (its line in `~/.config/raspy/repos.conf`). Commit on the goal branch. Do not push to `main`. The owner merges the branch.
+A skill in the home folder needs no commit. For a skill in a repository, commit it by the source control rules of that repository. Do not push to its base branch unless those rules permit it.
 
 ## Rules for the content
 

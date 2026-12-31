@@ -11,7 +11,7 @@ Scope: the files or diff of the caller. Otherwise the diff against the base bran
 
 ## Steps
 
-1. Start a subagent with the brief below and the scope (Claude Code: `Agent`, `subagent_type: general-purpose`; Codex: its own subagent or `codex exec`).
+1. Start a subagent with the brief below and the scope (Claude Code: `Agent`, `subagent_type: general-purpose`; Codex: its own subagent or `codex exec`; with no subagent tool, do the brief yourself and say so).
 2. Examine its report and its diff.
    - Reject: edits of application code, changes outside the scope, deletions that an exception protects, false `MUST KILL` reasons, flags on intended code that stays.
    - A flag on a surprise in our own code stays open work. Do not restore that comment. A keep needs proof that it is about something we cannot change.
@@ -28,7 +28,7 @@ Scope: the files or diff of the caller. Otherwise the diff against the base bran
 ## Brief for the subagent
 
 ```text
-Scope: <files or diff>. With no scope, use the diff against `main`.
+Scope: <files or diff>. With no scope, use the diff against the base branch.
 
 Delete each comment in the scope: narration, banners, commented-out code, workaround justifications. Change comments only. Never write application code.
 

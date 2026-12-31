@@ -1,6 +1,6 @@
 ---
 name: show-me-your-work
-description: "Keeps a decision log for long work or work with no person present: one TSV row for each decision with reason, evidence and result. Use when the owner reviews the work after it ends."
+description: "Keep a decision log for long work or work with no person present: one TSV row for each decision with reason, evidence and result. Use when the owner reviews the work after it ends."
 ---
 
 # Show me your work
@@ -9,7 +9,7 @@ Keep one log for the run: a TSV file with one row for each decision. Each cell i
 
 ## Format
 
-Copy [references/decision-log-template.tsv](references/decision-log-template.tsv) (the header row) to start a log.
+The header row is in [references/decision-log-template.tsv](references/decision-log-template.tsv). The helper below writes it on first use.
 
 | Column | Content |
 | --- | --- |
@@ -61,7 +61,7 @@ A run is one agent conversation, with its later turns and each summary of it. A 
 
 Do this at the end of the run, before you return the work.
 
-1. Read the session record of this run, only in the active workspace. Claude Code: `~/.claude/projects/<workspace path with / as ->/*.jsonl`. Codex: `~/.codex/sessions/<yyyy>/<mm>/<dd>/*.jsonl`, filtered by `cwd`.
+1. Read the session record of this run, only in the active workspace. Claude Code: `~/.claude/projects/<workspace path with / and . as ->/*.jsonl`. Codex: `~/.codex/sessions/<yyyy>/<mm>/<dd>/*.jsonl`, filtered by `cwd`. With no record that you can read, audit against the conversation and say so.
 2. Find the stretches of this run. A stretch starts at a `start` row of this run, or at the first row if this run made the log. It ends at the next `start` row of a different run.
 3. Check that each row of the stretches is a real decision or action.
 4. Check that the evidence of each row resolves and shows what the row says.
@@ -73,7 +73,7 @@ Do not audit rows outside the stretches of this run. If the work of this run sho
 
 ## Review by a different model family
 
-Before you return the work, start a subagent on a model family different from the family that did the work. Your own review is not sufficient.
+Before you return the work, start a subagent on a model family different from the family that did the work. Your own review is not sufficient. Where the client has one family, use a different model of that family, or a new subagent with no model named, and say so after the model name.
 
 The subagent reads the log and the session record. It does not do the work again. It flags:
 

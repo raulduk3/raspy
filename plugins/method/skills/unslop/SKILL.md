@@ -1,6 +1,6 @@
 ---
 name: unslop
-description: "Find and remove AI patterns in prose. Apply it to all prose that you write or edit: replies, documents, commit messages, pull requests and review comments. Do not apply it to code, logs or data."
+description: "Find and remove AI patterns in prose. Use for all prose that you write or edit: replies, documents, commit messages, pull requests and review comments. Do not use it for code, logs or data."
 ---
 
 # Unslop
@@ -8,7 +8,7 @@ description: "Find and remove AI patterns in prose. Apply it to all prose that y
 1. Scan the text for the patterns below.
 2. Rewrite. Keep the meaning and the intended tone.
 
-Rule numbers are stable ids that other skills cite. A removed rule leaves a gap.
+Rule numbers are stable ids. A removed rule leaves a gap.
 
 ## Content
 

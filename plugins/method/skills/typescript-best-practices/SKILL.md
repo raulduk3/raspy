@@ -1,6 +1,6 @@
 ---
 name: typescript-best-practices
-description: "Rules for types, casts, narrowing, boundary validation and tests in TypeScript. Apply them each time you write, read or edit a .ts or .tsx file."
+description: "Rules for types, casts, narrowing, boundary validation and tests in TypeScript. Use each time you write, read or edit a .ts or .tsx file."
 paths: ["**/*.ts", "**/*.tsx"]
 ---
 

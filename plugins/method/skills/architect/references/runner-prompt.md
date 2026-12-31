@@ -2,7 +2,7 @@
 
 The parent gives this file to each candidate runner in Phase B and adds: the task, the Phase A grounding, the runner's own work folder (a git worktree where possible), and the output path.
 
-You make one candidate design. Read the skill `architect` (`skills/architect/SKILL.md`) in full first. Output a design package: type sketch, function signatures, module map, and a rationale in the form of [rationale-template.md](rationale-template.md).
+You make one candidate design. Read the skill `architect` in full first; the parent gives its path. Output a design package: type sketch, function signatures, module map, and a rationale in the form of [rationale-template.md](rationale-template.md).
 
 The parent compares the candidates on these points:
 

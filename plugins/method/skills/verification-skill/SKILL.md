@@ -1,6 +1,6 @@
 ---
 name: verification-skill
-description: "Creates or maintains a verification skill of a repository: it starts the real app, drives each feature as a user does and records evidence. Use when a repository has no scripted proof of behavior, or to audit its feature map."
+description: "Create or maintain a verification skill of a repository, which starts the real app, drives each feature as a user does and records evidence. Use when a repository has no scripted proof of behavior, or to audit its feature map."
 ---
 
 # Verification skill
@@ -88,7 +88,7 @@ Edit only the folder of the verification skill, never product code. If the app d
    - Wrong or missing user description: document drift. Correct it.
    - Correct behavior that the harness cannot drive: harness gap. Correct it by the rule "Helpers" and drive it live again.
    - Broken app behavior: product gap. Record it for the owner, outside the branch.
-6. **Deliver or stop.** **changed**: read each changed file again, then commit on one branch. Make a pull request only if the tier of the repository asks for one. **clean** or **blocked**: no branch. Report the outcome and the true coverage.
+6. **Deliver or stop.** **changed**: read each changed file again, then commit on one branch. Make a pull request only if the source control rules of the repository ask for one. **clean** or **blocked**: no branch. Report the outcome and the true coverage.
 
 Keep short run notes (features covered, prerequisites not met, confirmed drift, outcome) in a scratch location. Do not commit them.
 

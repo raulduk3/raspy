@@ -15,7 +15,7 @@ Explain what a thing is, how it works and why it has that shape, in one plain ac
 
 ## Lesson record
 
-Keep one file for each topic: `~/.local/state/raspy/lessons/<topic>.md`, one dated line for each lesson, never in a repository. Add a line only when the owner shows that they can use an idea, says that they know it, or corrects a wrong belief. Write the idea and that evidence. Your explanation is not evidence. When a line is no longer true, add a new line that names it. Write no secret and no customer data.
+Keep one file for each topic: `~/.local/state/raspy/lessons/<topic>.md`, one dated line for each lesson, never in a repository. Make the folder if it is missing. Add a line only when the owner shows that they can use an idea, says that they know it, or corrects a wrong belief. Write the idea and that evidence. Your explanation is not evidence. When a line is no longer true, add a new line that names it. Write no secret and no customer data.
 
 ## Style
 

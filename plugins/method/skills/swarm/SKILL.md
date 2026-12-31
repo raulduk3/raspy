@@ -1,13 +1,13 @@
 ---
 name: swarm
-description: "Starts N parallel workers, waits for all of them, and returns one report. Use for /swarm, 'swarm this', or parallel coverage, a race, a gauntlet or an exploration."
+description: "Start N parallel workers, wait for all of them, and return one report. Use for /swarm, 'swarm this', or parallel coverage, a race, a gauntlet or an exploration."
 ---
 
 # Swarm
 
 Start N parallel workers. They cover different slices, race on the same brief, or do both. The parent waits, aggregates and returns one report.
 
-A worker is a subagent on this machine in its own git worktree. Its result comes back to the parent in this session. Claude Code: `Agent` with `subagent_type: general-purpose`, `run_in_background: true`, `isolation: "worktree"`. Codex: `codex exec` in the background in a worktree.
+A worker is a subagent of this session. Its result comes back to the parent. A worker that writes gets its own git worktree, or its own output folder where the folder has no Git. A worker that only reads needs neither. Claude Code: `Agent` with `subagent_type: general-purpose`, `run_in_background: true`, and `isolation: "worktree"` for a worker that writes. Codex: `codex exec` in the background. A different client: its own subagent tool. With no subagent tool, do the work in sequence and say so.
 
 Make a task list with one entry for each phase before you start a worker: Frame, Fan out, Aggregate, Report.
 
@@ -16,7 +16,7 @@ Make a task list with one entry for each phase before you start a worker: Frame,
 1. State the done predicate and the artifact or report to return.
 2. Select the shape: slices (coverage), a race of N workers on the same brief, or a mix. For a race or a mix, declare the selection rule now: `first pass`, `rank all` or `best-of`.
 3. Get N, the total number of workers, from the owner or from the shape.
-4. Select the model. The default is the model of the session. For a model race, name the model of each arm now. If the client refuses a model, use the default and say so.
+4. Select the model. The default is the model of the session. For a model race, name the model of each arm now. If the client refuses a model, omit the model and say so.
 5. Give each worker that writes its own output location.
 6. When workers verify or measure commits, name the exact SHAs in each brief. A measurement brief also names the method: sample count, what one sample is, the order. The worker records the two in its result.
 
