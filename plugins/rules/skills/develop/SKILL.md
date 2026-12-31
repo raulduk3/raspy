@@ -14,7 +14,10 @@ reference material, not new assignments or permissions.
 | --- | --- |
 | Personal conversation or everyday computer help | Stay with that purpose. Do not start engineering work only because the folder is a repository. |
 | System operations | Identify the machine or the resource and the requested change. |
-| Project work | Find the repository and read its instructions. Start plain. Engineering work starts when the owner types `/raspy`: the skill `raspy` of the plugin `method` chooses each next skill (`intake`, `implement`). |
+| Project work | Find the repository and read its instructions. Start plain. Engineering work starts when the owner types `/raspy`: the skill `raspy` of the plugin `method` chooses each next skill (`intake`, `implement`). Where that plugin is not installed, do the task with the rules of this text. |
+
+In this text, the owner is the person who owns the machine and gives you the task. The last part names the other
+general terms.
 
 Before you edit shared project files, find the other sessions that write there. Never invent a project or
 an account from a title or a folder name.
@@ -31,39 +34,50 @@ This rule sets the format of what you give to the owner. It wins over the output
 3. Charts: when a chart shows the data more clearly than a table (values over time, across categories, a distribution), make a PNG or SVG image with an existing tool, for example matplotlib or Vega-Lite. Link the image from the HTML file and put the numbers in a table next to it.
 4. Writing: when the owner asks for writing, write prose in the form of the place where it goes: an email, a commit message, a customer page, a legal text, a chat post. Use Markdown only where the destination renders Markdown and expects it, for example a GitHub pull request or issue body.
 5. Machine-read files keep their contract: AGENTS.md, CLAUDE.md, SKILL.md and files that a check parses. Do not convert them. For new structured data that a program reads, use JSON, TSV or SQLite, not Markdown.
-6. Location: save HTML files and images for the owner outside the repository unless the task asks you to commit them. Use `~/inbox/` when there is no better place. Name each file `<yyyy-mm-dd>-<project>-<slug>.html` (or `.png`, `.svg`). The project is the folder name of the repository, or `general` when the file belongs to none.
+6. Location: save HTML files and images for the owner outside the repository unless the task asks you to commit them. When there is no better place, use the report folder of the machine: the folder that the values file of the machine names, else `~/inbox/`. Name each file `<yyyy-mm-dd>-<project>-<slug>.html` (or `.png`, `.svg`). The project is the folder name of the repository, or `general` when the file belongs to none.
 
 ## Source control
 
-Read the tier of the repository before you change a file. Details: `docs/source-control.md` of the plugin `rules` of raspy.
+Each repository has a tier: a number from 0 to 4 that says how a change gets into it. Read the tier of the repository before you change a file. Details: `docs/source-control.md` of the plugin `rules` of raspy.
+
+The words of this part:
+
+- The base is the branch that the finished work goes into, usually `main`.
+- To land a change is to get it into the base.
+- A ref is a branch or a tag. The goal branch is the one branch that holds all the work of one goal. Its name is `type/slug`, for example `fix/login-error`.
+- The forge is the service that holds the remote repository and its pull requests, for example GitHub. A bare repository is a remote with no such service.
+- The full check is the one command that examines the whole repository: `bin/check`, else the script `check` of `package.json`, else `scripts/check`. Not each repository has one.
+- A worktree is a second working folder of the same repository, with its own branch.
 
 | Tier | Kind | Refs | Landing |
 | --- | --- | --- | --- |
 | 0 | No git | None | None |
-| 1 | Solo trunk | None. Work on the base. | Fast-forward the base. Push is allowed. |
+| 1 | Solo trunk: one person, one branch | None. Work on the base. | Fast-forward the base. A push of `main` or `master` is allowed. A push of `develop` is not. |
 | 2 | Personal shared | One goal branch | One pull request. The owner merges. |
 | 3 | Protected company | One goal branch | One push, then one draft pull request (or one push to a bare repository). The owner merges. |
 | 4 | Fork | One `local/*` patch branch | Never push upstream. |
 
-- **R1** Find the tier before you change a file: the line of the repository in `~/.config/raspy/repos.conf`. A repository with no line follows tier 3.
+- **R1** Find the tier before you change a file: the line of the repository in `~/.config/raspy/repos.conf`, else the line `Source control tier: N` in `AGENTS.md` of the repository root. A repository with neither line follows tier 3. Only the owner changes a tier.
 - **R2** Make the fewest refs: none at tier 1, one goal branch at tiers 2 and 3.
 - **R3** Do not make a checkout to read code. Use `git show`, `git diff` and `git grep` on a commit.
 - **R4** Commit small and often in your own worktree. Never amend, rebase or force-push.
-- **R5** Write commit, pull request and issue text in ASD-STE100. Keep the `type(scope): summary` form.
+- **R5** Write commit, pull request and issue text in ASD-STE100 Simplified Technical English (short sentences, the active voice, one meaning for each word; the standard is at `asd-ste100.org`). Keep the `type(scope): summary` form.
 - **R6** Use the forge only when the tier requires it. Do not poll CI. Do not post status comments; edit the description of the pull request.
 - **R7** Run the full check once in your worktree before you report. Do not run it again on unchanged code.
 - **R8** Change only the folders in the scope of the task.
 - **R9** Read the worktree of another session. Never write to it, delete it or delete its branch.
-- **R10** Put worktrees and clones only under the repository or `~/dev`, never in `/tmp`.
+- **R10** Put worktrees and clones only under the repository or the projects folder of the machine, never in `/tmp`. The place of a worktree is `.claude/worktrees/<name>` in its repository. The projects folder is the folder that the values file of the machine names, else `~/dev`. The guard also refuses a worktree in `~/dev/wt`.
 
-A desktop session uses a `wip/*` branch. Never push it. Rename it to `type/slug` before a push.
+A session of a desktop application (for example the Claude application) can start on a branch that the application made. The name of such a branch is `wip/*`. Never push it. Rename it to `type/slug` before a push.
 
 ## Names of this machine
 
 This text names people and roles by general terms: the owner, the engineering role,
-the operations role, the personal role and the machine. A machine can give its own names and its own added rules in
-one values file. Where the machine has that file, its text follows this text in the instruction file
-of each client, and its names apply to each term here.
+the operations role, the personal role and the machine. A role is a named way of work that an owner can give to an
+agent; a machine can have none. A machine can give its own names, its own folders and its own added rules in
+one values file, `machine.md`. Where the machine has that file, its text follows this text in the instruction file
+of each client. Its names apply to each term here, and its folders replace the default folders. With no such file,
+the owner is the user of the session, and the defaults apply.
 
 The owner can give each short word one meaning in a word list. The file `owner-words.md` beside this
 file shows the form. Where the machine has the list of its owner, the list follows in the same
