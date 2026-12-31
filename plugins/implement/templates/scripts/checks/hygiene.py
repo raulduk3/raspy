@@ -3,7 +3,8 @@
 
 - A commit subject has the form `type(scope): summary`.
 - At source control tier 3 a commit names no tool in a co-author trailer or a generated-with line. The tier is
-  the line `Source control tier: N` of AGENTS.md; with no line it is 3.
+  the line `Source control tier: N` of AGENTS.md, N from 1 to 4; with no line it is 3. The check does not read the
+  registry of a machine, so that each clone and the CI give the same answer. Keep the two equal.
 - Commit messages and added lines of source and documentation hold no process word and no name of an AI
   product (FORBIDDEN). The file `.hygiene-allow` in the repository root permits a word: one name of FORBIDDEN
   on each line, `#` starts a comment. The issue files in docs/tasks/ are not scanned.
@@ -36,7 +37,7 @@ FORBIDDEN = {
 EXEMPT_PATHS = {"scripts/checks/hygiene.py", "tests/checks/test_hygiene.py"}
 EXEMPT_PREFIXES = ("docs/tasks/",)
 ALLOW_FILE = ".hygiene-allow"
-TIER_LINE = re.compile(r"^Source control tier: ([0-4])\b", re.M)
+TIER_LINE = re.compile(r"^Source control tier: ([1-4])(?![0-9])", re.M)
 BASE_BRANCH = "develop"
 
 

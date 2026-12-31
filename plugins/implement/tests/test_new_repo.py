@@ -115,10 +115,40 @@ class NewRepo(unittest.TestCase):
 
     def test_the_help_is_the_full_usage_text(self):
         result = subprocess.run([str(self.tmp / 'bin/new-repo'), '--help'], capture_output=True, text=True, env=self.env)
-        self.assertEqual(result.returncode, 2)
-        self.assertTrue(result.stdout.rstrip().endswith('Exit 0 on success.'), result.stdout)
+        self.assertEqual(result.returncode, 0)
+        self.assertIn('~/.config/raspy/repos.conf).', result.stdout)
+        self.assertTrue(result.stdout.rstrip().endswith('.'), result.stdout)
         self.assertIn('--tier N', result.stdout)
         self.assertNotIn('platform', result.stdout)
+
+    def test_a_wrong_option_gives_the_usage_on_the_error_stream(self):
+        result = self.new_repo('--wrong')
+        self.assertEqual((result.returncode, result.stdout), (2, ''))
+        self.assertIn('--tier N', result.stderr)
+
+    def test_no_git_identity_stops_the_command_before_it_writes(self):
+        for name in ('GIT_AUTHOR_NAME', 'GIT_AUTHOR_EMAIL', 'GIT_COMMITTER_NAME', 'GIT_COMMITTER_EMAIL'):
+            del self.env[name]
+        gitconfig = Path(self.env['GIT_CONFIG_GLOBAL'])
+        gitconfig.write_text('[user]\n\tuseConfigOnly = true\n')
+        result = self.new_repo()
+        self.assertEqual(result.returncode, 2)
+        self.assertIn('git config --global user.name', result.stderr)
+        self.assertFalse((self.tmp / 'game').exists())
+        gitconfig.write_text('[user]\n\tname = t\n\temail = t@example.com\n')
+        self.assertEqual(self.new_repo().returncode, 0)
+
+    def test_the_text_gives_one_way_of_work_for_each_tier(self):
+        want = {'1': 'Work on `main`', '2': 'one pull request to `main`', '3': 'one pull request to `develop`', '4': '`local/'}
+        for tier, words in want.items():
+            target = self.tmp / f'way{tier}'
+            subprocess.run([str(self.tmp / 'bin/new-repo'), str(target), '--owner', 'someone', '--tier', tier],
+                           capture_output=True, text=True, env=self.env)
+            for name in ('AGENTS.md', 'CONTRIBUTING.md'):
+                with self.subTest(tier=tier, file=name):
+                    text = (target / name).read_text()
+                    self.assertIn(words, text)
+                    self.assertNotIn('No cumulative integration branches', text)
 
     def test_the_tier_line_names_the_registry_only_as_a_source_with_precedence(self):
         """With no --register the registry has no line, so the text must not cite a line as a fact."""
@@ -156,9 +186,8 @@ class NewRepo(unittest.TestCase):
             with self.subTest(file=str(path.relative_to(game))):
                 self.assertNotRegex(path.read_text(), r'(?i)platform|engineering owner|jsonschema')
 
-    def github(self, *args):
-        """Run new-repo --github with a stand-in for gh. It makes a bare remote and keeps the JSON of each branch rule.
-        Return the rules by the branch that they protect."""
+    def run_github(self, *args):
+        """Run new-repo --github with a stand-in for gh. It makes a bare remote and keeps the JSON of each branch rule."""
         fake, sent = self.tmp / 'fake', self.tmp / 'sent'
         fake.mkdir()
         sent.mkdir()
@@ -172,14 +201,55 @@ class NewRepo(unittest.TestCase):
         env = dict(self.env, PATH=f'{fake}:/usr/bin:/bin', GH_SENT=str(sent), GH_REMOTE=str(self.tmp / 'remote.git'))
         result = subprocess.run([str(self.tmp / 'bin/new-repo'), str(self.tmp / 'game'), '--github', 'someone/game', *args],
                                 capture_output=True, text=True, env=env)
+        return result
+
+    def github(self, *args):
+        """Run it with success, and return the rules by the branch that they protect."""
+        result = self.run_github(*args)
         self.assertEqual(result.returncode, 0, result.stderr)
         rules = {}
-        for path in sent.iterdir():
+        for path in (self.tmp / 'sent').iterdir():
             body = json.loads(path.read_text())
             self.assertEqual((body['target'], body['enforcement']), ('branch', 'active'))
             (branch,) = body['conditions']['ref_name']['include']
             rules[branch.removeprefix('refs/heads/')] = {rule['type']: rule.get('parameters') for rule in body['rules']}
         return rules
+
+    def hook(self, *refused):
+        """A global pre-push hook, as the plugin rules has it, that refuses the branches in REFUSED."""
+        hooks = self.tmp / 'hooks'
+        hooks.mkdir()
+        (hooks / 'pre-push').write_text(
+            '#!/bin/sh\nwhile read -r local lsha remote rsha; do\n'
+            f'  case "$remote" in {"|".join("refs/heads/" + name for name in refused)}) echo "hook: refused $remote" >&2; exit 1;; esac\n'
+            'done\n')
+        (hooks / 'pre-push').chmod(0o755)
+        Path(self.env['GIT_CONFIG_GLOBAL']).write_text(f'[core]\n\thooksPath = {hooks}\n')
+
+    def test_a_hook_that_refuses_the_first_push_leaves_nothing_on_github(self):
+        for refused in ('main', 'develop'):
+            with self.subTest(refused=refused):
+                self.setUp()
+                self.hook(refused)
+                result = self.run_github('--register')
+                self.assertEqual(result.returncode, 3, result.stderr)
+                self.assertFalse((self.tmp / 'remote.git').exists())
+                self.assertEqual(list((self.tmp / 'sent').iterdir()), [])
+                self.assertIn(f'hook: refused refs/heads/{refused}', result.stderr)
+                self.assertIn('nothing is on GitHub', result.stderr)
+                for command in ('gh repo create someone/game', 'git push -q --no-verify -u origin main',
+                                'git push -q --no-verify -u origin develop', 'develop.json', 'main.json'):
+                    self.assertIn(command, result.stderr)
+                # The local repository is complete.
+                self.assertEqual(self.branches(self.tmp / 'game'), ['develop', 'main'])
+                self.assertIn('someone/game', (self.config / 'repos.conf').read_text())
+
+    def test_a_hook_that_permits_the_push_changes_nothing(self):
+        self.hook('wip')
+        self.assertEqual(sorted(self.github()), ['develop', 'main'])
+        out = subprocess.run(['git', '-C', str(self.tmp / 'remote.git'), 'branch', '--format=%(refname:short)'],
+                             capture_output=True, text=True)
+        self.assertEqual(sorted(out.stdout.split()), ['develop', 'main'])
 
     def test_tier_1_on_github_permits_a_push_of_the_base(self):
         rules = self.github('--tier', '1')

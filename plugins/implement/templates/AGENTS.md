@@ -4,7 +4,7 @@ These instructions apply to every contributor, human or automated. `CONTRIBUTING
 
 ## Source control
 
-Source control tier: @TIER@ (a line of this repository in `~/.config/raspy/repos.conf` has precedence, where one exists). Read the tier before you change a file.
+Source control tier: @TIER@ (a line of this repository in `~/.config/raspy/repos.conf` has precedence, where one exists). Read the tier before you change a file. The checks of this repository (`scripts/check` and the CI) read only this line, because each clone has it. Keep it equal to the line in `repos.conf`; if they differ, the guards of a machine and the check give different answers.
 
 Issue tracker: @TRACKER@ (`github`: the issues of the repository on GitHub; `files`: the files in `docs/tasks/`). It holds the goals and the issues.
 
@@ -23,7 +23,7 @@ The repository skeleton is language-neutral. `scripts/check` is the required che
 
 ## Change rules
 
-- One change, one branch cut from `develop`, one pull request to `develop`. Branch name `type/short-description`. No stacked pull requests: a change that depends on another waits for it to merge, then cuts from `develop`.
+- One goal, one branch cut from `develop`, one pull request to `develop`. Branch name `type/short-description`. A goal is one change or a set of issues; the branch of each issue merges into the goal branch. No stacked pull requests: a goal that depends on another waits for it to merge, then cuts from `develop`.
 - Make the smallest coherent change that completes the request.
 - Code, tests, and the documentation the change affects ship in the same change.
 - Read the code you are changing and its tests before editing.
