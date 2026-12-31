@@ -18,9 +18,11 @@ tracker and the goal branch alone. Only the overseer changes the tracker.
    With no issues on the tracker, apply the skill `intake` first: a report or a set of findings is not a set of
    issues. Do not start step 3 while a decision of the owner is open.
 2. **Branch.** Find the tier: the line of the repository in `~/.config/raspy/repos.conf`, else the line `Source control tier: N` of `AGENTS.md` in the repository root, else tier 3.
+   A folder with no Git is tier 0: see "With no Git" below.
    Make one goal branch from the base: `type/short-description`. The base is the branch in the `repos.conf` line,
-   else `develop` at tier 3 where that branch exists, else the default branch. At tier 1 the goal branch is
-   local: you never push it, and step 7 moves the base to it. At tier 4 its name is `local/short-description`.
+   else `develop` at tier 3 where that branch exists, else the default branch. At tier 1
+   one change is made on the base. A goal with parallel issues uses one local goal branch that is never pushed,
+   and the base then moves to it by a fast-forward (step 7). At tier 4 its name is `local/short-description`.
    Write the name of the branch in the goal. With the tracker `files`, the state is on the goal branch: commit the
    goal and the issues there before the first subagent starts. Where a goal branch exists already, continue on it.
 3. **Fan out.** Start one subagent for each selected issue that no open issue blocks, all in one message, each in its
@@ -57,7 +59,12 @@ tracker and the goal branch alone. Only the overseer changes the tracker.
      merge it: `git switch <base>`, then `git merge --no-ff <branch>`.
 
    The pull request names the goal and closes it. The issues are done already. The playbook `opening-a-pr` of the skill `raspy` gives
-   the form of its title and description.
+   the form of its title and description; the pull request template of the repository wins where one exists.
+
+With no Git (tier 0), there is no branch, no worktree, no merge and no pull request. Ask the owner first if you must
+make the folder a Git repository. If not, build the issues in the folder one after the other, run the check after each
+issue where one exists, and mark the issue done in `docs/tasks/`. Do the review on the changed files. At the end, tell
+the owner which files changed.
 
 The check is the one command that proves the repository: `bin/check`, else the script `check` of `package.json`,
 else `scripts/check`, else the command that the instructions of the repository name.
