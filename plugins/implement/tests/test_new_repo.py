@@ -84,11 +84,11 @@ class NewRepo(unittest.TestCase):
         self.assertFalse((self.tmp / 'game').exists())
 
     def test_the_repository_depends_on_no_account_and_no_client(self):
-        """No file of a new repository names the account that publishes raspy, and no settings file turns on plugins."""
+        """No file of a new repository names a plugin marketplace, and no settings file turns on plugins."""
         self.assertEqual(self.new_repo().returncode, 0)
         game = self.tmp / 'game'
         self.assertFalse((game / '.claude').exists())
-        found = subprocess.run(['git', 'grep', '-l', '-i', 'raulduk3'], cwd=game, capture_output=True, text=True)
+        found = subprocess.run(['git', 'grep', '-l', '-i', '-E', 'marketplace|enabledPlugins|[a-z0-9-]+/raspy"'], cwd=game, capture_output=True, text=True)
         self.assertEqual(found.stdout, '')
 
     def test_skeleton_is_language_neutral_and_versioned(self):
