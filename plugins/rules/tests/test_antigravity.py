@@ -108,7 +108,10 @@ class RulesAndSkills(Home):
 
 class Wrapper(unittest.TestCase):
     def run_wrapper(self, text, wrapper=WRAPPER):
-        done = subprocess.run([sys.executable, str(wrapper)], input=text, capture_output=True, text=True)
+        home = tempfile.mkdtemp()      # the guard records its client in the home
+        self.addCleanup(shutil.rmtree, home)
+        done = subprocess.run([sys.executable, str(wrapper)], input=text, capture_output=True, text=True,
+                              env={**os.environ, 'HOME': home})
         self.assertEqual(done.returncode, 0, done.stderr)      # Antigravity ignores a hook that exits with an error
         return json.loads(done.stdout)
 

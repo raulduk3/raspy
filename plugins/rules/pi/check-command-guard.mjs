@@ -12,6 +12,7 @@ assert.ok(fs.existsSync(GUARD), `the guard script of this plugin: ${GUARD}`);
 assert.deepEqual([...SHELL_TOOLS].sort(), ["bash", "powershell"]);
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "command-guard-"));
+process.env.HOME = tmp;   // the guard records its client in the home
 try {
   // The stub has the contract of hooks/pre-tool-use-guard.sh: the hook input on standard input, status 2 and
   // the reason on the error stream to refuse, status 0 to permit. It also writes the input into a file.

@@ -174,6 +174,7 @@ class FileGuard(unittest.TestCase):
         for command, status in (('rm -rf /', 2), ('git add .env', 2), ('rm -rf build', 0), ('git add README.md', 0)):
             with self.subTest(command=command):
                 done = subprocess.run([sys.executable, '-I', str(helper), '--cwd', str(self.tmp)], input=command,
+                                      env={**os.environ, 'HOME': str(self.tmp)},
                                       capture_output=True, text=True, timeout=30)
                 self.assertEqual(done.returncode, status, done.stdout + done.stderr)
 
