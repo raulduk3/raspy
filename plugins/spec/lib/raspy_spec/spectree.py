@@ -1,9 +1,17 @@
 # <!-- spec-names: keep-file -->
-"""raspy-spec: compile a project's specification tree (docs/spec/SDD.md, area ST).
+"""raspy-spec: compile the specification tree of a repository (docs/spec/SRS.md, area ST).
 
-    raspy-spec compile <project> | --config FILE     write the page and the JSON tree
-    raspy-spec check   <project> | --config FILE     exit 1 when the tree has a fault
-    raspy-spec test    <project> | --config FILE     run each repository's tests and keep the results
+    raspy-spec check       exit 1 when the tree has a fault
+    raspy-spec form        exit 1 when an item breaks a rule of the item form
+    raspy-spec compile     write the page and the JSON tree
+    raspy-spec test        run the test command of the config and keep the results
+
+With no other argument, each command finds the specification of the folder: the config file spec-tree.json, else
+the two documents in docs/spec (found_config()). --layout gives the settings as arguments, --config FILE names a
+config file, and a project name takes the record of that name from the projects folder.
+
+The exit codes: 0 no finding, 1 a finding, 2 a problem of the settings or of the test command, 3 a test run is in
+progress, 4 the folder has no specification.
 
 The levels: an optional top document, the requirements, the design, and the code and test paths that the
 design items name. The compiler reads; it writes only the page, the JSON tree, its state folder and its
@@ -15,8 +23,6 @@ vocabulary of each repository from the files of the revision that it reads, and 
 Inside this module the data keeps one meaning for each tree: `sdd` (and the side 'SDD') is the requirements,
 `tdd` (and the side 'TDD') is the design, and the JSON tree keeps these keys. The text of the page and of the
 messages uses the new names SRS and SDD for each tree.
-
-The start of this module was the tree script of one company specification (2026-11-17).
 """
 import argparse
 import collections
@@ -27,6 +33,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shlex
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
@@ -36,10 +43,14 @@ from . import specnames as sn
 SCHEMA = 'raspy.spec-tree@1'
 # The schema @2 names the places of the documents with the new names (fields srs and sdd); @1 with the old (sdd and tdd).
 SCHEMA_V2 = SCHEMA[:-1] + '2'
-# A config that a repository owns names no platform: it can use the neutral name of the schema (SDD-ST-18).
+# A config that a repository owns does not need the name raspy: it can use the neutral name of the schema (SRS-ST-18).
 SCHEMAS = (SCHEMA, 'spec-tree@1', SCHEMA_V2, 'spec-tree@2')
 LAYOUTS = ('single', 'domains', 'sections', 'none')
 WORKTREE = '.claude/worktrees/spec-tree'
+# The config file that a repository can hold at its top or in the folder of the command.
+CONFIG_NAME = 'spec-tree.json'
+# The exit code of a command in a folder with no specification.
+NO_SPECIFICATION = 4
 
 # The status of a design item, worst first. A requirement takes the worst status of its design items. The words are
 # data of the JSON tree: 'no TDD' stays there for each tree, and the text shows it as 'no SDD' (STATUS_TEXT).
@@ -66,7 +77,7 @@ TDD_HEAD = DESIGN_HEADS[sn.OLD]
 # A table row with an identifier, for example an acceptance row '| AC-01 | ...': known, shown as text, no level of the tree.
 ROW = re.compile(r'\|\s*([A-Z]{2}-\d+[a-z]?)\s*\|\s*(.*)$')
 GAP_KINDS = ('pending', 'deviation', 'unverified', 'gap')
-# The form of an item in the specification standard (docs/spec/SDD.md, area SP).
+# The form of an item in the specification standard (docs/spec/SRS.md, area SP).
 PARTS = ('Actor', 'Behavior', 'Observable', 'On failure', 'Verified by', 'Limits')
 RULES = collections.OrderedDict((
     ('SP-07', 'one sentence in one EARS pattern, with MUST or MUST NOT one time'),
@@ -96,24 +107,26 @@ REPO_FIELDS = {
     'code_endings': (list, ['.ts', '.tsx', '.js', '.mjs', '.py', '.sh', '.sql']),
     'not_counted': (list, ['docs/', '.claude/', 'node_modules/']),
     'flag_words': (list, []), 'result_prefixes': (list, []), 'interface_names': (list, []),
-    # The Git and work settings of the repository (lib/raspy_spec/projectrecord.py). The compiler does not read them.
+    # Settings of other tools that a record can hold. The compiler accepts them and does not read them.
     'remote': (str, ''), 'git': (dict, {}), 'work': (dict, {}),
-    # A ghost project: the SDD and the TDD are in a side folder outside the repository (the rig folder), and the
-    # code paths and test paths of the TDD items are in the checkout (SDD-PJ-10).
+    # A side folder outside the repository holds the two documents, and the code paths and test paths of the design
+    # items are in the checkout (SRS-PJ-10).
     'spec_root': (str, ''),
-    # The reason of each setting of the repository (SRS-PJ-21 of the plugin rules). The compiler does not read it.
+    # The reason of each setting of the repository. The compiler does not read it.
     'reasons': (dict, {}),
 }
 TOP_FIELDS = {'schema': str, 'name': str, 'top': (str, dict, type(None)), 'repositories': list, 'note': str,
               'control': bool, 'page': str, 'parts': list, 'config': str, 'reasons': dict}
-PLATFORM_PARTS = ('git', 'check', 'tree', 'control')
+# The parts that the list `parts` of a record can turn on. The compiler reads only the part `tree`.
+RECORD_PARTS = ('git', 'check', 'tree', 'control')
 PAGE, DATA = 'tree.html', 'tree.data.json'
 
 
 class ConfigError(Exception):
-    def __init__(self, problems):
+    def __init__(self, problems, code=2):
         super().__init__('\n'.join(problems))
         self.problems = problems
+        self.code = code   # the exit code of the command
 
 
 # ---------- small tools ----------
@@ -220,7 +233,7 @@ def tree_vocabulary(folder, ref=None):
 
 def record_fields(schema):
     """{sn.REQ: field, sn.DESIGN: field}: the fields of the places in a record of this schema. A schema that ends in
-    @2 has the new meaning; each other schema the old (an exported copy renames the schema, SDD-ST-18)."""
+    @2 has the new meaning; each other schema the old (an exported copy renames the schema, SRS-ST-18)."""
     return sn.RECORD_FIELDS[sn.SCHEMA_V2 if isinstance(schema, str) and schema.endswith('@2') else sn.SCHEMA_V1]
 
 
@@ -264,10 +277,10 @@ def natural(name):
     return [int(x) if x.isdigit() else x for x in re.split(r'(\d+)', name)]
 
 
-# ---------- the config (SDD-ST-15) ----------
+# ---------- the config (SRS-ST-15) ----------
 
 def arguments_config(folder, layout, sdd=None, tdd=None, spec_root=None, srs=None):
-    """The config of one repository from arguments only, for a folder that no project record holds (SDD-PJ-09).
+    """The config of one repository from arguments only, with no config file (SRS-PJ-09).
     SDD and TDD have the meaning of the schema @1: the place of the requirements and the place of the design. With
     SRS, the meaning of the schema @2: SRS is the place of the requirements and SDD the place of the design."""
     folder = Path(folder).expanduser().resolve()
@@ -299,7 +312,7 @@ class PlaceArgument(argparse.Action):
 
 
 def settings_arguments(parser):
-    """The settings of a folder that no project record holds, as arguments of a read command (SDD-PJ-09)."""
+    """The settings of a folder as arguments of a command (SRS-PJ-09)."""
     parser.add_argument('--layout', choices=LAYOUTS, help='the settings as arguments: the layout of the specification; '
                         'no record and no config file is read')
     parser.add_argument('--srs', action=PlaceArgument, help='with --layout: the SRS (the requirements) file or folder, '
@@ -309,6 +322,43 @@ def settings_arguments(parser):
     parser.add_argument('--tdd', action=PlaceArgument, help='with --layout, the old names: the design file or folder; '
                         'then --sdd is the requirements')
     parser.add_argument('--spec-root', help='with --layout: a side folder that holds the specification')
+
+
+def search_folders(start):
+    """The folder of the command, then each folder above it up to the top of its Git repository."""
+    start = Path(start).expanduser().resolve()
+    top = git(start, 'rev-parse', '--show-toplevel') if start.is_dir() else ''
+    folders = [start]
+    while top and os.path.realpath(top) != str(folders[-1]) and folders[-1] != folders[-1].parent:
+        folders.append(folders[-1].parent)
+    return folders
+
+
+def no_specification(folder):
+    """The one line for a folder with no specification, with the command that makes one from the templates."""
+    single = sn.PLACES['single'][sn.NEW]
+    absent = [rel for rel in (single[sn.REQ], single[sn.DESIGN]) if not (folder / rel).is_file()]
+    templates = Path(__file__).resolve().parents[2] / 'templates'
+    sources = [templates / Path(rel).name for rel in absent]
+    place = shlex.quote(str(folder / 'docs/spec') + '/')
+    if all(source.is_file() for source in sources):
+        make = f'to make one: mkdir -p {place} && cp {" ".join(shlex.quote(str(s)) for s in sources)} {place}'
+    else:   # an exported copy of the tool has no templates
+        make = f'to make one, write {" and ".join(absent)}'
+    return ConfigError([f'no specification in {folder}: no {CONFIG_NAME}, and no {" and no ".join(absent)}; {make}'], NO_SPECIFICATION)
+
+
+def found_config(start):
+    """The config of a command with no settings (SRS-ST-26): in the folder of the command, then in each folder above
+    it up to the top of the repository, the config file, else the two documents of the layout `single`."""
+    folders = search_folders(start)
+    for folder in folders:
+        if (folder / CONFIG_NAME).is_file():
+            return load_config(folder / CONFIG_NAME)
+        for places in sn.PLACES['single'].values():
+            if all((folder / places[level]).is_file() for level in (sn.REQ, sn.DESIGN)):
+                return arguments_config(folder, 'single')
+    raise no_specification(folders[-1])
 
 
 def load_config(path, data=None):
@@ -343,10 +393,9 @@ def load_config(path, data=None):
     base = path.parent
     parts = data.get('parts') if isinstance(data.get('parts'), list) else None
     for part in parts or []:
-        if part not in PLATFORM_PARTS:
-            problems.append(f'{path}: parts: unknown part: {part}; the parts are {", ".join(PLATFORM_PARTS)}')
-    # A record with a list of parts states each part that is on (SDD-PJ-03). With no list, each part is on and the
-    # field `control` turns the control of the specification on.
+        if part not in RECORD_PARTS:
+            problems.append(f'{path}: parts: unknown part: {part}; the parts are {", ".join(RECORD_PARTS)}')
+    # A record with a list of parts states each part that is on. With no list, each part is on.
     conf = {'file': str(path), 'base': str(base), 'name': data.get('name', ''), 'top': None, 'parts': parts,
             'control': ('control' in parts) if parts is not None else data.get('control') is True, 'page': data.get('page'),
             'repositories': []}
@@ -464,7 +513,7 @@ def native_config(path, data):
 
 
 def projects_dir():
-    """The project records of the platform, outside each repository (SDD-PJ-01)."""
+    """The folder of the project records: a person or a second tool can keep a config there under a project name (SRS-PJ-22)."""
     return Path(variable('PROJECTS') or Path.home() / '.config/raspy/projects')
 
 
@@ -473,10 +522,21 @@ def find_config(project):
     record = projects_dir() / f'{project}.json'
     if record.is_file():
         return record
-    raise ConfigError([f'no project named {project}: the projects folder has no record {project}.json'])
+    raise ConfigError([f'no project named {project}: no file {record}; with no project name, the command uses the specification of this folder'])
 
 
-# ---------- the source of a repository (SDD-ST-10) ----------
+# ---------- the source of a repository (SRS-ST-10) ----------
+
+def hide_worktree(checkout):
+    """The local exclude file of the repository hides the worktree of the compiler; no tracked file changes (SRS-PJ-06)."""
+    if subprocess.run(['git', '-C', checkout, 'check-ignore', '-q', WORKTREE + '/'], capture_output=True).returncode != 1:
+        return   # an ignore rule holds already
+    exclude = Path(checkout, git(checkout, 'rev-parse', '--git-path', 'info/exclude'))
+    exclude.parent.mkdir(parents=True, exist_ok=True)
+    text = read(exclude) if exclude.is_file() else ''
+    line = '/' + git(checkout, 'rev-parse', '--show-prefix') + WORKTREE + '/'
+    exclude.write_text(text + ('\n' if text and not text.endswith('\n') else '') + line + '\n', encoding='utf-8')
+
 
 def source_root(repo, fetch=True):
     """The folder to compile. 'checkout' is the primary checkout as it is; a ref is the compiler's own worktree."""
@@ -495,6 +555,7 @@ def source_root(repo, fetch=True):
     commit = git(checkout, 'rev-parse', '--verify', '-q', ref + '^{commit}')
     if not commit:
         raise ConfigError([f'{repo["name"]}: the source {ref} is no revision of {checkout}'])
+    hide_worktree(checkout)
     if not os.path.isdir(tree):
         r = subprocess.run(['git', '-C', checkout, 'worktree', 'add', '-q', '--detach', tree, commit], capture_output=True, text=True)
         if r.returncode != 0:
@@ -506,7 +567,7 @@ def source_root(repo, fetch=True):
     return tree, note
 
 
-# ---------- the top document (SDD-ST-04) ----------
+# ---------- the top document (SRS-ST-04) ----------
 
 def parse_top(path, label, prefix):
     text = read(path)
@@ -554,7 +615,7 @@ def parse_top(path, label, prefix):
     return sections, reqs, faults, front
 
 
-# ---------- the specification of one repository (SDD-ST-02) ----------
+# ---------- the specification of one repository (SRS-ST-02) ----------
 
 def new_item(repo, side, item_id, title, file, line, group, meta):
     return {'repo': repo, 'side': side, 'id': item_id, 'title': title, 'file': file, 'line': line, 'end': line,
@@ -710,7 +771,7 @@ def parse_tdd_rows(name, rel, rows, total, groups, store, ctx, headings):
             ctx['table'].setdefault(row.group(1), {'file': rel, 'line': n, 'text': row.group(2).strip(' |')})
         m = head.match(line)
         if not m and re.match(r'#{4,5} \S', line):
-            # A heading of an item with no identifier in it: the trace comment below still names a design item (one project had five).
+            # A heading of an item with no identifier in it: the trace comment below still names a design item.
             below = next((t for _, l in rows[i + 1:i + 4] if (t := trace_comment(l))), None)
             if below is not None and head.match('#### ' + below.get('id', '')):
                 ctx['faults'].append(f'{rel}:{n}: the heading of {below["id"]} does not hold its identifier')
@@ -776,7 +837,7 @@ def parse_sections(name, root, conf, ctx):
     return sdd, tdd, groups, tdd_groups
 
 
-# ---------- the kept test results (SDD-ST-08, SDD-ST-09) ----------
+# ---------- the kept test results (SRS-ST-08, SRS-ST-09) ----------
 
 def result_files(project, name):
     folder = state_root() / project
@@ -859,7 +920,7 @@ def keep_results(conf, junit):
 
 
 def not_proved(tree):
-    """The SDD items that stop the proof gate: not proved, and with no gap that names its task (SDD-ST-17)."""
+    """The SRS items that stop the proof gate: not proved, and with no gap that names its task (SRS-ST-17)."""
     rows = []
     for repo in tree['repos'].values():
         for item in repo['sdd'].values():
@@ -871,6 +932,9 @@ def not_proved(tree):
 def run_tests(conf):
     """raspy-spec test: run each repository's test command and keep the JUnit report with its revision."""
     status = 0
+    if not any(repo.get('test') and repo['layout'] != 'none' for repo in conf['repositories']):
+        raise ConfigError([f'{conf["name"]}: no test command: no test ran and no result is kept. Give the field "test" in the config '
+                           f'file {CONFIG_NAME}, or give the report of a test run with --junit FILE'])
     for repo in conf['repositories']:
         if not repo.get('test') or repo['layout'] == 'none':
             continue
@@ -935,7 +999,7 @@ def load_repo(project, conf, fetch=True):
     sdd, tdd = repo['sdd'], repo['tdd']
     # Join the two directions of the trace: the design link of a requirement (old 'tdd:', new 'sdd:') and 'implements:'
     # of a design item. A link that only one side states is a
-    # measure (two projects had 473 and 176 on 2026-11-17). A link to a table row is shown as text.
+    # measure. A link to a table row is shown as text.
     rows, one = repo['rows'], repo['one_sided']
     for t in tdd.values():
         for s in list(t['implements']):
@@ -982,7 +1046,7 @@ def load_repo(project, conf, fetch=True):
             area = repo['areas'].get(f.get('area'))
             if area is not None:
                 area['ids'] += [bare(x, vocab) for x in ids if x and bare(x, vocab) not in area['ids']]
-    # Measures of the form of each SDD item (SDD-ST-13): a count, never a refusal.
+    # Measures of the form of each SDD item (SRS-ST-13): a count, never a refusal.
     flag = conf['flag_words']
     pattern = re.compile(r'(?<![\w-])(' + '|'.join(re.escape(w) for w in sorted(flag, key=len, reverse=True)) + r')(?![\w-])', re.I) if flag else None
     for s in sdd.values():
@@ -1164,7 +1228,7 @@ def resolve_paths(repo, conf):
     for s in repo['sdd'].values():
         statuses = [repo['tdd'][t]['status'] for t in s['tdd']]
         s['status'] = min(statuses, key=ORDER.index) if statuses else 'no TDD'
-    # Files that no TDD item names (SDD-ST-14).
+    # Files that no TDD item names (SRS-ST-14).
     named = {p['path'].rstrip('/') for t in repo['tdd'].values() for p in t['paths'] if p['exists']}
 
     def owned(f):
@@ -1178,7 +1242,7 @@ def resolve_paths(repo, conf):
     repo['tracked_tests'] = sum(1 for f in tracked if is_test(f))
 
 
-# ---------- the join of the top document with the repositories (SDD-ST-04) ----------
+# ---------- the join of the top document with the repositories (SRS-ST-04) ----------
 
 def resolve_selector(token, repos):
     """'app:domain/estimate', 'ops:section/1', 'app:area/0139', 'ops:LN-*', 'web:PB-03' -> (kind, repo, key, ids, fault)."""
@@ -1215,7 +1279,7 @@ def join(reqs, repos, label, prefix, upward=False):
     by_id = {r['id']: r for r in reqs}
     chapters = {r['chapter'] for r in reqs if r.get('chapter')}
     if upward:
-        # The standard: each section names its one owner, and an item can name more (SDD-SP-04).
+        # The standard: each section names its one owner, and an item can name more (SRS-SP-04).
         for repo in repos.values():
             for g in repo['groups']:
                 names = g.get('sys') or []
@@ -1310,7 +1374,7 @@ def join(reqs, repos, label, prefix, upward=False):
     return faults, gaps
 
 
-# ---------- the declared status (SDD-ST-07) ----------
+# ---------- the declared status (SRS-ST-07) ----------
 
 def declared_kinds(declared):
     """('implemented'?, gap kinds, the tasks or issues that the marker cites)."""
@@ -1355,7 +1419,7 @@ def build(conf, fetch=True):
                              if not r['items'] and not r['groups'] and not r['outside']]
     flat = [req for r in repos.values() for req in r['sys']]
     if flat and not conf['top']:
-        # The flattened form: the first chapter of the SDD holds the system requirements (SDD-SP-03).
+        # The flattened form: the first chapter of the SDD holds the system requirements (SRS-SP-03).
         tree['top'] = {'label': 'the first chapter of the SRS', 'prefix': 'SYS'}
         tree['sections'] = [{'number': '1', 'title': 'System requirements', 'reqs': flat}]
         tree['reqs'] = flat
@@ -1369,7 +1433,7 @@ def build(conf, fetch=True):
 
 
 def is_upward(repos):
-    """True when the sections name their owner (the field sys:), the form of the standard (SDD-SP-04)."""
+    """True when the sections name their owner (the field sys:), the form of the standard (SRS-SP-04)."""
     return any(g.get('sys') for r in repos.values() for g in r['groups']) or any(r['sys'] for r in repos.values())
 
 
@@ -1378,7 +1442,7 @@ def count(items):
     return {k: c[k] for k in ORDER if c[k]}
 
 
-# ---------- the page (SDD-ST-11) ----------
+# ---------- the page (SRS-ST-11) ----------
 
 STYLE = """
 :root { color-scheme: light dark; --line: #8884; --soft: #8882; --ok: #2a8a4a; --bad: #c0392b; --warn: #b7791f; --none: #777; }
@@ -1871,7 +1935,7 @@ def in_checkout(folder):
 
 
 def output_paths(conf):
-    """The page and the JSON tree (SDD-ST-11): the folder that the record names, else the folder of the platform in
+    """The page and the JSON tree (SRS-ST-11): the folder that the config names, else the folder of the tool in
     the Git folder of the project's repository, where no commit and no tool of the repository reads."""
     if conf.get('page'):
         folder = Path(conf['page']).expanduser()
@@ -1883,12 +1947,12 @@ def output_paths(conf):
 
 def own_ignore(folder):
     """A page folder in a working tree hides itself from Git with its own ignore file: no file of the repository
-    names the platform (SDD-PJ-06). True when the folder is in a working tree."""
+    names the tool (SRS-PJ-06). True when the folder is in a working tree."""
     if not in_checkout(folder):
         return False
     ignore = Path(folder) / '.gitignore'
     if not ignore.is_file():
-        ignore.write_text('# Written by raspy-spec: this folder holds compiled files of the platform.\n*\n', encoding='utf-8')
+        ignore.write_text('# Written by raspy-spec: this folder holds compiled files.\n*\n', encoding='utf-8')
     return True
 
 
@@ -1922,34 +1986,37 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog='raspy-spec', description='Compile a project\'s specification tree: top document > SRS > SDD > code and tests.',
                                  epilog='The tool changes no specification file. Edit the files, then run check.')
     ap.add_argument('command', choices=('compile', 'check', 'test', 'form'))
-    ap.add_argument('project', nargs='?', help='the name of a project that has a record in the projects folder of the platform')
-    ap.add_argument('--config', help='the path of a project config')
+    ap.add_argument('project', nargs='?', help='the name of a project that has a record in the projects folder; '
+                    'with no name, the specification of this folder: spec-tree.json, else docs/spec')
+    ap.add_argument('--config', help='the path of a config file')
     ap.add_argument('--no-fetch', action='store_true', help='do not fetch the source ref of a repository')
     ap.add_argument('--base', help='form: examine only the items whose lines differ from this revision')
     ap.add_argument('--junit', help='test: keep this JUnit report of a pipeline as the result of the present revision; run no test')
     ap.add_argument('--proved', action='store_true',
                     help='check: fail also when an SRS item is not proved and names no gap')
-    ap.add_argument('--root', help='with --layout: the checkout; the default is this folder')
+    ap.add_argument('--root', help='the folder of the specification; the default is this folder')
     settings_arguments(ap)
     args = ap.parse_args(argv)
     try:
+        if sum(map(bool, (args.project, args.config, args.layout))) > 1:
+            raise ConfigError(['give a project name, --config FILE or --layout, not two of them'])
         if args.layout:
-            if args.config or args.project:
-                raise ConfigError(['give a project name, --config FILE or --layout, not two of them'])
             conf = arguments_config(args.root or os.getcwd(), args.layout, args.sdd, args.tdd, args.spec_root)
+        elif args.srs or args.sdd or args.tdd or args.spec_root:
+            raise ConfigError(['--srs, --sdd, --tdd and --spec-root need --layout'])
         elif not args.config and not args.project:
-            raise ConfigError(['give a project name, --config FILE, or the settings: --layout with --sdd, --tdd, --spec-root'])
+            conf = found_config(args.root or os.getcwd())
         else:
             conf = load_config(args.config or find_config(args.project))
         if conf['parts'] is not None and 'tree' not in conf['parts']:
-            raise ConfigError([f'the tree is off for the project {conf["name"]}: its record does not list the part "tree" (SDD-PJ-04)'])
+            raise ConfigError([f'the tree is off for the project {conf["name"]}: its record does not list the part "tree"'])
         if args.command == 'test':
             return keep_results(conf, args.junit) if args.junit else run_tests(conf)
         tree = build(conf, fetch=not args.no_fetch)
     except ConfigError as error:
         for line in error.problems:
             print(f'raspy-spec: {line}', file=sys.stderr)
-        return 2
+        return error.code
     if args.command == 'form':
         return form_command(tree, args.base)
     for r in tree['repos'].values():

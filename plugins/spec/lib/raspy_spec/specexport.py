@@ -1,6 +1,6 @@
 """raspy-spec export DIR [--name NAME]: a copy of the tool for a repository that owns it (docs/spec/SRS.md, ST-18).
 
-A native project keeps the tool in its own repository, and its pipeline runs that copy. The copy names no platform:
+For a repository that keeps the tool in its own tree, so that its pipeline needs no plugin. The copy does not hold the name raspy:
 the command, the module, the schema, the variables and the folders get the neutral name. The copy has no `export`
 command. A manifest holds the hash of each file, so that a review can see that a copy is not changed by hand.
 
@@ -35,7 +35,7 @@ sys.exit(main())
 def neutral(text, name):
     module = name.replace('-', '_')
     text = re.sub(r'\n[ \t]*# export-begin.*?# export-end[^\n]*', '', text, flags=re.S)
-    # The copy holds no name of the platform.
+    # The copy does not hold the name raspy.
     for old, new in (('raspy.spec-tree@1', f'{name}@1'), ('raspy.spec-tree@2', f'{name}@2'),
                      ('RASPY_', module.upper() + '_'), ('raspy_spec', module), ('raspy-spec', name), ('raspy', name)):
         text = text.replace(old, new)
@@ -48,7 +48,7 @@ def main(argv=None):
     ap.add_argument('--name', default='spec-tree', help='the name of the command in the copy (default: spec-tree)')
     args = ap.parse_args(argv)
     if not re.fullmatch(r'[a-z][a-z0-9]*(-[a-z0-9]+)*', args.name) or FORBIDDEN.search(args.name):
-        print('raspy-spec export: the name is lowercase words with hyphens, and no name of the platform', file=sys.stderr)
+        print('raspy-spec export: the name is lowercase words with hyphens, and not the name raspy', file=sys.stderr)
         return 2
     here = Path(__file__).resolve().parent
     module = args.name.replace('-', '_')
@@ -58,7 +58,7 @@ def main(argv=None):
         files[f'{module}/{source}'] = neutral((here / source).read_text(encoding='utf-8'), args.name)
     left = sorted({f'{rel}: {found.group(0)}' for rel, text in files.items() for found in FORBIDDEN.finditer(text)})
     if left:
-        print('raspy-spec export: refused: the copy would hold a name of the platform:\n  ' + '\n  '.join(left), file=sys.stderr)
+        print('raspy-spec export: refused: the copy would hold the name raspy:\n  ' + '\n  '.join(left), file=sys.stderr)
         return 1
     commit = subprocess.run(['git', '-C', str(here), 'rev-parse', 'HEAD'], capture_output=True, text=True).stdout.strip()
     out = Path(args.folder)

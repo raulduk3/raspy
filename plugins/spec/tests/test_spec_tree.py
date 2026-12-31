@@ -1,5 +1,5 @@
 # <!-- spec-names: keep-file -->
-"""raspy-spec compiles a project's specification tree (docs/spec/SDD.md, area ST)."""
+"""raspy-spec compiles a project's specification tree (docs/spec/SRS.md, area ST)."""
 import argparse
 import json
 import os
@@ -86,8 +86,7 @@ class Fixture(unittest.TestCase):
         self.tmp = Path(tempfile.mkdtemp(prefix='spec-tree-'))
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
         self.repo = self.tmp / 'repo'
-        self.env = dict(os.environ, RASPY_STATE=str(self.tmp / 'state'),
-                        RASPY_REPOS=str(self.tmp / 'repos.conf'), GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM='1')
+        self.env = dict(os.environ, RASPY_STATE=str(self.tmp / 'state'), GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM='1')
         self.write('docs/spec/SDD.md', SDD)
         self.write('docs/spec/TDD.md', TDD)
         self.write('src/answer.ts', 'export function answer() {}\nexport function refuse() {}\n')
@@ -115,7 +114,7 @@ class Fixture(unittest.TestCase):
         return sh(self.repo, 'git', 'rev-parse', 'HEAD')
 
     def save(self, **top):
-        # The tests read the page beside the config; the default place is the Git folder of the repository (SDD-ST-11).
+        # The tests read the page beside the config; the default place is the Git folder of the repository (SRS-ST-11).
         data = {'schema': spectree.SCHEMA, 'name': 'fixture', 'top': None, 'page': str(self.tmp), 'repositories': [self.entry]}
         data.update(top)
         self.config.write_text(json.dumps(data))
@@ -135,7 +134,7 @@ class Fixture(unittest.TestCase):
 
 
 class Markdown(unittest.TestCase):
-    def test_a_line_break_tag_is_a_line_break_and_each_other_tag_is_text(self):   # SDD-ST-11
+    def test_a_line_break_tag_is_a_line_break_and_each_other_tag_is_text(self):   # SRS-ST-11
         html = spectree.md_html(['| Step | Text |', '| --- | --- |', '| 1 | first<br>second<BR/>third<br />`a<br>b` <b>bold</b> |', '',
                                  'One line<br>of a paragraph.'])
         self.assertIn('<td>first<br>second<br>third<br><code>a&lt;br&gt;b</code> &lt;b&gt;bold&lt;/b&gt;</td>', html)
@@ -143,7 +142,7 @@ class Markdown(unittest.TestCase):
 
 
 class Status(Fixture):
-    def test_each_status_comes_from_the_files_and_the_kept_results(self):   # SDD-ST-05, SDD-ST-08
+    def test_each_status_comes_from_the_files_and_the_kept_results(self):   # SRS-ST-05, SRS-ST-08
         self.run_cli('test')
         repo = self.tree()['repositories']['r']
         self.assertEqual({i: t['status'] for i, t in repo['tdd'].items()},
@@ -158,7 +157,7 @@ class Status(Fixture):
         self.assertIn('declared: implemented', page)
         self.assertIn('docs/spec/SDD.md:5', page)
 
-    def test_a_support_file_in_the_test_paths_is_no_test(self):   # SDD-ST-05
+    def test_a_support_file_in_the_test_paths_is_no_test(self):   # SRS-ST-05
         self.write('tests/helpers.ts', 'export const help = 1\n')
         self.write('docs/spec/TDD.md', TDD.replace('tests: tests/pass.test.ts |', 'tests: tests/pass.test.ts, tests/helpers.ts |')
                    .replace('code: src/store.ts | tests: none', 'code: src/store.ts | tests: tests/helpers.ts'))
@@ -177,7 +176,7 @@ class Status(Fixture):
         self.assertNotIn('support files', gaps)
         self.assertIn('support paths that an SDD item names, with no test case: 2', measures)
 
-    def test_a_named_folder_of_support_files_is_no_test(self):   # SDD-ST-05
+    def test_a_named_folder_of_support_files_is_no_test(self):   # SRS-ST-05
         self.write('tests/fixtures/one.ts', 'export const one = 1\n')
         self.write('tests/fixtures/deep/two.ts', 'export const two = 2\n')
         self.write('tests/cases/later.test.ts', '// test\n')
@@ -191,14 +190,14 @@ class Status(Fixture):
         self.assertFalse([f for f in repo['tests_no_tdd'] if f.startswith('tests/fixtures/')])
         self.assertIn('a support folder: no test case', self.page())
 
-    def test_compile_runs_no_test_and_says_test_not_run_with_no_result(self):   # SDD-ST-08
+    def test_compile_runs_no_test_and_says_test_not_run_with_no_result(self):   # SRS-ST-08
         self.entry['test'] = f'touch {self.tmp}/ran && false'
         self.save()
         repo = self.tree()['repositories']['r']
         self.assertFalse((self.tmp / 'ran').exists())
         self.assertEqual(repo['tdd']['TDD-1.1']['status'], 'test not run')
 
-    def test_declared_and_computed_status_are_shown_and_their_differences_listed(self):   # SDD-ST-07
+    def test_declared_and_computed_status_are_shown_and_their_differences_listed(self):   # SRS-ST-07
         self.run_cli('test')
         repo = self.tree()['repositories']['r']
         differ = sorted(i for side in ('sdd', 'tdd') for i, item in repo[side].items() if item['differs'])
@@ -211,7 +210,7 @@ class Status(Fixture):
         self.assertTrue(self.tree()['repositories']['r']['tdd']['TDD-1.1']['differs'])
         self.assertIn('declared: deviation:#3; computed: proved; cites #3', self.page())
 
-    def test_a_result_counts_only_for_its_revision_or_a_change_of_the_specification(self):   # SDD-ST-09
+    def test_a_result_counts_only_for_its_revision_or_a_change_of_the_specification(self):   # SRS-ST-09
         self.run_cli('test')
         self.write('docs/spec/SDD.md', SDD + '\n')
         self.commit('spec only')
@@ -228,7 +227,7 @@ class Status(Fixture):
 
 
 class Structure(Fixture):
-    def test_the_compiler_changes_no_tracked_file_and_gives_the_same_page_two_times(self):   # SDD-ST-06, SDD-ST-11
+    def test_the_compiler_changes_no_tracked_file_and_gives_the_same_page_two_times(self):   # SRS-ST-06, SRS-ST-11
         self.run_cli('test')
         self.run_cli('compile')
         first = self.page(), (self.tmp / 'tree.data.json').read_text()
@@ -242,7 +241,7 @@ class Structure(Fixture):
                                          '<h2 id="spec-r">', '<h2 id="measures">', '<h2 id="unnamed">')]
         self.assertEqual(order, sorted(order))
 
-    def test_links_paths_and_symbols(self):   # SDD-ST-03
+    def test_links_paths_and_symbols(self):   # SRS-ST-03
         self.write('docs/spec/TDD.md', TDD.replace('src/answer.ts#refuse', 'src/answer.ts#gone')
                    + '\n#### TDD-1.6 Extra\n<!-- id: TDD-1.6 | implements: AA-01, ZZ-09 | code: src/store.ts#Store.keep, src/store.ts#Store.gone, src/store.ts#Gone.keep '
                    '| tests: none | status: implemented -->\n')
@@ -258,7 +257,7 @@ class Structure(Fixture):
         self.assertIn('symbol not found in the file', self.page())
         self.assertIn('PATH MISSING', self.page())
 
-    def test_structure_faults_fail_the_check_and_a_measure_does_not(self):   # SDD-ST-03, SDD-ST-12
+    def test_structure_faults_fail_the_check_and_a_measure_does_not(self):   # SRS-ST-03, SRS-ST-12
         done = self.run_cli('check')
         self.assertEqual(done.stderr, '')
         self.write('docs/spec/SDD.md', SDD + '\n**AA-01.** A second one.\n<!-- id: SDD-AA-09 | tdd: TDD-9.9 | status: implemented -->\n')
@@ -268,7 +267,7 @@ class Structure(Fixture):
         self.assertIn('docs/spec/SDD.md:25: the trace comment names SDD-AA-09, the line above is AA-01', lines)
         self.assertIn('docs/spec/SDD.md:25: AA-01 occurs two times; the first is at docs/spec/SDD.md:5', lines)
 
-    def test_form_measures_and_files_with_no_owner(self):   # SDD-ST-13, SDD-ST-14
+    def test_form_measures_and_files_with_no_owner(self):   # SRS-ST-13, SRS-ST-14
         repo = self.tree()['repositories']['r']
         self.assertEqual([i for i, s in repo['sdd'].items() if not s['has_must']], ['AA-04'])
         self.assertEqual(repo['sdd']['AA-04']['code_names'], 3)
@@ -277,7 +276,7 @@ class Structure(Fixture):
         self.assertEqual(repo['tests_no_tdd'], ['tests/unnamed.test.ts'])
         self.run_cli('check')   # a measure fails nothing
 
-    def test_the_page_holds_the_full_text_of_each_section_and_each_item(self):   # SDD-ST-11
+    def test_the_page_holds_the_full_text_of_each_section_and_each_item(self):   # SRS-ST-11
         self.write('docs/spec/SDD.md', SDD + '\n## 2. Scope\n\nThis section is prose with **no** numbered requirement.\n\n'
                                              '| Part | In scope |\n| --- | --- |\n| calls | yes |\n')
         self.write('docs/spec/TDD.md', TDD.replace('#### TDD-1.2 Refuse', 'The handler calls `answer` first.\n\n- Step one\n  - Detail of step one\n- Step two\n\n```ts\nanswer()\n```\n\n#### TDD-1.2 Refuse'))
@@ -298,7 +297,7 @@ class Structure(Fixture):
 
 
 class Layouts(Fixture):
-    def test_the_sections_layout_reads_one_file_for_each_section(self):   # SDD-ST-02
+    def test_the_sections_layout_reads_one_file_for_each_section(self):   # SRS-ST-02
         for old in ('docs/spec/SDD.md', 'docs/spec/TDD.md'):
             (self.repo / old).unlink()
         self.write('spec/SDD/2.1.md', '### 2.1 Calls\n<!-- spec-lock: SDD-2.1 sha256:00 -->\n\n**CX-01.** The server owns the call.\n'
@@ -327,7 +326,7 @@ class Layouts(Fixture):
         self.assertEqual(tree['faults'], ['spec/TDD/9.9.md: the file holds no item and no section heading',
                                           'spec/TDD/10.2.md:3: the heading of TDD-10.2.1 does not hold its identifier'])
 
-    def test_the_domains_layout_reads_one_folder_for_each_domain(self):   # SDD-ST-02
+    def test_the_domains_layout_reads_one_folder_for_each_domain(self):   # SRS-ST-02
         self.write('docs/spec/refunds/sdd.md', '### D76 A missed visit\nlayer: rule\ntdd: TDD-12.81\ntasks: none\n\nA missed visit is paid.\n')
         self.write('docs/spec/refunds/tdd.md', '### TDD-12.81 The miss fee\nimplements: D76\ncode: src/store.ts\ntests: tests/pass.test.ts\n\nHow.\n')
         self.commit('domains')
@@ -359,7 +358,7 @@ TOP = '''\
 
 
 class Top(Fixture):
-    def test_a_top_document_is_the_first_level_and_names_its_sdd_items(self):   # SDD-ST-01, SDD-ST-04
+    def test_a_top_document_is_the_first_level_and_names_its_sdd_items(self):   # SRS-ST-01, SRS-ST-04
         self.assertEqual(self.tree()['top'], [])
         self.assertNotIn('id="top"', self.page())
         self.write('PRODUCT.md', TOP)
@@ -378,7 +377,7 @@ class Top(Fixture):
         self.assertIn('<p class="req">The product must answer each call.</p>', page)
         self.assertIn('<a href="#r-section-1"><code>r:section/1</code> 1. First</a>', page)
 
-    def test_a_name_that_matches_nothing_and_a_second_owner_are_faults(self):   # SDD-ST-04
+    def test_a_name_that_matches_nothing_and_a_second_owner_are_faults(self):   # SRS-ST-04
         self.write('PRODUCT.md', TOP.replace('sdd: none', 'sdd: r:ZZ-*, r:section/1'))
         self.commit('top')
         self.save(top={'path': 'PRODUCT.md', 'prefix': 'PR', 'repository': 'r'})
@@ -386,7 +385,7 @@ class Top(Fixture):
         self.assertIn("PRODUCT.md:11: PR-ID-03: 'r:ZZ-*' matches no SRS item", done.stderr)
         self.assertIn("PRODUCT.md:11: PR-ID-03: 'r:section/1' already belongs to PR-ID-02", done.stderr)
 
-    def test_a_top_requirement_can_name_an_area_of_a_capability_catalogue(self):   # SDD-ST-04
+    def test_a_top_requirement_can_name_an_area_of_a_capability_catalogue(self):   # SRS-ST-04
         self.write('docs/spec/refunds/sdd.md', '### D76 A missed visit\ntdd: none\n\nText.\n\n### D77 A second visit\ntdd: none\n\nText.\n')
         self.write('docs/spec/capability-catalog.json', json.dumps({
             'area_contracts': {'0139': {'name': 'Missed visits', 'sdd_refs': ['D76']}},
@@ -452,7 +451,7 @@ class Standard(Fixture):
         self.write('docs/spec/TDD.md', '# TDD\n\n#### TDD-1.1 Answer\n<!-- id: TDD-1.1 | implements: CA-01 | code: src/answer.ts | tests: tests/pass.test.ts -->\n')
         self.commit('standard')
 
-    def test_the_form_rules_name_each_break_of_an_item(self):   # SDD-SP-07 to SDD-SP-14
+    def test_the_form_rules_name_each_break_of_an_item(self):   # SRS-SP-07 to SRS-SP-14
         sdd = self.tree()['repositories']['r']['sdd']
         self.assertEqual(sdd['CA-01']['form'], [])
         self.assertEqual(sdd['CA-02']['form'], [
@@ -467,7 +466,7 @@ class Standard(Fixture):
         self.save()
         self.assertNotIn('SP-11', [rule for rule, _ in self.tree()['repositories']['r']['sdd']['CA-02']['form']])
 
-    def test_form_with_a_base_examines_only_the_items_that_a_change_touches(self):   # SDD-SP-17
+    def test_form_with_a_base_examines_only_the_items_that_a_change_touches(self):   # SRS-SP-17
         base = sh(self.repo, 'git', 'rev-parse', 'HEAD')
         done = self.run_cli('form', expected=1)
         self.assertIn('docs/spec/SDD.md:21: CA-02: SP-13: status in the trace comment', done.stdout.splitlines())
@@ -483,7 +482,7 @@ class Standard(Fixture):
         self.commit('touch CA-01 only')
         self.assertEqual(self.run_cli('form', '--base', 'HEAD~1').stdout, '')   # the changed item keeps the form
 
-    def test_the_form_rules_name_each_break_of_a_design_item(self):   # SDD-SP-09, SDD-SP-13, SDD-SP-14, SDD-SP-23 to SDD-SP-25
+    def test_the_form_rules_name_each_break_of_a_design_item(self):   # SRS-SP-09, SRS-SP-13, SRS-SP-14, SRS-SP-23 to SRS-SP-25
         words = ' '.join(['word'] * 61)
         self.write('docs/spec/SDD.md', STANDARD.replace('tdd: TDD-1.1 | gap: #7', 'tdd: TDD-1.1, TDD-1.3 | gap: #7'))
         self.write('docs/spec/TDD.md', f"""\
@@ -524,7 +523,7 @@ The store MUST keep the call.
         self.assertIn('docs/spec/TDD.md:20: TDD-1.3: SP-24: no tests, and no gap', done.stdout.splitlines())
         self.assertEqual(self.run_cli('form', '--base', 'HEAD').stdout, '')   # no item changed: the design items are measured, not refused
 
-    def test_the_first_chapter_holds_the_system_requirements_and_each_section_names_its_owner(self):   # SDD-SP-03, SDD-SP-04
+    def test_the_first_chapter_holds_the_system_requirements_and_each_section_names_its_owner(self):   # SRS-SP-03, SRS-SP-04
         tree = self.tree()
         reqs = {r['id']: r for s in tree['top'] for r in s['requirements']}
         self.assertEqual(sorted(reqs), ['SYS-ID-01', 'SYS-ID-02'])
@@ -543,14 +542,14 @@ The store MUST keep the call.
         self.assertIn('docs/spec/SDD.md:11: the section 2. Calls names SYS-ID-09, which is no system requirement', done.stderr)
         self.assertIn('docs/spec/SDD.md:34: the section 3. Later names 0 owners; it needs exactly one (sys:)', done.stderr)
 
-    def test_a_gap_over_passing_tests_is_a_difference(self):   # SDD-SP-14
+    def test_a_gap_over_passing_tests_is_a_difference(self):   # SRS-SP-14
         self.run_cli('test')
         repo = self.tree()['repositories']['r']
         self.assertEqual((repo['sdd']['CA-01']['status'], repo['sdd']['CA-01']['declared'], repo['sdd']['CA-01']['differs']),
                          ('proved', 'gap:#7', True))
         self.assertIn('declared: gap:#7; computed: proved; cites #7', self.page())
 
-    def test_a_separate_system_document_is_joined_through_the_owners_of_the_sections(self):   # SDD-SP-02, SDD-SP-04
+    def test_a_separate_system_document_is_joined_through_the_owners_of_the_sections(self):   # SRS-SP-02, SRS-SP-04
         self.write('docs/spec/SDD.md', STANDARD.split('## 2. Calls')[0].split('## 1. System requirements')[0]
                    + '## 2. Calls' + STANDARD.split('## 2. Calls')[1])
         self.write('SYSTEM.md', '# System\n\n## 1. What it is\n\n**ID-01.** The system MUST answer each call.\n<!-- id: SYS-ID-01 -->\n\n'
@@ -565,7 +564,7 @@ The store MUST keep the call.
 
 
 class Source(Fixture):
-    def test_a_ref_is_compiled_in_the_compilers_own_worktree(self):   # SDD-ST-10
+    def test_a_ref_is_compiled_in_the_compilers_own_worktree(self):   # SRS-ST-10
         first = sh(self.repo, 'git', 'rev-parse', 'HEAD')
         sh(self.repo, 'git', 'branch', 'release')
         self.write('docs/spec/SDD.md', SDD.replace('The service must answer.', 'The service must answer fast.'))
@@ -585,14 +584,14 @@ class Source(Fixture):
         self.assertEqual(self.tree()['repositories']['r']['head'], second)
         self.assertEqual(sh(self.repo, 'git', 'for-each-ref', '--format=%(refname:short)', 'refs/heads'), 'main\nrelease')
 
-    def test_the_checkout_source_counts_uncommitted_paths(self):   # SDD-ST-10
+    def test_the_checkout_source_counts_uncommitted_paths(self):   # SRS-ST-10
         self.write('src/dirty.ts', 'export const dirty = 1\n')
         self.assertEqual(self.tree()['repositories']['r']['dirty'], 1)
         self.assertIn('<td>1</td><td>single</td>', self.page())
 
 
 class Config(Fixture):
-    def test_each_config_problem_is_one_line_and_stops_the_compile(self):   # SDD-ST-15
+    def test_each_config_problem_is_one_line_and_stops_the_compile(self):   # SRS-ST-15
         self.config.write_text(json.dumps({'schema': 'other', 'name': 'x', 'extra': 1,
                                            'repositories': [{'name': 'r', 'path': 'nowhere', 'layout': 'tables', 'colour': 'red'}]}))
         done = self.run_cli('compile', expected=2)
@@ -602,7 +601,7 @@ class Config(Fixture):
                                     f'repository 1: no folder at {self.tmp}/nowhere'])
         self.assertFalse((self.tmp / 'tree.html').exists())
 
-    def test_a_record_can_hold_the_reasons_of_its_settings(self):   # SDD-PJ-01; SRS-PJ-21 of the plugin rules
+    def test_a_record_can_hold_the_reasons_of_its_settings(self):   # SRS-PJ-22
         self.entry['reasons'] = {'layout': 'the files of the specification show the layout single'}
         self.save(reasons={'name': 'the name of the folder in small letters'})
         self.run_cli('compile')   # the compiler accepts the object at the two levels and does not read it
@@ -610,7 +609,7 @@ class Config(Fixture):
         self.save()
         self.assertIn('repository 1: reasons has the wrong type', self.run_cli('compile', expected=2).stderr)
 
-    def test_a_project_record_of_the_platform_names_the_repository_and_the_page(self):   # SDD-PJ-01, SDD-PJ-06
+    def test_a_project_record_of_the_platform_names_the_repository_and_the_page(self):   # SRS-PJ-22, SRS-PJ-06, SRS-ST-11
         projects = self.tmp / 'projects'
         projects.mkdir()
         (projects / 'fixture.json').write_text(json.dumps({
@@ -641,7 +640,7 @@ class Config(Fixture):
         self.assertEqual(done.returncode, 2)
         self.assertIn('no project named other', done.stderr)
 
-    def test_the_command_uses_the_standard_library_only(self):   # SDD-ST-16
+    def test_the_command_uses_the_standard_library_only(self):   # SRS-ST-16
         done = subprocess.run([sys.executable, '-I', '-S', str(CLI), '--help'], capture_output=True, text=True)
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertIn('compile,check,test', done.stdout.replace(' ', ''))
@@ -652,9 +651,9 @@ class Config(Fixture):
 
 
 class Native(Fixture):
-    """A repository that owns its tool and its config: the pipeline runs the copy (SDD-ST-17, SDD-ST-18, SDD-PJ-02)."""
+    """A repository that owns its tool and its config: the pipeline runs the copy (SRS-ST-17, SRS-ST-18, SRS-PJ-02)."""
 
-    def test_a_junit_file_of_a_pipeline_is_kept_as_the_result_and_no_test_runs(self):   # SDD-ST-08
+    def test_a_junit_file_of_a_pipeline_is_kept_as_the_result_and_no_test_runs(self):   # SRS-ST-08
         self.entry['test'] = f'touch {self.tmp}/ran && false'
         self.save()
         done = self.run_cli('test', '--junit', str(self.tmp / 'junit.xml'))
@@ -664,7 +663,7 @@ class Native(Fixture):
         self.assertEqual((repo['results_valid'], repo['tdd']['TDD-1.1']['status'], repo['tdd']['TDD-1.2']['status']), (True, 'proved', 'failing'))
         self.assertIn('is no file', self.run_cli('test', '--junit', str(self.tmp / 'absent.xml'), expected=2).stderr)
 
-    def test_the_proof_gate_fails_on_an_item_that_is_not_proved_and_names_no_gap(self):   # SDD-ST-17
+    def test_the_proof_gate_fails_on_an_item_that_is_not_proved_and_names_no_gap(self):   # SRS-ST-17
         self.run_cli('test')
         self.run_cli('check')   # the fixture has no fault: the plain check passes
         done = self.run_cli('check', '--proved', expected=1)
@@ -678,7 +677,7 @@ class Native(Fixture):
         self.commit('one proved item and one gap that names its task')
         self.assertIn('0 SRS items are not proved and name no gap', self.run_cli('check', '--proved').stdout)
 
-    def test_a_record_of_a_native_project_takes_the_settings_from_the_config_of_the_repository(self):   # SDD-PJ-02
+    def test_a_record_of_a_native_project_takes_the_settings_from_the_config_of_the_repository(self):   # SRS-PJ-02
         own = {'schema': 'spec-tree@1', 'name': 'fixture', 'top': None,
                'repositories': [{'name': 'r', 'path': '.', 'layout': 'single', 'flag_words': ['service']}]}
         self.write('spec-tree.json', json.dumps(own))
@@ -704,7 +703,7 @@ class Native(Fixture):
         (self.repo / '.git/info/exclude').write_text('.claude/\n')
         self.assertEqual(run('compile', 'fixture', '--no-fetch').returncode, 0)
 
-    def test_an_exported_copy_names_no_platform_and_compiles_a_tree(self):   # SDD-ST-18
+    def test_an_exported_copy_names_no_platform_and_compiles_a_tree(self):   # SRS-ST-18
         out = self.tmp / 'tools'
         done = subprocess.run([sys.executable, '-I', str(CLI), 'export', str(out)], env=self.env, capture_output=True, text=True)
         self.assertEqual(done.returncode, 0, done.stderr)
@@ -1006,3 +1005,229 @@ class OlderName(Fixture):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+SRS_NEW = '''\
+# SRS
+
+## 1. System requirements
+
+**GR-01.** The tool MUST greet a person.
+<!-- id: SYS-GR-01 -->
+
+## 2. Greeting
+<!-- section: SRS-2 | sys: SYS-GR-01 -->
+
+**GR-02.** When a person gives a name, the tool MUST print one greeting.
+<!-- id: SRS-GR-02 | sdd: SDD-1.1 -->
+
+- Verified by: a test that gives a name.
+'''
+
+SDD_NEW = '''\
+# SDD
+
+## 1. Interfaces
+
+#### SDD-1.1 Make the greeting
+<!-- id: SDD-1.1 | implements: SRS-GR-02 | code: src/greet.py#greet | tests: tests/test_greet.py -->
+
+- The function returns the greeting.
+'''
+
+
+class Discovery(unittest.TestCase):
+    """A command with no project name, no config file and no settings finds the specification of the folder (SRS-ST-26)."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix='spec-find-'))
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        self.repo = self.tmp / 'repo'
+        self.repo.mkdir()
+        sh(self.tmp, 'git', 'init', '-q', '-b', 'main', str(self.repo))
+        self.env = dict(os.environ, RASPY_STATE=str(self.tmp / 'state'), RASPY_PROJECTS=str(self.tmp / 'projects'),
+                        HOME=str(self.tmp), GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM='1')
+
+    def write(self, rel, text):
+        path = self.repo / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+
+    def tree_files(self):
+        self.write('docs/spec/SRS.md', SRS_NEW)
+        self.write('docs/spec/SDD.md', SDD_NEW)
+        self.write('src/greet.py', 'def greet(name):\n    return name\n')
+        self.write('tests/test_greet.py', '# test\n')
+
+    def cli(self, *args, cwd=None):
+        return subprocess.run([sys.executable, '-I', str(CLI), *args], cwd=cwd or self.repo, env=self.env,
+                              capture_output=True, text=True)
+
+    def test_the_arguments_alone_give_the_settings(self):   # SRS-PJ-09
+        self.tree_files()
+        done = self.cli('check', '--layout', 'single')
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn('repo: 1 SRS (1 test not run); 1 SDD (1 test not run)', done.stdout)
+        done = self.cli('check', '--layout', 'single', '--root', str(self.repo), cwd=self.tmp)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.cli('check', 'name', '--layout', 'single').returncode, 2)
+
+    def test_no_argument_finds_the_two_documents_of_the_single_layout(self):   # SRS-ST-26
+        self.tree_files()
+        for command in ('check', 'form', 'compile'):
+            done = self.cli(command)
+            self.assertEqual(done.returncode, 0, command + done.stderr)
+        self.assertTrue((self.repo / '.git/raspy/tree.html').is_file())
+        done = self.cli('check', cwd=self.repo / 'src')   # a folder below the top of the repository
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn('repo: 1 SRS', done.stdout)
+
+    def test_no_argument_finds_the_documents_with_the_old_names(self):   # SRS-ST-26, SRS-ST-19
+        self.write('docs/spec/SDD.md', SDD)
+        self.write('docs/spec/TDD.md', TDD)
+        done = self.cli('check')
+        self.assertIn('repo: 6 SRS', done.stdout, done.stderr)
+
+    def test_no_argument_uses_the_config_file_of_the_repository_first(self):   # SRS-ST-26
+        self.write('spec/req.md', SRS_NEW.replace('# SRS', '# SRS\n\n<!-- SRS.md -->'))
+        self.write('spec/design.md', SDD_NEW)
+        self.write('docs/spec/SRS.md', '# SRS\n')
+        self.write('docs/spec/SDD.md', '# SDD\n')
+        self.write('spec-tree.json', json.dumps({'schema': 'spec-tree@2', 'name': 'named', 'top': None, 'repositories': [
+            {'name': 'named', 'path': '.', 'layout': 'single', 'srs': 'spec/req.md', 'sdd': 'spec/design.md'}]}))
+        done = self.cli('check', cwd=self.repo / 'docs')
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn('named: 1 SRS', done.stdout)
+
+    def test_the_folder_of_the_command_comes_before_the_top_of_the_repository(self):   # SRS-ST-26
+        self.tree_files()
+        self.write('part/docs/spec/SRS.md', SRS_NEW)
+        self.write('part/docs/spec/SDD.md', SDD_NEW.replace('src/greet.py#greet', 'none').replace('tests/test_greet.py', 'none'))
+        done = self.cli('check', cwd=self.repo / 'part')
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn('part: 1 SRS (1 no code)', done.stdout)
+
+    def test_a_folder_with_no_specification_gives_one_line_and_the_code_4(self):   # SRS-ST-27
+        for command in ('check', 'compile', 'form', 'test'):
+            done = self.cli(command)
+            self.assertEqual(done.returncode, 4, command + done.stdout + done.stderr)
+            self.assertEqual(done.stdout, '')
+            line, = done.stderr.splitlines()
+            self.assertIn('no specification', line)
+            self.assertIn('templates/SRS.md', line)
+            self.assertIn('docs/spec/', line)
+        self.write('docs/spec/SRS.md', SRS_NEW)   # one of the two documents is no specification
+        self.assertEqual(self.cli('check').returncode, 4)
+        self.assertEqual(self.cli('check', cwd=self.tmp).returncode, 4)   # a folder outside Git
+
+    def test_the_command_of_the_message_makes_a_specification_with_no_fault(self):   # SRS-ST-27, SRS-SP-01
+        line = self.cli('check').stderr.strip()
+        subprocess.run(line.split('to make one: ')[1], shell=True, check=True, cwd=self.tmp)
+        for command in ('check', 'form'):
+            done = self.cli(command)
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn('This is a requirements specification. It holds no design and no decision.',   # SRS-SP-05
+                      (self.repo / 'docs/spec/SRS.md').read_text())
+
+    def test_a_place_with_no_layout_is_refused(self):   # SRS-PJ-09
+        self.tree_files()
+        done = self.cli('check', '--srs', 'docs/spec/SRS.md')
+        self.assertEqual(done.returncode, 2)
+        self.assertIn('need --layout', done.stderr)
+
+    def test_two_sources_of_the_settings_are_refused(self):   # SRS-ST-15
+        self.tree_files()
+        self.write('spec-tree.json', '{}')
+        done = self.cli('check', 'name', '--config', 'spec-tree.json')
+        self.assertEqual(done.returncode, 2)
+        self.assertIn('not two of them', done.stderr)
+
+    def test_a_side_folder_holds_the_documents_and_the_checkout_holds_the_code(self):   # SRS-PJ-10
+        self.tree_files()
+        side = self.tmp / 'side'
+        (side / 'docs').mkdir(parents=True)
+        (self.repo / 'docs/spec').rename(side / 'docs/spec')
+        done = self.cli('check', '--layout', 'single', '--spec-root', str(side))
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn('repo: 1 SRS (1 test not run)', done.stdout)   # the code and the test are found in the checkout
+        done = self.cli('check', '--layout', 'single', '--spec-root', str(self.tmp / 'absent'))
+        self.assertEqual((done.returncode, len(done.stderr.splitlines())), (2, 1))
+        sh(self.tmp, 'git', 'init', '-q', str(side))
+        done = self.cli('check', '--layout', 'single', '--spec-root', str(side / 'docs'))
+        self.assertEqual(done.returncode, 2)
+        self.assertIn('must be the top folder', done.stderr)
+
+    def test_the_unittest_template_writes_a_report_that_the_check_reads(self):   # SRS-ST-08
+        self.tree_files()
+        self.write('tests/test_greet.py', 'import unittest\n\n\nclass T(unittest.TestCase):\n    def test_a(self):\n        pass\n')
+        helper = PLATFORM / 'templates/unittest_junit.py'
+        self.write('tools/unittest_junit.py', helper.read_text())
+        self.write('spec-tree.json', json.dumps({'schema': 'spec-tree@2', 'name': 'repo', 'top': None, 'repositories': [
+            {'name': 'repo', 'path': '.', 'layout': 'single', 'test': 'python3 tools/unittest_junit.py tests {out}'}]}))
+        self.env['PYTHONDONTWRITEBYTECODE'] = '1'
+
+        def run(text, status):
+            self.write('tests/test_greet.py', text)
+            sh(self.repo, 'git', 'add', '-A')
+            sh(self.repo, 'git', '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-q', '--allow-empty', '-m', status)
+            done = self.cli('test')
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertIn(f'1 SRS (1 {status})', self.cli('check').stdout)
+
+        head = 'import unittest\n\n\nclass T(unittest.TestCase):\n'
+        run(head + '    def test_a(self):\n        pass\n', 'proved')
+        run(head + '    def test_a(self):\n        self.fail()\n', 'failing')
+        run(head + '    def test_a(self):\n        with self.subTest(n=1):\n            self.fail()\n', 'failing')
+        run(head + '    @classmethod\n    def setUpClass(cls):\n        raise ValueError\n\n    def test_a(self):\n        pass\n', 'failing')
+        run('import no_such_module\n', 'failing')
+        run(head + '    @unittest.skip("x")\n    def test_a(self):\n        pass\n', 'test not run')
+
+    def test_a_design_item_that_implements_no_requirement_is_on_the_page(self):   # SRS-SP-06
+        self.tree_files()
+        self.write('docs/spec/SDD.md', SDD_NEW + '\n#### SDD-1.2 Alone\n<!-- id: SDD-1.2 | implements: none | code: none | tests: none -->\n')
+        self.assertEqual(self.cli('compile').returncode, 0)
+        page = (self.repo / '.git/raspy/tree.html').read_text()
+        self.assertIn('SDD-1.2', page.split('SDD items that implement no SRS item')[1])
+
+    def test_no_text_of_the_plugin_needs_a_project_record_or_an_absent_command(self):   # SRS-SP-19, SRS-ST-26
+        skill = (PLATFORM / 'skills/spec-lint/SKILL.md').read_text()
+        self.assertIn('`raspy-spec check`', skill)
+        self.assertIn('decision record', skill)
+        for path in [*PLATFORM.glob('skills/**/*.md'), *PLATFORM.glob('templates/*.md'), *PLATFORM.glob('docs/**/*.md'), PLATFORM / 'README.md']:
+            text = path.read_text()
+            for word in ('raspy-spec check <project>', 'raspy-spec migrate', 'raspy-spec lock', 'raspy-spec test    PROJECT', 'no\n   project record'):
+                self.assertNotIn(word, text, str(path))
+
+    def test_the_test_command_says_that_the_settings_name_no_test_command(self):   # SRS-ST-28
+        self.tree_files()
+        for args in ((), ('--layout', 'single')):
+            done = self.cli('test', *args)
+            self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+            self.assertIn('no test command', done.stderr)
+            self.assertIn('spec-tree.json', done.stderr)
+        self.assertFalse((self.tmp / 'state').exists())
+
+    def test_the_test_command_of_the_config_file_runs_and_the_check_reads_its_result(self):   # SRS-ST-26, SRS-ST-08
+        self.tree_files()
+        (self.tmp / 'junit.xml').write_text('<testsuite><testcase name="a" file="tests/test_greet.py"/></testsuite>')
+        self.write('spec-tree.json', json.dumps({'schema': 'spec-tree@2', 'name': 'repo', 'top': None, 'repositories': [
+            {'name': 'repo', 'path': '.', 'layout': 'single', 'test': f'cp {self.tmp}/junit.xml {{out}}'}]}))
+        sh(self.repo, 'git', 'add', '-A')
+        sh(self.repo, 'git', '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-q', '-m', 'first')
+        self.assertEqual(self.cli('test').returncode, 0)
+        done = self.cli('check', '--proved')
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn('repo: 1 SRS (1 proved)', done.stdout)
+
+
+class Hidden(Fixture):
+    def test_the_worktree_of_the_compiler_is_hidden_from_git_with_no_change_of_a_tracked_file(self):   # SRS-PJ-06
+        sh(self.repo, 'git', 'branch', 'release')
+        self.entry['source'] = 'release'
+        self.save()
+        self.run_cli('check')
+        self.assertTrue((self.repo / '.claude/worktrees/spec-tree').is_dir())
+        self.assertEqual(sh(self.repo, 'git', 'status', '--porcelain'), '')
+        self.run_cli('check')
+        lines = (self.repo / '.git/info/exclude').read_text().splitlines()
+        self.assertEqual(lines.count('/.claude/worktrees/spec-tree/'), 1)
