@@ -24,12 +24,15 @@ import getpass
 import json
 import os
 from pathlib import Path
+import shutil
 import sys
 
 from . import registry
 
 # The user that the launcher starts a session as. Without the variable, the user that runs ai-account.
 LAUNCH_USER = 'RASPY_LAUNCH_USER'
+# The launcher of a machine layer: `agent USER CWD -- ARGS`. raspy does not hold it.
+LAUNCHER = 'agent'
 
 
 def launch_user(env=None):
@@ -56,8 +59,9 @@ def selection_path():
     """The owner's named accounts, one per provider: a plain file in his own config, as
     `ai-account select` kept it before. Naming is never a fallback: a named account that
     cannot serve the launch makes it fail."""
-    from raspy_rules import paths
-    return Path(paths.variable('ACCOUNT_SELECTION') or paths.settings() / 'account-selection.json')
+    # The same place as raspy_rules.paths gives (variable RASPY_ACCOUNT_SELECTION, settings folder ~/.config/raspy),
+    # with no import: the account commands must give their own message where the plugin rules is absent.
+    return Path(os.environ.get('RASPY_ACCOUNT_SELECTION') or Path.home() / '.config/raspy/account-selection.json')
 
 
 def selection():
@@ -108,7 +112,8 @@ def select(account=None, provider=None, clear=False):
         entry = registry.get(reg, account)
         verified = any(registry.signed_in(account, registry.credential_client(entry, c)) for c in entry['clients'])
         if not verified:
-            raise registry.Refused(f'{account} is not signed in and verified; selection refused (ol-login {account})')
+            raise registry.Refused(f'{account} is not signed in and verified; selection refused (sign in with the '
+                                   f'sign-in command of the machine layer, for example `ol-login {account}`)')
         saved[entry['provider']] = account
     path = selection_path()
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -282,25 +287,32 @@ def main(argv=None):
             return 0
         # run: the launcher hands the credential; this only names the account and model.
         if args.client not in ('claude', 'codex'):
-            raise registry.Refused('ai-account run starts claude or codex; Pi roles start through ai-role')
+            raise registry.Refused('ai-account run starts claude or codex; a different client starts through the '
+                                   'launcher of the machine layer (for example `ai-role` for a Pi role)')
         bad = conflicts(os.environ)
         if bad:
             raise registry.Refused('inherited provider settings would override the account: ' + ', '.join(bad))
         configuration_check(args.cwd)
         # The launcher resolves (and announces a switch) once; a named account is passed on.
         model = args.model or default_model(args.client)
+        if not shutil.which(LAUNCHER):
+            raise registry.Refused(f'no command `{LAUNCHER}` is on PATH: ai-account run only names the account and '
+                                   'the model, and the launcher of a machine layer starts the client with its '
+                                   'credential. ' + registry.needs())
         arguments = args.arguments[1:] if args.arguments[:1] == ['--'] else args.arguments
         env = {k: v for k, v in os.environ.items() if not default_address(k, v)}
-        env['OL_MODEL'] = model
+        # For the launcher: RASPY_LAUNCH_MODEL and RASPY_LAUNCH_ACCOUNT, and the older names OL_MODEL and OL_ACCOUNT.
+        env['RASPY_LAUNCH_MODEL'] = env['OL_MODEL'] = model
         env.pop('OL_ACCOUNT', None)
+        env.pop('RASPY_LAUNCH_ACCOUNT', None)
         account = args.account or session_account(CLIENT_PROVIDER[args.client])
         if account:
-            env['OL_ACCOUNT'] = account
+            env['RASPY_LAUNCH_ACCOUNT'] = env['OL_ACCOUNT'] = account
             env['RASPY_SESSION_ACCOUNT'] = account
         # Naming context for hooks in the child session. See docs/session-naming.md.
         env['RASPY_SESSION_PROVIDER'] = 'openai' if args.client == 'codex' else 'anthropic'
         env['RASPY_SESSION_MODEL'] = model
-        os.execvpe('agent', ['agent', launch_user(env), str(args.cwd.resolve()), '--', *arguments], env)
+        os.execvpe(LAUNCHER, [LAUNCHER, launch_user(env), str(args.cwd.resolve()), '--', *arguments], env)
     except registry.Refused as error:
         print(f'ai-account: {error}', file=sys.stderr)
         return 2

@@ -145,6 +145,7 @@ class ConfigurationCheckTest(Fake):
         clean = {k: v for k, v in os.environ.items() if not accounts.conflicts({k: v}) and k != accounts.LAUNCH_USER}
         with mock.patch.dict(os.environ, dict(clean, **extra), clear=True), \
                 mock.patch.object(accounts, 'default_model', return_value='model-x'), \
+                mock.patch.object(accounts.shutil, 'which', return_value='/somewhere/agent'), \
                 mock.patch.object(accounts.os, 'execvpe') as started, \
                 mock.patch('sys.stderr', new=io.StringIO()) as err:
             code = accounts.main(['run', '--client', 'claude', '--cwd', str(folder), '--', 'hello'])

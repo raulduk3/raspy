@@ -19,8 +19,8 @@ sys.path[:0] = [str(ROOT / 'lib'), str(Path(os.environ.get('RASPY_HOME') or ROOT
 from raspy_sessions import accounts, registry, usage  # noqa: E402
 
 
-# The fixed account list of the tests. bin/check names it too, but a test run without bin/check
-# must not read the live template config/accounts.json, which follows the owner's accounts.
+# The fixed account list of the tests. A test run must not read the live template config/accounts.json of a
+# machine layer, which follows the accounts of one person.
 FIXED_TEMPLATE = ROOT / 'tests/support/accounts.json'
 
 
@@ -32,8 +32,8 @@ class Fake(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)   # 2026-11-17: 220 of these were left in /tmp
         for name in ('state', 'store', 'usage'):
             (self.tmp / name).mkdir()
-        env = {'OL_ACCOUNTS_STATE': str(self.tmp / 'state'), 'OL_ACCOUNTS_STORE': str(self.tmp / 'store'),
-               'OL_USAGE_DIR': str(self.tmp / 'usage'),
+        env = {'RASPY_ACCOUNTS_STATE': str(self.tmp / 'state'), 'RASPY_ACCOUNTS_STORE': str(self.tmp / 'store'),
+               'RASPY_USAGE_DIR': str(self.tmp / 'usage'),
                'OL_LOGIN_RUN': str(self.tmp / 'run'), 'OL_CRED_RUN': str(self.tmp / 'cred'),
                'RASPY_ACCOUNT_SELECTION': str(self.tmp / 'account-selection.json'),
                'RASPY_ACCOUNTS_TEMPLATE': str(FIXED_TEMPLATE)}

@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'lib'), str(Path(os.environ.get('RASPY_HOME') or ROOT.parents[1]) / 'plugins/rules/lib')]
 from raspy_sessions import registry  # noqa: E402
 
-NO_OL = {k: v for k, v in os.environ.items() if not k.startswith('OL_')}
+NO_OL = {k: v for k, v in os.environ.items() if not k.startswith(('OL_', 'RASPY_ACCOUNTS_', 'RASPY_USAGE_'))}
 
 
 class GenericFolders(unittest.TestCase):

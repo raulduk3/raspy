@@ -150,6 +150,9 @@ def table(view):
         lines.append('Recent account switches:')
         lines.extend('  ' + line for line in switched)
     lines.append('Unknown is not zero. A Claude reading is a snapshot from the last session on that account.')
+    if view['accounts'] and all(row['state'] == 'unverified' and row['source'] is None for row in view['accounts']) \
+            and not any(registry.paths()['state'].glob('*.*.json')):
+        lines.append('No sign-in record and no usage reading exist on this machine. ' + registry.needs())
     return '\n'.join(lines)
 
 

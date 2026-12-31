@@ -40,8 +40,21 @@ import time
 
 
 def _install():
-    from raspy_rules import paths as release
+    """The active release of a machine layer, or None. The plugin rules knows its place; with no plugin rules
+    beside this plugin, only RASPY_ACCOUNTS_TEMPLATE names a template."""
+    try:
+        from raspy_rules import paths as release
+    except ImportError:
+        return None
     return release.install()
+
+
+def rules_installed():
+    try:
+        import raspy_rules.paths  # noqa: F401
+    except ImportError:
+        return False
+    return True
 
 
 # Accounts renamed when there became one per provider (owner, 2026-10-14): old id -> new id.
@@ -65,16 +78,41 @@ SECRET_WORDS = ('token', 'secret', 'password', 'api_key', 'apikey', 'refresh', '
 
 
 def paths():
-    """Locations. A user (tests, a second machine) may move them with OL_* variables;
-    root never does: whatever reaches root through its environment is ignored."""
+    """Locations. A user (tests, a second machine) may move them with variables: RASPY_ACCOUNTS_STATE,
+    RASPY_ACCOUNTS_REGISTRY, RASPY_ACCOUNTS_STORE and RASPY_USAGE_DIR. Each has an older name with the prefix OL_
+    (OL_ACCOUNTS_STATE ...), which stays good; the RASPY_ name wins. Root never reads them: whatever reaches root
+    through its environment is ignored."""
     env = {} if os.geteuid() == 0 else os.environ
-    state = Path(env.get('OL_ACCOUNTS_STATE') or '/var/lib/raspy/accounts')
+
+    def place(name, default):
+        return Path(env.get('RASPY_' + name) or env.get('OL_' + name) or default)
+    state = place('ACCOUNTS_STATE', '/var/lib/raspy/accounts')
     return {
         'state': state,
-        'registry': Path(env.get('OL_ACCOUNTS_REGISTRY', state / 'registry.json')),
-        'store': Path(env.get('OL_ACCOUNTS_STORE') or '/etc/raspy/accounts'),
-        'usage': Path(env.get('OL_USAGE_DIR') or '/var/lib/raspy/usage'),
+        'registry': place('ACCOUNTS_REGISTRY', state / 'registry.json'),
+        'store': place('ACCOUNTS_STORE', '/etc/raspy/accounts'),
+        'usage': place('USAGE_DIR', '/var/lib/raspy/usage'),
     }
+
+
+def needs():
+    """One line: what the account commands need, and who supplies it. raspy holds none of these items."""
+    found = paths()
+    return ('The account commands need a machine layer; raspy holds only the reader and the resolver. The machine '
+            f'layer supplies: the account registry ({found["registry"]}, or a template that RASPY_ACCOUNTS_TEMPLATE '
+            f'names), a sign-in record for each account ({found["state"]}/ID.CLIENT.json), the usage readings '
+            f'({found["usage"]}/ID.json) and the launcher command `agent`. The session titles need none of them.'
+            + ('' if rules_installed() else ' The plugin rules is not beside this plugin: with it, the commands also '
+               'find the template of a machine layer (RASPY_MACHINE_HOME).'))
+
+
+def no_records(rows, client, data, subject='any of these accounts'):
+    """The words for a refusal when no candidate has a sign-in record at all, else ''."""
+    if any(signin(r['account'], credential_client(get(data, r['account']), client)) for r in rows):
+        return ''
+    return (f'. The cause: no sign-in record exists for {subject}. A machine layer writes '
+            f'{paths()["state"]}/ID.CLIENT.json with its sign-in command (for example `ol-login ACCOUNT`); '
+            'raspy holds no sign-in command.')
 
 
 
@@ -194,8 +232,7 @@ def load(path=None):
     path = Path(path) if path else paths()['registry']
     if not path.exists():
         if TEMPLATE is None:
-            raise ValueError(f'no account registry at {path} and no template: set RASPY_ACCOUNTS_TEMPLATE, '
-                             'or give the machine places (RASPY_MACHINE_HOME)')
+            raise ValueError(f'no account registry at {path} and no template. ' + needs())
         path = TEMPLATE
     data = json.loads(path.read_text())
     if data.get('version') != 2 or not isinstance(data.get('accounts'), list):
@@ -469,7 +506,8 @@ def resolve(data, provider, client, named=None, who=None, now=None, metered_ok=F
             row = dict(row, state='eligible') if signed_in(named, credential_client(get(data, named), client)) \
                 else dict(row, state='not signed in')
         if row['state'] != 'eligible':
-            raise Refused(f'{named} is {row["state"]} ({row["usage"]}); named accounts are never substituted')
+            raise Refused(f'{named} is {row["state"]} ({row["usage"]}); named accounts are never substituted'
+                          + (no_records([row], client, data, named) if row['state'] == 'not signed in' else ''))
         chosen, reason = row, 'named' + (', metered, confirmed for this launch' if row['billing'] == 'metered' else '')
     else:
         if all(r['billing'] == 'metered' for r in rows):
@@ -481,7 +519,8 @@ def resolve(data, provider, client, named=None, who=None, now=None, metered_ok=F
             if who:
                 _record(f'{datetime.now(timezone.utc).isoformat(timespec="seconds")} {provider}/{client} '
                         f'none left for {who}: {summary}')
-            raise Refused(f'no {provider} account left for {client}: {summary}')
+            raise Refused(f'no {provider} account left for {client}: {summary}'
+                          + (no_records(rows, client, data) if all(r['state'] == 'not signed in' for r in rows) else ''))
         known = sorted((r for r in eligible if r['remaining'] is not None),
                        key=lambda r: (-r['remaining'], not r['default']))
         unknown = sorted((r for r in eligible if r['remaining'] is None), key=lambda r: not r['default'])
@@ -543,7 +582,8 @@ def table(rows):
             else r['quota']
         mark = '*' if r['default'] else ' '
         lines.append(f'{mark}{r["account"]:<16}{r["client"]:<8}{r.get("billing", ""):<14}{who[:33]:<34}{verified:<10}{quota}')
-    lines.append('* default for its provider. Unknown quota is not zero. Sign in: ol-login ACCOUNT [CLIENT]')
+    lines.append('* default for its provider. Unknown quota is not zero. Sign in with the sign-in command of the '
+                 'machine layer (for example: ol-login ACCOUNT [CLIENT])')
     if any(r['verified'] and not r['identity_checked'] for r in rows):
         lines.append('yes (you): the login works and you confirmed whose it is at sign-in; the provider does not report it')
     return '\n'.join(lines)
