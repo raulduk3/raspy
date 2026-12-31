@@ -1,6 +1,6 @@
 ---
 name: formal-verification-skill
-description: "Make, or bring back in line with the code, a skill of the project that formally verifies the code where a bug costs the most and tests reach the least: a race, an invariant, a state machine, a parser."
+description: "Make, or bring back in line with the code, a skill of the project that formally verifies the code where a bug costs the most and tests reach the least: a race, an invariant, a state machine, a parser. Use for 'formally verify X', 'model check this' or 'prove this invariant'."
 ---
 
 # Formal verification skill
@@ -39,7 +39,7 @@ Prefer a tool that the developers of the repository can install and run. Tell th
 
 ### Write the skill of the project
 
-Write a skill in the repository (the playbook `authoring-a-skill`) with front matter that names the area and says when to use it. From that skill alone, the next agent can tell if a change touches the verified code, run the check, tell a real bug from a model error, and change the verification when a change is intended. Put the coverage record and the sync commit into the skill. The next agent moves the sync commit only after it confirms that the verification describes the code at the new commit. Use the real commands, paths and nouns of the repository. Leave no placeholder.
+Write a skill in the repository (the playbook `authoring-a-skill` of the skill `raspy`) with front matter that names the area and says when to use it. From that skill alone, the next agent can tell if a change touches the verified code, run the check, tell a real bug from a model error, and change the verification when a change is intended. Put the coverage record and the sync commit into the skill. The next agent moves the sync commit only after it confirms that the verification describes the code at the new commit. Use the real commands, paths and nouns of the repository. Leave no placeholder.
 
 If the check is a TLA+ model, tell the next agent which command reads each result.
 

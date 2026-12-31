@@ -26,7 +26,7 @@ The principle **Encode Lessons in Structure** gives the reason for this sequence
 
 Fix the most frequent classes now, one commit for each class. Prove that each new check fails on a real past mistake. The check runs in the full check of the repository, so that a worker and the owner run the same command. An exception goes on the line that needs it, with a reason, an end date and the approval of the owner.
 
-A rule of the specification changes only in a task with the label `spec`. A rule of the guard hook or of the machine belongs to the owner: propose the change, do not make it.
+A rule outside the repository (a guard, a hook, an instruction file of the home folder) belongs to the owner: propose the change, do not make it.
 
 ## Keep the rule table
 

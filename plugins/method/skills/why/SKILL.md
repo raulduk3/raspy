@@ -1,6 +1,6 @@
 ---
 name: why
-description: "Finds why code has its shape: design rationale, tradeoffs, regressions, postmortems, the origin of a threshold. Searches git history and each outside source that the session can reach, and gives an answer with citations."
+description: "Find why code has its shape: design rationale, tradeoffs, regressions, postmortems, the origin of a threshold. Search git history and each outside source that the session can reach, and give an answer with citations. Use for 'why is this code like this', 'where does this threshold come from' or the history of a regression."
 ---
 
 # Why
@@ -11,8 +11,8 @@ Work as a careful and precise investigator. Separate what you know from what you
 
 ## Subagents and models
 
-- Claude Code: `Agent` with `subagent_type: general-purpose`, `run_in_background: true`. Codex: its own subagents, or `codex exec` in the background.
-- The default model is the model of the session. If the client refuses a model that you name, use the default and say so.
+- A subagent is a helper agent that the client starts, in the background where it can (for example the `Agent` tool in Claude Code, `codex exec` in Codex). With no such tool, do each part yourself in sequence and say so.
+- The investigators use the model of the session. The synthesizer uses a stronger model where the client has one. If the client refuses a model, omit the model and say so.
 - The subagents need the MCP servers and commands of the session. Do not start them in a mode that removes those tools. Tell each subagent to write nothing.
 
 ## Step 1. Understand the target and the question
@@ -98,7 +98,7 @@ You can answer inline only for a trivial target with one commit, where the pull 
 
 ## Step 4. Synthesize
 
-Start one synthesizer subagent, on the strongest model that the session can use. It gets:
+Start one synthesizer subagent. It gets:
 
 1. the findings of the investigators, with the empty results and the skipped categories with their reasons;
 2. the code anchor from Step 2;

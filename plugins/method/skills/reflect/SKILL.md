@@ -11,32 +11,30 @@ Find the durable lessons of the current conversation and route them into skill e
 
 Find your own session record first. Read only the records of the active workspace, never the folders of other workspaces.
 
-- Claude Code: `~/.claude/projects/<workspace path with / as ->/*.jsonl`; subagent records are in `<session id>/subagents/`.
+- Claude Code: `~/.claude/projects/<workspace path with / and . as ->/*.jsonl`; subagent records are in `<session id>/subagents/`.
 - Codex: `~/.codex/sessions/<yyyy>/<mm>/<dd>/*.jsonl`, filtered by `cwd`.
 
 ```bash
 ls -t <records folder>/*.jsonl 2>/dev/null | head -10
 ```
 
-Take the candidate whose first owner message contains the first prompt of this conversation. If none matches, write a short digest of the session and send that.
+Take the candidate whose first owner message contains the first prompt of this conversation. If none matches, or the client has no records, write a short digest of the session and send that.
 
 ## 2. Start three reviewers in parallel
 
-Start three subagents in one message (Claude Code: `Agent`, `subagent_type: general-purpose`, `run_in_background: true`; Codex: its own subagents or `codex exec` in the background). Do not start them read-only: they need the MCP servers of the session for context.
+Start three subagents in one message (for example the `Agent` tool in Claude Code, `codex exec` in Codex). With no such tool, apply the three lenses yourself in sequence and say so. Do not start them read-only: they need the MCP servers of the session for context.
 
-| Lens | Role line | Default tier | Prompt file |
-|---|---|---|---|
-| Judgment | `reflect judgment, divergent, synthesizer` | `judgment` | [judgment-reviewer.md](references/judgment-reviewer.md) |
-| Tooling | `reflect tooling` | `judgment` (a second family) | [tooling-reviewer.md](references/tooling-reviewer.md) |
-| Divergent | `reflect judgment, divergent, synthesizer` | `judgment` | [divergent-reviewer.md](references/divergent-reviewer.md) |
+- Judgment: [judgment-reviewer.md](references/judgment-reviewer.md)
+- Tooling: [tooling-reviewer.md](references/tooling-reviewer.md)
+- Divergent: [divergent-reviewer.md](references/divergent-reviewer.md)
 
-Choose the model of each role by its tier (the skill `raspy`, part "Subagents"). If the client refuses a model, omit the model and say so.
+Use the tier `judgment` for each (the skill `raspy`, part "Subagents"), with a different model for one of them where the client has one. If the client refuses a model, omit the model and say so.
 
 Send each prompt file word for word, with the record path or the digest in its slot.
 
 ## 3. Synthesize
 
-Start one subagent with the model of the Judgment row, also with MCP access. Send [synthesizer.md](references/synthesizer.md) word for word, with the full output of each reviewer in its slot. It returns an Accepted, Rejected and Backlog list.
+Start one subagent on the tier `judgment`, also with MCP access. Send [synthesizer.md](references/synthesizer.md) word for word, with the full output of each reviewer in its slot. It returns an Accepted, Rejected and Backlog list.
 
 ## 4. Structure check
 
@@ -46,12 +44,14 @@ Examine the Accepted list. Move to Backlog each item that a lint rule, a script,
 
 Show the full Accepted, Rejected and Backlog output to the owner. Wait for explicit approval before you apply an Accepted edit: a skill change affects each later agent. The owner selects the items and can change a routing.
 
-Backlog items need no approval. Write each as a task file in `docs/tasks/` (the skill `implement`).
+List the Backlog items for the owner. Write an item as a task on the tracker of the repository only after the owner approves it. With no tracker, the list in the reply is the result.
+
+Edit the source of a skill: its file in a repository or in a skill folder that the owner keeps. A client can replace the copy that it installed from a plugin, so for such a skill give the edit as a proposal for its source. A skill that a team shares also needs the approval of its maintainer.
 
 For each approved item, obey its Routing field exactly:
 
 - Small edit of an existing skill (one bullet, a tighter sentence, a corrected fact): do it directly.
-- Large edit of an existing skill (a new section, a new table, more than about 10 lines): use the playbook `authoring-a-skill` of `/raspy`, with the skill `skill-creator` where the client has it, and its draft, test and repeat cycle.
+- Large edit of an existing skill (a new section, a new table, more than about 10 lines): use the playbook `authoring-a-skill` of the skill `raspy` (a file in its folder `playbooks/`), with the skill `skill-creator` where the client has it, and its draft, test and repeat cycle.
 - `tune description: <skill path>`: the same playbook, for the description.
 - `new skill via authoring-a-skill: <kebab-name>`: the same playbook makes the skill. Do not invent its shape.
 
@@ -63,5 +63,5 @@ A short list, no introduction:
 
 - Edits applied: `<skill path>`, the change, one line each.
 - New skills: `<skill path>`, one line each (rare).
-- Backlog tasks: `<task title>` (`<tags>`), one line each.
+- Backlog items: one line each, with the task if the owner approved one.
 - Dropped: one line for each rejected finding, with the reason of the synthesizer.

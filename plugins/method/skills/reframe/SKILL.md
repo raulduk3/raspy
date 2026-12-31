@@ -1,6 +1,6 @@
 ---
 name: reframe
-description: "Teach the owner the expert words for what they build, take words from fields that solved the same problem, then write their description again with those words."
+description: "Teach the owner the expert words for what they build, take words from fields that solved the same problem, then write their description again with those words. Use for 'reframe this', 'what is this called' or 'give me the expert words'."
 ---
 
 Teach the owner the expert words for what they build. Start from their files, their code and their description, not from a summary.

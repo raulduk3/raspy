@@ -1,6 +1,6 @@
 ---
 name: principles
-description: "The engineering principles of raspy, one section for each principle. Read the section of a principle before you apply it or cite it."
+description: "The engineering principles of raspy, one section for each principle. Use when a skill or a playbook cites a principle: read its section before you apply it or cite it."
 ---
 
 # Principles
@@ -60,7 +60,7 @@ Apply when: two or more fixes that share one premise failed the same gate.
 Suspect the premise, not the fixes.
 
 - **Write the premise:** the one sentence that each failed fix assumed.
-- **Take a census.** Count the imbalance for each actor. The census shows which actors hold the imbalance, not its size. Write it as a script that can run again (the principle **Build the Lever**). Get the arithmetic from `raspy-calc` (the skill `calc`).
+- **Take a census.** Count the imbalance for each actor. The census shows which actors hold the imbalance, not its size. Write it as a script that can run again (the principle **Build the Lever**). Where the plugin `calc` is installed, get the arithmetic from `raspy-calc`; else write it in full.
 - **Read the skew.** If the same few actors hold most of the imbalance on each run, something assigns them that role. Find what assigns it. That is the next "why" of the principle **Fix Root Causes**.
 - **Remove the asymmetry. Do not compensate for it** (the principle **Laziness Protocol**). Rotate the role, randomize the assignment or move the role, so that no actor holds it on each run. A return path, a shared pool, a batched hand-off or a periodic rebalance keeps the assignment and adds work to each run.
 
@@ -292,7 +292,7 @@ Verify each output on the real artifact: run the feature, read the actual value,
 - Check process liveness directly, not through derived state.
 - Read the actual value, not a cached or derived representation.
 - When a verification fails, suspect the observation method before the system.
-- When the proof is a measured number, get the arithmetic from `raspy-calc` (the skill `calc`).
+- When the proof is a measured number, get the arithmetic from `raspy-calc` where the plugin `calc` is installed; else write it in full.
 - **Script the check when you can.** Write a deterministic script that does the comparison. Run it. Keep its output as an artifact that a reviewer can run again.
 - Keep the artifact visible to the owner. Commit it only for large or complex work that needs an auditable record, for example a large port or migration (the skill `show-me-your-work`).
 
@@ -359,7 +359,7 @@ Apply when: you are about to measure, or to trust, report or act on a number tha
 - **Write the decision before the run.** Name the result that changes it and the noise floor. Stop when the spread between runs is larger than the effect.
 - **Ask "why not double?"** Name the resource or code path that limits the result, from a profile or from counters of a run. A guess from a code read is not a limiter.
 - **List what else the number can measure**: errors, skipped or cached work, code that never ran, a side with no tuning, noise, a piece too small to matter. Rule out each one with evidence.
-- **Keep the run count, the spread and the limiter with the number.** The skill `calc` proves the arithmetic. It does not say what limits a measurement.
+- **Keep the run count, the spread and the limiter with the number.** Where the plugin `calc` is installed, the skill `calc` proves the arithmetic; else write the arithmetic in full. Neither says what limits a measurement.
 
 For a performance number, apply the skill `benchmark-checklist`. For an eval result, ask if each run did the task, if the gap holds across trials and models, and if the scenario matters.
 

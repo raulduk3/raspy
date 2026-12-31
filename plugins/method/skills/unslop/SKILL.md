@@ -1,6 +1,6 @@
 ---
 name: unslop
-description: "Find and remove AI patterns in prose. Apply it to all prose that you write or edit: replies, documents, commit messages, pull requests and review comments. Do not apply it to code, logs or data."
+description: "Find and remove AI patterns in prose. Use for all prose that you write or edit: replies, documents, commit messages, pull requests and review comments. Do not use it for code, logs or data."
 ---
 
 # Unslop
@@ -8,7 +8,7 @@ description: "Find and remove AI patterns in prose. Apply it to all prose that y
 1. Scan the text for the patterns below.
 2. Rewrite. Keep the meaning and the intended tone.
 
-Rule numbers are stable ids that other skills cite. A removed rule leaves a gap.
+Rule numbers are stable ids. A removed rule leaves a gap.
 
 ## Content
 
@@ -56,5 +56,5 @@ Rule numbers are stable ids that other skills cite. A removed rule leaves a gap.
 29. **Active voice.** Find "is/are/was/were + past participle" and name the actor: "queries are validated" becomes "the compiler validates queries". Passive is correct only when the actor is unknown or not important.
 30. **Adverbs.** Cut them or use a stronger verb. "runs quickly" becomes "is fast" or the number. "significantly improves" becomes the measured difference.
 31. **Plain words.** "utilize" and "leverage" become "use", "facilitate" becomes "help", "numerous" becomes "many", "in the event that" becomes "if".
-32. **Mannered prose.** Metaphor or flourish where a literal phrase exists: aphorisms ("wire it or delete it"), fragments for effect, personified code ("the plan holds it"), figurative verbs ("rides along", "stands on"), stock framing phrases. "A dial worth turning" becomes "a parameter worth varying". Rule 26 has the metaphor nouns.
+32. **Mannered prose.** Metaphor or flourish where a literal phrase exists: aphorisms ("wire it or delete it"), fragments for effect, framing labels ("the key insight", "at its core", "TL;DR"), mirror sentences ("A without B, or B without A"), tidy last lines ("the rest follows"), personified code ("the plan holds it"), figurative verbs ("rides along", "stands on"). "A dial worth turning" becomes "a parameter worth varying". Rule 26 has the metaphor nouns.
 33. **Over-compression.** Dropped articles, fragments with no verb, symbols and abbreviations that the reader must decode. "Parser rejects bad date → exit 2, no write" becomes "The parser rejects a bad date, exits with code 2, and writes nothing." Write whole sentences. Spell out arrows and abbreviations.

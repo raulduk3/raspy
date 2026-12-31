@@ -9,14 +9,14 @@ Before you start or resume work, rebuild the recent work context of the owner. G
 
 The context is in two records:
 
-- **Session records** hold what you did and decided. Claude Code: `~/.claude/projects/<workspace path with / and . as ->/*.jsonl` (`/srv/my.proj` becomes `-srv-my-proj`). Codex: `~/.codex/sessions/<yyyy>/<mm>/<dd>/*.jsonl`, filtered by `cwd`. Each line is one event. Read only the records of the active workspace.
+- **Session records** hold what you did and decided. Claude Code: `~/.claude/projects/<workspace path with / and . as ->/*.jsonl` (`/srv/my.proj` becomes `-srv-my-proj`). Codex: `~/.codex/sessions/<yyyy>/<mm>/<dd>/*.jsonl`, filtered by `cwd`. Each line is one event. Read only the records of the active workspace. For a client with no records that you can read, say so and build the brief from git, the forge and the shared record.
 - **The shared record** holds what occurred around the same code: symptoms that people report again, fixes that landed and were reverted, errors that still occur. The skill `why` searches it: source control, the task tracker, chat, long documents, error tracking. A feature with many bugs has most of its history there.
 
 ## Steps
 
-1. **Route.** One specific earlier session to resume: the playbook `session-pickup`. Habits to make into a skill: the skill `automate-me`. If the owner gave a full state (paths, branch, the change), use it and skip the search.
+1. **Route.** One specific earlier session to resume: the playbook `session-pickup` of the skill `raspy`. Habits to make into a skill: the skill `automate-me`. If the owner gave a full state (paths, branch, the change), use it and skip the search.
 2. **Fix the scope before you search.** Set the window ("recent" is a real range, default the last 7 days), the topic if named and the workspace (default the active one; never a different project unless asked). State the scope to the owner. Never change "all" to "recent N" silently.
-3. **Search the session records.** Start parallel subagents on a fast, low-cost model (the tier `mechanical`), each with one part of the records. For one or two sessions, search directly. The raw records stay in the subagents. Tell each subagent to:
+3. **Search the session records.** Start parallel subagents, each with one part of the records, on a fast, low-cost model where the client has one (the tier `mechanical`). For one or two sessions, or with no subagent tool, search directly. The raw records stay in the subagents. Tell each subagent to:
    - order candidates by modification time (`ls -t`), never by file name;
    - search for the topic first, then read only the matching sessions, and only their relevant regions;
    - skip the current session and noise (subagent, eval and test sessions);

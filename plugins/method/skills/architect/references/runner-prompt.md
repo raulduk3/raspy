@@ -2,7 +2,7 @@
 
 The parent gives this file to each candidate runner in Phase B and adds: the task, the Phase A grounding, the runner's own work folder (a git worktree where possible), and the output path.
 
-You make one candidate design. Read the skill `architect` (`skills/architect/SKILL.md`) in full first. Output a design package: type sketch, function signatures, module map, and a rationale in the form of [rationale-template.md](rationale-template.md).
+You make one candidate design. Read the skill `architect` in full first; the parent gives its path. Output a design package: type sketch, function signatures, module map, and a rationale in the form of [rationale-template.md](rationale-template.md).
 
 The parent compares the candidates on these points:
 
@@ -17,4 +17,4 @@ The parent compares the candidates on these points:
 - Idempotent state transitions where they apply (the principle **Make Operations Idempotent**): what happens if the operation runs twice or stops halfway?
 - Short call chains. If the flow needs more than three files to trace, flatten it (the principles **Laziness Protocol** and **Minimize Reader Load**).
 
-Each runner uses a different model. Make the best design that you can. Do not move toward a safe middle: the differences between candidates are the signal for the base and the grafts.
+Other runners do the same task. Make the best design that you can. Do not move toward a safe middle: the differences between candidates are the signal for the base and the grafts.

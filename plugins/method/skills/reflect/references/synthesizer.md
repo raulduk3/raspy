@@ -22,14 +22,11 @@ Apply each criterion to every finding:
 - Already-covered: read the target skill before you accept a body edit. If the proposal repeats clear, well-placed guidance, reject as `already-covered`. If the guidance is buried, weak or easy to miss, accept the row as a wording or placement improvement, not an addition.
 
 Drop (implementation details that drift):
-- "linter at SHA `bd91aa7` uses chars/4 heuristic"
-- "`<specific-skill-name>` has 175 tokens at limit 80"
-- "a review comment flagged regex backtracking on May 2"
-- "we renamed model `a` to `b` in `encodingForModel`"
+- "the linter at commit `<sha>` counts four characters as one token"
+- "a review comment flagged a slow regex on May 2"
 
 Keep (durable patterns):
-- "closed regex enums for trigger detection are brittle. Prefer schema-validated structures"
-- "skill descriptions front-load trigger keywords (60/40 trigger-vs-action)"
+- "a skill description puts its trigger words first"
 - "scripts of a skill run with their own lockfile, not the lockfile of the workspace"
 - "path-shaped triggers belong in `paths:`, not description prose"
 
@@ -53,4 +50,4 @@ For each rejected finding:
 
 ## Backlog
 
-For each item, describe the pattern, what was hit, and the suggested mechanism. The parent writes each as a task.
+For each item, describe the pattern, what was hit, and the suggested mechanism. The parent lists each for the owner.

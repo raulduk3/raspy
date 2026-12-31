@@ -1,6 +1,6 @@
 ---
 name: typescript-best-practices
-description: "Rules for types, casts, narrowing, boundary validation and tests in TypeScript. Apply them each time you write, read or edit a .ts or .tsx file."
+description: "Rules for types, casts, narrowing, boundary validation and tests in TypeScript. Use each time you write, read or edit a .ts or .tsx file."
 paths: ["**/*.ts", "**/*.tsx"]
 ---
 
@@ -24,7 +24,7 @@ Make the type system carry the rules of the domain, so that the compiler refuses
 | Boundary validation | Parse data where it enters, into a named domain type. `Record<string, unknown>` stops at that parse. Trust the types inside. |
 | Derived types | Use `Pick`, `Omit`, `Parameters`, `ReturnType`, `Awaited` or `typeof` before you declare a new interface. |
 | Object arguments | Pass one object, not positional arguments. Exception: hot paths (render for each frame, tokenizers, parsers). |
-| Real tests | Do not mock what you can run. Use the real test primitives of the framework, with leak and disposal checks. Verify UI in a build that runs. |
+| Real tests | Do not mock what you can run. Use the real test tools of the framework. Verify UI in a build that runs. |
 | Structured telemetry | Use the structured logger, with sufficient context to debug from an id. No `console.log` in shipped code. |
 
 Examples: [references/patterns.md](references/patterns.md).
