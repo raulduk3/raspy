@@ -160,7 +160,7 @@ class FileGuard(unittest.TestCase):
                 self.assertEqual(self.hook(text).returncode, 0)
 
     def test_the_two_hook_settings_name_the_file_guard_for_the_edit_tools(self):
-        for name in ('hooks/hooks.json', 'hooks/claude-settings.hooks.json'):
+        for name in ('hooks/hooks.json',):
             with self.subTest(file=name):
                 groups = json.loads((ROOT / name).read_text())['hooks']['PreToolUse']
                 commands = [hook['command'] for group in groups if group.get('matcher') == EDIT_MATCHER

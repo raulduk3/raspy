@@ -14,10 +14,13 @@ Two file rules get the same command words (hooks/guard_files.py): `rm` of a home
 folder, and `git add` of a file with a secret name.
 
 A command that moves HEAD or the index (checkout, switch, merge, reset, pull, cherry-pick, revert,
-stash pop and apply) is refused when another live agent process (Claude Code or Codex) has its
-working directory in the same worktree, or in a folder of it. Sessions that share a bench must not
-move HEAD under each other (2026-11-06: a checkout and a merge in a shared worktree broke the check
-of another session).
+stash pop and apply) is refused when another live agent process has its working directory in the same
+worktree, or in a folder of it. Sessions that share a bench must not move HEAD under each other.
+
+An agent process is found in two ways, and the first needs no name of a client:
+  1. its record: each client that runs this guard gets a record of its process at its first command
+     (~/.local/state/raspy/agents/PID, with the start time of the process);
+  2. its name (AGENTS), for a client that did not run a command yet.
 """
 import os
 import re
@@ -31,16 +34,21 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import guard_files  # noqa: E402
 
 PROTECTED = ('main', 'master', 'develop')
-TOOL_BRANCH = ('claude/', 'codex/', 'copilot/')
+# The names that tools give to their branches. hooks/git/pre-push has the same list.
+TOOL_BRANCH = ('claude/', 'codex/', 'copilot/', 'gemini/', 'antigravity/', 'cursor/', 'devin/')
 TIERS = Path(__file__).resolve().parent.parent / 'lib/raspy_rules/tiers.py'
 ENV_WORD = re.compile(r'[A-Za-z_][A-Za-z0-9_]*=')
 KEYWORDS = {'{', '!', 'if', 'then', 'else', 'elif', 'do', 'while', 'until', 'time'}
 WRAPPERS = {'sudo', 'nohup', 'command', 'exec', 'nice', 'env', 'builtin', 'setsid', 'xargs'}
 WRAPPER_ARG_OPTIONS = {'sudo': {'-u', '-g', '-h', '-p', '-C', '-D', '-R', '-T', '-U'}, 'nice': {'-n'}}
 SHELLS = {'bash', 'sh', 'zsh', 'dash'}
-AGENTS = ('claude', 'codex')
-# Claude Code builds whose executable is named by version (the desktop app, the native installer).
-AGENT_DIRS = ('/ccd-cli/', '/claude/versions/')
+INTERPRETERS = {'node', 'bun', 'deno', 'python', 'python3'}
+# The process names of known clients, for a client that has no record yet. The record below finds each other client.
+AGENTS = ('claude', 'codex', 'pi', 'agy', 'antigravity', 'gemini', 'opencode', 'cursor-agent', 'aider')
+# Builds of a client whose executable has the name of a version, not of the client.
+AGENT_DIRS = {'/ccd-cli/': 'claude', '/claude/versions/': 'claude'}
+# The files of this guard: a process that names one of them is a part of the guard, not the client.
+GUARD_FILES = ('guard_git.py', 'pre-tool-use-guard.sh', 'antigravity-guard.py')
 HEAD_MOVERS = {'checkout', 'switch', 'merge', 'reset', 'pull', 'cherry-pick', 'revert'}
 
 
@@ -325,25 +333,93 @@ def ancestors():
     return found
 
 
+def proc_start(pid):
+    """The start time of a process as text, or None when it does not run. A process number is used again; with the
+    start time it names one process."""
+    try:
+        return Path(f'/proc/{pid}/stat').read_text().rsplit(')', 1)[1].split()[19]
+    except (OSError, IndexError):
+        return None if Path('/proc/self').exists() else run(['ps', '-o', 'lstart=', '-p', str(pid)]) or None
+
+
+def proc_words(pid):
+    """The command line of a process, as a list of words."""
+    try:
+        return [w for w in Path(f'/proc/{pid}/cmdline').read_bytes().decode(errors='replace').split('\0') if w]
+    except OSError:
+        return [] if Path('/proc/self').exists() else (run(['ps', '-o', 'command=', '-p', str(pid)]) or '').split()
+
+
+def proc_cwd(pid):
+    try:
+        return os.readlink(f'/proc/{pid}/cwd')
+    except OSError:
+        out = '' if Path('/proc/self').exists() else run(['lsof', '-a', '-p', str(pid), '-d', 'cwd', '-Fn']) or ''
+        return next((line[1:] for line in out.splitlines() if line.startswith('n')), '')
+
+
+def record_folder():
+    return Path.home() / '.local/state/raspy/agents'
+
+
+def recorded_agents(folder=None):
+    """pid -> name for each record of a process that runs. The record of a process that ended goes."""
+    found = {}
+    folder = folder or record_folder()
+    for path in folder.iterdir() if folder.is_dir() else []:
+        try:
+            start, _, name = path.read_text().strip().partition('\t')
+            if path.name.isdigit() and start and proc_start(path.name) == start:
+                found[int(path.name)] = name
+            else:
+                path.unlink()
+        except OSError:
+            continue
+    return found
+
+
+def record_client():
+    """Record the client that runs this guard: the nearest process above it that is no part of the guard. A shell is
+    a person or a script that runs the guard by hand, so it gets no record. A fault here changes no decision."""
+    try:
+        pid = os.getppid()
+        while pid > 1 and any(name in word for word in proc_words(pid) for name in GUARD_FILES):
+            pid = proc_parent(pid)
+        words = proc_words(pid)
+        # A client that an interpreter runs has the name of its script.
+        name = next((os.path.basename(w) for w in words if os.path.basename(w) not in INTERPRETERS and
+                     (w is words[0] or not w.startswith('-'))), '').lstrip('-')
+        path, start = record_folder() / str(pid), proc_start(pid)
+        if pid <= 1 or not name or not start or name in SHELLS:
+            return
+        text = f'{start}\t{name}\n'
+        if path.is_file() and path.read_text() == text:
+            return
+        recorded_agents()       # one time for each client: remove the records of the processes that ended
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+    except (OSError, ValueError, RuntimeError):
+        pass
+
+
 def agent_name(exe, argv0):
-    """'claude' or 'codex' when EXE or ARGV0 is an agent, else None."""
+    """The name of the client when EXE or ARGV0 is a known one, else None."""
     for path in (exe, argv0):
         base = os.path.basename(path or '')
         stem = base[:-4] if base.endswith('.exe') else base
         if stem in AGENTS:
             return stem
-    if exe and any(part in exe for part in AGENT_DIRS):
-        return 'claude'
-    return None
+    return next((name for part, name in AGENT_DIRS.items() if exe and part in exe), None)
 
 
 def live_agents():
-    """(pid, name, cwd) of every agent process that this user can read."""
-    found = []
+    """(pid, name, cwd) of every agent process that this user can read: the recorded ones, then the known names."""
+    recorded = recorded_agents()
+    found = [(pid, name, cwd) for pid, name in recorded.items() for cwd in [proc_cwd(pid)] if cwd]
     proc = Path('/proc')
     if proc.is_dir():
         for entry in proc.iterdir():
-            if not entry.name.isdigit():
+            if not entry.name.isdigit() or int(entry.name) in recorded:
                 continue
             try:
                 exe = os.readlink(entry / 'exe')
@@ -360,9 +436,8 @@ def live_agents():
     for line in (run(['ps', '-axo', 'pid=,comm=']) or '').splitlines():
         pid, _, comm = line.strip().partition(' ')
         name = agent_name(comm.strip(), comm.strip())
-        if name and pid.isdigit():
-            out = run(['lsof', '-a', '-p', pid, '-d', 'cwd', '-Fn']) or ''
-            cwd = next((l[1:] for l in out.splitlines() if l.startswith('n')), '')
+        if name and pid.isdigit() and int(pid) not in recorded:
+            cwd = proc_cwd(pid)
             if cwd:
                 found.append((int(pid), name, cwd))
     return found
@@ -458,7 +533,7 @@ def rule_push(ctx, gdir, args):
             raise Refuse(f'git push to {name} is refused; open a pull request from a type/short-description branch.'
                          + ctx.note(gdir))
         if tier == 3 and name.startswith(TOOL_BRANCH):
-            raise Refuse('a branch with the name of a tool (claude/, codex/, copilot/) is refused at tier 3: no tool '
+            raise Refuse(f'a branch with the name of a tool ({name.split("/")[0]}/) is refused at tier 3: no tool '
                          'or model attribution reaches the history.' + ctx.note(gdir))
 
 
@@ -667,6 +742,7 @@ def check(command, cwd):
 
 def main(argv):
     cwd = argv[argv.index('--cwd') + 1] if '--cwd' in argv else ''
+    record_client()
     try:
         check(sys.stdin.read(), cwd)
     except Refuse as refusal:

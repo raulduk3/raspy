@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Global git pre-commit hook (core.hooksPath), for every local interface: Claude Code, Codex, Pi,
-# Zed and a plain terminal.
+# Global git pre-commit hook (core.hooksPath), for every local interface: each client, each editor and a terminal.
 #
 # It has no rule of its own. It runs the repository's own pre-commit hook, so a global hooksPath does not turn
 # that hook off.

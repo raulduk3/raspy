@@ -4,6 +4,7 @@ No agent tool is involved: this is what a plain terminal, Zed or Codex gets from
 """
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -241,6 +242,20 @@ class PreCommitHookTests(GitHookFixture):
         out = json.loads(run.stdout)
         self.assertEqual((out['tier'], out['base'], out['off']), ('2', 'main', ''))
         self.assertNotIn('decisions', out)
+
+
+class OneListOfTools(unittest.TestCase):
+    """The guard and the Git hooks refuse the same attribution and the same branch names of tools."""
+    def test_the_attribution_pattern_is_the_same_in_the_guard_and_in_the_hook(self):
+        found = {re.search(r"attribution(?:_pattern)?='([^']+)'", (HOOKS.parent / name).read_text()).group(1)
+                 for name in ('pre-tool-use-guard.sh', 'git/commit-msg')}
+        self.assertEqual(len(found), 1, found)
+        self.assertRegex('co-authored-by: x[bot]', next(iter(found)))
+
+    def test_the_branch_names_are_the_same_in_the_guard_and_in_the_hook(self):
+        guard = re.search(r"^TOOL_BRANCH = \((.*)\)", (HOOKS.parent / 'guard_git.py').read_text(), re.M).group(1)
+        hook = re.search(r"^ *(claude/\*[^)]*)\)", (HOOKS / 'pre-push').read_text(), re.M).group(1)
+        self.assertEqual(re.findall(r"'([a-z]+)/'", guard), re.findall(r"([a-z]+)/\*", hook))
 
 
 if __name__ == '__main__':

@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
-# Global git pre-push hook (core.hooksPath), for every local interface: Claude Code, Codex, Pi,
-# Zed and a plain terminal.
+# Global git pre-push hook (core.hooksPath), for every local interface: each client, each editor and a terminal.
 #
 # Refuses, by the tier of the repository (lib/raspy_rules/tiers.py):
 #   - a force update of any ref (the old value is not an ancestor of the new value);
 #   - a push of refs/heads/wip/*;
 #   - a push to or delete of main, master or develop at tiers 2 to 4;
 #   - at tier 1, a push of main or master that is not a fast-forward, and any push of develop;
-#   - at tier 3, a branch named claude/*, codex/* or copilot/*.
+#   - at tier 3, a branch with the name of a tool before the slash (claude/*, codex/*, copilot/*, gemini/*, cursor/*).
 # Then the hook runs the repository's own pre-push hook, so a global hooksPath does not turn it off.
 set -u
 # macOS before 12.3 has no `readlink -f`.
@@ -92,7 +91,7 @@ while read -r local_ref local_sha remote_ref remote_sha; do
 
   if [ "$tier" = 3 ]; then
     case "$name" in
-      claude/*|codex/*|copilot/*) refuse_tier "a branch with the name of a tool ($name) is refused at tier 3" ;;
+      claude/*|codex/*|copilot/*|gemini/*|antigravity/*|cursor/*|devin/*) refuse_tier "a branch with the name of a tool ($name) is refused at tier 3" ;;
     esac
   fi
 done <<< "$input"

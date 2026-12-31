@@ -66,9 +66,9 @@ The words of this part:
 - **R7** Run the full check once in your worktree before you report. Do not run it again on unchanged code.
 - **R8** Change only the folders in the scope of the task.
 - **R9** Read the worktree of another session. Never write to it, delete it or delete its branch.
-- **R10** Put worktrees and clones only under the repository or the projects folder of the machine, never in `/tmp`. The place of a worktree is `.claude/worktrees/<name>` in its repository. The projects folder is the folder that the values file of the machine names, else `~/dev`. The guard also refuses a worktree in `~/dev/wt`.
+- **R10** Put worktrees and clones only under the repository or the projects folder of the machine, never in `/tmp`. A worktree goes into a folder of its repository that Git ignores, for example `.claude/worktrees/<name>`. The projects folder is the folder that the values file of the machine names, else `~/dev`.
 
-A session of a desktop application (for example the Claude application) can start on a branch that the application made. The name of such a branch is `wip/*`. Never push it. Rename it to `type/slug` before a push.
+A client can start a session on a branch that the client made, for example `wip/*`. Never push a `wip/*` branch. Rename it to `type/slug` before a push.
 
 ## Names of this machine
 

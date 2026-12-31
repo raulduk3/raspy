@@ -7,7 +7,7 @@ Two callers use this file.
      so quoted text and a search pattern never match.
        rule_delete   `rm` of a refused folder (docs/guard-limits.md)
        rule_add      `git add` of a file with a secret name
-  2. Claude Code runs it as a PreToolUse hook of the edit tools:
+  2. A client with hooks of this form (Claude Code) runs it before each call of an edit tool:
 
        guard_files.py < hook input
 
