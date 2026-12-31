@@ -394,6 +394,16 @@ def main(argv=None):
     a = sub.add_parser('parse', help='print the fields of a conforming title as JSON')
     a.add_argument('title')
     sub.add_parser('fields', help='print the fields that a title has on this machine (RASPY_TITLE_FIELDS)')
+    n = sub.add_parser('name', help='set the title of the Antigravity conversation of this shell')
+    n.add_argument('what', help='purpose(area): Description #ref')
+    n.add_argument('--model', help='the model of the conversation, when you know it')
+    n.add_argument('--who')
+    for name, text in (('install', 'put the title hooks into the homes of Codex, Pi and Antigravity'),
+                       ('status', 'show the title hooks of those homes; exit 1 when a home has no correct hook')):
+        i = sub.add_parser(name, help=text)
+        i.add_argument('--home', help='the home folder to change or to examine (default: your home)')
+        i.add_argument('--client', action='append', choices=('codex', 'pi', 'antigravity'),
+                       help='one client only; you can give the option more than one time')
     args = p.parse_args(argv)
     if args.cmd == 'format':
         if args.from_prompt:
@@ -403,6 +413,14 @@ def main(argv=None):
                            provider=args.provider, model=args.model, kind=args.kind, purpose=args.purpose,
                            branch=args.branch))
         return 0
+    if args.cmd == 'name':
+        from raspy_sessions import antigravity_control
+        code, line = antigravity_control.name_command(args.what, model=args.model, who=args.who)
+        print(line, file=sys.stderr if code else sys.stdout)
+        return code
+    if args.cmd in ('install', 'status'):
+        from raspy_sessions import install
+        return install.main(args.cmd, args.home, args.client)
     if args.cmd == 'fields':
         print(','.join(title_fields()) or 'none')
         return 0
