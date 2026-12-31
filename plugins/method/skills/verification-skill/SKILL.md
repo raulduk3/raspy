@@ -94,7 +94,7 @@ Keep short run notes (features covered, prerequisites not met, confirmed drift, 
 
 ### Live pass
 
-Only the coordinator drives. The Launch section of the verification skill decides the model: one instance driven serially, or a new isolated session for each drive. Drive each feature at least once.
+Only the parent session drives. The Launch section of the verification skill decides the model: one instance driven serially, or a new isolated session for each drive. Drive each feature at least once.
 
 Three invariants apply during the full pass:
 

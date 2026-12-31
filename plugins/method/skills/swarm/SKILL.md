@@ -7,7 +7,7 @@ description: "Start N parallel workers, wait for all of them, and return one rep
 
 Start N parallel workers. They cover different slices, race on the same brief, or do both. The parent waits, aggregates and returns one report.
 
-A worker is a subagent of this session. Its result comes back to the parent. A worker that writes gets its own git worktree, or its own output folder where the folder has no Git. A worker that only reads needs neither.
+A worker is a subagent of this session. Its result comes back to the parent. When a swarm works for a goal, its workers report to the overseer (the session that runs the skill `implement`), keep no plan of their own and do not change the tracker. A worker that writes gets its own git worktree, or its own output folder where the folder has no Git. A worker that only reads needs neither.
 
 A subagent is a helper agent that the client starts, in the background where it can (for example the `Agent` tool in Claude Code, `codex exec` in Codex). With no such tool, do each part yourself in sequence and say so.
 

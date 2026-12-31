@@ -18,7 +18,7 @@ NAMES = (
 # Names of deleted parts, and words of the removed system. A skill does not send a reader to them.
 DELETED = [r'raspy-implement', r'raspy-forge', r'raspy-project', r'raspy-model', r'ai-jev',
            r'OpenRig', r'herdr', r'\bseat\b', r'docs/tasks/\d', r'this platform', r'loop goal',
-           r'\brole `', r'\bRole `', r'Role line']
+           r'\brole `', r'\bRole `', r'Role line', r'multi-phase-plan', r'check-plan']
 # The fields that the front matter of a skill can have.
 FIELDS = {'name', 'description', 'paths', 'mode', 'icon', 'color', 'reminder'}
 # The skills of a different section. Their texts follow the shared rules in their own change.

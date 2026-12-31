@@ -1,0 +1,11 @@
+{
+  "schema": "spec-tree@2",
+  "name": "raspy",
+  "repositories": [
+    {
+      "name": "spec",
+      "path": "plugins/spec",
+      "layout": "single"
+    }
+  ]
+}

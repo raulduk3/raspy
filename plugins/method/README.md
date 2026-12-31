@@ -1,6 +1,6 @@
 # method
 
-31 skills for work with a coding agent. Each skill is a text, and the skill `raspy` has 17 playbooks. The model starts a skill when the request fits its description; a person can also start it by name.
+31 skills for work with a coding agent. Each skill is a text, and the skill `raspy` has 16 playbooks. The model starts a skill when the request fits its description; a person can also start it by name.
 
 The skills are adapted from pstack by Lauren Tan and from the skills of Matt Pocock (both MIT). See [NOTICE](NOTICE).
 

@@ -15,17 +15,17 @@
     {
       "name": "rules",
       "source": "./plugins/rules",
-      "description": "The rules of each agent session: source control tiers, a guard for shell commands and for secret files, Git hooks, a check at a stop, a session length limit and the session entry."
+      "description": "The rules of each agent session: source control tiers, a guard for shell commands and for a change of a secret file, Git hooks, a check at a stop and the session entry."
     },
     {
       "name": "sessions",
       "source": "./plugins/sessions",
-      "description": "Session titles in one format for Claude Code, Codex and Pi, and the account resolver with its usage record."
+      "description": "Session titles in one format for Claude Code, Codex, Pi and Antigravity. A setting selects the fields of a title."
     },
     {
       "name": "implement",
       "source": "./plugins/implement",
-      "description": "Build the issues of one goal with subagents on one integration branch, and make new repositories from templates."
+      "description": "Build the issues of one goal with subagents on one goal branch, and make new repositories from templates."
     },
     {
       "name": "method",
