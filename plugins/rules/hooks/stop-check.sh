@@ -26,14 +26,6 @@ if [ -n "$input" ]; then
 fi
 root="$(git rev-parse --show-toplevel 2>/dev/null || true)"
 [ -n "$root" ] || exit 0
-# A program that runs many sessions in one tree can run the check itself. It makes the file
-# raspy/orchestrated in the Git folder, and a stop of a session there runs no check. No part of raspy
-# makes the file; an agent can still run check-once.sh directly.
-common="$(cd "$root" && git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
-if [ -n "$common" ] && [ -e "$common/raspy/orchestrated" ]; then
-  echo 'raspy: orchestrated tree; the orchestrator runs the check'
-  exit 0
-fi
 # Where the registry line turns the full check off, a stop runs no check.
 if [ -f "$here/../lib/raspy_rules/tiers.py" ]; then
   off="$(python3 -I "$here/../lib/raspy_rules/tiers.py" --field off "$root" 2>/dev/null || true)"

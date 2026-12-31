@@ -7,7 +7,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "${RASPY_HOME:-/opt/raspy/current}/plugins/rules/hooks/pre-tool-use-guard.sh",
+            "command": "<plugin-rules>/hooks/pre-tool-use-guard.sh",
             "timeout": 30
           }
         ]

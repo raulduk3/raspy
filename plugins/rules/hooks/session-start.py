@@ -5,8 +5,8 @@ With the plugin alone no instruction file names the tiers, so an agent would lea
 gives a short text: the tier of the repository, its source, how the owner changes it, and what the guards refuse.
 Input: the hook input on stdin (JSON with cwd). Output: the JSON answer of a SessionStart hook. It never fails a start.
 
-A home that `ai-guardrails` equipped has the full session entry in its instruction file and RASPY_HOOKS=settings, so
-this hook does not run there, and hooks/claude-settings.hooks.json does not name it.
+A machine whose settings hold the hooks sets RASPY_HOOKS=settings and gives the full session entry in its instruction
+file, so this hook does not run there.
 """
 import json
 import os
@@ -17,12 +17,12 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'lib'))
 from raspy_rules import tiers  # noqa: E402
 
+MACHINE_RULES = (Path('/etc/raspy/guard.d'), Path.home() / '.config/raspy/guard.d')   # docs/machine-rules.md
 COMMON = (
     'git add of a file with a secret name (.env, *.pem, a private key), and a change of such a file that exists. A read '
     'of it is not refused: do not copy its content into a reply, a log or a commit',
     'rm of a home folder or a system folder',
-    'docker, systemctl and ssh commands that start, stop or remove a service',
-    'a script or a new file in the Desktop folder of the user, and a worktree or clone in /tmp',
+    'a worktree or a clone in /tmp',
 )
 GIT = (
     'a force push, git rebase, git reset --hard, git commit --amend, and --no-verify',
@@ -37,7 +37,7 @@ BRANCHES = (
 TRUNK = ('a push of develop, and a merge into main or master that is not --ff-only. At this tier a push of main or master '
          'is permitted')
 ATTRIBUTION = ('a commit, a pull request or an issue with a Co-Authored-By line of a tool or a generated-with line, and a '
-               'branch claude/, codex/ or copilot/. This rule wins over a default of the client')
+               'branch with the name of a tool, such as claude/ or codex/. This rule wins over a default of the client')
 
 
 def text(folder):
@@ -53,6 +53,8 @@ def text(folder):
         else:
             rules += [TRUNK if tier == '1' else BRANCHES, *GIT] + ([ATTRIBUTION] if tier == '3' else [])
     parts.append('The guards refuse:\n' + '\n'.join(f'- {rule}.' for rule in (*rules, *COMMON)))
+    if any(folder.is_dir() and any(folder.glob('*.rule')) for folder in MACHINE_RULES):
+        parts.append('This machine adds its own rules. The refusal gives the reason.')
     parts.append('The user can type /rules:develop for the full session entry: the context, the output format and the '
                  'source control rules.')
     return '\n\n'.join(parts)

@@ -1,5 +1,5 @@
 {
-  "description": "The rules of each agent session: the rules at the session start, the guard of each shell command, the guard of a secret file, the format of an edited file, the check at a stop, the session length limit and the notices.",
+  "description": "The rules of each agent session: the rules at the session start, the guard of each shell command, the guard of a secret file and the check at a stop.",
   "hooks": {
     "SessionStart": [
       {
@@ -33,17 +33,6 @@
         ]
       }
     ],
-    "PostToolUse": [
-      {
-        "matcher": "Edit|Write",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "[ \"${RASPY_HOOKS:-}\" = settings ] || \"${CLAUDE_PLUGIN_ROOT}/hooks/post-tool-use-format.sh\""
-          }
-        ]
-      }
-    ],
     "Stop": [
       {
         "hooks": [
@@ -51,39 +40,6 @@
             "type": "command",
             "command": "[ \"${RASPY_HOOKS:-}\" = settings ] || \"${CLAUDE_PLUGIN_ROOT}/hooks/stop-check.sh\"",
             "timeout": 600
-          }
-        ]
-      }
-    ],
-    "UserPromptSubmit": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "[ \"${RASPY_HOOKS:-}\" = settings ] || \"${CLAUDE_PLUGIN_ROOT}/hooks/session-length.sh\"",
-            "timeout": 10
-          }
-        ]
-      }
-    ],
-    "Notification": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "[ \"${RASPY_HOOKS:-}\" = settings ] || \"${CLAUDE_PLUGIN_ROOT}/hooks/notify.sh\"",
-            "timeout": 20
-          }
-        ]
-      }
-    ],
-    "StopFailure": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "[ \"${RASPY_HOOKS:-}\" = settings ] || \"${CLAUDE_PLUGIN_ROOT}/hooks/notify.sh\"",
-            "timeout": 20
           }
         ]
       }
