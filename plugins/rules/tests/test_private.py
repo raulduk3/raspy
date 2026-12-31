@@ -154,6 +154,18 @@ class Repository(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn('no commit is examined', err)
 
+    def test_with_no_range_the_base_on_the_remote_gives_the_commits(self):
+        self.git('commit', '-q', '--allow-empty', '-m', 'first')
+        self.git('update-ref', 'refs/remotes/origin/master', 'HEAD')
+        self.write('a.md', 'a\n')
+        self.git('add', '-A')
+        self.git('commit', '-q', '-m', f'feat: add a\n\nSeen on {WORD}.')
+        code, out, err = self.check(revisions=None)
+        self.assertEqual((code, err), (1, ''))
+        self.assertIn('private word', out)
+        self.git('update-ref', 'refs/remotes/origin/main', 'HEAD')    # origin/main comes first
+        self.assertEqual(self.check(revisions=None)[0], 0)
+
     def test_with_no_word_list_the_patterns_run_and_a_note_says_so(self):
         self.write('a.md', f'the host {WORD}\n')
         code, out, err = self.check(words=False)

@@ -3,7 +3,8 @@
   raspy-private check [--root DIR] [--words FILE] [--allow FILE] [--range REV..REV]
 
 The check examines each file that Git tracks or would track in DIR, each path name, and each commit of the range
-(the default: the commits that origin/main does not hold). It has two parts.
+(the default: the commits that the base on the remote does not hold: origin/main, else the default branch of
+origin, else origin/master). It has two parts.
 
 The pattern part needs no list and always runs:
   home     /home/NAME and /Users/NAME, where NAME is no placeholder (PLACEHOLDERS)
@@ -35,6 +36,7 @@ REQUIRED_ENV = 'RASPY_PRIVATE_WORDS_REQUIRED'
 DEFAULT_WORDS = '.config/raspy-public/denylist.txt'
 ALLOW_FILE = '.private-allow'
 DEFAULT_RANGE = 'origin/main..HEAD'
+BASES = ('origin/main', 'origin/HEAD', 'origin/master')
 # A name that stands for a person in a document, a test or a third-party text.
 PLACEHOLDERS = frozenset(('owner', 'assistant', 'engineer', 'ops', 'user', 'you', 'me', 'name', 'agent', 'username'))
 EXAMPLE_DOMAINS = ('example.com', 'example.org', 'example.net')
@@ -146,6 +148,14 @@ def scan_files(root, pattern, texts):
     return hits
 
 
+def default_range(root):
+    """The commits that the base on the remote does not hold. With no such base, DEFAULT_RANGE, which the report names."""
+    for base in BASES:
+        if git(root, 'rev-parse', '--verify', '--quiet', base + '^{commit}').returncode == 0:
+            return f'{base}..HEAD'
+    return DEFAULT_RANGE
+
+
 def scan_commits(root, revisions, pattern, texts):
     """One line for each commit of the range whose author or message holds a private text; None when the range
     names a revision that the checkout does not have."""
@@ -164,8 +174,9 @@ def scan_commits(root, revisions, pattern, texts):
     return hits
 
 
-def check(root, words=None, allow=None, revisions=DEFAULT_RANGE, out=sys.stdout, err=sys.stderr):
+def check(root, words=None, allow=None, revisions=None, out=sys.stdout, err=sys.stderr):
     root = Path(root)
+    revisions = revisions or default_range(root)
     allowed, texts = read_allow(allow or root / ALLOW_FILE)
     listed = Path(words) if words else words_file()
     pattern, count = None, None
@@ -177,7 +188,7 @@ def check(root, words=None, allow=None, revisions=DEFAULT_RANGE, out=sys.stdout,
     for line in hits + (commits or []):
         print(line, file=out)
     if commits is None:
-        print(f'raspy-private: no commit is examined: the checkout does not have {revisions}', file=err)
+        print(f'raspy-private: no commit is examined: the checkout does not have {revisions}; name one with --range', file=err)
     total = len(hits) + len(commits or [])
     if count is None:
         print('raspy-private: the word part did not run: there is no word list', file=err)
@@ -193,8 +204,9 @@ def main(argv=None):
     parser.add_argument('--root', default='.', help='the checkout to examine (default: this folder)')
     parser.add_argument('--words', help=f'the word list (default: ${WORDS_ENV}, else ~/{DEFAULT_WORDS})')
     parser.add_argument('--allow', help=f'the allow file (default: {ALLOW_FILE} of the checkout)')
-    parser.add_argument('--range', dest='revisions', default=DEFAULT_RANGE,
-                        help=f'the commits whose author and message are examined (default: {DEFAULT_RANGE})')
+    parser.add_argument('--range', dest='revisions',
+                        help='the commits whose author and message are examined (default: from the base on the remote, '
+                             f'{", ".join(BASES)}, to HEAD)')
     args = parser.parse_args(argv)
     try:
         return check(args.root, args.words, args.allow, args.revisions)
