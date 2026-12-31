@@ -227,6 +227,65 @@ class SessionTitleHook(unittest.TestCase):
                          ('verify-records@calls', 'subagent', 'review(calls): Verify call records'))
         self.assertEqual(fields['project'], naming.project_of(str(ROOT)))   # from the cwd: a release folder has no repository name
 
+    def test_a_child_title_that_its_parent_made_with_the_documented_command_is_kept(self):
+        # docs/session-naming.md: the parent makes the title with `ai-title format ... --type subagent --who
+        # <worker>@<parent>`. The hook of the child must accept that title, and not put its own who and type back.
+        import tempfile
+        state = tempfile.mkdtemp()
+        env = dict(CLAUDE_CODE_ENTRYPOINT='claude-desktop', ANTHROPIC_MODEL='claude-opus-5-5', XDG_STATE_HOME=state)
+        title = naming.format_title('research(sessions): Analyze the section sessions', client='claude-desktop',
+                                    kind='subagent', who='sessions@parent', cwd=str(ROOT), provider='anthropic',
+                                    model='claude-opus-5-5')
+        self.assertEqual(naming.parse(title)['type'], 'subagent')
+        wide = title.replace('@', '\uff20')                # a client can store the full-width sign
+        for sent in (title, wide):
+            post = {'hook_event_name': 'PostToolUse', 'session_id': 'child-1', 'cwd': str(ROOT),
+                    'transcript_path': '/nonexistent', 'tool_name': 'mcp__ccd_session_mgmt__set_session_title',
+                    'tool_input': {'session_id': 'self', 'title': sent}}
+            self.assertIsNone(run_raw(post, **env), sent)
+            self.assertIsNone(run(prompt('continue', session_id='child-1', session_title=sent), **env), sent)
+            self.assertEqual(naming.problems(sent), [])
+        self.assertEqual(naming.parse(wide)['who'], 'sessions@parent')
+
+    def test_a_child_title_with_a_who_that_names_no_parent_gets_the_fields_of_the_hook(self):
+        # Only `<worker>@<parent>` in who makes a session a child. A different who or type in the title is not kept.
+        sent = '[server/raspy] research(sessions): Analyze the section · someone · claude-desktop · anthropic/opus-5-5 · subagent · 2026-11-06'
+        post = {'hook_event_name': 'PostToolUse', 'session_id': 'child-2', 'cwd': str(ROOT), 'transcript_path': '/nonexistent',
+                'tool_name': 'mcp__ccd_session_mgmt__set_session_title', 'tool_input': {'session_id': 'self', 'title': sent}}
+        note = run_raw(post, CLAUDE_CODE_ENTRYPOINT='claude-desktop', ANTHROPIC_MODEL='claude-opus-5-5',
+                       XDG_STATE_HOME=__import__('tempfile').mkdtemp())['hookSpecificOutput']['additionalContext']
+        self.assertIn(' · someone · claude-desktop · anthropic/opus-5-5 · interactive · ', note)
+
+    def test_the_stop_block_has_a_switch(self):
+        import tempfile
+        stop = {'hook_event_name': 'Stop', 'cwd': str(ROOT), 'stop_hook_active': False, 'transcript_path': self._transcript()}
+        for number, value in enumerate(('0', 'off', 'false', 'no')):
+            self.assertIsNone(run_raw(dict(stop, session_id=f'switch-{number}'), CLAUDE_CODE_ENTRYPOINT='claude-desktop',
+                                      XDG_STATE_HOME=tempfile.mkdtemp(), RASPY_TITLE_STOP_BLOCK=value), value)
+        home = Path(tempfile.mkdtemp())
+        (home / '.config/raspy').mkdir(parents=True)
+        (home / '.config/raspy/title.json').write_text('{"stop_block": false}')
+        self.assertIsNone(run_raw(dict(stop, session_id='switch-file'), CLAUDE_CODE_ENTRYPOINT='claude-desktop', HOME=str(home)))
+        out = run_raw(dict(stop, session_id='switch-on'), CLAUDE_CODE_ENTRYPOINT='claude-desktop',
+                      XDG_STATE_HOME=tempfile.mkdtemp(), RASPY_TITLE_STOP_BLOCK='1')
+        self.assertEqual(out['decision'], 'block')
+
+    def test_the_files_of_old_sessions_are_removed(self):
+        import tempfile
+        import time
+        state = Path(tempfile.mkdtemp())
+        folder = state / 'raspy-naming/titled'
+        folder.mkdir(parents=True)
+        old = time.time() - 40 * 86400
+        for name in ('old-1', 'old-1.what', 'old-1.stop', 'recent-1'):
+            (folder / name).write_text('x')
+        for name in ('old-1', 'old-1.what', 'old-1.stop'):
+            os.utime(folder / name, (old, old))
+        (folder / 'a-folder').mkdir()
+        os.utime(folder / 'a-folder', (old, old))
+        run(prompt('Fix the login bug', session_id='new-1'), CLAUDE_CODE_ENTRYPOINT='cli', XDG_STATE_HOME=str(state))
+        self.assertEqual(sorted(path.name for path in folder.iterdir()), ['a-folder', 'new-1', 'recent-1'])
+
     def test_injected_text_is_not_the_description(self):
         out = run(prompt('You are operating in a git worktree.\nFix the call transfer routing'), CLAUDE_CODE_ENTRYPOINT='cli')
         self.assertIn('Fix the call transfer routing', out['sessionTitle'])

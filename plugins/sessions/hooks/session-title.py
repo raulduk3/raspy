@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
 """Claude Code hook: give every new session a title that follows docs/session-naming.md.
 
-Registered for SessionStart and UserPromptSubmit. It reads the hook input on stdin and, when
-the session title does not pass `ai-title check`, prints `hookSpecificOutput.sessionTitle`
-(the same effect as /rename). On the first prompt of a desktop session it also prints
-`additionalContext` so the agent can choose a better `purpose(area): Description #ref`.
-A title that already conforms is never touched. The hook never fails: on any error it prints
-nothing and exits 0.
+Registered for SessionStart, UserPromptSubmit, Stop and PostToolUse on the rename tool of the desktop app.
+It reads the hook input on stdin and, when the session title does not pass `ai-title check`, prints
+`hookSpecificOutput.sessionTitle` (the same effect as /rename). On the first prompt of a desktop
+session it also prints `additionalContext` so the agent can choose a better
+`purpose(area): Description #ref`. On Stop in a desktop session it blocks the end of a turn, two times
+at most, until the model sets that part; RASPY_TITLE_STOP_BLOCK=0 or `"stop_block": false` in
+~/.config/raspy/title.json stops the block. On PostToolUse it tells the model the full title to send.
+A title that conforms is changed only when a rename that the model or the person made differs from it.
+The title has the fields that the setting RASPY_TITLE_FIELDS selects (docs/session-naming.md).
+The hook never fails: on any error it prints nothing and exits 0.
 """
 import json
 import os
@@ -198,6 +202,30 @@ def marker(data):
     return base / 'raspy-naming/titled' / sid
 
 
+KEEP_DAYS = 30
+
+
+def prune(folder, days=KEEP_DAYS, now=None):
+    """Remove the files of sessions that had no title change for `days` days. A session that old keeps its
+    title: the app holds it, and the transcript holds the last rename."""
+    import time
+    limit = (now or time.time()) - days * 86400
+    try:
+        for path in folder.iterdir():
+            if path.is_file() and not path.is_symlink() and path.stat().st_mtime < limit:
+                path.unlink()
+    except OSError:
+        pass
+
+
+def stop_block_wanted(naming):
+    """False when the person turned the block at the end of a turn off: the variable, else the settings file."""
+    value = os.environ.get('RASPY_TITLE_STOP_BLOCK')
+    if value is None or not value.strip():
+        value = naming.title_settings().get('stop_block', True)
+    return value is not False and str(value).strip().lower() not in ('0', 'off', 'false', 'no')
+
+
 def role_of(data):
     """The role of a main session that Claude Code started with `--agent ROLE`, else None. The hook
     input names it in agent_type; a subagent also has agent_id and is not the role's session."""
@@ -267,7 +295,7 @@ def rename_check(data, naming):
         note = ('The middle part of the title is not standard: ' + '; '.join(found) + '. Call ' + RENAME_TOOL +
                 ' again with session_id "self" and this title, with a fixed middle part: `' + frame(data, naming, who)
                 + '`. The standard: ' + naming.STYLE)
-    elif sent != want:
+    elif sent.translate(naming.WHO_SIGNS) != want:      # the full-width sign in worker@parent is the same title
         note = ('The title must keep every platform field. Call ' + RENAME_TOOL + ' again with session_id "self" '
                 'and exactly this title: `' + want + '`. Do not mention this to the user.')
     else:
@@ -326,7 +354,7 @@ def stop_check(data, naming):
     model that cannot rename never loops. Returns the hook output, or None to let the turn end."""
     entrypoint = entrypoint_of(data)
     client, kind = client_and_kind(entrypoint, data)
-    if client != 'claude-desktop' or kind == 'subagent':
+    if client != 'claude-desktop' or kind == 'subagent' or not stop_block_wanted(naming):
         return None
     renamed = saved_rename(data) or last_rename(data.get('transcript_path'), naming)
     found = naming.style_problems(renamed) if renamed else ['the session still has the title the hook guessed from the first prompt']
@@ -368,6 +396,7 @@ def main():
         if first and done is not None:
             done.parent.mkdir(parents=True, exist_ok=True)
             done.touch()
+            prune(done.parent)       # one time for each new session
         output = {'sessionTitle': title, 'hookEventName': data.get('hook_event_name')}
         if nudge:
             output['additionalContext'] = nudge
