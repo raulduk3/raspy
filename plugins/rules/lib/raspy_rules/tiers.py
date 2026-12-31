@@ -9,17 +9,17 @@ The tier has two sources, in this sequence:
 
 With neither, a Git checkout gets tier 3 and a different folder gets tier 0.
 
-A repos.conf line is `owner/repo checkout local|owner|bot [base] [key=value ...]`. The keys are:
+A repos.conf line is `owner/repo checkout [base] [key=value ...]`. The keys are:
 
   tier=0..4         0 no git, 1 solo trunk, 2 personal shared, 3 protected company, 4 fork
-  forge=github|bare|none
-  tracker=files|github
   off=a,b           the guardrails that are off for this repository: git (the Git rules of the hooks and the
                     guard), check (the check at a stop).
+  tracker=NAME      where the goals and the issues are, for example files or github. The skills read it; no guard does.
 
-A line of an older release holds more keys (RETIRED). The reader does not use them, so an old registry stays good.
+A line can hold more: a word local, owner or bot after the checkout, each other key, and a part of `off` that is not
+in this list. The reader ignores them, so a line of an older release stays good.
 
-An example for a local folder with one person: `me/project ~/code/project local tier=1`.
+An example for a local folder with one person: `me/project ~/code/project tier=1`.
 
 A line without `tier=` gets tier 3. A folder with no Git gets the line of its path, or of the
 nearest folder above it. Tier 3 is the safe default for push and forge rules.
@@ -42,12 +42,9 @@ import sys
 from pathlib import Path
 
 REPO_RE = re.compile(r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+')
-MODES = ('local', 'owner', 'bot')
-KEYS = {'tier': re.compile(r'[0-4]'), 'forge': re.compile(r'github|bare|none'),
-        'tracker': re.compile(r'files|github'), 'base': re.compile(r'[A-Za-z0-9._/-]+'),
-        'off': re.compile(r'(git|check)(,(git|check))*')}
-# The keys of an older release. A line can still hold them; the reader drops them.
-RETIRED = ('tasks', 'slots', 'large', 'keep', 'spec', 'decisions', 'incoming', 'side')
+MODES = ('local', 'owner', 'bot')   # a word of an older line, after the checkout; no rule reads it
+TIER = re.compile(r'[0-4]')
+OFF = ('git', 'check')
 AGENTS_FILE = 'AGENTS.md'
 # The form of the line in the template of new-repo (plugins/implement/templates/AGENTS.md). Tier 0 is no tier of a
 # checkout, so the line cannot give it.
@@ -83,24 +80,21 @@ def parse_line(line):
     fields = line.split()
     positional = [f for f in fields if '=' not in f]
     keys = [f for f in fields if '=' in f]
-    if len(positional) not in (3, 4) or not REPO_RE.fullmatch(positional[0]) or positional[2] not in MODES:
-        raise ValueError('expected owner/repo checkout local|owner|bot [base] [key=value ...]')
-    entry = dict(repo=positional[0], path=str(Path(positional[1]).expanduser()), mode=positional[2])
-    if len(positional) == 4:
-        entry['base'] = positional[3]
+    if positional[2:3] and positional[2] in MODES:
+        del positional[2]
+    if len(positional) not in (2, 3) or not REPO_RE.fullmatch(positional[0]):
+        raise ValueError('expected owner/repo checkout [base] [key=value ...]')
+    entry = dict(repo=positional[0], path=str(Path(positional[1]).expanduser()), base=(positional + [''])[2])
     for item in keys:
         key, _, value = item.partition('=')
-        if key in RETIRED:
-            continue
-        if key == 'off':   # an older line can name a part that is gone
-            value = ','.join(part for part in value.split(',') if part in ('git', 'check'))
-            if not value:
-                continue
-        if key == 'tracker' and value == 'side':
-            value = 'files'
-        if key not in KEYS or not KEYS[key].fullmatch(value):
-            raise ValueError(f'unknown or invalid field: {item}')
-        entry[key] = value
+        if key == 'tier':
+            if not TIER.fullmatch(value):
+                raise ValueError(f'invalid field: {item} (tier=0 to tier=4)')
+            entry['tier'] = value
+        elif key == 'off':
+            entry['off'] = ','.join(part for part in value.split(',') if part in OFF)
+        elif key in ('tracker', 'base'):
+            entry[key] = value
     return entry
 
 
@@ -149,21 +143,10 @@ def agents_tier(path):
 def complete(entry):
     """Fill the defaults of one registered entry."""
     out = dict(entry)
-    out['registered'] = 1
     out['source'] = 'repos.conf'
-    out.setdefault('fault', '')
-    if 'tier' not in out:
-        out['tier'] = '3'
-    if 'forge' not in out:
-        if out['mode'] in ('owner', 'bot'):
-            out['forge'] = 'github'
-        else:
-            remote = subprocess.run(['git', '-C', out['path'], 'remote', 'get-url', 'origin'],
-                                    capture_output=True, text=True)
-            out['forge'] = 'bare' if remote.returncode == 0 and remote.stdout.strip() else 'none'
-    out.setdefault('tracker', 'files' if out['mode'] == 'local' else 'github')
-    out.setdefault('base', '')
-    out.setdefault('off', '')
+    out.setdefault('tier', '3')
+    for name in ('fault', 'tracker', 'off'):
+        out.setdefault(name, '')
     return out
 
 
@@ -173,8 +156,7 @@ def resolve(target, conf=None):
     entries = read_conf(conf, faults)
     fault = faults[0] if faults else ''
     entries = [dict(entry, fault=fault) for entry in entries]
-    rest = dict(registered=0, mode='', forge='none', tracker='files', base='', off='', fault=fault,
-                source='fault' if fault else 'default')
+    rest = dict(tracker='', base='', off='', fault=fault, source='fault' if fault else 'default')
     if REPO_RE.fullmatch(target) and not Path(target).exists():
         for entry in entries:
             if entry['repo'] == target:
@@ -214,7 +196,7 @@ def note(record, conf=None):
     first = f'This repository is tier {record["tier"]} ({where}).'
     if record['tier'] == '1':
         return f'{first} Tier 1 permits a push of main or master and refuses a push of develop.'
-    line = f'`me/project {place} local tier=1`'
+    line = f'`me/project {place} tier=1`'
     if source == 'fault':
         how = f'The owner corrects that line first. The form of a line is {line}.'
     elif source == 'repos.conf':

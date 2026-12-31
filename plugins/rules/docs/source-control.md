@@ -43,22 +43,21 @@ Source control tier: 1
 The registry is a text file with one line for each repository. Make the folder `~/.config/raspy` and the file when they do not exist. An example for a local folder:
 
 ```
-me/project ~/code/project local tier=1
+me/project ~/code/project tier=1
 ```
 
-The form is `owner/repo checkout local|owner|bot [base] [key=value ...]`:
+The form is `owner/repo checkout [base] [key=value ...]`:
 
 | Field | Meaning |
 | --- | --- |
 | `owner/repo` | The name of the repository, with one slash. For a repository with no remote, use a name of your choice, for example `me/project`. |
 | `checkout` | The path of the folder. It can start with `~`. It holds no space. |
-| `local`, `owner` or `bot` | Who uses the forge for this repository: nobody (`local`), the account of the owner, or an account of a program. |
-| `base` | The base branch. Optional. |
+| `base` | The base branch. Optional. The skills read it. |
 | `tier=0` to `tier=4` | The tier. With no such key, tier 3. |
 | `off=git`, `off=check`, `off=git,check` | Turn a guardrail off for this repository: the Git rules, or the check at a stop. |
-| `forge=github\|bare\|none`, `tracker=files\|github` | Facts for the skills. No guard reads them. |
+| `tracker=files`, `tracker=github` | The place of the goals and the issues. The skills read it. |
 
-No guard reads the mode or the base either. The guards use the path, `tier` and `off`.
+The guards read the path, `tier` and `off`. A line can hold more: a word `local`, `owner` or `bot` after the checkout, and other keys. The reader ignores them, so a line of an older release stays good.
 
 A line with a fault is not read. `tiers.py` prints the fault with the file and the line number, and each refusal that depends on the tier gives it also. The good lines still apply. While the registry has a fault, a repository with no good line gets tier 3, also when its `AGENTS.md` gives a different tier, because the fault can hide its line.
 
@@ -78,12 +77,12 @@ A branch with a name `wip/*` is never pushed. Rename it to `type/slug` before a 
 
 ## Three layers of enforcement
 
-1. **Client guards.** The guards of Claude Code, Codex, Pi and Antigravity refuse a push of a protected branch at tiers 2 to 4, a force push, a rewrite of history, a merge into a protected ref, a `gh api` merge, and the deletion of the branch or worktree of another session. In a worktree where another live Claude Code or Codex process works, they also refuse a command that moves HEAD or the index. Read other refs with `git show` and `git diff`.
-2. **Global Git hooks** (`hooks/git/`). They refuse a push of a protected ref at tiers 2 to 4, a force push, a push of a `wip/*` ref, and at tier 3 a commit with an AI attribution trailer. They work for each local client and for a terminal, so they also apply to a push that you type. Only `ai-guardrails install` turns them on; the plugin alone does not.
+1. **Client guards.** The guards of Claude Code, Codex, Pi and Antigravity refuse a push of a protected branch at tiers 2 to 4, a force push, a rewrite of history, a merge into a protected ref, a `gh api` merge, and the deletion of the branch or worktree of another session. In a worktree where another live agent works, they also refuse a command that moves HEAD or the index. Read other refs with `git show` and `git diff`.
+2. **Global Git hooks** (`hooks/git/`). They refuse a push of a protected ref at tiers 2 to 4, a force push, a push of a `wip/*` ref, and at tier 3 a commit with the attribution of a tool, of each maker. They work for each local client and for a terminal, so they also apply to a push that you type. Only `ai-guardrails install` turns them on; the plugin alone does not.
 3. **Server rules.** Branch rules on the forge or the bare repository can refuse the same pushes for cloud agents. You set them there; no part of raspy makes them.
 
 ## The full check at a stop
 
-The Stop hook of Claude Code (`hooks/stop-check.sh`) runs the full check through `hooks/check-once.sh` when a session stops in a tree with changes or commits that are not pushed. A tree that passed before costs nothing.
+The hook `hooks/stop-check.sh` runs the full check through `hooks/check-once.sh` when a session stops in a tree with changes or commits that are not pushed. Claude Code has this hook; in a different client the agent runs the check itself (rule R7). A tree that passed before costs nothing.
 
-The full check is the one command that examines the whole repository: `bin/check`, else the script `check` of `package.json`, else `scripts/check`. A repository with none of them has no check, and the hook does nothing. The file `~/.config/raspy/env.d/<folder>.sh` can give a different command (`export RASPY_CHECK=...`) and the variables that the check needs.
+The full check is the one command that examines the whole repository: `bin/check`, else the script `check` of `package.json` (with bun, pnpm or yarn when the repository has its lock file, else with npm), else `scripts/check`. A repository with none of them has no check, and the hook does nothing. The file `~/.config/raspy/env.d/<folder>.sh` can give a different command (`export RASPY_CHECK=...`) and the variables that the check needs. A machine can add its own rules for the check; see [machine-rules.md](machine-rules.md).

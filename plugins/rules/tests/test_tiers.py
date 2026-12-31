@@ -73,7 +73,7 @@ class TierSources(TierFixture):
     def test_the_line_in_the_agents_file_gives_the_tier(self):
         self.agents(1)
         record = self.record()
-        self.assertEqual((record['tier'], record['source'], record['registered']), ('1', 'AGENTS.md', 0))
+        self.assertEqual((record['tier'], record['source']), ('1', 'AGENTS.md'))
         self.assertEqual(self.tiers('--field', 'tier', str(self.repo)).stdout.strip(), '1')
 
     def test_the_form_of_the_line_is_the_form_of_the_template_of_new_repo(self):
@@ -91,7 +91,22 @@ class TierSources(TierFixture):
         self.agents(1)
         self.conf.write_text(f'test/repo {self.repo} local tier=2\n')
         record = self.record()
-        self.assertEqual((record['tier'], record['source'], record['registered']), ('2', 'repos.conf', 1))
+        self.assertEqual((record['tier'], record['source']), ('2', 'repos.conf'))
+
+    def test_a_line_with_fields_that_no_rule_reads_is_good(self):
+        for line, base, tracker in (('tier=2', '', ''), ('main tier=2', 'main', ''), ('owner main tier=2 tracker=github', 'main', 'github'),
+                                    ('local tier=2 forge=bare tasks=x slots=3 large=yes spec=docs decisions=x incoming=y new-key=z', '', ''),
+                                    ('owner dev tier=2 tracker=side off=tree', 'dev', 'side')):
+            self.conf.write_text(f'test/repo {self.repo} {line}\n')
+            record = self.record()
+            self.assertEqual((record['tier'], record['base'], record['tracker'], record['off'], record['fault']),
+                             ('2', base, tracker, '', ''), line)
+
+    def test_a_tier_that_does_not_exist_is_a_fault(self):
+        self.conf.write_text(f'test/repo {self.repo} tier=9\n')
+        record = self.record()
+        self.assertEqual((record['tier'], record['source']), ('3', 'fault'))
+        self.assertIn('invalid field: tier=9', record['fault'])
 
     def test_a_linked_worktree_reads_its_own_agents_file(self):
         self.agents(1)
@@ -121,10 +136,10 @@ class TierSources(TierFixture):
         note = self.tiers('--field', 'note', str(self.repo)).stdout.strip()
         self.assertIn('tier 3 (the default: no line in', note)
         self.assertIn('Source control tier: 1', note)
-        self.assertIn(f'{self.repo} local tier=1', note)
+        self.assertIn(f'{self.repo} tier=1', note)
         self.assertIn(str(self.conf), note)
         (self.repo / 'src').mkdir()
-        self.assertIn(f'me/project {self.repo} local', self.tiers('--field', 'note', str(self.repo / 'src')).stdout)
+        self.assertIn(f'me/project {self.repo} tier=1', self.tiers('--field', 'note', str(self.repo / 'src')).stdout)
         self.agents(2)
         self.assertIn('tier 2 (the line `Source control tier` in AGENTS.md', self.tiers('--field', 'note', str(self.repo)).stdout)
         self.conf.write_text(f'test/repo {self.repo} local tier=2\n')
@@ -167,7 +182,7 @@ class TierInRefusals(TierFixture):
         self.conf.write_text('this is no line\n')
         done = self.guard('git push')
         self.assertIn('The owner corrects that line first', done.stderr)
-        self.assertIn(f'me/project {self.repo} local tier=1', done.stderr)
+        self.assertIn(f'me/project {self.repo} tier=1', done.stderr)
         self.assertNotIn('Source control tier: 1`', done.stderr)
 
     def test_a_refusal_that_no_tier_changes_has_no_tier_text(self):
