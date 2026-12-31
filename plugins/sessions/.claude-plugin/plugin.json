@@ -1,10 +1,13 @@
 {
   "name": "sessions",
   "version": "0.1.0",
-  "description": "Session titles in one format for Claude Code, Codex and Pi, and the account resolver with its usage record.",
+  "description": "Session titles in one format for Claude Code, Codex, Pi and Antigravity, with a setting that selects the fields. The title shows the provider and the model as information only.",
   "author": {
     "name": "raspy contributors"
   },
   "license": "MIT",
-  "keywords": ["sessions", "session-titles", "accounts", "usage"]
+  "keywords": [
+    "sessions",
+    "session-titles"
+  ]
 }

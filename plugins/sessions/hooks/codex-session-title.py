@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Codex hook (SessionStart, UserPromptSubmit, PostToolUse, Stop): give a new thread a title in the platform format.
+"""Codex hook (SessionStart, UserPromptSubmit, PostToolUse, Stop): give a new thread a title in the one title format.
 
 The hook names the thread through the app-server control socket (`thread/name/set`), the same
 call the TUI `/rename` and the desktop app use. It never writes SQLite or the session index.
@@ -14,12 +14,11 @@ import sys
 
 sys.dont_write_bytecode = True
 root = Path(__file__).resolve().parents[1]
-home = Path(os.environ.get('RASPY_HOME') or root.parents[1])
 sys.path[:0] = [str(root / 'lib')]
 from raspy_sessions import codex_control, naming  # noqa: E402
 
 
-def first_line(text, limit=70):
+def first_line(text, limit=naming.DESCRIPTION_MAX):
     return naming.describe_prompt(text, limit) or ''
 
 
@@ -34,14 +33,14 @@ def choose_what(event, current, payload, row, home=None):
     spawn = codex_control.spawn_of(row['source']) if row else None
     from_spawn = codex_control.subagent_part(spawn, home) if spawn else None
     part = naming.contextual_part(current)
-    if part:                                 # the model or owner wrote purpose(area): ...; wrap it
+    if part:                                 # the model or a person wrote purpose(area): ...; wrap it
         return part[0], part[1] or (from_spawn[1] if from_spawn else None)
     if from_spawn:
         return from_spawn
     if event == 'PostToolUse':
         return None                          # only wraps; the first name comes from a prompt or Stop
     if current and naming.parse(current) is None and 'Untitled session' not in current:
-        return current, None                 # a name Codex or the owner chose; keep it as the description
+        return current, None                 # a name that Codex or a person chose; keep it as the description
     if event == 'UserPromptSubmit':
         return first_line(payload.get('prompt')), None
     if event == 'Stop':

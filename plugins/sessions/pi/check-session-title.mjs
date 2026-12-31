@@ -18,6 +18,7 @@ function fake({ name, who } = {}) {
 }
 
 delete process.env.RASPY_SESSION_WHO; delete process.env.RASPY_SESSION_PROVIDER; delete process.env.RASPY_SESSION_MODEL;
+process.env.RASPY_TITLE_FIELDS = "full";   // this check examines the full form
 
 let s = fake({ who: "ops" });
 await s.handlers.session_start({ reason: "startup" }, s.ctx);
@@ -26,6 +27,11 @@ assert.match(s.name(), / · ops · pi · openrouter\/kimi-k2\.6 · interactive �
 assert.equal(s.calls.titles.at(-1), s.name(), "terminal title follows");
 await s.handlers.input({ text: "Align the photo captions\nmore", source: "interactive" }, s.ctx);
 assert.match(s.name(), /^\[[^\]]+\] [a-z]+\([a-z0-9-]+\): Align the photo captions · ops/);
+
+s = fake({ who: "ops" });
+await s.handlers.input({ text: "<system-reminder>x</system-reminder>\n" + "Align the photo captions ".repeat(6), source: "interactive" }, s.ctx);
+const described = s.name().match(/\): (.*?) · ops/)[1];
+assert.ok(described.startsWith("Align the photo captions") && described.length <= 60, "one reader and one limit for a prompt: " + described);
 
 s = fake({ name: formatTitle("fix(ui): Keep me #4", { cwd: process.cwd() }, "owner") });
 const kept = s.name();

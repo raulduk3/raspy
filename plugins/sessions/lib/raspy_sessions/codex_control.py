@@ -210,7 +210,7 @@ def title_for(thread_id, what, row=None, cwd=None, home=None, model=None, who=No
     row = row if row is not None else thread_row(thread_id, home)
     source = row['source'] if row else ''
     originator = row['originator'] if row else None
-    provider = os.environ.get('RASPY_SESSION_PROVIDER') or (row['model_provider'] if row and row['model_provider'] else 'openai')
+    provider = os.environ.get('RASPY_SESSION_PROVIDER') or (row['model_provider'] if row else None)
     created = row['created_at'] if row else None
     return naming.format_title(
         what, client=client_of(source, originator), cwd=cwd or (row['cwd'] if row else None), who=who,
