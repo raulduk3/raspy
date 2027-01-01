@@ -1,6 +1,6 @@
 # Review triage
 
-Use this reference for the findings of an automated review: review comments of the forge, or a review command of the client (for example `/code-review`). Not each finding needs a code change.
+Use this reference for the findings of an automated review: review comments of the Git host, or a review command of the client (for example `/code-review`). Not each finding needs a code change.
 
 ## Decision
 

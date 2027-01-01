@@ -79,7 +79,7 @@ Claude Code runs a hook of a settings file and the same hook of a plugin two tim
 
 ## A cloud session
 
-A cloud session reads no file of the machine. For a client with cloud sessions and plugins, add the marketplace `raulduk3/raspy` in the account and turn on the plugins that you use. The branch rules of the forge are the guard of each other cloud agent.
+A cloud session reads no file of the machine. For a client with cloud sessions and plugins, add the marketplace `raulduk3/raspy` in the account and turn on the plugins that you use. The branch rules of the Git host are the guard of each other cloud agent.
 
 ## The options
 

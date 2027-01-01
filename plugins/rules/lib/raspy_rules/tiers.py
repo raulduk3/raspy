@@ -26,7 +26,7 @@ in this list. The reader ignores them, so a line of an older release stays good.
 An example for a local folder with one person: `me/project ~/code/project tier=1`.
 
 A line without `tier=` gets tier 3. A folder with no Git gets the line of its path, or of the
-nearest folder above it. Tier 3 is the safe default for push and forge rules.
+nearest folder above it. Tier 3 is the safe default for push and Git host rules.
 
 A registry line with a fault is not read. The command prints the fault on the error stream, and the record holds it
 in the field `fault`. The fault has an effect only on the repository that the line names: that repository gets the

@@ -45,7 +45,7 @@ The words of this part:
 - The base is the branch that the finished work goes into, usually `main`.
 - To land a change is to get it into the base.
 - A ref is a branch or a tag. The goal branch is the one branch that holds all the work of one goal. Its name is `type/slug`, for example `fix/login-error`.
-- The forge is the service that holds the remote repository and its pull requests, for example GitHub. A bare repository is a remote with no such service.
+- The Git host is the service that holds the remote repository and its pull requests, for example GitHub. A bare repository is a remote with no such service.
 - The full check is the one command that examines the whole repository: `bin/check`, else the script `check` of `package.json`, else `scripts/check`. Not each repository has one.
 - A worktree is a second working folder of the same repository, with its own branch.
 
@@ -61,7 +61,7 @@ The words of this part:
 - **R3** Do not make a checkout to read code. Use `git show`, `git diff` and `git grep` on a commit. For a report or an answer about the files of a repository, read one commit, name it, and say where the working tree or an installed copy differs.
 - **R4** Commit small and often in your own worktree. Never amend, rebase or force-push.
 - **R5** Write commit, pull request and issue text in ASD-STE100 Simplified Technical English (short sentences, the active voice, one meaning for each word; the standard is at `asd-ste100.org`). Keep the `type(scope): summary` form. In a project of other people, the rules of that project win.
-- **R6** Use the forge only when the tier requires it. Do not poll CI. Do not post status comments; edit the description of the pull request.
+- **R6** Use the Git host only when the tier requires it. Do not poll CI. Do not post status comments; edit the description of the pull request.
 - **R7** Run the full check once in your worktree before you report. Do not run it again on unchanged code.
 - **R8** Change only the folders in the scope of the task.
 - **R9** Read the worktree of another session. Never write to it, delete it or delete its branch.

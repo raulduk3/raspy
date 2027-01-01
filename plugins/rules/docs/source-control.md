@@ -1,6 +1,6 @@
 # Source control
 
-Each repository has one tier: a number from 0 to 3. The tier sets the refs (the branches and tags) that an agent makes, the way a change gets into the base branch, and the use of the forge (the service that holds the remote repository, for example GitHub). It is the same for each agent and each client.
+Each repository has one tier: a number from 0 to 3. The tier sets the refs (the branches and tags) that an agent makes, the way a change gets into the base branch, and the use of the Git host (the service that holds the remote repository, for example GitHub). It is the same for each agent and each client.
 
 ## Tiers
 
@@ -83,7 +83,7 @@ Run it in the folder of this plugin. It prints one `key=value` line for each fac
 
 ## Rules for each agent
 
-The session entry (the skill `develop`) lists the rules R1 to R10 and defines the words. In short: find the tier first, make the fewest refs, never amend, rebase or force-push, write commit, pull request and issue text in ASD-STE100, and use the forge only when the tier requires it.
+The session entry (the skill `develop`) lists the rules R1 to R10 and defines the words. In short: find the tier first, make the fewest refs, never amend, rebase or force-push, write commit, pull request and issue text in ASD-STE100, and use the Git host only when the tier requires it.
 
 A branch with a name `wip/*` is never pushed. Rename it to `type/slug` before a push.
 
@@ -91,7 +91,7 @@ A branch with a name `wip/*` is never pushed. Rename it to `type/slug` before a 
 
 1. **Client guards.** The guards of Claude Code, Codex, Pi and Antigravity refuse a push of a protected branch at tiers 2 and 3, a force push, a rewrite of history, a merge into a protected ref, a `gh api` merge, and the deletion of the branch or worktree of another session. In a worktree where another live agent works, they also refuse a command that moves HEAD or the index. Read other refs with `git show` and `git diff`.
 2. **Global Git hooks** (`hooks/git/`). They refuse a push of a protected ref at tiers 2 and 3, a force push, a push of a `wip/*` ref, and at tier 3 a commit with the attribution of a tool, of each maker. They work for each local client and for a terminal, so they also apply to a push that you type. Only `ai-guardrails install` turns them on; the plugin alone does not.
-3. **Server rules.** Branch rules on the forge or the bare repository can refuse the same pushes for cloud agents. You set them there; no part of raspy makes them.
+3. **Server rules.** Branch rules on the Git host or the bare repository can refuse the same pushes for cloud agents. You set them there; no part of raspy makes them.
 
 ## The full check at a stop
 

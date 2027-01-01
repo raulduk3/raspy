@@ -13,7 +13,7 @@ Commit messages use `type(scope): summary`. Types: `feat`, `fix`, `docs`, `test`
 
 ## Tasks
 
-Planned work is on the tracker: one issue for a goal and one issue for each small change. The tracker is the issues of the forge, or the files in `docs/tasks/`.
+Planned work is on the tracker: one issue for a goal and one issue for each small change. The tracker is the issues of the Git host, or the files in `docs/tasks/`.
 
 ## What gates a merge
 

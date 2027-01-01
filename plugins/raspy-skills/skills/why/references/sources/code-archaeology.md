@@ -5,7 +5,7 @@ The most trustworthy and most complete source: it is tied to the code.
 ## What it holds
 
 - Commit history: messages, dates, authors, diffs.
-- Pull request descriptions, review comments and discussion (through `gh`, where the repository has a forge).
+- Pull request descriptions, review comments and discussion (through `gh`, where the repository has a Git host).
 - Ticket files in the repository and ticket IDs in commit messages.
 - Code comments, TODOs, FIXMEs, deprecation notes.
 - Decision records (ADRs), CHANGELOG entries, release notes.

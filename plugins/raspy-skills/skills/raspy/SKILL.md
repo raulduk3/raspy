@@ -46,7 +46,7 @@ Triggers:
 - Before a commit: the skill `simplify` on the diff.
 - Before review: the skill `no-comments`.
 - UI, IDE or CLI work: verify on the matching surface. A UI: the browser tools of the client or the skill `run`. A CLI or TUI: the real terminal or the skill `run`. Reproduce a bug yourself first on the same surface; step 1 of the playbook `bug-fix` gives the one exception.
-- Findings of an automated review (review comments of the forge, or a review command of the client, for example `/code-review`): be skeptical. Dismiss noise with a concrete reason. Classify each finding as fix, dismiss or ask with [review triage](references/review-triage.md).
+- Findings of an automated review (review comments of the Git host, or a review command of the client, for example `/code-review`): be skeptical. Dismiss noise with a concrete reason. Classify each finding as fix, dismiss or ask with [review triage](references/review-triage.md).
 - A broken skill during a task: fix it in its own commit. Do not stop the task. Do not work around it silently.
 - Long or autonomous work, or work that the owner will review later: keep a decision trail with the skill `show-me-your-work`. Commit it only when the stakes need a record.
 

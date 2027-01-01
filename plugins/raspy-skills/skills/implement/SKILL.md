@@ -52,7 +52,7 @@ tracker and the goal branch alone. Only the overseer changes the tracker.
    - Tier 1: move the base to the goal branch (`git switch <base>`, `git merge --ff-only <branch>`). You can push
      the base. No pull request.
    - Tier 2: push the goal branch and open one pull request. The owner merges it.
-   - Tier 3: push the goal branch one time and open one draft pull request. On a bare repository with no forge,
+   - Tier 3: push the goal branch one time and open one draft pull request. On a bare repository with no Git host,
      make the push only. The owner or the project merges it. For a project of other people, first read
      "A project of other people" of the playbook `opening-a-pr`.
    - No remote, at tiers 2 and 3: stop at the finished goal branch. Give the owner its name and the commands that

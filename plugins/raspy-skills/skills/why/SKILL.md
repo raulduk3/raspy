@@ -37,7 +37,7 @@ git log --oneline -20 -- <file>        # last commits, pull request numbers visi
 git log -1 --format=%B <commit>        # full message of one commit
 ```
 
-Where the repository has a forge, get the body and discussion of each substantive pull request:
+Where the repository has a Git host, get the body and discussion of each substantive pull request:
 
 ```bash
 gh pr view <number> --json title,body,author,createdAt,mergedAt,labels,closingIssuesReferences,comments,reviews
@@ -61,7 +61,7 @@ List the MCP servers and commands of the session. Assign each to one evidence ca
 6. Error / exception tracking
 7. Product analytics warehouse
 
-Source control is always available through git (and `gh` where the repository has a forge). Use an outside source only when the session has a connector or a command for it. If a tool fits two categories, select the category of its primary evidence and record the doubt in the coverage map.
+Source control is always available through git (and `gh` where the repository has a Git host). Use an outside source only when the session has a connector or a command for it. If a tool fits two categories, select the category of its primary evidence and record the doubt in the coverage map.
 
 Make a complete coverage map. Record each empty result. Do not skip the search.
 
