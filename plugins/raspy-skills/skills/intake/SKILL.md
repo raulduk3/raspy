@@ -32,13 +32,25 @@ repository root, else `private` at tier 3 and `files` at each other tier.
 - `files`: the goal and each issue are files
   `docs/tasks/<number>-<slug>.md`. The number is the next free number of the folder.
 - `private`: the same files in `~/.local/state/raspy/tasks/<owner>-<repository>/`. A project of other people gets no
-  file and no issue of your plan. Write an issue on its tracker only when the owner asks for it.
+  file and no issue of your plan. See "An issue for a project of other people".
 
 The tracker is the plan, and it holds the state of the work. A goal is an issue that tracks its issues. Write no
 plan file and no phases. A goal that is too large for one branch splits into goals, and the field "Parent" of each
 names the larger goal.
 
 The skill `implement` reads the tier, not this skill.
+
+### An issue for a project of other people
+
+A bug report, a feature request or a question for the maintainers goes on the public tracker of the project. Write it
+only when the owner asks for it. It is not a part of your plan, and it names no private file.
+
+1. Search the open and the closed issues for the same subject. When one exists, show it to the owner and stop.
+2. Use the issue template and the contribution rules of the project.
+3. Send a security fault through the private report channel of the project, never as a public issue. With no such
+   channel, ask the owner.
+4. Show the title and the text to the owner. Create the issue after the yes.
+5. Write the number of the issue into the private goal, where one exists. The pull request links to that number.
 
 ## 1. The goal
 

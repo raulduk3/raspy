@@ -58,7 +58,7 @@ tracker and the goal branch alone. Only the overseer changes the tracker.
    - No remote, at tiers 2 and 3: stop at the finished goal branch. Give the owner its name and the commands that
      merge it: `git switch <base>`, then `git merge --no-ff <branch>`.
 
-   The pull request names the goal and closes it, except with the tracker `private`: no text names a private file. The issues are done already. The playbook `opening-a-pr` of the skill `raspy` gives
+   The pull request names the goal and closes it, except with the tracker `private`: then it links only to a public issue of the project, where one exists, and names no private file. The issues are done already. The playbook `opening-a-pr` of the skill `raspy` gives
    the form of its title and description; the pull request template of the repository wins where one exists.
 
 With no Git (tier 0), there is no branch, no worktree, no merge and no pull request. Ask the owner first if you must
