@@ -26,7 +26,7 @@ tiers_py="$here/../../lib/raspy_rules/tiers.py"
 if [ -f "$tiers_py" ]; then
   top="$(env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE git rev-parse --show-toplevel 2>/dev/null || pwd)"
   found="$(env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE python3 -I "$tiers_py" --field tier "$top" 2>/dev/null || true)"
-  case "$found" in 0|1|2|3|4) tier="$found" ;; esac
+  case "$found" in 0|1|2|3) tier="$found" ;; esac
   # Where the registry line turns the Git rules off, this hook applies no rule.
   off="$(env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE python3 -I "$tiers_py" --field off "$top" 2>/dev/null || true)"
   case ",$off," in *,git,*) chain "$@" ;; esac

@@ -55,7 +55,7 @@ tiers_py="$guard_dir/../lib/raspy_rules/tiers.py"
 tier=3
 if [ -f "$tiers_py" ]; then
   found_tier="$(python3 -I "$tiers_py" --field tier "${cwd:-$PWD}" 2>/dev/null || true)"
-  case "$found_tier" in 1|2|3|4) tier="$found_tier" ;; esac
+  case "$found_tier" in 1|2|3) tier="$found_tier" ;; esac
   found_off="$(python3 -I "$tiers_py" --field off "${cwd:-$PWD}" 2>/dev/null || true)"
 fi
 professional=0

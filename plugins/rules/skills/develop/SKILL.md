@@ -38,7 +38,7 @@ This rule sets the format of what you give to the owner. It wins over the output
 
 ## Source control
 
-Each repository has a tier: a number from 0 to 4 that says how a change gets into it. Read the tier of the repository before you change a file. Details: `docs/source-control.md` of the plugin `rules` of raspy.
+Each repository has a tier: a number from 0 to 3 that says how a change gets into it. Read the tier of the repository before you change a file. Details: `docs/source-control.md` of the plugin `rules` of raspy.
 
 The words of this part:
 
@@ -54,14 +54,13 @@ The words of this part:
 | 0 | No git | None | None |
 | 1 | Solo trunk: one person, one branch | None. Work on the base. | Fast-forward the base. A push of `main` or `master` is allowed. A push of `develop` is not. |
 | 2 | Personal shared | One goal branch | One pull request. The owner merges. |
-| 3 | Protected company | One goal branch | One push, then one draft pull request (or one push to a bare repository). The owner merges. |
-| 4 | Fork | One `local/*` patch branch | Never push upstream. |
+| 3 | Shared project: a public or company project, yours or of other people | One goal branch | One push, then one draft pull request (or one push to a bare repository). The owner or the project merges. |
 
 - **R1** Find the tier before you change a file: the line of the repository in `~/.config/raspy/repos.conf`, else the line `Source control tier: N` in `AGENTS.md` of the repository root. A repository with neither line follows tier 3. Only the owner changes a tier.
 - **R2** Make the fewest refs: none at tier 1, one goal branch at tiers 2 and 3. Exception: at tier 1 a goal with parallel issues uses one local goal branch that is never pushed, and the base then moves by a fast-forward.
 - **R3** Do not make a checkout to read code. Use `git show`, `git diff` and `git grep` on a commit.
 - **R4** Commit small and often in your own worktree. Never amend, rebase or force-push.
-- **R5** Write commit, pull request and issue text in ASD-STE100 Simplified Technical English (short sentences, the active voice, one meaning for each word; the standard is at `asd-ste100.org`). Keep the `type(scope): summary` form.
+- **R5** Write commit, pull request and issue text in ASD-STE100 Simplified Technical English (short sentences, the active voice, one meaning for each word; the standard is at `asd-ste100.org`). Keep the `type(scope): summary` form. In a project of other people, the rules of that project win.
 - **R6** Use the forge only when the tier requires it. Do not poll CI. Do not post status comments; edit the description of the pull request.
 - **R7** Run the full check once in your worktree before you report. Do not run it again on unchanged code.
 - **R8** Change only the folders in the scope of the task.

@@ -22,9 +22,9 @@ tracker and the goal branch alone. Only the overseer changes the tracker.
    Make one goal branch from the base: `type/short-description`. The base is the branch in the `repos.conf` line,
    else `develop` at tier 3 where that branch exists, else the default branch. At tier 1
    one change is made on the base. A goal with parallel issues uses one local goal branch that is never pushed,
-   and the base then moves to it by a fast-forward (step 7). At tier 4 its name is `local/short-description`.
+   and the base then moves to it by a fast-forward (step 7).
    Write the name of the branch in the goal. With the tracker `files`, the state is on the goal branch: commit the
-   goal and the issues there before the first subagent starts. Where a goal branch exists already, continue on it.
+   goal and the issues there before the first subagent starts. With the tracker `private`, commit no goal and no issue. Where a goal branch exists already, continue on it.
 3. **Fan out.** Start one subagent for each selected issue that no open issue blocks, all in one message, each in its
    own git worktree cut from the goal branch. Issues that touch the same files run one after the
    other. A live session that has the context of an issue can be its worker: send it a new brief that replaces
@@ -39,7 +39,7 @@ tracker and the goal branch alone. Only the overseer changes the tracker.
 4. **Join.** Where an issue asks for a review of the owner, show the result and wait for the yes. Merge each
    finished branch into the goal branch, one at a time. Run the check after
    each merge. Send a conflict or a failed check back to a subagent with the output. After each merge with a check
-   that passes, mark the issue done on the tracker: close it on GitHub, or set its status and commit the file. Give
+   that passes, mark the issue done on the tracker: close it on GitHub, or set its status (and commit the file with the tracker `files`). Give
    a blocked issue its reason in the section "Status".
 5. **Repeat.** Read the tracker again. Start each selected issue that has no open blocker (steps 3 and 4), until
    none remains.
@@ -53,12 +53,12 @@ tracker and the goal branch alone. Only the overseer changes the tracker.
      the base. No pull request.
    - Tier 2: push the goal branch and open one pull request. The owner merges it.
    - Tier 3: push the goal branch one time and open one draft pull request. On a bare repository with no forge,
-     make the push only. The owner merges it.
-   - Tier 4: never push upstream. The work stays on the `local/*` branch.
+     make the push only. The owner or the project merges it. For a project of other people, first read
+     "A project of other people" of the playbook `opening-a-pr`.
    - No remote, at tiers 2 and 3: stop at the finished goal branch. Give the owner its name and the commands that
      merge it: `git switch <base>`, then `git merge --no-ff <branch>`.
 
-   The pull request names the goal and closes it. The issues are done already. The playbook `opening-a-pr` of the skill `raspy` gives
+   The pull request names the goal and closes it, except with the tracker `private`: no text names a private file. The issues are done already. The playbook `opening-a-pr` of the skill `raspy` gives
    the form of its title and description; the pull request template of the repository wins where one exists.
 
 With no Git (tier 0), there is no branch, no worktree, no merge and no pull request. Ask the owner first if you must

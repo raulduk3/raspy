@@ -111,6 +111,11 @@ class TierSources(TierFixture):
             self.assertEqual((record['tier'], record['base'], record['tracker'], record['off'], record['fault']),
                              ('2', base, tracker, '', ''), line)
 
+    def test_the_old_tier_4_counts_as_tier_3_with_no_fault(self):
+        self.conf.write_text(f'test/repo {self.repo} tier=4\n')
+        record = self.record()
+        self.assertEqual((record['tier'], record['source'], record['fault']), ('3', 'repos.conf', ''))
+
     def test_a_tier_that_does_not_exist_is_a_fault(self):
         self.conf.write_text(f'test/repo {self.repo} tier=9\n')
         record = self.record()

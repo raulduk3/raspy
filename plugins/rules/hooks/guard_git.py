@@ -548,8 +548,8 @@ def rule_push(ctx, gdir, args):
     specs = positional[1:]
     current = ctx.current_branch(gdir)
     if not specs and tier != 1:
-        way = 'name the branch' if tier == 4 else 'name the branch: git push -u origin <type/short-description>'
-        raise Refuse(f'bare git push is refused; {way}.' + ctx.note(gdir))
+        raise Refuse('bare git push is refused; name the branch: git push -u origin <type/short-description>.'
+                     + ctx.note(gdir))
     if not specs and current:     # tier 1: Git pushes the current branch
         specs = [current]
     for spec in specs:
@@ -561,9 +561,8 @@ def rule_push(ctx, gdir, args):
         if name in PROTECTED:
             if tier == 1 and name in ('main', 'master'):
                 continue
-            way = ('keep the work on a local/* branch' if tier == 4 else
-                   'open a pull request from a type/short-description branch')
-            raise Refuse(f'git push to {name} is refused; {way}.' + ctx.note(gdir))
+            raise Refuse(f'git push to {name} is refused; open a pull request from a type/short-description branch.'
+                         + ctx.note(gdir))
         if tier == 3 and name.startswith(TOOL_BRANCH):
             raise Refuse(f'a branch with the name of a tool ({name.split("/")[0]}/) is refused at tier 3: no tool '
                          'or model attribution reaches the history.' + ctx.note(gdir))

@@ -17,7 +17,7 @@ The rules of raspy run first. A rule of a machine can add a refusal. It cannot p
 | --- | --- |
 | Standard input | The text of the command, as the client gave it. |
 | `RASPY_GUARD_CWD` | The folder of the command. |
-| `RASPY_GUARD_TIER` | The tier of the repository, 0 to 4. |
+| `RASPY_GUARD_TIER` | The tier of the repository, 0 to 3. |
 
 | The rule answers | Result |
 | --- | --- |

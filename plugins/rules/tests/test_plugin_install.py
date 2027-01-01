@@ -81,13 +81,13 @@ class SessionStart(PluginAlone):
         self.assertIn('is permitted', text)
         self.assertNotIn('Co-Authored-By', text)
 
-    def test_at_tier_4_the_text_says_never_push_upstream_and_asks_for_no_pull_request(self):
+    def test_an_old_line_of_tier_4_gives_the_text_of_tier_3(self):
         self.commit_tier(4)
         text = self.text()
-        self.assertIn('never push upstream', text)
-        self.assertIn('tier 4 is a fork', text)
-        self.assertNotIn('git push -u origin', text)
-        self.assertNotIn('and open a pull request', text)
+        self.assertIn('This repository is tier 3', text)
+        self.assertIn('git push -u origin', text)
+        self.assertIn('Co-Authored-By', text)
+        self.assertNotIn('tier 4', text)
 
     def test_a_repository_with_the_git_rules_off_gets_no_git_rule(self):
         conf = self.home / '.config/raspy/repos.conf'

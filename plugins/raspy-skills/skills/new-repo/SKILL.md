@@ -14,8 +14,7 @@ It commits on `main`, tags `v0.1.0`, and writes the source control tier and the 
 ## Tiers
 
 - Tier 1 (solo trunk) and tier 2 (personal shared): `main` and release tags only. No `develop` branch.
-- Tier 3 (protected company): `main` and `develop`. The checkout stays on `develop`.
-- Tier 4 (fork): `main` only, with work on `local/*` branches. Use it for a copy of the project of another person.
+- Tier 3 (shared project): `main` and `develop`. The checkout stays on `develop`.
 - `--tier N` sets the tier. The default is 2 with `--personal`, and 3 without it. Tier 3 is the layout of a team with
   a reviewer. For a person who works alone, give `--personal` or `--tier 1`.
 

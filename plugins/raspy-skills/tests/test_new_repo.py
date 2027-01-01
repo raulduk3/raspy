@@ -139,7 +139,7 @@ class NewRepo(unittest.TestCase):
         self.assertEqual(self.new_repo().returncode, 0)
 
     def test_the_text_gives_one_way_of_work_for_each_tier(self):
-        want = {'1': 'Work on `main`', '2': 'one pull request to `main`', '3': 'one pull request to `develop`', '4': '`local/'}
+        want = {'1': 'Work on `main`', '2': 'one pull request to `main`', '3': 'one pull request to `develop`'}
         for tier, words in want.items():
             target = self.tmp / f'way{tier}'
             subprocess.run([str(self.tmp / 'bin/new-repo'), str(target), '--owner', 'someone', '--tier', tier],
@@ -171,7 +171,7 @@ class NewRepo(unittest.TestCase):
 
     def test_the_owner_name_is_in_the_text_at_each_tier(self):
         self.env['RASPY_OWNER_NAME'] = 'Ana'
-        for tier in ('1', '2', '3', '4'):
+        for tier in ('1', '2', '3'):
             with self.subTest(tier=tier):
                 target = self.tmp / f'named{tier}'
                 subprocess.run([str(self.tmp / 'bin/new-repo'), str(target), '--owner', 'someone', '--tier', tier],

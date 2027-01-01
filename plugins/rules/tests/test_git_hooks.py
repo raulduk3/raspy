@@ -101,7 +101,7 @@ class PrePush(GitHookFixture):
 
     def test_a_force_update_is_refused_at_every_tier(self):
         self.rewrite_branch('feat/x')
-        for tier in (1, 2, 3, 4):
+        for tier in (1, 2, 3):
             self.set_tier(tier)
             with self.subTest(tier=tier):
                 self.refused(self.push('--force', 'origin', 'feat/x'), 'force update')
@@ -110,7 +110,7 @@ class PrePush(GitHookFixture):
     def test_a_wip_ref_is_refused_at_every_tier(self):
         self.git(self.repo, 'switch', '-q', '-c', 'wip/desktop')
         self.commit('a')
-        for tier in (1, 2, 3, 4):
+        for tier in (1, 2, 3):
             self.set_tier(tier)
             with self.subTest(tier=tier):
                 self.refused(self.push('-u', 'origin', 'wip/desktop'), 'wip/')
@@ -202,7 +202,7 @@ class CommitMsg(GitHookFixture):
         self.accepted(self.attempt('fix: x\n\nCo-authored-by: Ana <ana@example.org>'))
 
     def test_other_tiers_allow_attribution(self):
-        for tier in (1, 2, 4):
+        for tier in (1, 2):
             self.set_tier(tier)
             with self.subTest(tier=tier):
                 self.accepted(self.attempt(f'fix: x{tier}\n\n{self.TRAILERS[0]}'))

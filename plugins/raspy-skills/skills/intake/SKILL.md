@@ -26,11 +26,13 @@ Find each open decision before you write. The owner makes the decisions. You fin
 
 The tracker is the place of the goal and the issues. Find it: the `tracker=` field of the line of
 the repository in `~/.config/raspy/repos.conf`, else the line `Issue tracker: <name>` of `AGENTS.md` in the
-repository root, else `files`.
+repository root, else `private` at tier 3 and `files` at each other tier.
 
 - `github`: the goal is one GitHub issue, and each issue is one GitHub issue (`gh issue create`).
 - `files`: the goal and each issue are files
   `docs/tasks/<number>-<slug>.md`. The number is the next free number of the folder.
+- `private`: the same files in `~/.local/state/raspy/tasks/<owner>-<repository>/`. A project of other people gets no
+  file and no issue of your plan. Write an issue on its tracker only when the owner asks for it.
 
 The tracker is the plan, and it holds the state of the work. A goal is an issue that tracks its issues. Write no
 plan file and no phases. A goal that is too large for one branch splits into goals, and the field "Parent" of each

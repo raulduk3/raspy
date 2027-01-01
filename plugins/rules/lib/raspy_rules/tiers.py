@@ -4,7 +4,7 @@
 The tier has two sources, in this sequence:
 
   1. the line of the repository in the registry, ~/.config/raspy/repos.conf (RASPY_REPOS names a different file);
-  2. the line `Source control tier: N` (N from 1 to 4) at the start of a line of AGENTS.md in the root of the
+  2. the line `Source control tier: N` (N from 1 to 3) at the start of a line of AGENTS.md in the root of the
      checkout, as the commit at HEAD holds it. A line with no commit has no effect. `new-repo` of raspy-skills
      writes that line.
 
@@ -14,7 +14,8 @@ With neither, a Git checkout gets tier 3 and a different folder gets tier 0.
 
 A repos.conf line is `owner/repo checkout [base] [key=value ...]`. The keys are:
 
-  tier=0..4         0 no git, 1 solo trunk, 2 personal shared, 3 protected company, 4 fork
+  tier=0..3         0 no git, 1 solo trunk, 2 personal shared, 3 shared project. An older line can have tier=4 (a
+                    fork); it counts as tier 3.
   off=a,b           the guardrails that are off for this repository: git (the Git rules of the hooks and the
                     guard), check (the check at a stop).
   tracker=NAME      where the goals and the issues are, for example files or github. The skills read it; no guard does.
@@ -46,12 +47,12 @@ from pathlib import Path
 
 REPO_RE = re.compile(r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+')
 MODES = ('local', 'owner', 'bot')   # a word of an older line, after the checkout; no rule reads it
-TIER = re.compile(r'[0-4]')
+TIER = re.compile(r'[0-4]')   # 4 is the tier of an older line; parse_line reads it as 3
 OFF = ('git', 'check')
 AGENTS_FILE = 'AGENTS.md'
 # The form of the line in the template of new-repo (plugins/raspy-skills/templates/AGENTS.md). Tier 0 is no tier of a
 # checkout, so the line cannot give it.
-AGENTS_LINE = re.compile(r'^Source control tier: ([1-4])(?![0-9])', re.M)
+AGENTS_LINE = re.compile(r'^Source control tier: ([1-3])(?![0-9])', re.M)
 
 
 def _named(base, rest):
@@ -92,8 +93,8 @@ def parse_line(line):
         key, _, value = item.partition('=')
         if key == 'tier':
             if not TIER.fullmatch(value):
-                raise ValueError(f'invalid field: {item} (tier=0 to tier=4)')
-            entry['tier'] = value
+                raise ValueError(f'invalid field: {item} (tier=0 to tier=3)')
+            entry['tier'] = '3' if value == '4' else value
         elif key == 'off':
             entry['off'] = ','.join(part for part in value.split(',') if part in OFF)
         elif key in ('tracker', 'base'):
@@ -242,7 +243,7 @@ def note(record, conf=None):
         how = (f'Only the owner changes the tier: with the line `Source control tier: 1` in {AGENTS_FILE} of the '
                f'repository root, committed in a terminal that no agent runs, or with a line such as {line} in {conf}.')
     return (f'{first} {how} Tier 1 is for one person who pushes the base branch; tiers 2 and 3 use a branch and a '
-            'pull request; tier 4 is a fork, and its work is never pushed upstream.')
+            'pull request.')
 
 
 def main(argv=None):

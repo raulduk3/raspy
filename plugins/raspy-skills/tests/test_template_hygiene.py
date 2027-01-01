@@ -30,7 +30,7 @@ class Messages(unittest.TestCase):
         self.assertEqual(self.codes(GENERATED, tier=3), ['trailer-attribution'])
 
     def test_the_other_tiers_permit_tool_attribution(self):
-        for tier in (1, 2, 4):
+        for tier in (1, 2):
             with self.subTest(tier=tier):
                 self.assertEqual(self.codes(TRAILER, tier=tier), [])
                 self.assertEqual(self.codes(GENERATED, tier=tier), [])

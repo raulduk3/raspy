@@ -1,6 +1,6 @@
 # Source control
 
-Each repository has one tier: a number from 0 to 4. The tier sets the refs (the branches and tags) that an agent makes, the way a change gets into the base branch, and the use of the forge (the service that holds the remote repository, for example GitHub). It is the same for each agent and each client.
+Each repository has one tier: a number from 0 to 3. The tier sets the refs (the branches and tags) that an agent makes, the way a change gets into the base branch, and the use of the forge (the service that holds the remote repository, for example GitHub). It is the same for each agent and each client.
 
 ## Tiers
 
@@ -9,19 +9,25 @@ Each repository has one tier: a number from 0 to 4. The tier sets the refs (the 
 | 0 | No git | None | None |
 | 1 | Solo trunk: one person, one branch | None. Work on the base. | An agent can fast-forward the base and push `main` or `master`. A push of `develop` is refused. |
 | 2 | Personal shared | One goal branch | One pull request. The owner merges. |
-| 3 | Protected company | One goal branch | One push, then one draft pull request, or one push to a bare repository. The owner merges. No tool or model attribution. |
-| 4 | Fork | One `local/*` patch branch | Never push upstream. |
+| 3 | Shared project | One goal branch | One push, then one draft pull request, or one push to a bare repository. The owner or the project merges. No tool or model attribution. |
 
 Use tier 1 for a repository where you work alone and push the base branch yourself.
 
-The guards have the same rules at tiers 2 and 4. The rule "never push upstream" of tier 4 is an instruction to the agent; no guard knows which remote is the upstream.
+Tier 3 is for each project that you share: public or company, yours or of other people. The project does not need raspy. For a project of other people:
+
+- Put the tier into your registry, not into a file of the project. With no line, a Git repository has tier 3 already, unless its own `AGENTS.md` gives a tier.
+- The goals and the issues stay outside the project, with the tracker `private`.
+- The contribution rules of the project win over the form of raspy.
+- The branch goes to your fork where you cannot push to the project.
+
+The playbook `opening-a-pr` of the plugin `raspy-skills` gives the steps. An older registry line with `tier=4` (a fork) counts as tier 3.
 
 ## Where the tier comes from
 
 `lib/raspy_rules/tiers.py` finds the tier in this sequence:
 
 1. the line of the repository in the registry, `~/.config/raspy/repos.conf`;
-2. the line `Source control tier: N` in `AGENTS.md` in the root of the repository, with N from 1 to 4, as the last commit holds it;
+2. the line `Source control tier: N` in `AGENTS.md` in the root of the repository, with N from 1 to 3, as the last commit holds it;
 3. the default: tier 3 for a Git checkout, tier 0 for a folder with no Git.
 
 Only the owner changes a tier, and the guards enforce this rule. An agent cannot write or commit the line, or write the registry. To set the tier, write the line and commit it in a terminal that no agent runs:
@@ -59,9 +65,9 @@ The form is `owner/repo checkout [base] [key=value ...]`:
 | `owner/repo` | The name of the repository, with one slash. For a repository with no remote, use a name of your choice, for example `me/project`. |
 | `checkout` | The path of the folder. It can start with `~`. It holds no space. |
 | `base` | The base branch. Optional. The skills read it. |
-| `tier=0` to `tier=4` | The tier. With no such key, tier 3. |
+| `tier=0` to `tier=3` | The tier. With no such key, tier 3. |
 | `off=git`, `off=check`, `off=git,check` | Turn a guardrail off for this repository: the Git rules, or the check at a stop. |
-| `tracker=files`, `tracker=github` | The place of the goals and the issues. The skills read it. |
+| `tracker=files`, `tracker=github`, `tracker=private` | The place of the goals and the issues. `private` is a folder outside the repository. With no value, tier 3 has `private` and each other tier has `files`. The skills read it. |
 
 The guards read the path, `tier` and `off`. A line can hold more: a word `local`, `owner` or `bot` after the checkout, and other keys. The reader ignores them, so a line of an older release stays good.
 
@@ -83,8 +89,8 @@ A branch with a name `wip/*` is never pushed. Rename it to `type/slug` before a 
 
 ## Three layers of enforcement
 
-1. **Client guards.** The guards of Claude Code, Codex, Pi and Antigravity refuse a push of a protected branch at tiers 2 to 4, a force push, a rewrite of history, a merge into a protected ref, a `gh api` merge, and the deletion of the branch or worktree of another session. In a worktree where another live agent works, they also refuse a command that moves HEAD or the index. Read other refs with `git show` and `git diff`.
-2. **Global Git hooks** (`hooks/git/`). They refuse a push of a protected ref at tiers 2 to 4, a force push, a push of a `wip/*` ref, and at tier 3 a commit with the attribution of a tool, of each maker. They work for each local client and for a terminal, so they also apply to a push that you type. Only `ai-guardrails install` turns them on; the plugin alone does not.
+1. **Client guards.** The guards of Claude Code, Codex, Pi and Antigravity refuse a push of a protected branch at tiers 2 and 3, a force push, a rewrite of history, a merge into a protected ref, a `gh api` merge, and the deletion of the branch or worktree of another session. In a worktree where another live agent works, they also refuse a command that moves HEAD or the index. Read other refs with `git show` and `git diff`.
+2. **Global Git hooks** (`hooks/git/`). They refuse a push of a protected ref at tiers 2 and 3, a force push, a push of a `wip/*` ref, and at tier 3 a commit with the attribution of a tool, of each maker. They work for each local client and for a terminal, so they also apply to a push that you type. Only `ai-guardrails install` turns them on; the plugin alone does not.
 3. **Server rules.** Branch rules on the forge or the bare repository can refuse the same pushes for cloud agents. You set them there; no part of raspy makes them.
 
 ## The full check at a stop

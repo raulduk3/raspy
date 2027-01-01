@@ -28,7 +28,7 @@ chain() {
 
 # macOS before 12.3 has no `readlink -f`.
 real_path() { readlink -f "$1" 2>/dev/null || python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$1"; }
-tier_of() { git show "$1:AGENTS.md" 2>/dev/null | grep -aE '^Source control tier: [1-4]([^0-9]|$)' | head -n1 | cut -c1-22; }
+tier_of() { git show "$1:AGENTS.md" 2>/dev/null | grep -aE '^Source control tier: [1-3]([^0-9]|$)' | head -n1 | cut -c1-22; }
 
 changes_tier() { # COMMIT: no parent has its tier line
   local own parent parents

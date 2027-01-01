@@ -1,6 +1,6 @@
 # rules
 
-The rules of each agent session. The plugin gives each repository a source control tier: a number from 0 to 4 that says how a change gets into the repository. The hooks apply the rules of that tier. The rules are the same for each client, each provider and each model. The plugin also holds the session entry and the installer for the clients with no plugin install.
+The rules of each agent session. The plugin gives each repository a source control tier: a number from 0 to 3 that says how a change gets into the repository. The hooks apply the rules of that tier. The rules are the same for each client, each provider and each model. The plugin also holds the session entry and the installer for the clients with no plugin install.
 
 The plugin needs Python 3, Bash and Git. It uses no package outside the standard library. It needs no other plugin. The session entry names the skill `raspy` of the plugin `raspy-skills` for engineering work, where that plugin is installed.
 

@@ -98,8 +98,8 @@ class GuardTerminalTool(GuardFixture):
 
 
 class GuardPush(GuardFixture):
-    def test_protected_refs_in_every_spelling_at_tiers_2_to_4(self):
-        for tier in (2, 3, 4):
+    def test_protected_refs_in_every_spelling_at_tiers_2_and_3(self):
+        for tier in (2, 3):
             self.set_tier(tier)
             with self.subTest(tier=tier):
                 self.refused(['git push origin main', 'git push -u origin main', 'git push origin master',
@@ -118,14 +118,14 @@ class GuardPush(GuardFixture):
                       'git push --mirror origin', 'git push --all origin'])
 
     def test_force_pushes_are_refused_at_every_tier(self):
-        for tier in (1, 2, 3, 4):
+        for tier in (1, 2, 3):
             self.set_tier(tier)
             with self.subTest(tier=tier):
                 self.refused(['git push --force origin fix/x', 'git push -f origin fix/x',
                               'git push origin +fix/x', 'git push origin +HEAD:fix/x'])
 
     def test_a_wip_ref_is_never_pushed(self):
-        for tier in (1, 2, 3, 4):
+        for tier in (1, 2, 3):
             self.set_tier(tier)
             with self.subTest(tier=tier):
                 self.refused(['git push -u origin wip/desktop-1', 'git push origin HEAD:refs/heads/wip/x',
@@ -144,7 +144,7 @@ class GuardPush(GuardFixture):
         commands = ['git push -u origin claude/x', 'git push origin codex/x', 'git push origin HEAD:copilot/x']
         self.set_tier(3)
         self.refused(commands)
-        for tier in (1, 2, 4):
+        for tier in (1, 2):
             self.set_tier(tier)
             self.allowed(commands)
 

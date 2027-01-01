@@ -8,7 +8,7 @@
 # tags v0.1.0 so that the version derives, and writes the source control tier and the issue
 # tracker (files when local, github with --github) into AGENTS.md.
 #
-#   --tier N      1 solo trunk, 2 personal shared, 3 protected company, 4 fork.
+#   --tier N      1 solo trunk, 2 personal shared, 3 shared project.
 #                 The default is 2 with --personal, else 3.
 #   --owner       The login for CODEOWNERS and for the name of the repository.
 #                 Necessary when gh is not logged in and --github is not given.
@@ -20,7 +20,7 @@
 #   --register    For a machine that has a registry of its repositories: add the
 #                 line of this repository to repos.conf.
 #
-# Tiers 1, 2 and 4 have main and release tags only. Tier 3 also gets a develop
+# Tiers 1 and 2 have main and release tags only. Tier 3 also gets a develop
 # branch, and the checkout stays on develop.
 #
 # Settings: RASPY_OWNER_NAME is the name of the owner in the text of the new
@@ -57,7 +57,7 @@ while [ $# -gt 0 ]; do
     --private|--public) visibility="$1"; shift ;;
     --register) register=1; shift ;;
     --personal) personal=1; shift ;;
-    --tier) tier="${2:?--tier needs a number from 1 to 4}"; shift 2 ;;
+    --tier) tier="${2:?--tier needs a number from 1 to 3}"; shift 2 ;;
     -h|--help) help; exit 0 ;;
     -*) echo "new-repo: unknown option $1" >&2; usage ;;
     *) [ -z "$directory" ] || usage; directory="$1"; shift ;;
@@ -67,7 +67,7 @@ done
 if [ -z "$tier" ]; then
   if [ "$personal" = 1 ]; then tier=2; else tier=3; fi
 fi
-case "$tier" in 1|2|3|4) ;; *) echo "new-repo: --tier must be 1, 2, 3 or 4" >&2; exit 2 ;; esac
+case "$tier" in 1|2|3) ;; *) echo "new-repo: --tier must be 1, 2 or 3" >&2; exit 2 ;; esac
 if [ "$tier" = 3 ]; then base=develop; else base=main; fi
 if [ -z "$owner" ]; then
   owner="${github%%/*}"
@@ -108,14 +108,13 @@ way=""
 case "$tier" in
   1) way='Work on `main`. A goal with parallel issues uses one local goal branch named `type/short-description`, which is never pushed; then `main` moves to it by a fast-forward.' ;;
   2) way='One goal, one branch cut from `main`, one pull request to `main`. Branch name `type/short-description`. A goal is one change or a set of issues; the branch of each issue merges into the goal branch. No stacked pull requests.' ;;
-  4) way='One goal, one branch cut from `main` named `local/short-description`. A goal is one change or a set of issues; the branch of each issue merges into the goal branch. Never push it upstream.' ;;
 esac
 if [ -n "$way" ]; then
   sedi "s|^- One goal, one branch cut from .*|- $way|" "$directory/AGENTS.md"
   sedi "s|^1\. \*\*One goal, one branch, one pull request\.\*\*.*|1. **The way of work.** $way|" "$directory/CONTRIBUTING.md"
 fi
 if [ "$tier" != 3 ]; then
-  # Tiers 1, 2 and 4 have main and release tags only: no develop branch in the text or in the CI.
+  # Tiers 1 and 2 have main and release tags only: no develop branch in the text or in the CI.
   sedi 's/^- Push to `develop` or `main`\./- Push to `main`, unless the tier line above allows it./' "$directory/AGENTS.md"
   sedi 's/never pushes to `develop` or `main`/never pushes to `main`, unless the tier permits it/' "$directory/CONTRIBUTING.md"
   sedi 's/1\.2\.4-develop\.3/1.2.4-main.3/' "$directory/docs/VERSIONING.md"
@@ -194,7 +193,7 @@ publish() {
   [ "$base" != develop ] || step git push -q ${verify[@]+"${verify[@]}"} -u origin develop
   step gh api -X PATCH "repos/$github" -f default_branch="$base" -F allow_squash_merge=false -F allow_rebase_merge=false -F delete_branch_on_merge=true
   # The branch rules of the tier, after the push, because they refuse a direct push of the base. Tier 1 permits a push
-  # of the base. Tiers 2 and 4 need a pull request and the checks, and no approval, because one person cannot approve
+  # of the base. Tier 2 needs a pull request and the checks, and no approval, because one person cannot approve
   # their own pull request. Tier 3 needs an approval of a code owner.
   case "$tier" in 1) rulesets=main-tier1 ;; 3) rulesets="develop main" ;; *) rulesets=main-tier2 ;; esac
   for ruleset in $rulesets; do
