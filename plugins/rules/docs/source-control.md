@@ -42,7 +42,7 @@ The line starts at the start of a line of the file. Text can follow the number:
 Source control tier: 1
 ```
 
-`new-repo` of the plugin `implement` writes this line into each repository that it makes.
+`new-repo` of the plugin `raspy-skills` writes this line into each repository that it makes.
 
 ### The line in the registry
 

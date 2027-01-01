@@ -23,14 +23,9 @@
       "description": "Session titles in one format for Claude Code, Codex, Pi and Antigravity. A setting selects the fields of a title."
     },
     {
-      "name": "implement",
-      "source": "./plugins/implement",
-      "description": "Build the issues of one goal with subagents on one goal branch, and make new repositories from templates."
-    },
-    {
-      "name": "method",
-      "source": "./plugins/method",
-      "description": "31 skills for work with a coding agent, adapted from pstack by Lauren Tan and the skills of Matt Pocock (both MIT)."
+      "name": "raspy-skills",
+      "source": "./plugins/raspy-skills",
+      "description": "33 skills for work with a coding agent, from a goal to a merged change, and a command that makes new repositories from templates. Adapted from pstack by Lauren Tan and the skills of Matt Pocock (both MIT)."
     },
     {
       "name": "calc",

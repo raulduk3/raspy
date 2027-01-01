@@ -61,4 +61,4 @@ Only the vocabulary of the tree resolves these exceptions:
 
 ## Not renamed
 
-The skill `tdd` of the plugin `method` keeps its name. There, "TDD" means test-driven development, not a specification document.
+The skill `tdd` of the plugin `raspy-skills` keeps its name. There, "TDD" means test-driven development, not a specification document.

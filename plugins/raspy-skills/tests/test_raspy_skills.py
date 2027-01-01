@@ -1,4 +1,4 @@
-"""The method skills: each is one text with a name, a description that says when to use it, and names of files."""
+"""The skills of raspy: each is one text with a name, a description that says when to use it, and names of files."""
 from pathlib import Path
 import json
 import os
@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SKILLS = ROOT / 'skills'
 NAMES = (
     'architect arena automate-me benchmark-checklist blast-radius bro correct figure-it-out '
-    'formal-verification-skill how intake interrogate ketchup no-comments no-prose perfect-docs '
+    'formal-verification-skill how implement intake interrogate ketchup new-repo no-comments no-prose perfect-docs '
     'principles raspy recall reflect reframe sharpen show-me-your-work swarm '
     'tdd teach technical-writing typescript-best-practices unslop verification-skill why '
 ).split()
@@ -37,7 +37,7 @@ def front(path):
     return match.group(1) if match else ''
 
 
-class MethodSkills(unittest.TestCase):
+class RaspySkills(unittest.TestCase):
     def test_the_skill_folders_are_the_list_and_the_model_can_start_each(self):
         self.assertEqual(sorted(NAMES), sorted(path.name for path in SKILLS.iterdir()))
         for name in NAMES:
@@ -103,12 +103,12 @@ class MethodSkills(unittest.TestCase):
                     self.assertIn('of the skill `raspy`', text)
 
     def test_a_part_of_a_different_plugin_has_a_fallback(self):
-        # The plugin method works alone: a line that needs the plugin calc or implement says what to do without it.
+        # The plugin works alone: a line that needs the plugin calc says what to do without it.
         for path in OWN:
             for line in path.read_text().splitlines():
-                if re.search(r'raspy-calc|skill `(?:calc|implement)`', line):
+                if re.search(r'raspy-calc|skill `calc`', line):
                     with self.subTest(path=str(path.relative_to(ROOT)), line=line[:60]):
-                        self.assertRegex(line, r'[Ww]here the plugin `(?:calc|implement)` is installed')
+                        self.assertRegex(line, r'[Ww]here the plugin `calc` is installed')
                         self.assertRegex(line, r'[Ee]lse|[Ww]ith no')
 
     def test_no_skill_requires_a_client_a_provider_or_a_model(self):

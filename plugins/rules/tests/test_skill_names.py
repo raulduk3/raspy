@@ -24,8 +24,8 @@ SYSTEM = {'bin', 'dev', 'etc', 'home', 'opt', 'srv', 'tmp', 'usr', 'var'}
 # Each term that the platform had and does not have now, with the name that replaces it.
 RETIRED = {
     r'<loop skill>': '<implement skill>',
-    r'\b(?:plugin|plugins) `loop`': 'the plugin `implement`',
-    r'\bplugins/loop\b': 'plugins/implement',
+    r'\b(?:plugin|plugins) `(?:loop|method|implement)`': 'the plugin `raspy-skills`',
+    r'\bplugins/(?:loop|method|implement)\b': 'plugins/raspy-skills',
     r'\braspy-loop\b': 'the skill `implement`',
     r'\bEngineer\b': 'the engineering role',
 }
@@ -41,6 +41,7 @@ SKILL_BEFORE = re.compile(r'`([^`\n]+)` skills?\b', re.I)
 SLASH = re.compile(r'`/([a-z0-9][a-z0-9-]*)`')
 NAME = re.compile(r'[a-z0-9][a-z0-9-]*$')
 COMMAND = re.compile(r'(?:raspy-|ai-)[a-z0-9-]+$|ghx$')
+PLUGIN_NAME = re.compile(r'\bplugin `([^`\n]+)`')
 LINK = re.compile(r'\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)')
 
 
@@ -70,8 +71,9 @@ def lines(text):
             yield number, line
 
 
-def faults(path, skills, commands):
-    """The faults of one file, each as the line, the kind and the name."""
+def faults(path, skills, commands, plugins=frozenset()):
+    """The faults of one file, each as the line, the kind and the name. PLUGINS holds the names of the plugin folders:
+    a name such as `raspy-skills` after the word "plugin" is no command."""
     found = []
     for number, line in lines(path.read_text()):
         named = [name for group in SKILL_AFTER.findall(line) for name in SPAN.findall(group)]
@@ -80,7 +82,8 @@ def faults(path, skills, commands):
         for name in [name for name in named if NAME.match(name)] + slash:
             if name not in skills and name not in OUTSIDE:
                 found.append((number, 'skill', name))
-        for span in SPAN.findall(line):
+        text = PLUGIN_NAME.sub(lambda match: '' if match.group(1) in plugins else match.group(0), line)
+        for span in SPAN.findall(text):
             word = span.split()[0] if span.split() else ''
             if COMMAND.match(word) and word not in commands:
                 found.append((number, 'command', word))
@@ -98,8 +101,9 @@ def faults(path, skills, commands):
 def all_faults(plugins=PLUGINS):
     """The faults of each skill file, each as the file, the line, the kind and the name."""
     skills, commands = skill_names(plugins), command_names(plugins)
+    folders = {path.name for path in plugins.iterdir() if path.is_dir()}
     return [(path.relative_to(plugins).as_posix(), *fault)
-            for path in markdown_files(plugins) for fault in faults(path, skills, commands)]
+            for path in markdown_files(plugins) for fault in faults(path, skills, commands, folders)]
 
 
 def rows_not_found(known, found):
@@ -155,6 +159,12 @@ class Fixture(unittest.TestCase):
         plugins = self.tree('Run `ghx pr view`.\n')
         (plugins / 'two/bin/ghx').unlink()
         self.assertEqual(all_faults(plugins), [('one/skills/first/SKILL.md', 1, 'command', 'ghx')])
+
+    def test_the_name_of_a_plugin_is_no_command(self):
+        plugins = self.tree('The plugin `raspy-three` has it, the plugin `raspy-none` has not. Run `raspy-three`.\n')
+        (plugins / 'raspy-three').mkdir()
+        self.assertEqual([fault[1:] for fault in all_faults(plugins)],
+                         [(1, 'command', 'raspy-none'), (1, 'command', 'raspy-three')])
 
     def test_a_relative_link_to_a_file_that_does_not_exist_fails(self):
         self.assertEqual(self.found('Read [the page](notes/none.md) and [one more](../second/none.md#part).\n'),

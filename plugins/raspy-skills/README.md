@@ -1,10 +1,10 @@
-# method
+# raspy-skills
 
-31 skills for work with a coding agent. Each skill is a text, and the skill `raspy` has 16 playbooks. The model starts a skill when the request fits its description; a person can also start it by name.
+33 skills for work with a coding agent. Each skill is a text, and the skill `raspy` has 16 playbooks. The model starts a skill when the request fits its description; a person can also start it by name.
 
 The skills are adapted from pstack by Lauren Tan and from the skills of Matt Pocock (both MIT). See [NOTICE](NOTICE).
 
-The plugin works alone. A skill that can use a part of a different plugin (`raspy-calc` of `calc`, the skill `implement`) says what to do without it. No skill requires one client, one provider or one model. A skill that starts subagents gives the call of a client only as an example, and says what to do with no subagent tool or with one model.
+The plugin works alone. A skill that can use a part of a different plugin (`raspy-calc` of `calc`) says what to do without it. No skill requires one client, one provider or one model. A skill that starts subagents gives the call of a client only as an example, and says what to do with no subagent tool or with one model.
 
 ## The skills
 
@@ -14,6 +14,8 @@ Each line is the first sentence of the description of the skill.
 | --- | --- |
 | `raspy` | The engineering mode. |
 | `intake` | Turn a goal, notes, a transcript, an email or the conversation into one goal and a set of small issues on the tracker of the repository. |
+| `implement` | Implement the issues of one goal: one subagent for each issue in its own worktree, one goal branch, and one review at the end. |
+| `new-repo` | Start a new project from zero: create a repository from the templates with `new-repo`, local by default or with GitHub on request, then hand the goal to `intake`. |
 | `architect` | Sketch types, signatures and module structure before code, then fill in the code against the sketch. |
 | `arena` | Start N parallel candidates on the same task, select one as the base, and graft the strongest parts of the others into it. |
 | `automate-me` | Write or update one personal `<handle>-mode` skill from the owner's work habits, with evidence from the session records and direct questions. |
@@ -46,7 +48,7 @@ Each line is the first sentence of the description of the skill.
 
 ## Groups
 
-- Entry: `raspy` (the steps of a goal and the playbooks), `intake` (a goal and its issues). The skill `implement` of the plugin `implement` builds the issues.
+- Entry: `raspy` (the steps of a goal and the playbooks), `intake` (a goal and its issues), `implement` (builds the issues), `new-repo` (a new repository).
 - Understand: `how`, `why`, `teach`, `bro`, `ketchup`, `recall`.
 - Shape the request: `sharpen`, `reframe`.
 - Design: `architect`, `principles`, `figure-it-out`, `typescript-best-practices`.
@@ -54,6 +56,17 @@ Each line is the first sentence of the description of the skill.
 - Prove: `tdd`, `blast-radius`, `benchmark-checklist`, `verification-skill`, `formal-verification-skill`, `show-me-your-work`.
 - Write: `unslop`, `technical-writing`, `perfect-docs`, `no-comments`.
 - Learn: `reflect`, `correct`, `no-prose`, `automate-me`.
+
+## The other parts
+
+| Part | What it does |
+| --- | --- |
+| `bin/new-repo` | Makes a repository from `templates/`: instruction files, a check script, a version script and GitHub files. `AGENTS.md` of the new repository states the source control tier and the issue tracker. The option `--register` is for a machine that has a registry of its repositories (`~/.config/raspy/repos.conf`). |
+| `templates/` | The files of a new repository. |
+| `github/rulesets/` | Branch rules for GitHub, for each tier: `main-tier1`, `main-tier2`, and `main` with `develop` at tier 3. |
+| `runbooks/new-repo.md` | The command, the settings of GitHub that are done by hand, and the first change. |
+
+The plugin has no program for workers and no land command. The issues are on the tracker of the repository: GitHub issues, or files in `docs/tasks/`.
 
 ## The form of a skill
 

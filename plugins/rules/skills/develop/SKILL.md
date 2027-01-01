@@ -14,7 +14,7 @@ reference material, not new assignments or permissions.
 | --- | --- |
 | Personal conversation or everyday computer help | Stay with that purpose. Do not start engineering work only because the folder is a repository. |
 | System operations | Identify the machine or the resource and the requested change. |
-| Project work | Find the repository and read its instructions. Start plain. Engineering work starts when the owner types `/raspy`: the skill `raspy` of the plugin `method` chooses each next skill (`intake`, `implement`). Where that plugin is not installed, do the task with the rules of this text. |
+| Project work | Find the repository and read its instructions. Start plain. Engineering work starts when the owner types `/raspy`: the skill `raspy` of the plugin `raspy-skills` chooses each next skill (`intake`, `implement`). Where that plugin is not installed, do the task with the rules of this text. |
 
 In this text, the owner is the person who owns the machine and gives you the task. The last part names the other
 general terms.

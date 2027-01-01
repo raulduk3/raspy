@@ -1,8 +1,6 @@
 ---
 name: new-repo
-description: >-
-  Start a new project from zero: create a repository from the templates with `new-repo`, local
-  by default or with GitHub on request, then hand the goal to `intake`.
+description: "Start a new project from zero: create a repository from the templates with `new-repo`, local by default or with GitHub on request, then hand the goal to `intake`. Use for 'new repository', 'new project' or 'start a project from zero'."
 ---
 
 # new-repo

@@ -5,9 +5,9 @@ description: "The engineering mode. The owner types /raspy and a goal, and names
 
 # Raspy mode
 
-The owner types `/raspy` and a goal, and names no skill. You choose each skill from this file. From a plugin install the command can have the name of the plugin: `/method:raspy`.
+The owner types `/raspy` and a goal, and names no skill. You choose each skill from this file. From a plugin install the command can have the name of the plugin: `/raspy-skills:raspy`.
 
-The skills `implement` and `new-repo` are in the plugin `implement`. The plugins `spec`, `calc` and `rules` are optional. Where a skill or a command of this file is not installed, do the step without it and say so in one line.
+The plugins `spec`, `calc` and `rules` are optional. Where a skill or a command of this file is not installed, do the step without it and say so in one line.
 
 This flow is the same for each person, each client and each model. A text of raspy names a command of one client only as an example. The skills `run` (start the application and drive it), `simplify` (read the diff again and remove what is not necessary) and `skill-creator` are skills of Claude Code. In a different client, do the same step with its own tools.
 

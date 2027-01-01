@@ -5,7 +5,7 @@ The tier has two sources, in this sequence:
 
   1. the line of the repository in the registry, ~/.config/raspy/repos.conf (RASPY_REPOS names a different file);
   2. the line `Source control tier: N` (N from 1 to 4) at the start of a line of AGENTS.md in the root of the
-     checkout, as the commit at HEAD holds it. A line with no commit has no effect. `new-repo` of the plugin implement
+     checkout, as the commit at HEAD holds it. A line with no commit has no effect. `new-repo` of raspy-skills
      writes that line.
 
 Only the owner changes a tier. The guards refuse a change of these two sources by an agent (docs/guard-limits.md).
@@ -49,7 +49,7 @@ MODES = ('local', 'owner', 'bot')   # a word of an older line, after the checkou
 TIER = re.compile(r'[0-4]')
 OFF = ('git', 'check')
 AGENTS_FILE = 'AGENTS.md'
-# The form of the line in the template of new-repo (plugins/implement/templates/AGENTS.md). Tier 0 is no tier of a
+# The form of the line in the template of new-repo (plugins/raspy-skills/templates/AGENTS.md). Tier 0 is no tier of a
 # checkout, so the line cannot give it.
 AGENTS_LINE = re.compile(r'^Source control tier: ([1-4])(?![0-9])', re.M)
 

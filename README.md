@@ -8,16 +8,15 @@ raspy sets one development flow for each person and each client. It requires no 
 
 | Plugin | What it does |
 | --- | --- |
-| [`method`](plugins/method) | 31 skills. `raspy` is the entry: it takes a goal through `intake` and `implement`, and it sends one change to a playbook and to the skills for design, proof, writing and learning. |
+| [`raspy-skills`](plugins/raspy-skills) | 33 skills. `raspy` is the entry: it takes a goal through `intake` and `implement`, and it sends one change to a playbook and to the skills for design, proof, writing and learning. The skill `new-repo` makes a repository from templates. |
 | [`spec`](plugins/spec) | A specification tree for a project: requirements, design, code and tests in one chain, and a check (`raspy-spec`) that finds where they differ. |
-| [`implement`](plugins/implement) | The skill `implement` builds the issues of one goal with subagents on one integration branch. The skill `new-repo` makes a repository from templates. |
 | [`rules`](plugins/rules) | The rules of each agent session: a source control tier for each repository, a guard for shell commands and for a change of a secret file, Git hooks, a check at a stop, and the session entry `develop`. A machine can add its own rules. |
 | [`sessions`](plugins/sessions) | One title format for the sessions of Claude Code, Codex, Pi and Antigravity. A setting selects the fields of a title. |
 | [`calc`](plugins/calc) | A calculator for agents: exact arithmetic, an exact solver for integer programs and signed receipts (`raspy-calc`). |
 
 ## The work in five steps
 
-The owner types `/raspy` and a goal, and names no other skill. From a plugin install the name can be `/method:raspy`.
+The owner types `/raspy` and a goal, and names no other skill. From a plugin install the name can be `/raspy-skills:raspy`.
 
 1. Intake: the agent asks questions until no decision is open, then writes one goal and its issues on the tracker of the repository.
 2. Choose: the owner says which issues to implement.
@@ -38,15 +37,14 @@ In Claude Code, add the marketplace one time:
 Then install each plugin that you use:
 
 ```
-/plugin install method@raspy
+/plugin install raspy-skills@raspy
 /plugin install spec@raspy
-/plugin install implement@raspy
 /plugin install rules@raspy
 /plugin install sessions@raspy
 /plugin install calc@raspy
 ```
 
-Each plugin works alone. A skill that can use a part of a different plugin (`raspy-calc`, `raspy-spec`, the guard) says what to do without it. To build with skills, `method` and `implement` are sufficient.
+Each plugin works alone. A skill that can use a part of a different plugin (`raspy-calc`, `raspy-spec`, the guard) says what to do without it. To build with skills, `raspy-skills` is sufficient.
 
 Claude Code loads the hooks of a plugin itself. Codex, Pi and Antigravity have no plugin install: from a clone, `ai-guardrails install` of `rules` puts the guard into their homes, and `ai-title install` of `sessions` puts the title hooks there. See [plugins/rules/README.md](plugins/rules/README.md), [plugins/rules/docs/second-machine.md](plugins/rules/docs/second-machine.md) and [plugins/sessions/README.md](plugins/sessions/README.md).
 
@@ -77,4 +75,4 @@ The workflow `.github/workflows/check.yml` runs the same check for a pull reques
 
 MIT. See [LICENSE](LICENSE).
 
-The skills of the plugin `method` are adapted from pstack by Lauren Tan and from the skills of Matt Pocock, which are also MIT. Their copyright lines and the license text are in [plugins/method/NOTICE](plugins/method/NOTICE).
+The skills of the plugin `raspy-skills` are adapted from pstack by Lauren Tan and from the skills of Matt Pocock, which are also MIT. Their copyright lines and the license text are in [plugins/raspy-skills/NOTICE](plugins/raspy-skills/NOTICE).

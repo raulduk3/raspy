@@ -1,0 +1,10 @@
+{
+  "name": "raspy-skills",
+  "version": "0.1.0",
+  "description": "33 skills for work with a coding agent, from a goal to a merged change, and a command that makes new repositories from templates. Adapted from pstack by Lauren Tan and the skills of Matt Pocock (both MIT).",
+  "author": {
+    "name": "raspy contributors"
+  },
+  "license": "MIT",
+  "keywords": ["skills", "engineering", "implement", "subagents", "issues", "templates"]
+}

@@ -2,7 +2,7 @@
 
 The rules of each agent session. The plugin gives each repository a source control tier: a number from 0 to 4 that says how a change gets into the repository. The hooks apply the rules of that tier. The rules are the same for each client, each provider and each model. The plugin also holds the session entry and the installer for the clients with no plugin install.
 
-The plugin needs Python 3, Bash and Git. It uses no package outside the standard library. It needs no other plugin. The session entry names the skill `raspy` of the plugin `method` for engineering work, where that plugin is installed.
+The plugin needs Python 3, Bash and Git. It uses no package outside the standard library. It needs no other plugin. The session entry names the skill `raspy` of the plugin `raspy-skills` for engineering work, where that plugin is installed.
 
 ## Start: the plugin alone
 
@@ -83,7 +83,7 @@ The command guard reads shell commands only, and the file guard reads the edit t
 
 ## Settings
 
-A repository can have one line in `~/.config/raspy/repos.conf`: its name, its path, its base branch and keys such as the tier. You write the line, or `new-repo --register` of the plugin `implement` adds it. [docs/source-control.md](docs/source-control.md) gives the form of the line and an example. A file `~/.config/raspy/env.d/<folder>.sh` can give the check command of a repository.
+A repository can have one line in `~/.config/raspy/repos.conf`: its name, its path, its base branch and keys such as the tier. You write the line, or `new-repo --register` of the plugin `raspy-skills` adds it. [docs/source-control.md](docs/source-control.md) gives the form of the line and an example. A file `~/.config/raspy/env.d/<folder>.sh` can give the check command of a repository.
 
 `RASPY_HOME` names the raspy tree that holds the plugins. With no value, each command uses the tree that holds this plugin. In a release install (`<root>/releases/<name>` and a link `<root>/current` that resolves to it), that tree is named `<root>/current` (`paths.stable_tree`), so `ai-guardrails` writes paths into a home that survive the next install: the Git hooks path, the Codex rules link, the guard entry of Codex, the Pi guard and the Antigravity hook. A checkout or a plugin cache keeps its own path.
 

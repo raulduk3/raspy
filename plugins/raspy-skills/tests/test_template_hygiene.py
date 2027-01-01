@@ -86,7 +86,7 @@ class Repository(unittest.TestCase):
         self.assertEqual(hygiene.tier_of(self.repo), 3)
 
     def test_the_subject_of_a_paused_commit_passes(self):
-        playbook = (ROOT.parent / 'method/skills/raspy/playbooks/pause-safely.md').read_text()
+        playbook = (ROOT / 'skills/raspy/playbooks/pause-safely.md').read_text()
         self.assertNotIn('`wip:`', playbook)
         self.assertIn('`chore(wip): ', playbook)
         self.assertEqual(hygiene.check_message('abcdef0', 'chore(wip): Pause the count of words'), [])

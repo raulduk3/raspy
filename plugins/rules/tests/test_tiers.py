@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TIERS = ROOT / 'lib/raspy_rules/tiers.py'
 GUARD = ROOT / 'hooks/pre-tool-use-guard.sh'
 HOOKS = ROOT / 'hooks/git'
-TEMPLATE = ROOT.parent / 'implement/templates/AGENTS.md'
+TEMPLATE = ROOT.parent / 'raspy-skills/templates/AGENTS.md'
 ATTRIBUTION = "git commit -m x -m 'Co-Authored-By: Claude <noreply@anthropic.com>'"
 
 
