@@ -1,6 +1,6 @@
 ---
 name: calc
-description: Use for each sum, count, difference, ratio, percentage, comparison of numbers or optimization that an answer states. The calculator gives the exact value and a signed receipt, so the language model does no arithmetic.
+description: Use for each sum, count, difference, ratio, percentage, comparison of numbers or optimization that an answer or a report file states, also a count of the items of your own list or table. The calculator gives the exact value and a signed receipt, so the language model does no arithmetic.
 ---
 
 # calc

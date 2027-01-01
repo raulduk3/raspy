@@ -58,7 +58,7 @@ The words of this part:
 
 - **R1** Find the tier before you change a file: the line of the repository in `~/.config/raspy/repos.conf`, else the line `Source control tier: N` in `AGENTS.md` of the repository root. A repository with neither line follows tier 3. Only the owner changes a tier.
 - **R2** Make the fewest refs: none at tier 1, one goal branch at tiers 2 and 3. Exception: at tier 1 a goal with parallel issues uses one local goal branch that is never pushed, and the base then moves by a fast-forward.
-- **R3** Do not make a checkout to read code. Use `git show`, `git diff` and `git grep` on a commit.
+- **R3** Do not make a checkout to read code. Use `git show`, `git diff` and `git grep` on a commit. For a report or an answer about the files of a repository, read one commit, name it, and say where the working tree or an installed copy differs.
 - **R4** Commit small and often in your own worktree. Never amend, rebase or force-push.
 - **R5** Write commit, pull request and issue text in ASD-STE100 Simplified Technical English (short sentences, the active voice, one meaning for each word; the standard is at `asd-ste100.org`). Keep the `type(scope): summary` form. In a project of other people, the rules of that project win.
 - **R6** Use the forge only when the tier requires it. Do not poll CI. Do not post status comments; edit the description of the pull request.

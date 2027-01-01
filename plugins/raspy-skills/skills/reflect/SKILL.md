@@ -30,11 +30,11 @@ Start three subagents in one message (for example the `Agent` tool in Claude Cod
 
 Use the tier `judgment` for each (the skill `raspy`, part "Subagents"), with a different model for one of them where the client has one. If the client refuses a model, omit the model and say so.
 
-Send each prompt file word for word, with the record path or the digest in its slot.
+Send each prompt file word for word, with the record path or the digest in its slot. In place of the text, you can send this one sentence: "Your prompt is the full text of the file `<path of the prompt file>`. Read it first and obey it. Its slot is: `<record path or digest>`." Add no other instruction.
 
 ## 3. Synthesize
 
-Start one subagent on the tier `judgment`, also with MCP access. Send [synthesizer.md](references/synthesizer.md) word for word, with the full output of each reviewer in its slot. It returns an Accepted, Rejected and Backlog list.
+Start one subagent on the tier `judgment`, also with MCP access. Send [synthesizer.md](references/synthesizer.md) word for word, with the full output of each reviewer in its slot. The sentence of section 2 can replace the text here also, with no other instruction. It returns an Accepted, Rejected and Backlog list.
 
 ## 4. Structure check
 
